@@ -5,6 +5,7 @@ import os, re, sys, time, base64, urllib.request, urllib.parse
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(__file__))
 from e2e_plugin import sign_in, D, USER, PW
+from e2e_m2 import button
 
 FOLDER = f"page check {int(time.time())}"
 
@@ -40,10 +41,19 @@ def main():
         page.get_by_role("dialog").locator("input").first.fill(FOLDER); page.keyboard.press("Enter")
         page.wait_for_url(re.compile(r"/apps/sftpgo/files/page%20check"), timeout=15000)
         print("folder url:", urllib.parse.unquote(page.url.split("/apps/")[1]))
-        f = page_frame(page, "Drop files here"); shot(page, "2-folder")
+        f = page_frame(page, "My files"); page.wait_for_timeout(1000); shot(page, "2-folder")
         # upload
-        f.set_input_files("[data-testid=sftpgo-upload-input]", files=[{"name": "note.txt", "mimeType": "text/plain", "buffer": b"from the page"}])
-        f = page_frame(page, "note.txt"); page.wait_for_timeout(3000); shot(page, "3-uploaded")
+        # Upload opens a dialog; drop a file on its zone (Bulwark's overlay steps aside for dialogs)
+        f.get_by_role("button", name="Upload", exact=True).last.click()
+        d = page_frame(page, "Choose files")
+        d.evaluate("""() => {
+          const dt = new DataTransfer(); dt.items.add(new File(['from the page'], 'note.txt', { type: 'text/plain' }));
+          const z = document.querySelector('[data-testid=sftpgo-drop-zone]');
+          for (const type of ['dragenter', 'dragover', 'drop']) z.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+        }""")
+        page_frame(page, "Uploaded to"); shot(page, "3-uploaded")
+        button(page, d, "Close").click()
+        page.wait_for_timeout(1500); shot(page, "3b-closed"); f = page_frame(page, "note.txt")
         up = dav("/" + urllib.parse.quote(FOLDER) + "/note.txt")
         print("uploaded over the page:", up)
         # select -> file URL; reload keeps it
