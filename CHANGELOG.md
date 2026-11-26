@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2
+
+- A selected file's Share, Compress to zip and Rename are grouped behind one
+  **File actions** (⋯) button, like the folder's. Extract (on a .zip),
+  Download, Attach and Delete stay visible.
+
 ## 0.14.1
 
 - The open folder's Share, Compress to zip and Rename are grouped behind one

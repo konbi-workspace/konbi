@@ -713,3 +713,5 @@ Document, Whiteboard. Arrow keys move, Escape or a click outside closes.
 The open folder's Share, Compress to zip and Rename sit behind one **Folder
 actions** (⋯) button, the same menu as New; Delete stays visible. No Refresh
 button: the list and the tree reload after every change.
+A selected file has the same: **File actions** (⋯) with Share, Compress to zip
+and Rename (0.14.2); Extract on a .zip stays a button.

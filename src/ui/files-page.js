@@ -282,12 +282,18 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
       pdf.available && canConvert(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.convert'), compact: narrow, busy: busy === 'convert', disabled: !!busy, onClick: () => void convert(file) }) : null,
-      isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) })
-        : h(ToolbarButton, { icon: 'archive', label: t('zip.compress'), compact: true, busy: busy === 'zip', disabled: !!busy, onClick: () => void compress(file) }),
+      isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
-      h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),
-      h(ToolbarButton, { icon: 'pencil', label: t('files.rename'), compact: true, disabled: !!busy, onClick: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) }),
+      h(NewMenu, {
+        label: t('files.fileActions'),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        items: [
+          { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
+          ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
+          { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) },
+        ],
+      }),
       h(ToolbarButton, { icon: 'trash', label: t('files.delete'), compact: true, disabled: !!busy, onClick: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) }));
   } else if (narrow && filterOpen) {
     // Phones: the filter takes the whole bar while it's open.
