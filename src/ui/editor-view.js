@@ -1,4 +1,4 @@
-// A document open in EdenText, or a whiteboard in konbi draw (Excalidraw), inside Drive (/apps/sftpgo/files/~edit/<path>).
+// A document open in EdenText, or a whiteboard in konbi draw (Excalidraw), inside Drive (/apps/drive/files/~edit/<path>).
 // The file stays in SFTPGo: loaded from there, saved back there (Save or Ctrl+S).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';

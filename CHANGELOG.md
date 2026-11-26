@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+
+- Plugin id `drive` (was `sftpgo`): URLs are `/apps/drive/files/...`. Reinstalling removes the old copy; each user connects Drive again once.
+
 ## 0.15.0
 
 - **Faster moving around.** The page, the list and the menu shared nothing,
@@ -55,7 +59,7 @@
 ## 0.12.0
 
 - The app is called **Drive** everywhere users see it (app bar, menu, actions,
-  messages). The plugin id stays `sftpgo`, so URLs (`/apps/sftpgo/...`) and
+  messages). The plugin id stays `sftpgo`, so URLs (`/apps/drive/...`) and
   settings don't change.
 - **Drag and drop to move:** drag a file or folder from the list onto a folder in
   the menu's tree (or Home), or onto a folder row in the list. Hovering a closed
@@ -102,7 +106,7 @@
 
 - Word documents in the app, with EdenText: **New document** in a folder and
   **Edit** on a .docx or .odt open the editor in place
-  (/apps/sftpgo/files/~edit/<path>). Save (or Ctrl+S) writes the file back to
+  (/apps/drive/files/~edit/<path>). Save (or Ctrl+S) writes the file back to
   SFTPGo, with Saved / Unsaved changes shown; Download as PDF; closing with
   unsaved changes asks first. The editor's address is the admin setting
   `editorUrl`; its origin must be in the manifest's `frameOrigins`.
@@ -134,7 +138,7 @@
   Contacts (My files with your top folders, Share links, Upload links, the
   account), the content on the right, the whole content area filled. On
   phones the menu opens from the toolbar. Links now live at
-  /apps/sftpgo/files/~shares and ~uploads.
+  /apps/drive/files/~shares and ~uploads.
 
 ## 0.7.0 (M5)
 
@@ -158,7 +162,7 @@
 
 ## 0.4.0
 
-- SFTPGo page in the app bar (/apps/sftpgo/files/...): browse with clean URLs
+- SFTPGo page in the app bar (/apps/drive/files/...): browse with clean URLs
   (Back, Forward, reload and bookmarks work), upload by button or drop, new
   folder, rename and delete, download, attach to a new message, open in SFTPGo.
 

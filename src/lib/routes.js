@@ -1,4 +1,4 @@
-// The SFTPGo app's places, all under one page (/apps/sftpgo/files/...):
+// The SFTPGo app's places, all under one page (/apps/drive/files/...):
 //   ''              home folder        'Projects/2026'  a folder (or a file in it)
 //   '~shares[/id]'  share links        '~uploads[/id]'  upload links (request files)
 //   '~edit/<path>'  a document open in EdenText

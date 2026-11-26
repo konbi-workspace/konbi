@@ -1,6 +1,6 @@
 // F6: the SFTPGo app (api.ui.setPages, slot "app-page"): a left menu
 // (app-shell.js) and, on the right, a folder or a list of links. Every place
-// has its own URL (lib/routes.js): /apps/sftpgo/files/<folder>, or
+// has its own URL (lib/routes.js): /apps/drive/files/<folder>, or
 // /<folder>/<file> to open a folder with that file selected. Moving around goes through api.ui.openPage, so
 // Back, Forward, reload and bookmarks work. Upload (button or drop), new
 // folder, refresh; on a file: download, attach to a new message, rename,

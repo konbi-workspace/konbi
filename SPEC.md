@@ -386,8 +386,8 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 > **Share links** and **Upload links** and their counts; the signed-in account
 > at the bottom) and the folder or link list on the right. On phones the menu
 > opens from a button in each view's toolbar. URLs:
-> `/apps/sftpgo/files/<folder>[/<file>]`, `/apps/sftpgo/files/~shares[/<id>]`,
-> `/apps/sftpgo/files/~uploads[/<id>]`. The slot declares `fill: true` so the
+> `/apps/drive/files/<folder>[/<file>]`, `/apps/drive/files/~shares[/<id>]`,
+> `/apps/drive/files/~uploads[/<id>]`. The slot declares `fill: true` so the
 > app fills the content area and scrolls its own parts. The text below is the
 > original plan.
 
@@ -399,17 +399,17 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 - **Clean URLs:**
   - Every view has a Bulwark URL that can be bookmarked and shared. Back and
     Forward work, and a reload keeps the place.
-    - `/apps/sftpgo/files` is the root folder.
-    - `/apps/sftpgo/files/Projects/2026/report.pdf` is a folder, or a file
+    - `/apps/drive/files` is the root folder.
+    - `/apps/drive/files/Projects/2026/report.pdf` is a folder, or a file
       opened in the details panel.
-    - `/apps/sftpgo/shares` and `/apps/sftpgo/shares/<shareId>` show the share list and one share.
+    - `/apps/drive/shares` and `/apps/drive/shares/<shareId>` show the share list and one share.
   - The slot gets the part after the page id as `path`. The plugin moves
     between views with `api.ui.openPage(pageId, path)`, never with internal
     state alone.
   - Path segments are percent-encoded. `.` and `..` are rejected (the host
     enforces this too), and paths are limited by the host's maximum length.
   - Other features link here. For example, the toast after F4's save opens
-    `/apps/sftpgo/files/<folder>`.
+    `/apps/drive/files/<folder>`.
 - **Toolbar:** breadcrumb, filter, **Upload** (button and drag and drop;
   progress, cancel and retry per file), **New folder** and **Refresh**.
 - **File list:** name, size, modified; folders first.
@@ -420,7 +420,7 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
   - **Rename** (`POST /user/file-actions/move`).
   - **Delete**, with a confirmation (`DELETE /user/files` / `/user/dirs`).
   - **Open in SFTPGo** (`openExternalUrl` to the web client).
-- **Shares page** (`/apps/sftpgo/shares`):
+- **Shares page** (`/apps/drive/shares`):
   - Lists `GET /user/shares` with name, paths, scope, expiry, uses and last use.
   - **Copy link** and **Revoke** (`DELETE /user/shares/{id}`).
 - **Phone layout:** a single column, with actions in a menu.
@@ -462,8 +462,8 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 These go in the command palette (`ui:commands`):
 
-- **SFTPGo: Open files** (F6, `/apps/sftpgo/files`)
-- **SFTPGo: Shares** (F6, `/apps/sftpgo/shares`)
+- **SFTPGo: Open files** (F6, `/apps/drive/files`)
+- **SFTPGo: Shares** (F6, `/apps/drive/shares`)
 - **SFTPGo: Connect** (F1, shown only while not connected)
 
 ### F9 Documents (EdenText), built in 0.9.0
@@ -473,7 +473,7 @@ These go in the command palette (`ui:commands`):
 
 - **New document** in a folder's toolbar (and in an empty folder): asks for a
   name (`.docx` unless the user types `.odt`), picks a free name, and opens the
-  editor at `/apps/sftpgo/files/~edit/<path>`, which creates the file in SFTPGo
+  editor at `/apps/drive/files/~edit/<path>`, which creates the file in SFTPGo
   at once.
 - **Edit** on a selected `.docx`, `.odt`, `.dotx`, `.ott`.
 - The editor is [EdenText](https://github.com/stffnb/edentext) (AGPL-3.0, browser
