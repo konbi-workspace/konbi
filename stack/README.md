@@ -60,6 +60,18 @@ docker compose logs -f <service>
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
 | `tests/` | Playwright browser checks |
+| `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
+| `scripts/sftpgo-apikey.sh <user>` | Issues the user's SFTPGo API key for the Bulwark plugin (replaces their previous one) |
+
+### Bulwark plugin (bulwark-sftpgo)
+
+1. Build it: `cd ~/konbi/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
+2. Install it: `python3 -I scripts/install-plugins.py`.
+3. The user signs in once at https://files.dev.konbi.cc, then gets a key:
+   `./scripts/sftpgo-apikey.sh <user>`.
+4. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, paste the key.
+
+Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
 ### Accounts
 
@@ -85,3 +97,5 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **CORS is permissive** on Stalwart, because Bulwark's browser code calls JMAP directly.
 - **Re-applying Stalwart config restarts Stalwart.** It's applied in recovery mode, so there's no standing admin API key yet.
 - **IMAPS and SMTP use Stalwart's self-signed certificate.**
+- **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
+  proxy can't send SFTPGo's own header yet.
