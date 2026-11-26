@@ -715,3 +715,5 @@ actions** (⋯) button, the same menu as New; Delete stays visible. No Refresh
 button: the list and the tree reload after every change.
 A selected file has the same: **File actions** (⋯) with Share, Compress to zip
 and Rename (0.14.2); Extract on a .zip stays a button.
+Since 0.14.3 the file menu also has Attach to new message, Convert to PDF and
+Delete (last, in red).

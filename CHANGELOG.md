@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.3
+
+- **File actions** (⋯) now also holds Attach to new message, Convert to PDF and
+  Delete (last, in red, below a line). Visible on their own: Edit, PDF tools,
+  Extract, Download.
+
 ## 0.14.2
 
 - A selected file's Share, Compress to zip and Rename are grouped behind one

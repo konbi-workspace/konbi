@@ -44,13 +44,13 @@ export function NewMenu({ items, trigger, label }) {
     trigger({ open, toggle: () => setOpen((o) => !o) }),
     open ? h('div', { role: 'menu', 'aria-label': label, style: styles.menu },
       items.map((it, i) => h('button', {
-        key: it.id, type: 'button', role: 'menuitem', ref: (el) => { refs.current[i] = el; }, style: styles.item,
+        key: it.id, type: 'button', role: 'menuitem', ref: (el) => { refs.current[i] = el; }, style: it.separated ? { ...styles.item, borderTop: '1px solid var(--color-border)', borderRadius: 0, marginTop: 4, paddingTop: 10 } : styles.item,
         onMouseEnter: (e) => { e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 70%, transparent)'; },
         onMouseLeave: (e) => { e.currentTarget.style.background = 'transparent'; },
         onFocus: (e) => { e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 70%, transparent)'; },
         onBlur: (e) => { e.currentTarget.style.background = 'transparent'; },
         onClick: () => { setOpen(false); it.onSelect(); },
       },
-      h('span', { style: { display: 'flex', color: it.color || 'var(--color-muted-foreground)' } }, h(Icon, { name: it.icon, size: 'md' })),
-      it.label))) : null);
+      h('span', { style: { display: 'flex', color: it.danger ? 'var(--color-destructive)' : it.color || 'var(--color-muted-foreground)' } }, h(Icon, { name: it.icon, size: 'md' })),
+      h('span', { style: it.danger ? { color: 'var(--color-destructive)' } : undefined }, it.label)))) : null);
 }
