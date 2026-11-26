@@ -46,6 +46,9 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 - **SFTPGo** in the app bar: your files, with a URL for every folder and file.
   Upload (button or drop), new folder, rename, delete, download, attach to a new message.
 
+- **Command palette** (Ctrl+K): "SFTPGo: Open files", "SFTPGo: Shares", and "SFTPGo: Connect"
+  while not connected.
+
 ## Develop
 
 ```bash

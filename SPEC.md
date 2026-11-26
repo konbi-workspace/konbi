@@ -407,6 +407,9 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
   - Lists `GET /user/shares` with name, paths, scope, expiry, uses and last use.
   - **Copy link** and **Revoke** (`DELETE /user/shares/{id}`).
 - **Phone layout:** a single column, with actions in a menu.
+  As built: the UI kit has no menu, so on phones the toolbars use icon-only
+  buttons and the filter opens from a search button; Refresh and the Shares
+  button are left out (the bottom bar has Shares).
 - **Permissions:** `ui:app-page`, `ui:download-file`, `compose:open`, `http:proxy`.
 - **As built (0.4.0, ahead of M3 at lip's request):** the Files page with clean
   URLs, upload (button and drop, one at a time, up to 24 MB each), new folder,
@@ -524,7 +527,7 @@ Other rules:
 | M1 | F1 + client, errors, paths, plus one-click sign-in (F1b via konbi-connect) | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
 | M2 | F2 attach copies + F4 save | **done 2026-11-26**: files go both ways in the e2e test (`infra/stack/tests/e2e_m2.py`) |
 | M3 | F7 + share links in F2, F3 | **done 2026-11-26**: links open on the SFTPGo share page (`infra/stack/tests/e2e_share.py`) |
-| M4 | F6 page + shares tab, F8 | page usable on desktop and phone |
+| M4 | F6 page + shares tab, F8 | **done 2026-11-26**: page usable on desktop and phone (`tests/e2e_page.py` checks 400 px) |
 | M5 | F5 request files | upload link accepts a file from a logged-out browser |
 | M6 | 1.0.0 release | zip attached to a Forgejo release, README with screenshots |
 | S1 | konbi-sftpgo: login flow + self-revoke (v2 auth) | separate PR in `konbi/konbi-sftpgo` |

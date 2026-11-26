@@ -120,6 +120,7 @@ function FilesBrowser({ api, client, connection, target }) {
   const [jobs, setJobs] = useState([]);
   const [busy, setBusy] = useState(null);
   const [dragging, setDragging] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
   const inputRef = useRef(null);
   const controllers = useRef(new Map());
   const queue = useRef(Promise.resolve());
@@ -204,25 +205,32 @@ function FilesBrowser({ api, client, connection, target }) {
   if (file) {
     toolbar = h(Toolbar, null,
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
-      h(Text, { weight: 'medium', truncate: true }, file.name),
+      narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
-      canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: narrow, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
+      canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
       h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),
       h(ToolbarButton, { icon: 'pencil', label: t('files.rename'), compact: true, disabled: !!busy, onClick: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) }),
       h(ToolbarButton, { icon: 'trash', label: t('files.delete'), compact: true, disabled: !!busy, onClick: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) }),
       h(ToolbarButton, { icon: 'external-link', label: t('files.open'), compact: true, onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(client.webUrl(folder))).catch(() => {}) }));
-  } else {
+  } else if (narrow && filterOpen) {
+    // Phones: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,
-      ...browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) }),
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[1],
+      h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
+  } else {
+    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) });
+    toolbar = h(Toolbar, null,
+      crumbs,
+      narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => inputRef.current?.click() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
-      h(ToolbarButton, { icon: 'link', label: t('shares.title'), compact: true, onClick: () => void Promise.resolve(api.ui.openPage(SHARES_PAGE_ID, '')).catch(() => {}) }),
+      narrow ? null : h(ToolbarButton, { icon: 'link', label: t('shares.title'), compact: true, onClick: () => void Promise.resolve(api.ui.openPage(SHARES_PAGE_ID, '')).catch(() => {}) }),
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null,
-      h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));
+      narrow ? null : h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));
   }
 
   // Rename or delete the folder being shown, from its own page.

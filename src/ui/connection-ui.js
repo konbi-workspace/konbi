@@ -8,10 +8,15 @@ import {
 } from '../lib/connection.js';
 import { SftpgoError, errorText, needsConnect } from '../lib/errors.js';
 import { hostOf } from '../lib/paths.js';
+import { refreshCommands } from '../lib/commands.js';
 
 /** status: loading | disconnected | approving | waiting | connected | expired | error */
 export function useConnection(api, { pollOpts } = {}) {
   const [state, setState] = useState({ status: 'loading' });
+  // Keep the palette's "Connect" entry in step with the connection.
+  useEffect(() => {
+    if (['connected', 'disconnected', 'expired'].includes(state.status)) void refreshCommands(api).catch(() => {});
+  }, [state.status]);
   const mounted = useRef(true);
   const flowRef = useRef(null);
   const set = (next) => { if (mounted.current) setState(next); };

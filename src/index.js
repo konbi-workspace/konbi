@@ -10,6 +10,7 @@ import { emlName } from './lib/save.js';
 import { linkBlock } from './lib/shares.js';
 import { errorText } from './lib/errors.js';
 import { shouldOffer } from './lib/offload.js';
+import { refreshCommands } from './lib/commands.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
 import { FilesPage, PAGE_ID } from './ui/files-page.js';
@@ -22,6 +23,7 @@ export async function activate(api) {
     { id: PAGE_ID, title: t('page.title'), icon: 'cloud' },
     { id: SHARES_PAGE_ID, title: t('shares.title'), icon: 'link' },
   ]);
+  await refreshCommands(api);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('actions.saveAttachment'), icon: 'cloud-upload' }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('actions.saveMessage'), icon: 'cloud-upload' }]);
@@ -43,6 +45,11 @@ export async function onAction(api, { surface, actionId, context } = {}) {
         api.toast.error(errorText(t, err));
       }
     }
+    return;
+  }
+  if (surface === 'command-palette') {
+    const page = actionId === 'open-shares' ? SHARES_PAGE_ID : PAGE_ID;   // "connect": the Files page shows Connect
+    try { await api.ui.openPage(page, ''); } catch { /* not mounted yet */ }
     return;
   }
   let props;

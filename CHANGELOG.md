@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (M4)
+
+- Command palette entries: Open files, Shares, and Connect while not connected.
+- Files page on phones: icon-only toolbars, filter behind a search button.
+
 ## 0.5.0 (M3)
 
 - Share links: Share as links… in the picker (link block at the caret),

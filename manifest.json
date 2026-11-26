@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -17,7 +17,8 @@
     "ui:app-page",
     "ui:download-file",
     "compose:open",
-    "compose:write"
+    "compose:write",
+    "ui:commands"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.20.0",
@@ -203,7 +204,10 @@
       "offload.uploading": "Uploading {loaded} of {total}",
       "offload.stopped": "Stopped. Try again, attach it as usual, or leave it out.",
       "offload.tooBig": "Files over {limit} can't go to SFTPGo from here yet. Attach it as usual or leave it out.",
-      "error.too_large_upload": "Too big to upload from here (100 MB at most)."
+      "error.too_large_upload": "Too big to upload from here (100 MB at most).",
+      "commands.files": "SFTPGo: Open files",
+      "commands.shares": "SFTPGo: Shares",
+      "commands.connect": "SFTPGo: Connect"
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -386,7 +390,10 @@
       "offload.uploading": "{loaded} von {total} hochgeladen",
       "offload.stopped": "Angehalten. Erneut versuchen, normal anhängen oder weglassen.",
       "offload.tooBig": "Dateien über {limit} können von hier noch nicht in SFTPGo abgelegt werden. Normal anhängen oder weglassen.",
-      "error.too_large_upload": "Zu groß zum Hochladen von hier (höchstens 100 MB)."
+      "error.too_large_upload": "Zu groß zum Hochladen von hier (höchstens 100 MB).",
+      "commands.files": "SFTPGo: Dateien öffnen",
+      "commands.shares": "SFTPGo: Freigaben",
+      "commands.connect": "SFTPGo: Verbinden"
     }
   },
   "credentials": {

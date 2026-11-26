@@ -94,3 +94,16 @@ describe('offload (F3)', () => {
     expect(r.html).toContain('big.zip');
   });
 });
+
+describe('command palette (F8)', () => {
+  it('offers Connect only while not connected', async () => {
+    const { refreshCommands } = await import('../src/lib/commands.js');
+    for (const connected of [true, false]) {
+      const api = fakeApi({ handlers: { 'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected }] } });
+      await refreshCommands(api);
+      const [surface, list] = api.calls('ui.setActions').at(-1).args;
+      expect(surface).toBe('command-palette');
+      expect(list.map((c) => c.id)).toEqual(connected ? ['open-files', 'open-shares'] : ['open-files', 'open-shares', 'connect']);
+    }
+  });
+});
