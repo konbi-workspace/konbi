@@ -33,7 +33,7 @@ same places.
 | Bulwark | 1.22.0 (our fork, `konbi/konbi-bulwark`) | `minAppVersion` **1.20.0**, for `optionalPermissions` and the composer API |
 | SFTPGo | 2.7.x (our fork, `konbi/konbi-sftpgo`) | REST API v2, user scope only |
 | Stalwart | any version Bulwark supports (`konbi/konbi-stalwart`) | not used by the plugin directly |
-| Authelia | 4.39.x (`konbi/konbi-authelia`) | OpenID Connect provider for every service (§4a) |
+| Authelia | 4.39.x (`konbi/konbi-authelia`) | sign-in for SFTPGo (OIDC) and the admin pages (§4a) |
 | LLDAP | 0.6.x | user and group directory, the single place accounts are created (§4a) |
 
 ## 3. Architecture
@@ -144,37 +144,44 @@ itself. The plugin has to fit into it, and it changes how §4 works.
 
 ### Roles
 
+Running in the dev stack (`konbi/infra`, `stack/`) since 2026-11-26.
+
 | Component | Role |
 |---|---|
-| **LLDAP** | The source of truth for people and groups. An admin creates a user once (uid, display name, `mail`, groups). |
-| **Authelia** | Sign-in for everything: password + 2FA (TOTP or WebAuthn), sessions, and the OpenID Connect provider. Authelia reads users from LLDAP (`authentication_backend.ldap.implementation: lldap`). |
-| **Stalwart** | Reads accounts and mail addresses from LLDAP (LDAP directory). Accepts Authelia access tokens for JMAP/IMAP through its OIDC directory. |
-| **Bulwark** | Signs users in with Authelia (`OAUTH_ENABLED=true`, `OAUTH_ISSUER_URL`=Authelia), then talks JMAP to Stalwart with that token. |
-| **SFTPGo** | Web client sign-in with Authelia (`httpd.bindings[].oidc`, `username_field: preferred_username`). Its **pre-login hook** creates the SFTPGo user on first sign-in from the OIDC claims (home dir, quota by LLDAP group, `allow_api_key_auth: true`). |
+| **LLDAP** | The source of truth for people and groups. An admin creates a user once (uid, display name, `mail`, aliases, groups). |
+| **Stalwart** | Uses LLDAP as its **only** directory (Stalwart 1.x accepts one): looks up accounts, aliases and groups, and checks passwords with an LDAP bind. It is also the **OAuth/OIDC provider for Bulwark**. Its built-in file storage is disabled (SFTPGo replaces it). |
+| **Bulwark** | Signs users in through Stalwart's OAuth provider (`OAUTH_ISSUER_URL` = Stalwart), then talks JMAP to Stalwart with that token. |
+| **Authelia** | Reads users from LLDAP. OIDC provider for **SFTPGo**; forward-auth with 2FA in front of the admin pages (LLDAP UI, SFTPGo admin). Not used by Bulwark or Stalwart. |
+| **SFTPGo** | Web client signs in with Authelia (`username_field: preferred_username`). WebDAV checks LLDAP passwords through an external auth hook. A **pre-login hook** creates the SFTPGo user on first sign-in for members of `files` (`sftpgo-hooks` in `konbi/infra`). |
 | **Forgejo** | Optional: an OIDC auth source with Authelia, so the team uses the same accounts. |
+
+Why Bulwark doesn't sign in through Authelia: Stalwart can't use an LDAP
+directory and an OIDC directory at the same time, and it needs LDAP to
+find recipients, aliases and groups.
 
 ```
                      ┌──────────┐
-     admin ────────► │  LLDAP   │  users, groups, mail
+     admin ────────► │  LLDAP   │  users, groups, aliases
                      └────┬─────┘
-             LDAP bind    │    LDAP lookups
-          ┌───────────────┼────────────────┐
-          ▼               │                ▼
-   ┌────────────┐         │         ┌────────────┐
-   │  Authelia  │ ◄───────┘         │  Stalwart  │
-   │  (OIDC)    │                   │ (mailboxes)│
-   └─────┬──────┘                   └─────▲──────┘
-  OIDC   │ sign-in                         │ JMAP + token
-  ┌──────┼──────────────┬─────────────────┘
-  ▼      ▼              ▼
- Bulwark SFTPGo      Forgejo
+          LDAP bind +     │      LDAP bind + lookups
+          lookups         │
+   ┌──────────────────────┼─────────────────────┐
+   ▼                      ▼                     ▼
+┌────────────┐     ┌────────────┐        ┌─────────────┐
+│  Stalwart  │     │  Authelia  │        │ sftpgo-hooks│
+│ mail, OAuth│     │ OIDC, 2FA  │        │ WebDAV auth,│
+└─────┬──────┘     └──┬──────┬──┘        │ create users│
+ OAuth│+ JMAP     OIDC│      │forward-   └──────┬──────┘
+      ▼               ▼      ▼auth              │
+   Bulwark          SFTPGo ◄─┴─ LLDAP UI,  ◄────┘
+                               SFTPGo admin
 ```
 
 ### One account, from creation to use
 
 1. An admin adds `alice` to LLDAP with `mail: alice@konbi.cc` and the groups `mail` and `files`.
 2. Stalwart sees her in the directory, so her mailbox exists.
-3. Alice signs in to Bulwark through Authelia and sets up 2FA on first use.
+3. Alice signs in to Bulwark on Stalwart's login page with her LLDAP password.
 4. The first time she opens SFTPGo (directly, or through the plugin's
    **Connect**), Authelia signs her in, and the pre-login hook creates her
    SFTPGo user. Group `files` selects the quota and folder template.
@@ -191,13 +198,16 @@ itself. The plugin has to fit into it, and it changes how §4 works.
   becomes the normal path. The user approves "Bulwark Mail" on SFTPGo's page
   after one Authelia sign-in, which is usually already active, so it's one click.
 - **Admin-issued keys (§4 v1)** stay as a fallback for setups without Authelia.
-- **Username:** the same everywhere (LLDAP `uid` = OIDC `preferred_username`
-  = SFTPGo username = Stalwart account name). The plugin can show "Connected
+- **Username:** LLDAP `uid` = OIDC `preferred_username` = SFTPGo username.
+  Stalwart accepts the uid at login but names the account after the
+  primary address (`alice@konbi.cc`). The plugin can show "Connected
   as alice" from `proxy.accounts()` once S1 stores the username.
 
 ### Deprovisioning
 
-- **Disabled in LLDAP:** Authelia refuses sign-in, and Stalwart refuses the account.
+- **Disabled in LLDAP** (removed from `mail` / `files`): Stalwart refuses sign-in
+  and delivery; Authelia still signs her in, but the pre-login hook disables
+  her SFTPGo user on the next login.
 - **SFTPGo:**
   - Existing API keys would keep working, so a nightly sync job (`P2`)
     disables SFTPGo users who aren't in LLDAP's `files` group and deletes
@@ -207,13 +217,13 @@ itself. The plugin has to fit into it, and it changes how §4 works.
 
 ### Platform work items
 
-| # | Content | Where |
+| # | Content | Status |
 |---|---|---|
-| P1 | SFTPGo pre-login hook: create or update users from OIDC claims and LLDAP groups | small service or script next to SFTPGo, or `konbi-sftpgo` |
-| P2 | Sync job LLDAP → SFTPGo: disable or remove users, revoke API keys | same as P1 |
-| P3 | Authelia config: OIDC clients for Bulwark, SFTPGo, Forgejo, plus 2FA policy | `konbi/infra` (new repo) |
-| P4 | Stalwart: LDAP directory on LLDAP, OIDC directory on Authelia | `konbi/infra` |
-| P5 | docker-compose for the whole stack (LLDAP, Authelia, Stalwart, Bulwark, SFTPGo) behind one reverse proxy with TLS | `konbi/infra`; also used for e2e tests (§11) |
+| P1 | SFTPGo hooks: WebDAV passwords against LLDAP; create users in `files` on first login, disable those who left | done (`konbi/infra` `stack/sftpgo-hooks`) |
+| P2 | Sync job LLDAP → SFTPGo: disable or remove users, revoke API keys | open |
+| P3 | Authelia: LLDAP backend, OIDC client for SFTPGo, 2FA for admin pages | done (`stack/authelia`) |
+| P4 | Stalwart: LDAP directory on LLDAP, OAuth client for Bulwark, file storage off | done (`stack/stalwart`) |
+| P5 | Compose for the whole stack behind Caddy with TLS, plus end-to-end tests | done (`stack/`, dev on `*.dev.konbi.cc`) |
 
 ## 5. Features
 
@@ -473,7 +483,7 @@ Other rules:
 
 ## 12. Open questions
 
-1. **Auth:** with Authelia planned, do we build S1 (login flow) before 1.0
+1. **Auth:** with Authelia in front of SFTPGo, do we build S1 (login flow) before 1.0
    and keep admin-issued keys only as a fallback? (Recommended.)
 2. **LLDAP groups:** are `mail` and `files` the right groups? Should quota
    tiers be groups (`files-10g`, `files-100g`)?
