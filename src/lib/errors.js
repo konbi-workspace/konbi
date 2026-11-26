@@ -17,7 +17,7 @@ export class SftpgoError extends Error {
 export const ERROR_CODES = [
   'not_connected', 'auth', 'forbidden', 'not_found', 'exists', 'quota', 'too_large', 'rate_limited',
   'timeout', 'unreachable', 'blocked', 'server', 'cancelled', 'wrong_server', 'bad_answer', 'bad_path',
-  'rejected', 'unknown',
+  'rejected', 'login_expired', 'denied', 'no_signin', 'unknown',
 ];
 
 // The proxy marks its own refusals (res.proxyError).

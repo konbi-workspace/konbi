@@ -11,13 +11,18 @@ See [SPEC.md](SPEC.md) for what it will do.
 **Settings → Add-ons → SFTPGo**. Attaching, saving and sharing files come in M2–M4
 (see the milestones in SPEC.md §10).
 
-## Connecting (v1: API key)
+## Connecting
 
-1. Sign in once to the SFTPGo web client, so your SFTPGo account exists.
-2. An admin issues you a key. In the konbi dev stack:
-   `~/konbi/infra/stack/scripts/sftpgo-apikey.sh <username>`.
-3. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, and paste the key.
-   The key is stored on the Bulwark server and only sent to SFTPGo.
+In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, confirm the server,
+and click **Allow** in the tab that opens (you sign in through Authelia if you
+aren't already). Bulwark and the page show the same code. SFTPGo then issues a
+key that goes straight to Bulwark's server; nobody copies it. **Disconnect**
+deletes the key in SFTPGo. This needs konbi's connect service next to SFTPGo
+(SPEC §4, v1.5).
+
+Without that service (admin setting **Connect by signing in** off), use **Use an
+API key** and paste a key an admin issued: in the konbi dev stack,
+`~/konbi/infra/stack/scripts/sftpgo-apikey.sh <username>`.
 
 The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
 credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the

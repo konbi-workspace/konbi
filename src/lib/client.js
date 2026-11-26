@@ -16,7 +16,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * when it went through. GETs are retried once on network errors, timeouts and
  * 429 (SPEC §8); other methods only when the user asks.
  */
-export async function sftpgoRequest(api, url, init = {}, { sleep = wait } = {}) {
+export async function sftpgoRequest(api, url, init = {}, { sleep = wait, accept = [] } = {}) {
   const method = String(init.method ?? 'GET').toUpperCase();
   const attempts = method === 'GET' ? 2 : 1;
   for (let attempt = 1; ; attempt++) {
@@ -24,6 +24,7 @@ export async function sftpgoRequest(api, url, init = {}, { sleep = wait } = {}) 
     try {
       const res = await api.proxy.fetch(CREDENTIAL, url, init);
       if (init.signal?.aborted) throw new SftpgoError('cancelled');
+      if (res && !res.proxyError && accept.includes(res.status)) return res;
       err = errorFromResponse(res);
       if (!err) return res;
     } catch (thrown) {
@@ -34,7 +35,7 @@ export async function sftpgoRequest(api, url, init = {}, { sleep = wait } = {}) 
   }
 }
 
-function parseJson(body) {
+export function parseJson(body) {
   if (body && typeof body === 'object') return body;
   try { return JSON.parse(String(body ?? '')); } catch { throw new SftpgoError('bad_answer'); }
 }

@@ -127,6 +127,45 @@ S3 (§10) lifts this in our fork.
 Drawback: SFTPGo only lets admins create API keys, so every user needs an
 admin to issue one.
 
+### v1.5: one-click sign-in through konbi-connect (built, default)
+
+The same result as v2 below, without patching SFTPGo. A small service next to
+SFTPGo (`connect.py` in konbi/infra `stack/sftpgo-hooks`, served under
+`https://files.<domain>/konbi-connect/`) runs a login flow shaped like
+Nextcloud's Login Flow v2:
+
+1. **Connect SFTPGo** calls `api.proxy.connect('sftpgo', { mode: 'signin' })`;
+   the host's dialog approves the server.
+2. The plugin starts a flow: `POST /konbi-connect/flow` → `{ login_url,
+   poll_endpoint, poll_token, code }`. Both addresses must be on the approved
+   server, or the plugin refuses.
+3. The plugin opens `login_url` and shows the code. The page sits behind
+   Authelia (forward-auth sets `Remote-User`), shows the account and the same
+   code, and asks **Allow**.
+4. On Allow, the service creates a user-scope API key named "Bulwark Mail" for
+   that account with SFTPGo's admin API (deleting the user's previous one, and
+   creating the SFTPGo user if they never signed in there).
+5. The plugin polls `POST /konbi-connect/poll` with `capture: { secret:
+   'api_key', username: 'username' }`: 404 while pending, 200 once. The proxy
+   stores the key; the plugin never sees it.
+6. **Disconnect** calls `POST /konbi-connect/revoke` through the proxy (the key
+   in the header proves possession), which deletes the key in SFTPGo, then
+   `api.proxy.disconnect`.
+
+Safeguards: `flow` and `poll` only answer requests from inside the stack's
+network (Bulwark's server), so nobody on the internet can start a flow; flows
+expire after 10 minutes and are single-use; the page names the account and the
+code and protects its form with a per-flow nonce bound to the signed-in user;
+Caddy drops client-sent `Remote-User` headers before Authelia sets them. The
+remaining risk is the one every login flow has: a signed-in Bulwark user could
+send their approve link to someone else and ask them to click Allow. The code
+on both screens is there to make that obvious.
+
+Admin config `signIn` (default true) turns this on; with it off, or when the
+server has no `/konbi-connect` (404), users paste an admin-issued key (v1).
+This covers what S1's login flow was for; S1 stays open only if we want it in
+SFTPGo itself.
+
 ### v2: self-service sign-in (needs a patch in konbi-sftpgo)
 
 This adds a Nextcloud-style login flow to our SFTPGo fork:
@@ -465,7 +504,7 @@ Other rules:
 | # | Content | Done when |
 |---|---|---|
 | M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Workflow written; waits for an Actions runner (konbi/infra) |
-| M1 | F1 + client, errors, paths | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
+| M1 | F1 + client, errors, paths, plus one-click sign-in (F1b via konbi-connect) | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
 | M2 | F2 attach copies + F4 save | files go both ways in the e2e test |
 | M3 | F7 + share links in F2, F3 | links open on the SFTPGo share page |
 | M4 | F6 page + shares tab, F8 | page usable on desktop and phone |

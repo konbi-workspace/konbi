@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+- One-click connect: approve access on a page next to SFTPGo (behind Authelia)
+  instead of pasting a key; Bulwark and the page show the same code. The key goes
+  straight to Bulwark's credential store. Disconnect deletes it in SFTPGo.
+- "Use an API key" stays for servers without the connect service (admin setting
+  **Connect by signing in**).
+- Settings shows the SFTPGo account name.
+
+## 0.1.0
 
 - Connect SFTPGo with a user API key, kept by Bulwark's credential proxy (F1).
   The settings section (Settings → Add-ons → SFTPGo) shows the server and the
