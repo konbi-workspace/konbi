@@ -514,7 +514,7 @@ These go in the command palette (`ui:commands`):
 - Limits: 24 MB per file (Bulwark's buffered proxy), no progress while Stirling
   works.
 
-### F11 Folder navigation in the left menu (dropdown tree), planned
+### F11 Folder navigation in the left menu (dropdown tree), built in 0.11.0
 
 > Asked 2026-11-26 (lip): "drop down navigation inside folder". Issue #28.
 
@@ -538,7 +538,7 @@ Today the left menu lists Home and the top-level folders only. To reach
 - Limits: 200 subfolders per branch shown, then "Show all in the list".
 
 Done when: a folder three levels down is reachable from the menu without the
-list, the path to the current folder is always unfolded, and `e2e_page.py`
+list, the path to the current folder is always unfolded, and `tests/e2e_tree.py`
 checks both.
 
 ## 6. Permissions summary

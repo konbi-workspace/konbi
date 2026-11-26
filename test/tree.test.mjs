@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+import { BRANCH_LIMIT, ancestors, currentFolder, treeKey, visibleRows } from '../src/lib/tree.js';
+
+const ok = (...names) => ({ status: 'ok', folders: names.map((p) => ({ path: p, name: p.split('/').pop() })) });
+
+describe('folder tree', () => {
+  it('lists ancestors', () => {
+    expect(ancestors('/a/b/c')).toEqual(['/', '/a', '/a/b', '/a/b/c']);
+    expect(ancestors('/')).toEqual(['/']);
+  });
+  it('draws open branches depth first, with chevrons only where needed', () => {
+    const b = new Map([['/', ok('/A', '/B')], ['/A', ok('/A/x')], ['/A/x', ok()]]);
+    const rows = visibleRows(b, new Set(['/A']));
+    expect(rows.map((r) => [r.path, r.level, r.open, r.hasChildren])).toEqual([
+      ['/A', 1, true, true], ['/A/x', 2, false, false], ['/B', 1, false, true],
+    ]);
+  });
+  it('shows a retry row for a failed branch and cuts long ones', () => {
+    const many = ok(...Array.from({ length: BRANCH_LIMIT + 5 }, (_, i) => `/f${i}`));
+    const b = new Map([['/', many], ['/f0', { status: 'error', folders: [] }]]);
+    const rows = visibleRows(b, new Set(['/f0']));
+    expect(rows[1]).toEqual({ error: '/f0', level: 2 });
+    expect(rows.at(-1)).toEqual({ more: '/', level: 1 });
+    expect(rows.filter((r) => r.path).length).toBe(BRANCH_LIMIT);
+  });
+  it('highlights the folder, or the parent of a selected file', () => {
+    const b = new Map([['/', ok('/A')], ['/A', ok('/A/x')]]);
+    expect(currentFolder('/A/x', b)).toBe('/A/x');
+    expect(currentFolder('/A/report.pdf', b)).toBe('/A');
+    expect(currentFolder('/', b)).toBe('/');
+  });
+  it('moves with the keyboard like a tree', () => {
+    const b = new Map([['/', ok('/A', '/B')], ['/A', ok('/A/x')]]);
+    const closed = visibleRows(b, new Set());
+    expect(treeKey('ArrowRight', closed, 0)).toEqual({ toggle: '/A' });
+    expect(treeKey('Enter', closed, 1)).toEqual({ open: '/B' });
+    expect(treeKey('ArrowLeft', closed, 0)).toEqual({ focus: -1 });
+    const open = visibleRows(b, new Set(['/A']));
+    expect(treeKey('ArrowRight', open, 0)).toEqual({ focus: 1 });
+    expect(treeKey('ArrowLeft', open, 1)).toEqual({ focus: 0 });
+    expect(treeKey('ArrowLeft', open, 0)).toEqual({ toggle: '/A' });
+    expect(treeKey('ArrowDown', open, 2)).toBe(null);
+  });
+});

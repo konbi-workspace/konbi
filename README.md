@@ -45,8 +45,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   it go in the message. Whoever gets it can drop files there, without seeing what's inside.
 - **Large attachments:** from 10 MB (setting), Bulwark offers to put the file in SFTPGo
   (`Mail attachments/<date>/`) and add a link instead. Up to 100 MB.
-- **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files and your top
-  folders, Share links, Upload links) and a URL for every place. Upload (button or drop),
+- **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files as a folder tree, Share links, Upload links) and a URL for every place. Upload (button or drop),
   new folder, rename, delete, download, attach to a new message.
 - **PDF tools:** Convert to PDF, and on a PDF compress, rotate, merge, split, remove pages,
   page numbers, watermark, OCR, password. Needs a Stirling-PDF (`pdfUrl`, `pdfApiKey`).

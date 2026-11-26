@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -330,7 +330,11 @@
       "pdf.lang.chi_sim": "Chinese (simplified)",
       "error.pdf_off": "The PDF service isn’t set up or refused the request. Ask your administrator.",
       "error.pdf_failed": "The PDF service couldn’t do that.",
-      "error.pdf_password": "This PDF needs its password, or the password is wrong."
+      "error.pdf_password": "This PDF needs its password, or the password is wrong.",
+      "tree.open": "Open {name}",
+      "tree.close": "Close {name}",
+      "tree.error": "Couldn't load. Try again",
+      "tree.showAll": "Show all in the list"
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -639,7 +643,11 @@
       "pdf.lang.chi_sim": "Chinesisch (vereinfacht)",
       "error.pdf_off": "Der PDF-Dienst ist nicht eingerichtet oder hat die Anfrage abgelehnt. Fragen Sie Ihre Administration.",
       "error.pdf_failed": "Der PDF-Dienst konnte das nicht.",
-      "error.pdf_password": "Dieses PDF braucht sein Passwort, oder das Passwort ist falsch."
+      "error.pdf_password": "Dieses PDF braucht sein Passwort, oder das Passwort ist falsch.",
+      "tree.open": "{name} aufklappen",
+      "tree.close": "{name} zuklappen",
+      "tree.error": "Konnte nicht geladen werden. Erneut versuchen",
+      "tree.showAll": "Alle in der Liste zeigen"
     }
   },
   "credentials": {

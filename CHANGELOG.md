@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- The left menu's **My files** is a folder tree (#28, SPEC F11): every folder has
+  a chevron that opens its subfolders in place, loaded when first opened; the
+  way to the folder on the right is always unfolded and highlighted (also for a
+  selected or edited file); keyboard like a tree (arrows, Home/End, Enter); a
+  retry row when a branch fails; at most 200 folders per branch, then "Show all
+  in the list".
+
 ## 0.10.0
 
 - PDF tools with Stirling-PDF, inside the app. On a PDF, **PDF tools**:

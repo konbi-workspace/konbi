@@ -1,11 +1,12 @@
 // The SFTPGo app's frame, laid out like Bulwark's Contacts and Calendar: a
-// left menu (header with the app name and Upload, My files with the top
-// folders, Links with share and upload links, the account at the bottom)
+// left menu (header with the app name and Upload, My files as a folder tree
+// (SPEC F11), Links with share and upload links, the account at the bottom)
 // and the content on the right. On phones the menu folds behind a button.
 
-import { createElement as h, useEffect, useState } from 'react';
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Text, ToolbarButton } from '@plugin-host/ui';
-import { hostOf } from '../lib/paths.js';
+import { hostOf, parentPath } from '../lib/paths.js';
+import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -50,6 +51,71 @@ function NavRow({ icon, label, count, active, indent, onClick }) {
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
+function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
+  const t = api.i18n.t;
+  const rows = useMemo(() => visibleRows(tree.branches, tree.expanded), [tree.branches, tree.expanded]);
+  const [focus, setFocus] = useState(null); // index into rows; -1 = Home
+  const refs = useRef([]);
+  const homeRef = useRef(null);
+  useEffect(() => {
+    if (focus === null) return;
+    (focus === -1 ? homeRef.current : refs.current[focus])?.focus();
+  }, [focus, rows]);
+  const activeIndex = rows.findIndex((r) => r.path === active);
+  const tabIndexFor = (i) => ((focus ?? (activeIndex >= 0 ? activeIndex : -1)) === i ? 0 : -1);
+  const onKey = (i) => (e) => {
+    if (i === -1) {
+      if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); setFocus(0); }
+      else if (e.key === 'Enter') { e.preventDefault(); onHome(); }
+      return;
+    }
+    const act = treeKey(e.key, rows, i);
+    if (!act) return;
+    e.preventDefault();
+    if ('focus' in act) setFocus(act.focus);
+    else if (act.toggle) tree.toggle(act.toggle);
+    else if (act.open) onOpen(act.open);
+  };
+  const row = (r, i) => {
+    const pad = 14 + r.level * 14;
+    if (r.error) {
+      return h('button', { key: `e:${r.error}`, type: 'button', ref: (el) => { refs.current[i] = el; }, tabIndex: tabIndexFor(i), onKeyDown: onKey(i), role: 'treeitem', 'aria-level': r.level + 1,
+        style: { ...styles.row(false), paddingInlineStart: pad, color: 'var(--color-muted-foreground)', fontSize: 13 }, onClick: () => tree.retry(r.error) },
+      h(Icon, { name: 'alert-triangle', size: 'xs' }), h('span', { style: styles.label }, t('tree.error')));
+    }
+    if (r.more) {
+      return h('button', { key: `m:${r.more}`, type: 'button', ref: (el) => { refs.current[i] = el; }, tabIndex: tabIndexFor(i), onKeyDown: onKey(i), role: 'treeitem', 'aria-level': r.level + 1,
+        style: { ...styles.row(false), paddingInlineStart: pad, color: 'var(--color-muted-foreground)', fontSize: 13 }, onClick: () => onOpen(r.more) },
+      h('span', { style: styles.label }, t('tree.showAll')));
+    }
+    const on = r.path === active;
+    return h('div', {
+      key: r.path, role: 'treeitem', 'aria-level': r.level + 1, 'aria-expanded': r.hasChildren ? r.open : undefined, 'aria-selected': on, 'data-path': r.path,
+      style: { ...styles.row(on), padding: 0, paddingInlineStart: pad - 18, gap: 0 },
+    },
+    h('button', {
+      type: 'button', tabIndex: -1, 'aria-label': t(r.open ? 'tree.close' : 'tree.open', { name: r.name }),
+      style: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 28, border: 0, background: 'none', cursor: r.hasChildren ? 'pointer' : 'default', color: 'var(--color-muted-foreground)', visibility: r.hasChildren ? 'visible' : 'hidden', flex: 'none' },
+      onClick: (e) => { e.stopPropagation(); if (r.hasChildren) tree.toggle(r.path); },
+    }, r.status === 'loading' && r.open ? h(Icon, { name: 'loader-2', size: 'xs' }) : h(Icon, { name: r.open ? 'chevron-down' : 'chevron-right', size: 'xs' })),
+    h('button', {
+      type: 'button', ref: (el) => { refs.current[i] = el; }, tabIndex: tabIndexFor(i), onKeyDown: onKey(i), onFocus: () => setFocus(i),
+      style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
+      onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
+    },
+    h('span', { style: { display: 'flex', color: on ? 'var(--color-primary)' : 'var(--color-muted-foreground)' } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'sm' })),
+    h('span', { style: styles.label, title: r.path }, r.name)));
+  };
+  refs.current = [];
+  return h('div', { role: 'tree', 'aria-label': t('app.myFiles') },
+    h('div', { role: 'treeitem', 'aria-level': 1, 'aria-selected': homeActive },
+      h('button', { type: 'button', ref: homeRef, tabIndex: (focus ?? (activeIndex >= 0 ? activeIndex : -1)) === -1 ? 0 : -1, onKeyDown: onKey(-1), onFocus: () => setFocus(-1),
+        style: styles.row(homeActive), onClick: onHome, 'aria-current': homeActive ? 'page' : undefined },
+      h('span', { style: { display: 'flex', width: 16, color: homeActive ? 'var(--color-primary)' : 'var(--color-muted-foreground)' } }, h(Icon, { name: 'home', size: 'sm' })),
+      h('span', { style: styles.label }, t('browser.home')))),
+    h('div', { role: 'group' }, rows.map(row)));
+}
+
 function Group({ label, open, onToggle, children }) {
   return h('div', null,
     h('button', { type: 'button', style: styles.group, onClick: onToggle, 'aria-expanded': open },
@@ -57,12 +123,57 @@ function Group({ label, open, onToggle, children }) {
     open ? children : null);
 }
 
-/** Top folders and link counts for the menu; reloads when `reloadKey` changes. */
+// Open folders survive the page moving around (and the frame, while it lives).
+const remembered = new Set();
+
+/**
+ * The folder tree: branches loaded on demand (folders only), the open set, and
+ * the path to `target` always open. Everything reloads when `reloadKey` changes.
+ */
+export function useFolderTree(client, reloadKey, target) {
+  const [branches, setBranches] = useState(() => new Map());
+  const [expanded, setExpanded] = useState(() => new Set(remembered));
+  const loading = useRef(new Set());
+  const load = (path) => {
+    if (loading.current.has(path)) return;
+    loading.current.add(path);
+    setBranches((b) => new Map(b).set(path, { status: 'loading', folders: b.get(path)?.folders ?? [] }));
+    client.list(path).then(
+      (entries) => setBranches((b) => new Map(b).set(path, { status: 'ok', folders: entries.filter((e) => e.isDir).map((e) => ({ path: e.path, name: e.name })) })),
+      () => setBranches((b) => new Map(b).set(path, { status: 'error', folders: [] })),
+    ).finally(() => loading.current.delete(path));
+  };
+  // A change anywhere: forget what was loaded; the effect below loads what's open again.
+  useEffect(() => { setBranches(new Map()); }, [client, reloadKey]);
+  // The way to the current place is open.
+  useEffect(() => {
+    if (!target) return;
+    // Its parents only: the target may be a selected file, and it is highlighted anyway.
+    const path = ancestors(parentPath(target)).slice(1);
+    setExpanded((e) => {
+      const missing = path.filter((p) => !e.has(p));
+      if (!missing.length) return e;
+      const next = new Set(e); missing.forEach((p) => { next.add(p); remembered.add(p); });
+      return next;
+    });
+  }, [target]);
+  // Load Home and every open folder not loaded yet.
+  useEffect(() => {
+    for (const p of ['/', ...expanded]) if (!branches.has(p)) load(p);
+  }, [branches, expanded]);
+  const toggle = (path) => setExpanded((e) => {
+    const next = new Set(e);
+    if (next.has(path)) { next.delete(path); remembered.delete(path); } else { next.add(path); remembered.add(path); }
+    return next;
+  });
+  return { branches, expanded, toggle, load, retry: (path) => { setBranches((b) => { const n = new Map(b); n.delete(path); return n; }); } };
+}
+
+/** Link counts for the menu; reloads when `reloadKey` changes. */
 export function useSidebarData(client, reloadKey) {
-  const [data, setData] = useState({ folders: null, shares: null, uploads: null });
+  const [data, setData] = useState({ shares: null, uploads: null });
   useEffect(() => {
     let live = true;
-    client.list('/').then((e) => { if (live) setData((d) => ({ ...d, folders: e.filter((x) => x.isDir) })); }, () => {});
     client.listShares().then((s) => {
       if (live) setData((d) => ({ ...d, shares: s.filter((x) => x.scope !== 2).length, uploads: s.filter((x) => x.scope === 2).length }));
     }, () => {});
@@ -74,10 +185,15 @@ export function useSidebarData(client, reloadKey) {
 export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, menu = false, setMenu = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
+  // The folder shown on the right (or holding the selected or edited file).
+  const target = route.kind === 'files' || route.kind === 'edit' ? route.target : null;
+  const tree = useFolderTree(client, reloadKey, target === null ? null : route.kind === 'edit' ? parentPath(target) : target);
+  const active = target === null ? null : route.kind === 'edit' ? parentPath(target) : currentFolder(target, tree.branches);
+  // Look inside the current folder too, so its chevron shows only when it has subfolders.
+  const known = active && active !== '/' && tree.branches.get(parentPath(active))?.folders?.some((f) => f.path === active);
+  useEffect(() => { if (known && !tree.branches.has(active)) tree.load(active); }, [known, active, tree.branches]);
   const [open, setOpen] = useState({ files: true, links: true });
   const go = (path) => { setMenu(false); void openRoute(api, path); };
-  const inFiles = route.kind === 'files';
-  const top = inFiles && route.target !== '/' ? '/' + route.target.slice(1).split('/')[0] : null;
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
   const sidebar = h('nav', { style: narrow ? { ...styles.side, ...styles.sideOverlay } : styles.side, 'aria-label': t('app.menu') },
@@ -87,10 +203,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(NavRow, { icon: 'home', label: t('browser.home'), active: inFiles && route.target === '/', onClick: () => go('') }),
-        (data.folders ?? []).map((f) => h(NavRow, {
-          key: f.path, icon: 'folder', label: f.name, indent: true, active: top === f.path, onClick: () => go(pagePath(f.path)),
-        }))),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)) })),
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }))),
