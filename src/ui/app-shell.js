@@ -25,19 +25,21 @@ const styles = {
   side: {
     width: SIDEBAR_WIDTH, flex: `0 0 ${SIDEBAR_WIDTH}px`, display: 'flex', flexDirection: 'column',
     borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-sidebar, var(--color-background))', height: '100%',
+    minWidth: 0, overflow: 'hidden',
   },
   sideOverlay: { position: 'fixed', inset: 0, zIndex: 20, width: '100%', flex: 'none' },
   header: {
     display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px 0 12px', height: 56,
     borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15,
   },
-  scroll: { flex: 1, overflowY: 'auto', padding: '6px 0' },
+  // Never sideways: rows shrink and names end in an ellipsis (full path on hover).
+  scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0', minWidth: 0 },
   group: {
     display: 'flex', alignItems: 'center', gap: 4, padding: '12px 14px 4px', fontSize: 12,
     color: 'var(--color-muted-foreground)', background: 'none', border: 0, width: '100%', cursor: 'pointer', textAlign: 'start',
   },
   row: (active, indent) => ({
-    display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start',
+    display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, boxSizing: 'border-box', overflow: 'hidden', border: 0, cursor: 'pointer', textAlign: 'start',
     padding: `7px 12px 7px ${indent ? 26 : 14}px`, fontSize: 14,
     color: active ? 'var(--color-primary)' : 'var(--color-foreground)',
     background: active ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent',
@@ -86,7 +88,8 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
     else if (act.open) onOpen(act.open);
   };
   const row = (r, i) => {
-    const pad = 14 + r.level * 14;
+    // Indent stops growing after 6 levels, so deep folders keep room for their name.
+    const pad = 14 + Math.min(r.level, 6) * 14;
     if (r.error) {
       return h('button', { key: `e:${r.error}`, type: 'button', ref: (el) => { refs.current[i] = el; }, tabIndex: tabIndexFor(i), onKeyDown: onKey(i), role: 'treeitem', 'aria-level': r.level + 1,
         style: { ...styles.row(false), paddingInlineStart: pad, color: 'var(--color-muted-foreground)', fontSize: 13 }, onClick: () => tree.retry(r.error) },

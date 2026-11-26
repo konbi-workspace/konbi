@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2
+
+- The left menu never scrolls sideways: rows can't grow past it, long names end
+  in an ellipsis (the full path on hover), and indentation stops after 6 levels.
+- Deep paths no longer push the breadcrumb into the toolbar buttons: it keeps
+  Home, "…" and the last two folders, long names shortened, and may shrink.
+
 ## 0.11.1
 
 - Coloured icons in the left menu, like Mail's sidebar: Home in the Inbox

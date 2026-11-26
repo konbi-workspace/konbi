@@ -67,6 +67,19 @@ export function breadcrumb(path) {
   return crumbs;
 }
 
+/**
+ * A breadcrumb that fits a toolbar: Home, "…" for the middle, the last `keep`
+ * folders; names longer than `max` characters are shortened. "…" leads to the
+ * folder just above the ones shown.
+ */
+export function compactBreadcrumb(path, { keep = 2, max = 28 } = {}) {
+  const crumbs = breadcrumb(path);
+  const short = (c) => (c.name.length > max ? { ...c, name: c.name.slice(0, max - 1) + '…', full: c.name } : c);
+  if (crumbs.length <= keep + 2) return crumbs.map(short);
+  const hidden = crumbs.slice(1, crumbs.length - keep);
+  return [crumbs[0], { name: '…', path: hidden[hidden.length - 1].path, collapsed: hidden.map((c) => c.name) }, ...crumbs.slice(-keep).map(short)];
+}
+
 /** The origin of an address the user or admin typed ("files.example.com" works), or null. */
 export function originOf(value) {
   const raw = String(value ?? '').trim();

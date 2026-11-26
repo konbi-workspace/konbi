@@ -42,3 +42,19 @@ describe('folder tree', () => {
     expect(treeKey('ArrowDown', open, 2)).toBe(null);
   });
 });
+
+import { compactBreadcrumb } from '../src/lib/paths.js';
+describe('compact breadcrumb', () => {
+  it('keeps short paths as they are', () => {
+    expect(compactBreadcrumb('/a/b').map((c) => c.name)).toEqual(['', 'a', 'b']);
+  });
+  it('collapses the middle of deep paths, "…" leading one level above', () => {
+    const c = compactBreadcrumb('/a/b/c/d/e');
+    expect(c.map((x) => x.name)).toEqual(['', '…', 'd', 'e']);
+    expect(c[1].path).toBe('/a/b/c');
+  });
+  it('shortens long names', () => {
+    const c = compactBreadcrumb('/' + 'x'.repeat(40), { max: 10 });
+    expect(c[1].name).toBe('xxxxxxxxx…');
+  });
+});

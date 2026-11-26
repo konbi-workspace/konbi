@@ -4,7 +4,7 @@
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
-import { breadcrumb } from '../lib/paths.js';
+import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
@@ -41,12 +41,14 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
 export function browserBar({ api, browser, path, onNavigate }) {
   const t = api.i18n.t;
   return [
-    h(Breadcrumbs, {
-      key: 'crumbs',
-      items: breadcrumb(path).map((c) => ({ id: c.path, label: c.name || t('browser.home') })),
-      onSelect: (id) => onNavigate(id),
-      label: t('browser.location'),
-    }),
+    // Deep paths collapse in the middle and the crumbs may shrink, so they never
+    // push into the toolbar's buttons.
+    h('div', { key: 'crumbs', style: { minWidth: 0, flex: '0 1 auto', overflow: 'hidden', whiteSpace: 'nowrap' }, title: path },
+      h(Breadcrumbs, {
+        items: compactBreadcrumb(path).map((c) => ({ id: c.path, label: c.name || t('browser.home') })),
+        onSelect: (id) => onNavigate(id),
+        label: t('browser.location'),
+      })),
     h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: t('browser.filter'), label: t('browser.filter') }),
   ];
 }
