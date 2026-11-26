@@ -1,4 +1,6 @@
 # konbi dev stack: Let's Encrypt certificates for *.dev.konbi.cc ($BASE_DOMAIN).
+# Every site compresses (encode): the server is in Singapore, and the editors'
+# scripts are megabytes (EdenText 2.5 MB, Excalidraw 1.3 MB uncompressed).
 
 (authelia) {
 	forward_auth authelia:9091 {
@@ -8,19 +10,23 @@
 }
 
 auth.{$BASE_DOMAIN} {
+	encode zstd gzip
 	reverse_proxy authelia:9091
 }
 
 mail.{$BASE_DOMAIN} {
+	encode zstd gzip
 	reverse_proxy bulwark:3000
 }
 
 stalwart.{$BASE_DOMAIN} {
+	encode zstd gzip
 	reverse_proxy stalwart:8080
 }
 
 # LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login
 ldap.{$BASE_DOMAIN} {
+	encode zstd gzip
 	import authelia
 	reverse_proxy lldap:17170
 }
@@ -33,11 +39,13 @@ ldap.{$BASE_DOMAIN} {
 # The sandbox is inherited, so EdenText itself runs with an opaque origin and loads its
 # own (module, crossorigin) scripts and styles cross-origin: allow that. Public static files.
 docs.{$BASE_DOMAIN} {
+	encode zstd gzip
 	header Access-Control-Allow-Origin "*"
 	reverse_proxy edentext:80
 }
 
 draw.{$BASE_DOMAIN} {
+	encode zstd gzip
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
 	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
 	header Access-Control-Allow-Origin "*"
@@ -45,6 +53,7 @@ draw.{$BASE_DOMAIN} {
 }
 
 files.{$BASE_DOMAIN} {
+	encode zstd gzip
 	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
 	# SFTPGo's X-SFTPGO-API-KEY), so the bulwark-sftpgo plugin sends X-API-Key and we rename it.
 	# Remove once Bulwark lists X-SFTPGO-API-KEY (konbi-bulwark issue).
@@ -92,5 +101,6 @@ files.{$BASE_DOMAIN} {
 
 # SFTPGo WebDAV (LLDAP password, checked by sftpgo-hooks)
 dav.{$BASE_DOMAIN} {
+	encode zstd gzip
 	reverse_proxy sftpgo:10080
 }
