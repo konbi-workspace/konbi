@@ -29,6 +29,14 @@ credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the
 reverse proxy in front of SFTPGo renames it (see `stack/caddy/Caddyfile` in
 konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 
+## Using it
+
+- **Attach > From SFTPGo** in the composer: tick files, **Attach copies**. Files over
+  24 MB are greyed out (share links for those come in M3).
+- **Save to SFTPGo** in an attachment's **More actions** menu, and **Save message to
+  SFTPGo** in the open message's toolbar (saved as `<subject>.eml`). Pick a folder or
+  make one; an existing name gets " (2)". The notification links to the folder.
+
 ## Develop
 
 ```bash

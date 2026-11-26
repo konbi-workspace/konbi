@@ -350,7 +350,10 @@ permissions it needs. All strings shown to users live in `manifest.json` → `lo
     plugin limit), then `POST /user/files/upload`.
   - If the name exists, it adds " (2)".
   - A toast confirms, with an **Open in SFTPGo** action.
-- **Permissions:** `email:read`, `email:blob-read`, `ui:toolbar`, `http:proxy`.
+- **Permissions:** `email:read`, `email:blob-read`, `ui:toolbar`, `ui:notifications`, `http:proxy`.
+- **As built (M2):** the confirmation is a notification with an **Open in SFTPGo**
+  link to the folder in the web client. Message file names drop characters
+  Windows can't use (`<>:"\|?*`), since people sync these folders over WebDAV.
 
 ### F5 Request files (upload link)
 
@@ -505,7 +508,7 @@ Other rules:
 |---|---|---|
 | M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Workflow written; waits for an Actions runner (konbi/infra) |
 | M1 | F1 + client, errors, paths, plus one-click sign-in (F1b via konbi-connect) | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
-| M2 | F2 attach copies + F4 save | files go both ways in the e2e test |
+| M2 | F2 attach copies + F4 save | **done 2026-11-26**: files go both ways in the e2e test (`infra/stack/tests/e2e_m2.py`) |
 | M3 | F7 + share links in F2, F3 | links open on the SFTPGo share page |
 | M4 | F6 page + shares tab, F8 | page usable on desktop and phone |
 | M5 | F5 request files | upload link accepts a file from a logged-out browser |

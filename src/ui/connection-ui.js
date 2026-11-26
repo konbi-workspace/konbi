@@ -85,7 +85,12 @@ export function useConnection(api, { pollOpts } = {}) {
     return doConnect();
   }, [api, doConnect]);
 
-  return { ...state, refresh, connect: doConnect, cancel, signOut, reconnect };
+  /** Any error from an SFTPGo request: switches to "expired" when the key stopped working. */
+  const report = useCallback((err) => {
+    if (needsConnect(err)) set({ status: 'expired', fixed: state.fixed, error: err });
+  }, [state.fixed]);
+
+  return { ...state, refresh, connect: doConnect, cancel, signOut, reconnect, report };
 }
 
 async function disconnectQuietly(api) {

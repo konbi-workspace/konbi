@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Attach > From SFTPGo: pick files in a folder browser (filter, last folder
+  remembered) and attach copies, up to 24 MB each.
+- Save to SFTPGo on attachments, and Save message to SFTPGo (as .eml), into a
+  folder you pick or create; names never overwrite.
+- Fix: plugin hooks get the api from activate(), as the host calls them with
+  the payload only.
+
 ## 0.2.0
 
 - One-click connect: approve access on a page next to SFTPGo (behind Authelia)

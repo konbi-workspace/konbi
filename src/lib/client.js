@@ -6,6 +6,8 @@ import { SftpgoError, errorFromException, errorFromResponse, isTransient } from 
 import { joinPath, normalizePath } from './paths.js';
 
 export const CREDENTIAL = 'sftpgo';
+/** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
+export const BUFFERED_LIMIT = 24 * 1024 * 1024;
 const DIR_BIT = 2147483648; // Go's fs.ModeDir
 const SYMLINK_BIT = 134217728; // fs.ModeSymlink
 
@@ -74,6 +76,51 @@ export function createClient(api, origin, opts = {}) {
       const data = parseJson(res.body);
       if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
       return sortEntries(data.map((raw) => toEntry(dir, raw)).filter(Boolean), locale);
+    },
+
+    /** The names in `path`; an empty list when the folder doesn't exist yet. */
+    async names(path) {
+      try {
+        return (await this.list(path)).map((e) => e.name);
+      } catch (err) {
+        if (err instanceof SftpgoError && err.code === 'not_found') return [];
+        throw err;
+      }
+    },
+
+    /** A file's bytes (Uint8Array). Files over BUFFERED_LIMIT are refused as too_large. */
+    async download(entry, { signal, onProgress } = {}) {
+      if ((Number(entry.size) || 0) > BUFFERED_LIMIT) throw new SftpgoError('too_large', { detail: entry.name });
+      const res = await sftpgoRequest(api, `${base}/files?path=${encodeURIComponent(normalizePath(entry.path))}`, { responseType: 'arraybuffer', signal }, opts);
+      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
+      onProgress?.(bytes.byteLength, bytes.byteLength);
+      return bytes;
+    },
+
+    /** Writes `body` (ArrayBuffer, Uint8Array or Blob) to `path`, making missing folders. Overwrites. */
+    async upload(path, body, { signal, onProgress } = {}) {
+      const p = normalizePath(path);
+      await sftpgoRequest(api, `${base}/files/upload?path=${encodeURIComponent(p)}&mkdir_parents=true`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body,
+        responseType: 'text',
+        signal,
+        onProgress,
+      }, opts);
+      return p;
+    },
+
+    /** Makes a folder (and its parents). */
+    async mkdir(path) {
+      const p = normalizePath(path);
+      await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(p)}&mkdir_parents=true`, { method: 'POST', responseType: 'text' }, opts);
+      return p;
+    },
+
+    /** The SFTPGo web client page of a folder, for "Open in SFTPGo". */
+    webUrl(folder = '/') {
+      return `${origin}/web/client/files?path=${encodeURIComponent(normalizePath(folder))}`;
     },
   };
 }

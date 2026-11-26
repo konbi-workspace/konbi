@@ -17,7 +17,8 @@ export class SftpgoError extends Error {
 export const ERROR_CODES = [
   'not_connected', 'auth', 'forbidden', 'not_found', 'exists', 'quota', 'too_large', 'rate_limited',
   'timeout', 'unreachable', 'blocked', 'server', 'cancelled', 'wrong_server', 'bad_answer', 'bad_path',
-  'rejected', 'login_expired', 'denied', 'no_signin', 'unknown',
+  'rejected', 'login_expired', 'denied', 'no_signin', 'attach_refused', 'mail_upload', 'mail_rate_limited',
+  'unknown',
 ];
 
 // The proxy marks its own refusals (res.proxyError).
@@ -85,6 +86,16 @@ export function errorFromException(err, signal) {
   return new SftpgoError('unknown', { detail: message.slice(0, 200) });
 }
 
+/** An exception from the mail side (api.jmap.uploadBlob, api.email.*): not SFTPGo's fault. */
+export function mailError(err, signal) {
+  if (err instanceof SftpgoError) return err;
+  if (signal?.aborted) return new SftpgoError('cancelled');
+  const message = String(err?.message ?? err ?? '');
+  if (/rate.?limit|too many requests|429/i.test(message)) return new SftpgoError('mail_rate_limited');
+  if (/larger than|too large|413|25 MB/i.test(message)) return new SftpgoError('too_large');
+  return new SftpgoError('mail_upload', { detail: message.slice(0, 200) });
+}
+
 /** Whether the user should be offered to connect again. */
 export function needsConnect(err) {
   return err instanceof SftpgoError && ['auth', 'not_connected', 'wrong_server'].includes(err.code);
@@ -101,5 +112,7 @@ export function errorText(t, err) {
   const code = ERROR_CODES.includes(e.code) ? e.code : 'unknown';
   if (code === 'rate_limited' && e.retryAfter) return t('error.rate_limited_wait', { seconds: e.retryAfter });
   const text = t(`error.${code}`);
-  return ['forbidden', 'rejected', 'unknown', 'bad_answer'].includes(code) && e.detail ? `${text} (${e.detail})` : text;
+  if (code === 'attach_refused' && e.detail) return t('error.attach_refused_name', { name: e.detail });
+  if (code === 'too_large' && e.detail) return t('error.too_large_name', { name: e.detail });
+  return ['forbidden', 'rejected', 'unknown', 'bad_answer', 'mail_upload'].includes(code) && e.detail ? `${text} (${e.detail})` : text;
 }

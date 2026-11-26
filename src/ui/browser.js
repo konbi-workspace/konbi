@@ -1,0 +1,96 @@
+// The SFTPGo folder browser shared by the file picker (F2) and the folder
+// picker (F4): breadcrumb, a filter box for the current folder, and the rows,
+// drawn with the app's UI kit. Pattern from Bulwark's Nextcloud plugin (AGPL-3.0).
+
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
+import { breadcrumb } from '../lib/paths.js';
+import { errorText } from '../lib/errors.js';
+import { formatSize } from '../lib/format.js';
+
+/** The listing of the folder at `path`, with a filter. */
+export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
+  const locale = api.i18n.getLocale?.();
+  const [filter, setFilter] = useState('');
+  const [state, setState] = useState({ loading: true, entries: [], error: null });
+  const [retry, setRetry] = useState(0);
+  const seq = useRef(0);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
+  useEffect(() => { setFilter(''); }, [path]);
+  useEffect(() => {
+    const mine = ++seq.current;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    client.list(path, { locale }).then(
+      (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
+      (error) => {
+        if (seq.current !== mine) return;
+        setState({ loading: false, entries: [], error });
+        onErrorRef.current?.(error);
+      },
+    );
+  }, [client, path, reloadKey, retry]);
+
+  const q = filter.trim().toLowerCase();
+  const shown = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
+  return { ...state, shown, filter, setFilter, reload: () => setRetry((n) => n + 1) };
+}
+
+/** Breadcrumbs and the filter box. */
+export function browserBar({ api, browser, path, onNavigate }) {
+  const t = api.i18n.t;
+  return [
+    h(Breadcrumbs, {
+      key: 'crumbs',
+      items: breadcrumb(path).map((c) => ({ id: c.path, label: c.name || t('browser.home') })),
+      onSelect: (id) => onNavigate(id),
+      label: t('browser.location'),
+    }),
+    h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: t('browser.filter'), label: t('browser.filter') }),
+  ];
+}
+
+/**
+ * The rows. mode "files": tick files, open folders; "folder": only folders.
+ * `isDisabled(entry)` greys out a file and `disabledHint` says why.
+ */
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint }) {
+  const t = api.i18n.t;
+  const locale = api.i18n.getLocale?.();
+  const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
+  let body;
+  if (browser.loading) {
+    body = h(Loading, { label: t('browser.loading') });
+  } else if (browser.error) {
+    body = h(EmptyState, {
+      icon: 'alert-triangle', compact: true, title: errorText(t, browser.error),
+      actions: h(Button, { variant: 'secondary', size: 'sm', onClick: browser.reload }, t('common.retry')),
+    });
+  } else if (rows.length === 0) {
+    body = h(EmptyState, { icon: 'folder-open', compact: true, title: browser.filter ? t('browser.noMatch') : mode === 'folder' ? t('browser.noFolders') : t('browser.empty') });
+  } else {
+    body = rows.map((entry) => {
+      const isSelected = selected?.has(entry.path) ?? false;
+      const off = !entry.isDir && (mode === 'folder' || isDisabled?.(entry));
+      const tickable = mode === 'files' && !entry.isDir && !off;
+      return h(ListRow, {
+        key: entry.path,
+        title: entry.name,
+        subtitle: off && mode === 'files' ? disabledHint : undefined,
+        icon: entry.isDir ? 'folder' : entry.name,
+        folder: entry.isDir,
+        meta: entry.isDir ? undefined : [formatSize(entry.size, locale)],
+        selected: isSelected,
+        disabled: off,
+        checked: tickable ? isSelected : undefined,
+        onCheck: tickable ? () => onToggle?.(entry) : undefined,
+        onClick: () => {
+          if (entry.isDir) { onNavigate(entry.path); return; }
+          if (tickable) onToggle?.(entry);
+        },
+      });
+    });
+  }
+  return h(List, { label: t('browser.location') }, body);
+}

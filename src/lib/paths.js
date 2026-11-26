@@ -54,6 +54,19 @@ export function uniqueName(name, taken) {
   }
 }
 
+/** The folders from the top down to `path`: [{ name: '', path: '/' }, { name: 'a', path: '/a' }, …]. */
+export function breadcrumb(path) {
+  const p = normalizePath(path);
+  const crumbs = [{ name: '', path: '/' }];
+  if (p === '/') return crumbs;
+  let acc = '';
+  for (const part of p.slice(1).split('/')) {
+    acc += '/' + part;
+    crumbs.push({ name: part, path: acc });
+  }
+  return crumbs;
+}
+
 /** The origin of an address the user or admin typed ("files.example.com" works), or null. */
 export function originOf(value) {
   const raw = String(value ?? '').trim();
