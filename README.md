@@ -37,6 +37,9 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   SFTPGo** in the open message's toolbar (saved as `<subject>.eml`). Pick a folder or
   make one; an existing name gets " (2)". The notification links to the folder.
 
+- **SFTPGo** in the app bar: your files, with a URL for every folder and file.
+  Upload (button or drop), new folder, rename, delete, download, attach to a new message.
+
 ## Develop
 
 ```bash

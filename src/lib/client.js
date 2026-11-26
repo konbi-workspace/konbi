@@ -118,6 +118,20 @@ export function createClient(api, origin, opts = {}) {
       return p;
     },
 
+    /** Renames or moves a file or folder to the full path `target`. */
+    async move(path, target) {
+      const from = normalizePath(path); const to = normalizePath(target);
+      await sftpgoRequest(api, `${base}/file-actions/move?path=${encodeURIComponent(from)}&target=${encodeURIComponent(to)}`, { method: 'POST', responseType: 'text' }, opts);
+      return to;
+    },
+
+    /** Deletes a file, or a folder with everything in it. */
+    async remove(entry) {
+      const p = normalizePath(entry.path);
+      if (p === '/') throw new SftpgoError('bad_path');
+      await sftpgoRequest(api, `${base}/${entry.isDir ? 'dirs' : 'files'}?path=${encodeURIComponent(p)}`, { method: 'DELETE', responseType: 'text' }, opts);
+    },
+
     /** The SFTPGo web client page of a folder, for "Open in SFTPGo". */
     webUrl(folder = '/') {
       return `${origin}/web/client/files?path=${encodeURIComponent(normalizePath(folder))}`;

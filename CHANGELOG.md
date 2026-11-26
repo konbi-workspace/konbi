@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- SFTPGo page in the app bar (/apps/sftpgo/files/...): browse with clean URLs
+  (Back, Forward, reload and bookmarks work), upload by button or drop, new
+  folder, rename and delete, download, attach to a new message, open in SFTPGo.
+
 ## 0.3.0
 
 - Attach > From SFTPGo: pick files in a folder browser (filter, last folder

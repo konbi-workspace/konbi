@@ -14,6 +14,7 @@ function sftpgo(names = [], extra = {}) {
     'proxy.fetch': async (_c, url, init) => {
       if (url.includes('/dirs?') && (init.method ?? 'GET') === 'GET') return res(200, names.map((name) => ({ name, mode: 420, size: 1 })));
       if (url.includes('/files/upload?')) return res(201, '{"message":"ok"}');
+      if (url.includes('/file-actions/move?')) return res(200, '{}');
       if (url.includes('/dirs?')) return res(201, '{}');
       if (url.includes('/files?')) return res(200, new Uint8Array([1, 2, 3]).buffer);
       return res(404);
@@ -105,5 +106,38 @@ describe('locales', () => {
     const { readFileSync } = await import('node:fs');
     const m = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
     for (const loc of Object.values(m.locales)) for (const v of Object.values(loc)) expect(v).not.toMatch(/\{\{/);
+  });
+});
+
+import { canDownload, deleteEntry, renameEntry } from '../src/lib/files.js';
+import { pagePath } from '../src/ui/files-page.js';
+
+describe('Files page helpers', () => {
+  it('maps SFTPGo paths to page paths', () => {
+    expect(pagePath('/')).toBe('');
+    expect(pagePath('/Projects/2026')).toBe('Projects/2026');
+  });
+  it('renames through file-actions/move, keeping the folder', async () => {
+    const api = sftpgo([], { 'ui.prompt': async () => ({ name: 'new.txt' }) });
+    expect(await renameEntry(api, createClient(api, O), { path: '/a/old.txt', name: 'old.txt' })).toBe('/a/new.txt');
+    expect(api.calls('proxy.fetch').at(-1).args[1]).toBe('https://f/api/v2/user/file-actions/move?path=%2Fa%2Fold.txt&target=%2Fa%2Fnew.txt');
+  });
+  it('deletes only after confirmation, files and folders on their own endpoint', async () => {
+    let yes = false;
+    const api = sftpgo([], { 'ui.confirm': async () => yes });
+    const c = createClient(api, O);
+    expect(await deleteEntry(api, c, { path: '/x.txt', name: 'x.txt' })).toBe(false);
+    expect(api.calls('proxy.fetch')).toHaveLength(0);
+    yes = true;
+    await deleteEntry(api, c, { path: '/x.txt', name: 'x.txt' });
+    await deleteEntry(api, c, { path: '/D', name: 'D', isDir: true });
+    expect(api.calls('proxy.fetch').map((x) => [x.args[2].method, x.args[1]])).toEqual([
+      ['DELETE', 'https://f/api/v2/user/files?path=%2Fx.txt'], ['DELETE', 'https://f/api/v2/user/dirs?path=%2FD'],
+    ]);
+  });
+  it('never downloads pages or programs', () => {
+    expect(canDownload({ name: 'a.pdf', size: 1 })).toBe(true);
+    expect(canDownload({ name: 'a.html', size: 1 })).toBe(false);
+    expect(canDownload({ name: 'D', isDir: true })).toBe(false);
   });
 });

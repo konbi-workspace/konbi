@@ -405,6 +405,12 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
   - **Copy link** and **Revoke** (`DELETE /user/shares/{id}`).
 - **Phone layout:** a single column, with actions in a menu.
 - **Permissions:** `ui:app-page`, `ui:download-file`, `compose:open`, `http:proxy`.
+- **As built (0.4.0, ahead of M3 at lip's request):** the Files page with clean
+  URLs, upload (button and drop, one at a time, up to 24 MB each), new folder,
+  rename and delete for files and for the folder shown, download, attach to a
+  new message, Open in SFTPGo. A URL to a file opens its folder with the file
+  selected; one to something gone opens its folder. Not yet: the Shares page
+  and Share link… (M3, with F7), uploads over 24 MB, a phone menu for actions.
 
 ### F7 Share options (shared by F2, F3, F5, F6)
 

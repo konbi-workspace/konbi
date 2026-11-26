@@ -3,16 +3,18 @@
 // Every request to SFTPGo goes through the webmail's secret proxy with the
 // "sftpgo" credential (an SFTPGo user API key), so the key never reaches the
 // plugin. M1: connection and settings (F1). M2: attach from SFTPGo (F2),
-// save attachments and messages to SFTPGo (F4).
+// save attachments and messages to SFTPGo (F4). F6: the SFTPGo page.
 
 import { getApi, setApi } from './lib/host.js';
 import { emlName } from './lib/save.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
+import { FilesPage, PAGE_ID } from './ui/files-page.js';
 
 export async function activate(api) {
   setApi(api);
   const t = api.i18n.t;
+  await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud' }]);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('actions.saveAttachment'), icon: 'cloud-upload' }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('actions.saveMessage'), icon: 'cloud-upload' }]);
@@ -57,4 +59,5 @@ export const hooks = {
 export const slots = {
   'settings-section': { component: SettingsSection },
   'plugin-dialog': { component: PluginDialog },
+  'app-page': { component: FilesPage },
 };

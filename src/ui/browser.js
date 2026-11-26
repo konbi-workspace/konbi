@@ -6,7 +6,7 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
 import { breadcrumb } from '../lib/paths.js';
 import { errorText } from '../lib/errors.js';
-import { formatSize } from '../lib/format.js';
+import { formatDate, formatSize } from '../lib/format.js';
 
 /** The listing of the folder at `path`, with a filter. */
 export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
@@ -52,10 +52,12 @@ export function browserBar({ api, browser, path, onNavigate }) {
 }
 
 /**
- * The rows. mode "files": tick files, open folders; "folder": only folders.
- * `isDisabled(entry)` greys out a file and `disabledHint` says why.
+ * The rows. mode "files": tick files, open folders; "folder": only folders;
+ * "manage" (Files page): click selects one file. `isDisabled(entry)` greys out
+ * a file and `disabledHint` says why. `columns` adds a header and the date;
+ * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, before = null, empty = null }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.();
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
@@ -68,7 +70,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       actions: h(Button, { variant: 'secondary', size: 'sm', onClick: browser.reload }, t('common.retry')),
     });
   } else if (rows.length === 0) {
-    body = h(EmptyState, { icon: 'folder-open', compact: true, title: browser.filter ? t('browser.noMatch') : mode === 'folder' ? t('browser.noFolders') : t('browser.empty') });
+    body = !browser.filter && empty ? empty : h(EmptyState, { icon: 'folder-open', compact: true, title: browser.filter ? t('browser.noMatch') : mode === 'folder' ? t('browser.noFolders') : t('browser.empty') });
   } else {
     body = rows.map((entry) => {
       const isSelected = selected?.has(entry.path) ?? false;
@@ -80,17 +82,20 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         subtitle: off && mode === 'files' ? disabledHint : undefined,
         icon: entry.isDir ? 'folder' : entry.name,
         folder: entry.isDir,
-        meta: entry.isDir ? undefined : [formatSize(entry.size, locale)],
+        meta: columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected,
         disabled: off,
         checked: tickable ? isSelected : undefined,
         onCheck: tickable ? () => onToggle?.(entry) : undefined,
         onClick: () => {
           if (entry.isDir) { onNavigate(entry.path); return; }
-          if (tickable) onToggle?.(entry);
+          if (tickable || (mode === 'manage' && !off)) onToggle?.(entry);
         },
       });
     });
   }
-  return h(List, { label: t('browser.location') }, body);
+  const cols = columns ? [
+    { label: t('files.name') }, { label: t('files.size'), align: 'end' }, { label: t('files.modified'), align: 'end', hideNarrow: true },
+  ] : undefined;
+  return h(List, { label: t('browser.location'), columns: cols }, before, body);
 }
