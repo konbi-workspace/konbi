@@ -213,9 +213,9 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
-  const target = route.kind === 'files' || route.kind === 'edit' ? route.target : null;
-  const tree = useFolderTree(client, reloadKey, target === null ? null : route.kind === 'edit' ? parentPath(target) : target);
-  const active = target === null ? null : route.kind === 'edit' ? parentPath(target) : currentFolder(target, tree.branches);
+  const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
+  const tree = useFolderTree(client, reloadKey, target === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(target) : target);
+  const active = target === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(target) : currentFolder(target, tree.branches);
   // Look inside the current folder too, so its chevron shows only when it has subfolders.
   const known = active && active !== '/' && tree.branches.get(parentPath(active))?.folders?.some((f) => f.path === active);
   useEffect(() => { if (known && !tree.branches.has(active)) tree.load(active); }, [known, active, tree.branches]);

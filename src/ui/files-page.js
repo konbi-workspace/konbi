@@ -25,7 +25,9 @@ import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton } from './app-shell.js';
-import { PAGE_ID, editPath, openRoute, pagePath, parseRoute } from '../lib/routes.js';
+import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
+import { canPreview } from '../lib/preview.js';
+import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
 import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
@@ -99,7 +101,9 @@ function App({ api, client, connection, path }) {
   const [config, setConfig] = useState(null);
   useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
   const editorUrl = config === null ? null : (config.editorUrl || '');
-  const main = route.kind === 'edit'
+  const main = route.kind === 'view'
+    ? (config === null ? null : h(ViewerView, { key: route.target, api, client, connection, path: route.target, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
+    : route.kind === 'edit'
     ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, pdfUrl: config?.pdfUrl || '' })
@@ -209,6 +213,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     await openRoute(api, editPath(dest));
   });
   const edit = (entry) => void openRoute(api, editPath(entry.path));
+  const view = (entry) => void openRoute(api, viewPath(entry.path));
 
   // PDF tools (Stirling-PDF), when the admin set up the PDF service.
   const pdf = useMemo(() => createPdfClient(api, pdfUrl), [pdfUrl]);
@@ -279,6 +284,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
       narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
+      canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
       isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
       isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,

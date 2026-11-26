@@ -727,3 +727,15 @@ Delete (last, in red).
   layout). Measured: folder click to list ~0.1 s, no new frame, no restart.
 - Known: keyboard focus stays in the frame, so Bulwark shortcuts (Ctrl+K) only
   work after clicking outside Drive.
+
+### F14 Preview (0.17.0)
+**Preview** on a selected file opens it in place (`~view/<path>`), never in SFTPGo's pages:
+- **Text** (txt, log, csv, json, code…): a monospace editor; **Save** (or Ctrl+S) writes it back.
+  Over 2 MB it is read-only, over 20 MB not opened. UTF-8, else Latin-1; binary files refused.
+- **Markdown**: rendered (GFM: tables, task lists), with **Edit** to change the source. Rendered
+  as React elements from marked's tokens (Bulwark refuses plugins that set innerHTML): raw HTML
+  shows as text, links only http(s)/mailto, opening in a new tab.
+- **Pictures** (png, jpg, gif, webp, svg, bmp, avif): fitted, click for full size.
+- **PDF**: the konbi PDF viewer (pdf.js 4.10, `pdf.html` on the draw host), sent the bytes by
+  postMessage; pages render as they scroll in, zoom and fit width. Chrome's own viewer doesn't
+  run in the plugin sandbox, and Stirling-PDF would need a server round trip per page.

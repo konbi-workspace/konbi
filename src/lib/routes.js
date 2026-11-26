@@ -2,13 +2,14 @@
 //   ''              home folder        'Projects/2026'  a folder (or a file in it)
 //   '~shares[/id]'  share links        '~uploads[/id]'  upload links (request files)
 //   '~edit/<path>'  a document open in EdenText
+//   '~view/<path>'  a file previewed in place (text, Markdown, picture, PDF)
 // "~" starts the link views; a top-level folder whose name starts with "~"
 // is still reachable from its parent's list, just not by typing its URL.
 
 import { normalizePath } from './paths.js';
 
 export const PAGE_ID = 'files';
-export const SECTIONS = { shares: '~shares', uploads: '~uploads', edit: '~edit' };
+export const SECTIONS = { shares: '~shares', uploads: '~uploads', edit: '~edit', view: '~view' };
 
 /** What a page path shows: { kind: 'files', target } or { kind: 'shares'|'uploads', id }. */
 export function parseRoute(path) {
@@ -16,10 +17,11 @@ export function parseRoute(path) {
   const [first, second] = p.split('/');
   if (first === SECTIONS.shares) return { kind: 'shares', id: second || null };
   if (first === SECTIONS.uploads) return { kind: 'uploads', id: second || null };
-  if (first === SECTIONS.edit) {
+  if (first === SECTIONS.edit || first === SECTIONS.view) {
+    const kind = first === SECTIONS.edit ? 'edit' : 'view';
     try {
       const target = normalizePath('/' + p.split('/').slice(1).join('/'));
-      if (target !== '/') return { kind: 'edit', target };
+      if (target !== '/') return { kind, target };
     } catch { /* fall through to Home */ }
     return { kind: 'files', target: '/' };
   }
@@ -37,6 +39,11 @@ export function pagePath(path) {
 /** The page path that opens a document in the editor. */
 export function editPath(path) {
   return `${SECTIONS.edit}/${pagePath(path)}`;
+}
+
+/** The page path that previews a file. */
+export function viewPath(path) {
+  return `${SECTIONS.view}/${pagePath(path)}`;
 }
 
 /** Move the tab inside the app; false when the host couldn't. */

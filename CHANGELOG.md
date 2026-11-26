@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- **Preview** in place: text (edit and save), Markdown (rendered, editable), pictures, PDF (konbi PDF viewer, pdf.js). SPEC F14.
+
 ## 0.16.2
 
 - The menu bar has Mail's background (`--color-secondary`); in dark it was the page's black.

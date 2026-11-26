@@ -1,6 +1,6 @@
 {
   "name": "bulwark-sftpgo",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -18,5 +18,8 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "vitest": "^4.1.11"
+  },
+  "dependencies": {
+    "marked": "15.0.7"
   }
 }
