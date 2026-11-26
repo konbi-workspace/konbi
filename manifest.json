@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "Drive",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -341,7 +341,17 @@
       "zip.extract": "Extract",
       "zip.made": "Made {name}",
       "zip.extracted": "Extracted {count} files into {name}",
-      "error.zip_failed": "Couldn't handle this zip."
+      "error.zip_failed": "Couldn't handle this zip.",
+      "draw.new": "New whiteboard",
+      "draw.newTitle": "New whiteboard",
+      "draw.newPlaceholder": "Whiteboard",
+      "draw.export.png": "Save as PNG",
+      "draw.export.svg": "Save as SVG",
+      "draw.exported": "Saved {name} next to the whiteboard",
+      "new.button": "New",
+      "new.folder": "Folder",
+      "new.document": "Document",
+      "new.whiteboard": "Whiteboard"
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -661,7 +671,17 @@
       "zip.extract": "Entpacken",
       "zip.made": "{name} erstellt",
       "zip.extracted": "{count} Dateien nach {name} entpackt",
-      "error.zip_failed": "Diese ZIP-Datei konnte nicht verarbeitet werden."
+      "error.zip_failed": "Diese ZIP-Datei konnte nicht verarbeitet werden.",
+      "draw.new": "Neues Whiteboard",
+      "draw.newTitle": "Neues Whiteboard",
+      "draw.newPlaceholder": "Whiteboard",
+      "draw.export.png": "Als PNG speichern",
+      "draw.export.svg": "Als SVG speichern",
+      "draw.exported": "{name} neben dem Whiteboard gespeichert",
+      "new.button": "Neu",
+      "new.folder": "Ordner",
+      "new.document": "Dokument",
+      "new.whiteboard": "Whiteboard"
     }
   },
   "credentials": {
@@ -705,6 +725,13 @@
       "label": "Document editor (EdenText)",
       "description": "Address of the EdenText the plugin embeds to create and edit .docx and .odt files. It must also be in the plugin's frameOrigins (set when the plugin is packaged).",
       "placeholder": "https://docs.example.com",
+      "default": ""
+    },
+    "drawUrl": {
+      "type": "string",
+      "label": "Whiteboard editor (konbi draw)",
+      "description": "Address of the Excalidraw page the plugin embeds to create and edit .excalidraw whiteboards. It must also be in the plugin's frameOrigins.",
+      "placeholder": "https://draw.example.com",
       "default": ""
     },
     "pdfUrl": {
@@ -763,6 +790,7 @@
     }
   },
   "frameOrigins": [
-    "https://docs.dev.konbi.cc"
+    "https://docs.dev.konbi.cc",
+    "https://draw.dev.konbi.cc"
   ]
 }

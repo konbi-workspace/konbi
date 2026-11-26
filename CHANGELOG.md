@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.14.0
+
+- **Whiteboards** (#35, SPEC F13): New > Whiteboard creates a `.excalidraw`
+  file and opens it in konbi draw (Excalidraw 0.18, served by the stack at
+  `draw.`), inside Drive like documents. Save (or Ctrl+S) writes it back;
+  **Save as PNG / SVG** puts a picture next to it. Edit opens existing ones.
+  Admin setting `drawUrl`; `draw.` is in `frameOrigins`.
+- **New** is one toolbar button with a menu: Folder, Document, Whiteboard
+  (#36). The empty folder view has Upload and New.
+- The editor view is shared: EdenText or konbi draw, chosen by extension.
+
 ## 0.13.0
 
 - **Zip and unzip** (#34, SPEC F12). **Compress to zip** on a selected file, and

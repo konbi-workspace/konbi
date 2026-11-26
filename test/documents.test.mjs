@@ -45,3 +45,17 @@ describe('documents', () => {
     expect(editPath('/Projects/Letter.docx')).toBe('~edit/Projects/Letter.docx');
   });
 });
+
+import { drawingName, editorFor, isDrawing, isEditable } from '../src/lib/documents.js';
+describe('whiteboards', () => {
+  it('names and kinds', () => {
+    expect(drawingName('Plan')).toBe('Plan.excalidraw');
+    expect(drawingName('a/b.excalidraw')).toBe('a-b.excalidraw');
+    expect(isDrawing({ name: 'x.excalidraw' })).toBe(true);
+    expect(isEditable({ name: 'x.docx' })).toBe(true);
+  });
+  it('picks the editor by extension', () => {
+    expect(editorFor('x.excalidraw', {})).toMatchObject({ kind: 'draw', key: 'konbidraw', origin: 'https://draw.dev.konbi.cc', save: 'excalidraw' });
+    expect(editorFor('x.odt', { editorUrl: 'https://docs.example.com/x' })).toMatchObject({ kind: 'docs', key: 'edentext', origin: 'https://docs.example.com', save: 'odt' });
+  });
+});

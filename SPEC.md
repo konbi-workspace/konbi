@@ -686,3 +686,25 @@ Other rules:
 - Done when: `tests/e2e_zip.py` zips a folder with a subfolder and extracts it
   with the same content. Later: bigger zips (streaming), choosing several
   items, extracting into the current folder.
+
+### F13 Whiteboards (konbi draw), built in 0.14.0
+
+- konbi draw is Excalidraw 0.18 built from npm into a static page
+  (`infra/stack/draw`, served at `draw.<domain>`), the EdenText way: the plugin
+  holds the file and talks to the frame with `{konbidraw: 1, id, type}`
+  messages: `init` (locale, theme), `load` (bytes), `new`, `export`
+  (`excalidraw`, `png`, `svg`), `markSaved`; events `ready`, `dirty`,
+  `saveRequest` (Ctrl+S).
+- New > Whiteboard asks for a name and opens `~edit/<name>.excalidraw`, which
+  creates the file at once. Edit opens any `.excalidraw` file.
+- Save as PNG / SVG writes the picture next to the drawing (a free name).
+- Not yet: live co-editing, version history (ExcaliDash territory), the
+  shared library.
+- Done when: `tests/e2e_draw.py` draws a rectangle, saves, exports a PNG and
+  reopens it.
+
+### New menu (0.14.0)
+
+One **New** button in the toolbar (and the empty state) opens a menu: Folder,
+Document, Whiteboard. Arrow keys move, Escape or a click outside closes.
+

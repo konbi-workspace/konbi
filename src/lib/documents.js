@@ -27,18 +27,48 @@ export function documentName(raw, fallback = 'Document') {
 }
 
 /** The editor's origin from the admin setting (https only), for postMessage and frameOrigins. */
-export function editorOrigin(url) {
+export function editorOrigin(url, fallback = DEFAULT_EDITOR_URL) {
   try {
-    const u = new URL(url || DEFAULT_EDITOR_URL);
-    return u.protocol === 'https:' ? u.origin : new URL(DEFAULT_EDITOR_URL).origin;
-  } catch { return new URL(DEFAULT_EDITOR_URL).origin; }
+    const u = new URL(url || fallback);
+    return u.protocol === 'https:' ? u.origin : new URL(fallback).origin;
+  } catch { return new URL(fallback).origin; }
+}
+
+// Whiteboards (.excalidraw) with konbi draw, an Excalidraw page the stack serves
+// at draw.<domain> (infra/stack/draw), same request/event shape under `konbidraw`.
+export const DRAW_EXT = ['excalidraw'];
+export const DEFAULT_DRAW_URL = 'https://draw.dev.konbi.cc';
+
+/** A whiteboard the drawing editor opens. */
+export function isDrawing(entry) {
+  return !!entry && !entry.isDir && DRAW_EXT.includes(extOf(entry.name ?? baseName(entry.path ?? '')));
+}
+
+/** Anything Drive opens in an editor. */
+export const isEditable = (entry) => isDocument(entry) || isDrawing(entry);
+
+/** A new whiteboard's file name from what the user typed. */
+export function drawingName(raw, fallback = 'Whiteboard') {
+  const name = String(raw ?? '').trim().replace(/[\/\\:\u0000-\u001f]/g, '-') || fallback;
+  return extOf(name) === 'excalidraw' ? name : `${name}.excalidraw`;
+}
+
+/**
+ * Which editor opens `name`, and how: the frame's origin, the message key, the
+ * format Save writes, and the extra exports offered in the toolbar.
+ */
+export function editorFor(name, { editorUrl, drawUrl } = {}) {
+  if (DRAW_EXT.includes(extOf(name))) {
+    return { kind: 'draw', key: 'konbidraw', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), save: 'excalidraw', exports: ['png', 'svg'] };
+  }
+  return { kind: 'docs', key: 'edentext', origin: editorOrigin(editorUrl), save: saveFormat(name), exports: ['pdf'] };
 }
 
 /**
  * Talks to one EdenText frame: requests with ids and their replies, events
  * (ready, dirty, saveRequest, warning). `post` sends to the frame.
  */
-export function createEditorChannel(post, onEvent) {
+export function createEditorChannel(post, onEvent, key = 'edentext') {
   let next = 1;
   const pending = new Map();
   return {
@@ -46,12 +76,12 @@ export function createEditorChannel(post, onEvent) {
       const id = `r${next++}`;
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        post({ edentext: 1, id, ...msg }, transfer);
+        post({ [key]: 1, id, ...msg }, transfer);
       });
     },
     /** Feed every message from the frame here. */
     receive(data) {
-      if (!data || data.edentext !== 1) return;
+      if (!data || data[key] !== 1) return;
       const wait = data.id && pending.get(data.id);
       if (wait && !['ready', 'dirty', 'saveRequest', 'warning', 'refused'].includes(data.type)) {
         pending.delete(data.id);

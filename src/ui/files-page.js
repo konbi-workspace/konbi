@@ -23,9 +23,10 @@ import { planUpload } from '../lib/save.js';
 import { connectionMessage, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
+import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute } from '../lib/routes.js';
-import { documentName, isDocument } from '../lib/documents.js';
+import { documentName, drawingName, isEditable } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
 import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
 
@@ -99,7 +100,7 @@ function App({ api, client, connection, path }) {
   useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
   const editorUrl = config === null ? null : (config.editorUrl || '');
   const main = route.kind === 'edit'
-    ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, lead, onChanged: changed }))
+    ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, pdfUrl: config?.pdfUrl || '' })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
@@ -197,6 +198,16 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     const dest = await planUpload(client, folder, cleanName(documentName(answer.name, t('editor.newPlaceholder'))));
     await openRoute(api, editPath(dest));
   });
+  // New whiteboard: same flow, a .excalidraw file opened in konbi draw.
+  const newDrawing = () => run('drawing', async () => {
+    const answer = await api.ui.prompt({
+      title: t('draw.newTitle'), confirmLabel: t('save.create'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'name', label: t('editor.newName'), placeholder: t('draw.newPlaceholder'), required: true }],
+    });
+    if (answer?.name == null) return;
+    const dest = await planUpload(client, folder, cleanName(drawingName(answer.name, t('draw.newPlaceholder'))));
+    await openRoute(api, editPath(dest));
+  });
   const edit = (entry) => void openRoute(api, editPath(entry.path));
 
   // PDF tools (Stirling-PDF), when the admin set up the PDF service.
@@ -251,6 +262,16 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
 
   const select = (entry) => void go(file?.path === entry.path ? folder : entry.path);
 
+  // One "New" button for everything that can be created here.
+  const newMenu = (trigger) => h(NewMenu, {
+    label: t('new.button'), trigger,
+    items: [
+      { id: 'folder', icon: 'folder-plus', color: 'color-mix(in srgb, var(--color-warning) 80%, transparent)', label: t('new.folder'), onSelect: () => void newFolder() },
+      { id: 'document', icon: 'file-text', color: 'color-mix(in srgb, var(--color-chart-1) 80%, transparent)', label: t('new.document'), onSelect: () => void newDocument() },
+      { id: 'whiteboard', icon: 'brush', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('new.whiteboard'), onSelect: () => void newDrawing() },
+    ],
+  });
+
   let toolbar;
   if (file) {
     toolbar = h(Toolbar, null,
@@ -258,7 +279,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
       narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
-      isDocument(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
+      isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
       pdf.available && canConvert(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.convert'), compact: narrow, busy: busy === 'convert', disabled: !!busy, onClick: () => void convert(file) }) : null,
       isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) })
@@ -282,8 +303,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
-      h(ToolbarButton, { icon: 'file-plus', label: t('editor.new'), compact: narrow, busy: busy === 'document', onClick: () => void newDocument() }),
-      h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: narrow, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'archive', label: t('zip.compressFolder'), compact: true, busy: busy === 'zip', disabled: !!busy, onClick: () => void compress({ path: folder, name: baseName(folder), isDir: true }) }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
@@ -302,8 +322,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     icon: 'upload', title: t('browser.empty'), description: t('files.uploadHint'),
     actions: [
       h(Button, { key: 'upload', size: 'sm', icon: 'upload', onClick: () => void openUpload() }, t('files.upload')),
-      h(Button, { key: 'doc', size: 'sm', variant: 'secondary', icon: 'file-plus', onClick: () => void newDocument() }, t('editor.new')),
-      h(Button, { key: 'folder', size: 'sm', variant: 'secondary', icon: 'folder-plus', onClick: () => void newFolder() }, t('save.newFolder')),
+      h('span', { key: 'new' }, newMenu((m) => h(Button, { size: 'sm', variant: 'secondary', icon: 'plus', onClick: m.toggle }, t('new.button')))),
     ],
   });
 

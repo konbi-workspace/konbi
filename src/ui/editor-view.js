@@ -1,17 +1,19 @@
-// A document open in EdenText, inside the SFTPGo app (/apps/sftpgo/files/~edit/<path>).
+// A document open in EdenText, or a whiteboard in konbi draw (Excalidraw), inside Drive (/apps/sftpgo/files/~edit/<path>).
 // The file stays in SFTPGo: loaded from there, saved back there (Save or Ctrl+S).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { baseName, parentPath } from '../lib/paths.js';
-import { createEditorChannel, editorOrigin, saveFormat } from '../lib/documents.js';
+import { createEditorChannel, editorFor } from '../lib/documents.js';
 import { openRoute, pagePath } from '../lib/routes.js';
+import { planUpload } from '../lib/save.js';
 
-export function EditorView({ api, client, connection, path, editorUrl, lead = null, onChanged }) {
+export function EditorView({ api, client, connection, path, editorUrl, drawUrl, lead = null, onChanged }) {
   const t = api.i18n.t;
   const name = baseName(path);
-  const origin = editorOrigin(editorUrl);
+  const editor = editorFor(name, { editorUrl, drawUrl });
+  const origin = editor.origin;
   const frameRef = useRef(null);
   const channel = useRef(null);
   const [status, setStatus] = useState('loading'); // loading | ready | saving | error
@@ -25,7 +27,7 @@ export function EditorView({ api, client, connection, path, editorUrl, lead = nu
     if (!ch) return;
     setStatus('saving');
     try {
-      const out = await ch.request({ type: 'export', format: saveFormat(name) });
+      const out = await ch.request({ type: 'export', format: editor.save });
       await client.upload(path, out.bytes);
       await ch.request({ type: 'markSaved' });
       setError(null);
@@ -52,7 +54,7 @@ export function EditorView({ api, client, connection, path, editorUrl, lead = nu
       else if (ev.type === 'refused') { setError(new Error(t('editor.refused'))); setStatus('error'); }
       else if (ev.type === 'ready') {
         try {
-          await ch.request({ type: 'init', locale: api.i18n.getLocale?.(), user: connection.conn?.username ? { name: connection.conn.username } : undefined, name, ai: false });
+          await ch.request({ type: 'init', theme: document.documentElement.classList.contains('dark') ? 'dark' : undefined, locale: api.i18n.getLocale?.(), user: connection.conn?.username ? { name: connection.conn.username } : undefined, name, ai: false });
           let bytes = null;
           try { bytes = await client.download({ path, name, size: 0 }); } catch (err) {
             if (!(err instanceof SftpgoError && err.code === 'not_found')) throw err;
@@ -72,7 +74,7 @@ export function EditorView({ api, client, connection, path, editorUrl, lead = nu
           if (live) { setError(err); setStatus('error'); }
         }
       }
-    });
+    }, editor.key);
     channel.current = ch;
     const onMessage = (e) => { if (e.source && e.source === frameRef.current?.contentWindow) ch.receive(e.data); };
     window.addEventListener('message', onMessage);
@@ -86,10 +88,20 @@ export function EditorView({ api, client, connection, path, editorUrl, lead = nu
     }
     await openRoute(api, pagePath(path));
   };
-  const pdf = async () => {
+  // Exports: a PDF of a document is downloaded; whiteboard pictures are saved
+  // next to the drawing in Drive.
+  const exportAs = async (format) => {
     try {
-      const out = await channel.current.request({ type: 'export', format: 'pdf' });
-      await api.ui.downloadFile({ content: new Uint8Array(out.bytes), filename: name.replace(/\.[^.]+$/, '') + '.pdf', contentType: 'application/pdf' });
+      const out = await channel.current.request({ type: 'export', format });
+      const file = name.replace(/\.[^.]+$/, '') + '.' + format;
+      if (format === 'pdf') {
+        await api.ui.downloadFile({ content: new Uint8Array(out.bytes), filename: file, contentType: 'application/pdf' });
+        return;
+      }
+      const dest = await planUpload(client, parentPath(path), file);
+      await client.upload(dest, out.bytes);
+      api.toast.success(t('draw.exported', { name: baseName(dest) }));
+      onChanged?.();
     } catch (err) { setError(err); }
   };
 
@@ -101,7 +113,7 @@ export function EditorView({ api, client, connection, path, editorUrl, lead = nu
       h(Text, { weight: 'medium', truncate: true }, name),
       h(Text, { tone: 'muted', size: 'sm' }, state),
       h(ToolbarSpacer, null),
-      h(ToolbarButton, { icon: 'file-type-pdf', label: t('editor.pdf'), compact: true, disabled: status !== 'ready', onClick: () => void pdf() }),
+      editor.exports.map((f) => h(ToolbarButton, { key: f, icon: f === 'pdf' ? 'file-type-pdf' : 'photo', label: t(f === 'pdf' ? 'editor.pdf' : `draw.export.${f}`), compact: f === 'pdf', disabled: status !== 'ready', onClick: () => void exportAs(f) })),
       h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() })),
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('iframe', {
