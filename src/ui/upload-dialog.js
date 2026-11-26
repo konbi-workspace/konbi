@@ -1,7 +1,7 @@
 // Upload to an SFTPGo folder, in a dialog. A dialog because Bulwark's own
 // file-drop overlay covers every page while files are dragged in from
 // outside, and steps aside only while a dialog is open: so drag and drop
-// works here. Choose files opens SFTPGo's own page (see below).
+// works here, and Choose files works everywhere.
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, DialogButtons, List, ListRow, ProgressBar, RowAction, Stack, Text } from '@plugin-host/ui';
@@ -37,6 +37,7 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
   const t = api.i18n.t;
   const [jobs, setJobs] = useState([]);
   const [over, setOver] = useState(false);
+  const inputRef = useRef(null);
   const controllers = useRef(new Map());
   const queue = useRef(Promise.resolve());
   const done = useRef(0);
@@ -50,7 +51,11 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
     try {
       if (job.file.size > UPLOAD_LIMIT) throw new SftpgoError('too_large_upload', { detail: job.file.name });
       const dest = await planUpload(client, folder, cleanName(job.file.name));
-      await client.upload(dest, job.file, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total: total || job.file.size }) });
+      // Send the bytes, not the File: a File chosen or dropped in this null-origin frame is
+      // backed by a file on disk, and handing it to the host page (another process) makes
+      // Chrome kill the tab (RESULT_CODE_KILLED_BAD_MESSAGE).
+      const bytes = await job.file.arrayBuffer();
+      await client.upload(dest, bytes, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total: total || job.file.size }) });
       done.current += 1;
       update(job.id, { state: 'done', loaded: job.file.size, dest });
     } catch (err) {
@@ -90,10 +95,11 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
     },
     h(Text, { weight: 'medium' }, t('upload.drop')),
     h(Text, { tone: 'muted', size: 'xs' }, t('upload.limit', { folder, limit: formatSize(UPLOAD_LIMIT, api.i18n.getLocale?.()) })),
-    // No <input type=file> here: Chrome kills the plugin's sandboxed (null-origin) frame
-    // once its file chooser returns (RESULT_CODE_KILLED_BAD_MESSAGE). Choosing files
-    // happens on SFTPGo's own page, in the same folder.
-    h(Button, { icon: 'external-link', onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(client.webUrl(folder))).catch(() => {}) }, t('upload.choose'))),
+    h(Button, { icon: 'upload', onClick: () => inputRef.current?.click() }, t('upload.choose'))),
+    h('input', {
+      ref: inputRef, type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabIndex: -1, 'data-testid': 'sftpgo-upload-input',
+      onChange: (e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ''; },
+    }),
     jobs.length ? h(List, { label: t('upload.list') }, jobs.map((job) => h(JobRow, { key: job.id, api, job, onCancel: cancel, onRetry: enqueue }))) : null,
     h(DialogButtons, {
       buttons: [{ id: 'close', label: busy ? t('upload.closeWhenDone') : t('common.close'), variant: 'primary', disabled: busy }],

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.3
+
+- Choose files is back in the upload dialog, without leaving for SFTPGo. The
+  crash came from passing the chosen File (backed by a file on disk) from the
+  plugin's frame to Bulwark's page; the plugin now reads the bytes itself and
+  sends those.
+
 ## 0.8.2
 
 - No file chooser inside the plugin: picking a file there made Chrome kill the
