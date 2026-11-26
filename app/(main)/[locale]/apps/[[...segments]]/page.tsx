@@ -1,4 +1,3 @@
-import { PluginPageApp } from "@/components/plugins/plugin-page-app";
 import { generateLiteSegmentParams } from "@/lib/lite-static-params";
 
 // Pages plugins add with api.ui.setPages: /apps/<pluginId>/<pageId>[/<path>].
@@ -8,19 +7,9 @@ import { generateLiteSegmentParams } from "@/lib/lite-static-params";
 // the "not available" note there (lib/lite-static-params.ts).
 export const generateStaticParams = generateLiteSegmentParams;
 
-function decodeOnce(segment: string): string {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    return segment;
-  }
-}
-
-export default async function PluginPageRoute({
-  params,
-}: {
-  params: Promise<{ segments?: string[] }>;
-}) {
-  const { segments } = await params;
-  return <PluginPageApp linkSegments={(segments ?? []).map(decodeOnce)} />;
+// The page itself is drawn by ../layout.tsx (PluginPagesHost), which stays
+// mounted while the path below the plugin's page changes; this route only
+// exists so Next.js matches the URLs.
+export default function PluginPageRoute() {
+  return null;
 }
