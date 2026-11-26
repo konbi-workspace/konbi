@@ -68,6 +68,7 @@ docker compose logs -f <service>
 | `admin` | `lldap_admin` | LLDAP admin; password `LLDAP_ADMIN_PASSWORD` |
 | `alice` | `mail`, `files`, `team` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
 | `bob` | `mail`, `team` | Test user without file storage |
+| `lip` | `mail`, `files`, `team`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
 

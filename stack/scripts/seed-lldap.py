@@ -48,14 +48,18 @@ gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }",
 users = {u["id"] for u in gql("{ users { id } }")["users"]}
 SEED = [
     # id, email, display name, aliases, groups, password env key
+    # (people's passwords are only set when the account is created; service/test ones every run)
     ("stalwart", f"stalwart@service.{MAIL}", "Stalwart (LDAP lookups)", [], ["lldap_strict_readonly"], "LLDAP_STALWART_BIND_PASSWORD"),
     ("authelia", f"authelia@service.{MAIL}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD"),
     ("sftpgo", f"sftpgo@service.{MAIL}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD"),
     ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "team"], "TEST_USER_PASSWORD"),
     ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "team"], "TEST_USER_PASSWORD"),
+    ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "team", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
 ]
+PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:
-    if uid not in users:
+    created = uid not in users
+    if created:
         gql("mutation($u: CreateUserInput!) { createUser(user: $u) { id } }",
             u={"id": uid, "email": email, "displayName": name})
     if aliases:
@@ -67,6 +71,8 @@ for uid, email, name, aliases, member_of, pw_key in SEED:
     for g in member_of:
         if g not in current:
             gql("mutation($u: String!, $g: Int!) { addUserToGroup(userId: $u, groupId: $g) { ok } }", u=uid, g=all_groups[g])
+    if uid in PEOPLE and not created:
+        print(f"user {uid}: ok (password left as is)"); continue
     subprocess.run(["docker", "compose", "exec", "-T", "lldap", "/app/lldap_set_password",
                     "--base-url", "http://localhost:17170", "--admin-username", "admin",
                     "--admin-password", env["LLDAP_ADMIN_PASSWORD"], "--username", uid,
