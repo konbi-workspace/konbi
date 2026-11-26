@@ -79,6 +79,7 @@ docker compose logs -f <service>
 7. **Request files…** (composer Options): an upload link to a new folder. `tests/e2e_request.py` uploads through it from a signed-out browser.
 8. **New document** and **Edit** (.docx, .odt) in the SFTPGo app open EdenText in place; Save writes the file back to SFTPGo. `tests/e2e_docs.py` checks it.
 9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
+10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
