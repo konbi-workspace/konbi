@@ -5,7 +5,7 @@ export default defineConfig({
   define: { 'process.env.IS_PREACT': JSON.stringify('false') },
   build: {
     outDir: 'dist', assetsDir: 'assets', chunkSizeWarningLimit: 8000, target: 'es2022',
-    // index.html: the whiteboard; pdf.html: the PDF viewer Drive embeds.
-    rollupOptions: { input: { main: 'index.html', pdf: 'pdf.html' } },
+    // index.html: the whiteboard; pdf.html: the PDF viewer; md.html: the Markdown editor (all embedded by Drive).
+    rollupOptions: { input: { main: 'index.html', pdf: 'pdf.html', md: 'md.html' } },
   },
 });

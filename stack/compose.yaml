@@ -88,7 +88,7 @@ services:
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
     build: ./draw
-    image: konbi-draw:0.2.0
+    image: konbi-draw:0.3.0
     restart: unless-stopped
 
   # listmonk: newsletters (lists, subscribers, campaigns). The Newsletter plugin drives it

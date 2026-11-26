@@ -1,5 +1,5 @@
-"""Preview in Drive (bulwark-sftpgo SPEC F14): text (edit + save), Markdown (rendered),
-a picture, a PDF (konbi PDF viewer, pdf.js)."""
+"""Preview in Drive (bulwark-sftpgo SPEC F14): text (edit + save), a picture, a PDF (konbi
+PDF viewer, pdf.js); Markdown in the konbi Markdown editor (Toast UI): open, edit, save."""
 import base64, sys, time, urllib.parse, urllib.request, zlib, struct
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
@@ -59,11 +59,17 @@ def main():
         ed.fill("changed\n"); f.get_by_role("button", name="Save").click(); page.wait_for_timeout(2500)
         ok["text saved"] = dav(f"{TOP}/plain.txt", "GET")[1] == b"changed\n"
         page.screenshot(path="/out/view-text.png") if shots else None
-        f = open_view(page, "notes.md")
-        md = f.locator("[data-testid=drive-markdown]")
-        ok["markdown"] = md.locator("h1").inner_text() == "Title" and md.locator("strong").count() == 1 and md.locator("table").count() == 1 \
-            and md.locator("a[target=_blank]").get_attribute("href") == "https://example.com"
+        page.goto(f"https://mail.{D}/en/apps/drive/files/~edit/" + urllib.parse.quote(f"{TOP}/notes.md"), wait_until="load")
+        page.wait_for_timeout(6000)
+        md = next((fr for fr in page.frames if fr.url.endswith("/md.html")), None)
+        ww = md.locator(".toastui-editor-ww-container .ProseMirror") if md else None
+        ok["markdown"] = bool(md) and ww.locator("h1").inner_text() == "Title" and ww.locator("table").count() == 1 \
+            and ww.locator("strong").count() == 1
         page.screenshot(path="/out/view-md.png") if shots else None
+        ww.locator("h1").click(); md.press(".toastui-editor-ww-container .ProseMirror", "End"); page.keyboard.type(" edited")
+        page.wait_for_timeout(500)
+        f = page_frame(page, "My files"); f.get_by_role("button", name="Save").click(); page.wait_for_timeout(3000)
+        ok["markdown saved"] = dav(f"{TOP}/notes.md", "GET")[1].decode().startswith("# Title edited")
         f = open_view(page, "pic.png")
         img = f.locator("[data-testid=drive-image]")
         ok["image"] = img.count() == 1 and f.evaluate("() => { const i = document.querySelector('[data-testid=drive-image]'); return i && i.naturalWidth }") == 40
