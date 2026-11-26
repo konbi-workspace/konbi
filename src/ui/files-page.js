@@ -8,7 +8,7 @@
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Button, EmptyState, ListRow, Loading, Page, ProgressBar, RowAction, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
+  Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
@@ -67,9 +67,12 @@ function App({ api, client, connection, path }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
-  const upload = () => {
-    if (route.kind === 'files') uploadRef.current?.();
-    else void openRoute(api, '');
+  const upload = async () => {
+    if (route.kind === 'files') { uploadRef.current?.(); return; }
+    // From the link lists: upload to Home, then show it.
+    const result = await api.ui.openDialog({ title: api.i18n.t('upload.title', { folder: api.i18n.t('browser.home') }), slot: 'plugin-dialog', width: 560, extraProps: { view: 'upload', folder: '/' } });
+    changed();
+    if (result?.uploaded) void openRoute(api, '');
   };
   const main = route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead })
@@ -108,37 +111,14 @@ function usePlace(client, target) {
   return place;
 }
 
-function UploadRow({ api, job, onCancel, onDismiss, onRetry }) {
-  const t = api.i18n.t;
-  const locale = api.i18n.getLocale?.();
-  const subtitle = job.state === 'running'
-    ? h(Stack, { gap: 1 },
-      t('files.uploading', { loaded: formatSize(job.loaded, locale), total: formatSize(job.total, locale) }),
-      h(ProgressBar, { value: job.total ? job.loaded / job.total : null, label: job.file.name }))
-    : job.state === 'queued' ? t('files.queued')
-      : job.state === 'done' ? t('files.uploaded')
-        : job.state === 'cancelled' ? t('files.uploadCancelled') : errorText(t, job.error);
-  const actions = job.state === 'running' || job.state === 'queued'
-    ? h(RowAction, { icon: 'x', label: t('common.cancel'), onClick: () => onCancel(job) })
-    : [
-      job.state === 'error' || job.state === 'cancelled' ? h(RowAction, { key: 'retry', icon: 'refresh', label: t('common.retry'), onClick: () => onRetry(job) }) : null,
-      h(RowAction, { key: 'dismiss', icon: 'x', label: t('files.dismiss'), onClick: () => onDismiss(job) }),
-    ];
-  return h(ListRow, { title: job.file.name, icon: job.file.name, subtitle, actions });
-}
 
 function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
-  const [jobs, setJobs] = useState([]);
   const [busy, setBusy] = useState(null);
-  const [dragging, setDragging] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const inputRef = useRef(null);
-  const controllers = useRef(new Map());
-  const queue = useRef(Promise.resolve());
   const browser = useBrowser({ api, client, path: folder, reloadKey, onError: connection.report });
 
   const selected = useMemo(() => {
@@ -161,39 +141,14 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     try { await fn(); } catch (err) { fail(err); } finally { setBusy(null); }
   };
   const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
-  useEffect(() => { if (uploadRef) uploadRef.current = () => inputRef.current?.click(); });
+  useEffect(() => { if (uploadRef) uploadRef.current = () => void openUpload(); });
 
-  // Uploads: one at a time (the proxy may refuse parallel ones).
-  const update = (id, patch) => setJobs((list) => list.map((j) => (j.id === id ? { ...j, ...patch } : j)));
-  const runJob = async (job) => {
-    if (!controllers.current.has(job.id)) return; // cancelled while queued
-    const controller = controllers.current.get(job.id);
-    update(job.id, { state: 'running', loaded: 0, error: null });
-    try {
-      if (job.file.size > UPLOAD_LIMIT) throw new SftpgoError('too_large_upload', { detail: job.file.name });
-      const dest = await planUpload(client, job.folder, cleanName(job.file.name));
-      await client.upload(dest, job.file, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total: total || job.file.size }) });
-      update(job.id, { state: 'done', loaded: job.file.size });
-      reload();
-      // The file is in the list now; the finished row goes after a moment.
-      setTimeout(() => setJobs((list) => list.filter((j) => j.id !== job.id || j.state !== 'done')), 3000);
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof SftpgoError && err.code === 'cancelled')) update(job.id, { state: 'cancelled' });
-      else { connection.report(err); update(job.id, { state: 'error', error: err }); }
-    } finally {
-      controllers.current.delete(job.id);
-    }
-  };
-  const enqueue = (job) => {
-    controllers.current.set(job.id, new AbortController());
-    update(job.id, { state: 'queued' });
-    queue.current = queue.current.catch(() => {}).then(() => runJob(job));
-  };
-  const addFiles = (files) => {
-    const added = [...files].map((file) => ({ id: `${Date.now()}-${Math.random()}`, file, folder, state: 'queued', loaded: 0, total: file.size }));
-    setJobs((list) => [...list.filter((j) => j.state !== 'done'), ...added]);
-    for (const job of added) { controllers.current.set(job.id, new AbortController()); queue.current = queue.current.catch(() => {}).then(() => runJob(job)); }
-  };
+  // Upload opens a dialog: Bulwark's file-drop overlay covers the page during a drag
+  // and steps aside only for dialogs, so drops work there (upload-dialog.js).
+  const openUpload = () => run('upload', async () => {
+    await api.ui.openDialog({ title: t('upload.title', { folder: folder === '/' ? t('browser.home') : baseName(folder) }), slot: 'plugin-dialog', width: 560, extraProps: { view: 'upload', folder } });
+    reload(); // always: the dialog may be closed from the host (Esc, ×) with no result
+  });
 
   const newFolder = () => run('folder', async () => {
     const answer = await api.ui.prompt({
@@ -242,7 +197,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       crumbs,
       narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
-      h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => inputRef.current?.click() }),
+      h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
@@ -257,37 +212,19 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     if (await deleteEntry(api, client, here)) { api.toast.success(t('files.deleted', { name: here.name })); onChanged?.(); await go(parentPath(folder)); }
   });
 
-  const uploads = jobs.map((job) => h(UploadRow, {
-    key: job.id, api, job,
-    onCancel: (j) => { const c = controllers.current.get(j.id); if (c) { c.abort(); if (j.state === 'queued') { controllers.current.delete(j.id); update(j.id, { state: 'cancelled' }); } } },
-    onRetry: (j) => enqueue(j),
-    onDismiss: (j) => setJobs((list) => list.filter((x) => x.id !== j.id)),
-  }));
-
   const empty = h(EmptyState, {
     icon: 'upload', title: t('browser.empty'), description: t('files.uploadHint'),
     actions: [
-      h(Button, { key: 'upload', size: 'sm', icon: 'upload', onClick: () => inputRef.current?.click() }, t('files.upload')),
+      h(Button, { key: 'upload', size: 'sm', icon: 'upload', onClick: () => void openUpload() }, t('files.upload')),
       h(Button, { key: 'folder', size: 'sm', variant: 'secondary', icon: 'folder-plus', onClick: () => void newFolder() }, t('save.newFolder')),
     ],
   });
 
-  return h('div', {
-    style: { height: '100%' },
-    onDragOver: (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); setDragging(true); } },
-    onDragLeave: () => setDragging(false),
-    onDrop: (e) => { e.preventDefault(); setDragging(false); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); },
-  },
+  return h('div', { style: { height: '100%' } },
   h(Page, { flush: true },
-    h('input', {
-      ref: inputRef, type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabIndex: -1, 'data-testid': 'sftpgo-upload-input',
-      onChange: (e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ''; },
-    }),
     toolbar,
-    dragging ? h(Alert, { tone: 'info', icon: 'upload' }, t('files.dropHere')) : null,
     place.resolving && !browser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
       api, browser, mode: 'manage', selected, columns: true, empty,
-      before: uploads.length ? uploads : null,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,

@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -115,8 +115,7 @@
       "files.size": "Size",
       "files.modified": "Modified",
       "files.upload": "Upload",
-      "files.uploadHint": "Drop files here or use Upload.",
-      "files.dropHere": "Drop to upload to this folder",
+      "files.uploadHint": "Use Upload to add files.",
       "files.uploading": "{loaded} of {total}",
       "files.queued": "Waiting…",
       "files.uploaded": "Uploaded",
@@ -228,7 +227,14 @@
       "app.uploadLinks": "Upload links",
       "app.signedIn": "Signed in as {account}",
       "uploads.empty": "No upload links yet.",
-      "uploads.emptyHint": "Use Request files… in the composer's Options menu to let someone send you files."
+      "uploads.emptyHint": "Use Request files… in the composer's Options menu to let someone send you files.",
+      "upload.title": "Upload to {folder}",
+      "upload.drop": "Drop files here",
+      "upload.choose": "Choose files…",
+      "upload.limit": "Into {folder}, up to {limit} each.",
+      "upload.list": "Uploads",
+      "upload.closeWhenDone": "Uploading…",
+      "files.uploadedTo": "Uploaded to {path}"
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -322,8 +328,7 @@
       "files.size": "Größe",
       "files.modified": "Geändert",
       "files.upload": "Hochladen",
-      "files.uploadHint": "Dateien hierher ziehen oder Hochladen nutzen.",
-      "files.dropHere": "Loslassen, um in diesen Ordner hochzuladen",
+      "files.uploadHint": "Mit „Hochladen“ Dateien hinzufügen.",
       "files.uploading": "{loaded} von {total}",
       "files.queued": "Wartet…",
       "files.uploaded": "Hochgeladen",
@@ -435,7 +440,14 @@
       "app.uploadLinks": "Upload-Links",
       "app.signedIn": "Angemeldet als {account}",
       "uploads.empty": "Noch keine Upload-Links.",
-      "uploads.emptyHint": "Mit „Dateien anfordern…“ im Optionen-Menü des Editors kann Ihnen jemand Dateien senden."
+      "uploads.emptyHint": "Mit „Dateien anfordern…“ im Optionen-Menü des Editors kann Ihnen jemand Dateien senden.",
+      "upload.title": "Hochladen nach {folder}",
+      "upload.drop": "Dateien hierher ziehen",
+      "upload.choose": "Dateien auswählen…",
+      "upload.limit": "Nach {folder}, je höchstens {limit}.",
+      "upload.list": "Uploads",
+      "upload.closeWhenDone": "Wird hochgeladen…",
+      "files.uploadedTo": "Hochgeladen nach {path}"
     }
   },
   "credentials": {

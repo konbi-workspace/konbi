@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Upload opens a dialog with a drop zone and Choose files. Dragging files onto
+  the page didn't work: Bulwark's own file-drop overlay takes every drag from
+  outside and only steps aside for dialogs.
+
 ## 0.8.0
 
 - One SFTPGo app instead of separate Files and Shares pages: a left menu like
