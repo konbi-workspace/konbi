@@ -43,6 +43,10 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
   `davFile*` permission disabled. SFTPGo is the file store.
 - **SFTPGo** accounts are created on first login for members of `files`, by `sftpgo-hooks`
   (P1). Someone who leaves `files` is disabled on their next login.
+- **Group folders:** every LLDAP group a person belongs to (except `mail`, `files`, `lldap_*`)
+  is a shared folder at the top of their Drive (`/konbi`), one storage for all members
+  (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hook mounts them at each
+  login, so joining or leaving a group shows on the next sign-in.
 
 ## Usage
 

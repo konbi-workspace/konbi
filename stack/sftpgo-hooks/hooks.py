@@ -26,23 +26,57 @@ HOME_ROOT = os.environ.get("HOME_ROOT", "/srv/sftpgo/data")
 USERNAME_RE = re.compile(r"^[a-z0-9._-]{2,64}$")
 server = Server(LDAP_URL)
 
+# LLDAP groups that are about access, not teams: no shared folder for them.
+SYSTEM_GROUPS = {g.strip() for g in os.environ.get("SYSTEM_GROUPS", "mail,files").split(",") if g.strip()}
+GROUPS_DIR = os.environ.get("GROUPS_DIR", "/srv/sftpgo/groups")   # one folder per group, shared by its members
+GROUP_RE = re.compile(r"^[A-Za-z0-9._ -]{1,64}$")
+
+def team_groups(dns):
+    """Group names from memberOf DNs, without access groups (mail, files, lldap_*)."""
+    out = []
+    for dn in dns:
+        m = re.match(r"^cn=([^,]+),ou=groups,", dn, re.I)
+        if m and m.group(1) not in SYSTEM_GROUPS and not m.group(1).startswith("lldap_") and GROUP_RE.match(m.group(1)):
+            out.append(m.group(1))
+    return sorted(set(out))
+
 def lookup(uid):
-    """Return (dn, mail, in_files_group) for uid, or None."""
+    """Return (dn, mail, in_files_group, team groups) for uid, or None."""
     with Connection(server, BIND_DN, BIND_PW, auto_bind=True) as c:
         c.search(f"ou=people,{BASE_DN}", f"(uid={escape_filter_chars(uid)})", SUBTREE, attributes=["mail", "memberOf"])
         if not c.entries: return None
         e = c.entries[0]
-        groups = [str(g).lower() for g in (e.memberOf.values if "memberOf" in e else [])]
-        return e.entry_dn, str(e.mail) if "mail" in e else "", f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in groups
+        dns = [str(g) for g in (e.memberOf.values if "memberOf" in e else [])]
+        return (e.entry_dn, str(e.mail) if "mail" in e else "",
+                f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in [d.lower() for d in dns], team_groups(dns))
 
 def check_password(dn, password):
     if not password: return False
     c = Connection(server, dn, password)
     ok = c.bind(); c.unbind(); return ok
 
-def user_object(uid, mail, status=1):
+_known_folders = set()
+def ensure_folders(groups):
+    """SFTPGo only mounts folders it already has: create missing ones (admin API)."""
+    import connect
+    for g in groups:
+        name = f"group-{g}"
+        if name in _known_folders: continue
+        code, _ = connect.sftpgo("GET", f"/api/v2/folders/{name}")
+        if code == 404:
+            code, body = connect.sftpgo("POST", "/api/v2/folders", {"name": name, "mapped_path": f"{GROUPS_DIR}/{g}",
+                                                                   "description": f"Shared folder of the LLDAP group {g}"})
+            print(f"folder {name}: created ({code})", flush=True)
+        if code in (200, 201): _known_folders.add(name)
+
+def user_object(uid, mail, status=1, groups=()):
+    ensure_folders(groups)
+    # Each team group is a shared folder at /<group>, the same storage for every member.
+    folders = [{"name": f"group-{g}", "virtual_path": f"/{g}", "quota_size": -1, "quota_files": -1}
+               for g in groups if f"group-{g}" in _known_folders]
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
-            "permissions": {"/": ["*"]}, "quota_size": QUOTA_MB * 1024 * 1024,
+            "permissions": {"/": ["*"], **{f"/{g}": ["*"] for g in groups}},
+            "virtual_folders": folders, "quota_size": QUOTA_MB * 1024 * 1024,
             "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
                         "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
 
@@ -64,10 +98,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/auth"):
             ok = bool(info and info[2] and check_password(info[0], req.get("password", "")))
             self.log_message("auth %s: %s", uid, "ok" if ok else "refused")
-            return self.reply(200, user_object(uid, info[1]) if ok else {"username": ""})
+            return self.reply(200, user_object(uid, info[1], groups=info[3]) if ok else {"username": ""})
         if self.path.startswith("/prelogin"):
             if info and info[2]:
-                return self.reply(200, user_object(uid, info[1]))
+                return self.reply(200, user_object(uid, info[1], groups=info[3]))
             if req.get("id"):  # existing SFTPGo user who left the group: disable
                 self.log_message("prelogin %s: disabled (not in %s)", uid, FILES_GROUP)
                 return self.reply(200, user_object(uid, req.get("email", ""), status=0))
