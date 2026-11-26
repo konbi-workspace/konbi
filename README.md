@@ -5,6 +5,8 @@ A [Bulwark Mail](https://github.com/bulwarkmail/webmail) plugin for
 
 Scaffolded from the official
 [plugin-template](https://github.com/bulwarkmail/plugins/tree/main/plugin-template).
+See [SPEC.md](SPEC.md) for what it will do.
+
 It still does what the template does (a sidebar section with an "add item"
 dialog and a command palette entry); the SFTPGo features come next.
 

@@ -1,0 +1,383 @@
+# bulwark-sftpgo: specification
+
+Status: draft 1 (2026-11-26) · Owner: konbi · Plugin id: `sftpgo`
+
+## 1. Goal
+
+Connect Bulwark Mail to SFTPGo so people can move files between mail and
+their SFTPGo storage without downloading and re-uploading by hand:
+
+1. attach files that live on SFTPGo to a message, as copies or as share links;
+2. send large attachments as SFTPGo share links instead of attaching them;
+3. save attachments, and whole messages, to SFTPGo;
+4. ask someone to send files, with an SFTPGo upload link;
+5. browse and manage SFTPGo files on a page inside Bulwark.
+
+The Nextcloud plugin in
+[bulwarkmail/plugins](https://github.com/bulwarkmail/plugins/tree/main/nextcloud)
+covers the same use cases for Nextcloud. This plugin follows its UX and code
+layout wherever SFTPGo allows, so users of both find the same things in the
+same places.
+
+### Out of scope (v1)
+
+- Administering SFTPGo (users, groups, quotas, folders, event rules).
+- Editing files in the browser.
+- Syncing a mail folder with SFTPGo automatically. Saving is always an action the user starts.
+- SFTPGo admin API keys. The plugin acts only as the SFTPGo user it is connected as.
+
+## 2. Target versions
+
+| Component | Version | Notes |
+|---|---|---|
+| Bulwark | 1.22.0 (our fork, `konbi/konbi-bulwark`) | `minAppVersion` **1.20.0**, for `optionalPermissions` and the composer API |
+| SFTPGo | 2.7.x (our fork, `konbi/konbi-sftpgo`) | REST API v2, user scope only |
+| Stalwart | any version Bulwark supports | not used by the plugin directly |
+
+## 3. Architecture
+
+```
+ Bulwark (browser)                Bulwark server              SFTPGo
+ ┌──────────────────────┐        ┌──────────────────┐        ┌──────────────────┐
+ │ plugin iframes       │ api.*  │ plugin proxy     │ HTTPS  │ /api/v2/user/*   │
+ │ (background + slots) ├───────►│ adds the API key ├───────►│ /web/client/...  │
+ │ no network of own    │        │ (never sent to   │        │ (share pages)    │
+ └──────────────────────┘        │  the browser)    │        └──────────────────┘
+                                 └──────────────────┘
+```
+
+- Every request to SFTPGo goes through `api.proxy.fetch('sftpgo', url, …)`.
+  The plugin never sees the secret.
+- Files move through the browser as bytes:
+  - SFTPGo to mail: `proxy.fetch` with `responseType: 'arraybuffer'`, then
+    `api.jmap.uploadBlob`, then `api.composer.attach`.
+  - Mail to SFTPGo: `api.email.getAttachment` / `getRaw`, then a proxy `POST /user/files/upload`.
+- The proxy can't reach private addresses by default. If SFTPGo runs on a
+  LAN or the same host, the Bulwark admin must list its origin in
+  `PLUGIN_PROXY_PRIVATE_ORIGINS`.
+
+### Code layout (mirrors the Nextcloud plugin)
+
+```
+src/index.js              slots, hooks, activate: wiring only
+src/lib/client.js         SFTPGo REST client (paths, errors, retries)
+src/lib/connection.js     connect / disconnect / status
+src/lib/paths.js          path joining, encoding, name de-duplication
+src/lib/attach.js         SFTPGo to composer
+src/lib/save.js           mail to SFTPGo
+src/lib/shares.js         share links (read and upload scope)
+src/lib/format.js         sizes, dates, link blocks for the message body
+src/lib/errors.js         SFTPGo and proxy errors turned into user messages
+src/ui/*.js               dialogs, picker, page, settings section (UI kit only)
+test/*.test.mjs           unit tests against test-utils/fake-api.mjs
+```
+
+## 4. Authentication
+
+SFTPGo's user REST API accepts two things: a short-lived JWT
+(`Authorization: Bearer`, issued by `GET /api/v2/user/token` with Basic auth),
+or an API key (`X-SFTPGO-API-KEY` header). The Bulwark proxy sets the auth
+header itself and doesn't let a plugin set `Authorization`. That makes the
+JWT unusable, so **the plugin authenticates with an API key**.
+
+### v1: API key per user (works with unmodified SFTPGo)
+
+Manifest credential:
+
+```json
+"credentials": {
+  "sftpgo": {
+    "label": "SFTPGo",
+    "scope": "user",
+    "inject": { "type": "header", "name": "X-SFTPGO-API-KEY", "prefix": "" }
+  }
+}
+```
+
+Setting it up:
+
+1. An SFTPGo admin enables **Allow API key authentication** on the user (or
+   their group), and creates an API key with **scope user** that is
+   associated with that user.
+2. In Bulwark, under Settings > Plugins > SFTPGo, the user chooses
+   **Connect SFTPGo**. The host's dialog asks for the server and the key.
+   If the admin set `serverUrl` (see §7), the server is fixed and isn't asked.
+3. The plugin checks the connection with `GET /api/v2/user/dirs?path=/` and
+   shows "Connected to SFTPGo at files.example.com".
+
+Upstream SFTPGo refuses API keys on `/user/profile` (and on password, 2FA
+and logout routes). With an API key the plugin therefore can't read the
+username, quota or the user's web client restrictions
+(`shares-disabled`, `shares-without-password-disabled`). It learns
+restrictions from the 403 that SFTPGo returns when an action isn't allowed.
+S3 (§10) lifts this in our fork.
+
+Drawback: SFTPGo only lets admins create API keys, so every user needs an
+admin to issue one.
+
+### v2: self-service sign-in (needs a patch in konbi-sftpgo)
+
+This adds a Nextcloud-style login flow to our SFTPGo fork:
+
+- `POST /api/v2/user/loginflow` returns `{ login_url, poll_token }`.
+- The user opens `login_url` (`api.ui.openExternalUrl`), signs in to the
+  SFTPGo web client (with 2FA if they have it set up) and approves "Bulwark
+  Mail".
+- SFTPGo creates a user-scope API key named "Bulwark Mail (<date>)".
+- The plugin polls `POST /api/v2/user/loginflow/poll` through the proxy with
+  `capture: { secret: 'api_key', username: 'username' }`. The proxy stores
+  the key, and the plugin never sees it.
+- **Disconnect** revokes the key in SFTPGo, using a new
+  `DELETE /api/v2/user/apikeys/self` endpoint.
+
+v2 is the only part of this project that touches SFTPGo itself. It is
+tracked separately (see §10) and is not needed to ship v1.
+
+## 5. Features
+
+Each feature lists its UI surface, the SFTPGo calls it makes and the
+permissions it needs. All strings shown to users live in `manifest.json` → `locales`
+(`en` and `de` at launch).
+
+### F1 Connection and settings section
+
+- **Surface:** `settings-section`.
+- **States:**
+  - Not connected: explanation and a **Connect** button.
+  - Connected: the server, plus **Disconnect** and **Use another account**.
+    With S3, it also shows the username and quota.
+  - Key rejected (401/403): "SFTPGo no longer accepts the key" and **Connect again**.
+- **Disconnect:** `api.proxy.disconnect('sftpgo')`. In v1 the key stays valid
+  in SFTPGo, and the plugin says so.
+- **Permissions:** `http:proxy`, `ui:settings-section`.
+
+### F2 Attach from SFTPGo
+
+- **Entry point:** **Attach > From SFTPGo** (`composer-attach-menu`) opens the
+  picker dialog (`plugin-dialog`, `fill: true`).
+- **Picker:**
+  - Folder tree and breadcrumb (`GET /user/dirs?path=`), sorted folders first, then by name.
+  - Filter box for the current folder.
+  - Multi-select with total size.
+  - Last folder remembered in `api.storage`.
+- **Actions:**
+  - **Attach copies:** for each file, `GET /user/files?path=` (arraybuffer),
+    then `api.jmap.uploadBlob`, then `api.composer.attach`. Each file must fit
+    the proxy's 25 MB buffered limit and the mail server's attachment limit.
+    Larger files are greyed out with a hint to use a link instead.
+  - **Share as link…:** opens the share options (F7), creates one read share
+    per selection (`POST /user/shares`, scope 1, `paths` = selected files),
+    and inserts a link block at the caret with
+    `api.composer.replaceSelection`, so one Ctrl+Z removes it.
+- **Link block:**
+  - A heading line "Files shared with SFTPGo", then one line per file: name,
+    size and URL `<origin>/web/client/pubshares/<id>`.
+  - Expiry date if one is set.
+  - The password only if **Put the password in the message** is ticked.
+- **Permissions:** `ui:composer-toolbar`, `email:blob-write`, `compose:write`, `http:proxy`.
+
+### F3 Large attachments as links
+
+- **Hook:** `onBeforeAttachmentUpload` (intercept), for files at or above
+  `largeFileMb` (default 10) when `offerLargeUpload` is on.
+- **Dialog:** "Send *name* (120 MB) as an SFTPGo link?" with three choices:
+  - **Upload and share:** proceeds as described below.
+  - **Attach as usual:** attaches the file normally.
+  - **Cancel:** leaves the file out.
+- **Upload:**
+  - Reads the file with `api.upfiles.get`.
+  - Sends it with `POST /user/files/upload?path=<uploadFolder>/<date>/<name>&mkdir_parents=true`.
+  - Shows progress (`onProgress`), and the upload can be cancelled.
+  - If a file of the same name exists, it uploads under the name with " (2)" (and so on) added.
+  - Then creates a read share and inserts the link as in F2.
+- **Limits:**
+  - The proxy caps a request body at 100 MB. SFTPGo's REST API has no
+    chunked or resumable upload, so files over 100 MB can't be offloaded in
+    v1, and the dialog says so.
+  - Chunked upload is an SFTPGo-side change (see §10).
+- **Permissions:** `email:read`, `email:blob-read`, `http:proxy`.
+
+### F4 Save attachments and messages to SFTPGo
+
+- **Entry points:**
+  - **Save to SFTPGo** in each attachment's menu (`attachment-menu`).
+  - **Save message to SFTPGo** in the reader toolbar (`reader-actions`). It saves `<subject>.eml`.
+- **Folder picker:** same component as F2, in folder mode, with **New
+  folder** (`POST /user/dirs?path=`). It opens on the last folder used.
+- **Save:**
+  - Reads the content with `api.email.getAttachment` / `getRaw` (25 MB
+    plugin limit), then `POST /user/files/upload`.
+  - If the name exists, it adds " (2)".
+  - A toast confirms, with an **Open in SFTPGo** action.
+- **Permissions:** `email:read`, `email:blob-read`, `ui:toolbar`, `http:proxy`.
+
+### F5 Request files (upload link)
+
+SFTPGo-specific; Nextcloud has no equivalent in its plugin.
+
+- **Entry point:** **Request files…** in the composer's Options menu (`composer-options-menu`).
+- **Dialog:**
+  - Target folder. The default is `<uploadFolder>/Requests/<recipient or subject>/`, created if missing.
+  - Expiry and password (F7).
+  - Optional "max uploads" (`max_tokens`).
+- **What it does:** creates a write share (scope 2, `paths` = [folder]) and
+  inserts "Upload your files here: <url>" into the message.
+- **Settings:** `requestFolder` sets where these folders go.
+- **Permissions:** `ui:composer-toolbar`, `compose:write`, `http:proxy`.
+
+### F6 SFTPGo page
+
+- **Navigation:** a nav-rail entry **SFTPGo** (`api.ui.setPages`, one page,
+  id `files`), using the `app-page` slot.
+- **Toolbar:** breadcrumb, filter, **Upload** (button and drag and drop;
+  progress, cancel and retry per file), **New folder** and **Refresh**.
+- **File list:** name, size, modified; folders first.
+- **Selection actions:**
+  - **Download** (`api.ui.downloadFile`; the host refuses HTML, SVG and executables).
+  - **Share link…** (F7).
+  - **Attach to new message**: `api.compose.open` with the files attached.
+  - **Rename** (`POST /user/file-actions/move`).
+  - **Delete**, with a confirmation (`DELETE /user/files` / `/user/dirs`).
+  - **Open in SFTPGo** (`openExternalUrl` to the web client).
+- **Shares tab:**
+  - Lists `GET /user/shares` with name, paths, scope, expiry, uses and last use.
+  - **Copy link** and **Revoke** (`DELETE /user/shares/{id}`).
+- **Phone layout:** a single column, with actions in a menu.
+- **Permissions:** `ui:app-page`, `ui:download-file`, `compose:open`, `http:proxy`.
+
+### F7 Share options (shared by F2, F3, F5, F6)
+
+- **Name:** the share's `name` is "Bulwark: <message subject or file name>",
+  so shares made from mail are easy to tell apart in SFTPGo.
+- **Description:** "Created from Bulwark Mail".
+- **Password:**
+  - On by default when `passwordProtect` is on.
+  - Always on if the user has `shares-without-password-disabled`. With S3
+    the plugin reads this up front and locks the toggle. Without S3 it
+    remembers the 403 from SFTPGo and locks the toggle from then on.
+  - Generated as 16 characters, excluding look-alike characters.
+- **Expiry:** `expiryDays` default 14; 0 means never.
+- **Disabled sharing:** if the user has `shares-disabled`, every
+  "Share"/"Request" entry is hidden and **Attach copies** stays. This is
+  known up front with S3; otherwise the plugin learns it from the first 403.
+  The result is cached in `api.storage`, and **Refresh** in settings
+  clears it.
+
+### F8 Command palette
+
+These go in the command palette (`ui:commands`):
+
+- **SFTPGo: Open files** (F6)
+- **SFTPGo: Connect** (F1, shown only while not connected)
+
+## 6. Permissions summary
+
+```json
+"permissions": [
+  "http:proxy", "ui:settings-section", "ui:composer-toolbar", "ui:toolbar",
+  "ui:app-page", "ui:download-file", "ui:commands",
+  "email:read", "email:blob-read", "email:blob-write",
+  "compose:open", "compose:write"
+]
+```
+
+`email:read` covers every message in the account. The manifest description
+must say why it's needed: "to save attachments and messages you choose, and
+to offer large attachments as links".
+
+## 7. Configuration
+
+### Admin (`configSchema`)
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `serverUrl` | string | "" | Fixed SFTPGo address, e.g. `https://files.example.com`. Empty: each user enters one. |
+| `webClientUrl` | string | "" | Public base for share links, if it differs from `serverUrl` (e.g. API on an internal name). |
+| `maxAttachMb` | number | 25 | Upper bound for "Attach copies", at most the proxy's 25 MB. |
+
+### User (`settingsSchema`)
+
+| Key | Type | Default |
+|---|---|---|
+| `passwordProtect` | boolean | false |
+| `expiryDays` | number 0–365 | 14 |
+| `offerLargeUpload` | boolean | true |
+| `largeFileMb` | number 1–100 | 10 |
+| `uploadFolder` | string | `Mail attachments` |
+| `folderLayout` | select `date` \| `flat` | `date` |
+| `requestFolder` | string | `Mail attachments/Requests` |
+
+## 8. Error handling
+
+`errors.js` maps every failure to one plain sentence and, where possible,
+an action:
+
+| Cause | Message (en) | Action |
+|---|---|---|
+| 401, or 403 on the key | SFTPGo doesn't accept the connection any more. | Connect again |
+| 403 permission | You aren't allowed to do this in that folder on SFTPGo. | none |
+| 413 / quota | Your SFTPGo storage is full. | none |
+| 404 | The file or folder no longer exists on SFTPGo. | Refresh |
+| 429 / `retry-after` | SFTPGo is busy. Try again in N s. | auto-retry once |
+| `res.proxyError` blocked address | Bulwark can't reach this SFTPGo server. Ask your admin. | none |
+| network / timeout | SFTPGo didn't answer. | Retry |
+| over size limit | *name* is too large to attach (max 25 MB). Share it as a link instead. | Share as link |
+
+Other rules:
+
+- GETs are retried once on network errors, with backoff. Uploads are retried only when the user chooses to.
+- The plugin keeps within the proxy's limits: 300 requests a minute and 8 in parallel. Uploads and downloads are queued at most 3 at a time.
+
+## 9. Security and privacy
+
+- The API key stays on the Bulwark server, and nothing secret goes into `api.storage` or settings.
+- Path handling:
+  - Every path is normalised in `paths.js`.
+  - `..` is rejected.
+  - Names are cleaned of `/`, control characters and leading dots before upload.
+- Share passwords are shown once. They're never stored, except in the message
+  body when the user ticks the box.
+- The plugin never creates write shares except through F5, which the user starts explicitly.
+- `tier: untrusted`. No `httpOrigins`, `frameOrigins` or `apiPostPaths`.
+
+## 10. Milestones
+
+| # | Content | Done when |
+|---|---|---|
+| M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push |
+| M1 | F1 + client, errors, paths | connect, folder listing and error mapping tested against a real SFTPGo |
+| M2 | F2 attach copies + F4 save | files go both ways in the e2e test |
+| M3 | F7 + share links in F2, F3 | links open on the SFTPGo share page |
+| M4 | F6 page + shares tab, F8 | page usable on desktop and phone |
+| M5 | F5 request files | upload link accepts a file from a logged-out browser |
+| M6 | 1.0.0 release | zip attached to a Forgejo release, README with screenshots |
+| S1 | konbi-sftpgo: login flow + self-revoke (v2 auth) | separate PR in `konbi/konbi-sftpgo` |
+| S2 | konbi-sftpgo: chunked or resumable upload API | uploads over 100 MB possible |
+| S3 | konbi-sftpgo: allow read-only `GET /user/profile` with a user API key | settings show username, quota and restrictions |
+
+## 11. Testing
+
+- **Unit tests** (Vitest + jsdom):
+  - `lib/*` with `fakeApi` handlers for `proxy.fetch`, `jmap.uploadBlob` and `composer.*`.
+  - UI factories rendered against the kit stand-in.
+  - Coverage target: 80 % of `src/lib`.
+- **Contract fixtures:** recorded SFTPGo responses (`/user/dirs`,
+  `/user/files`, shares, errors) in `test/fixtures/`, refreshed against the
+  pinned SFTPGo version.
+- **End to end** (Playwright, later milestone):
+  - Uses `docker-compose.test.yml` with Stalwart, Bulwark (our fork) and
+    SFTPGo seeded with one user and API key.
+  - Covers the flows in M2 to M5.
+- **CI:** Forgejo Actions with a Docker runner; zips are built on tags and attached to the release.
+
+## 12. Open questions
+
+1. **Auth:** is v1's admin-issued API key acceptable at launch, or do we
+   build S1 (login flow) before 1.0?
+2. **Deployment:** will Bulwark and SFTPGo share a domain or host? If so,
+   the admin needs `PLUGIN_PROXY_PRIVATE_ORIGINS`.
+3. **Publishing:** do we publish to the Bulwark extension directory
+   (needs a GitHub repo and `publish.json`) or only install our own zip?
+4. **Languages:** beyond `en` and `de` (e.g. `fr`, `ja`)?
+5. **Share URL:** should share links use SFTPGo's `/web/client/pubshares/<id>`
+   page, or our own branded landing page?
