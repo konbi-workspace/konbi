@@ -1,5 +1,5 @@
-// F6: the Shares page (/apps/sftpgo/shares[/<id>]): the user's share links,
-// with copy, open and revoke. /shares/<id> highlights one share.
+// The link lists of the SFTPGo app: share links (/~shares) and upload links
+// (/~uploads), with copy, open and revoke. /~shares/<id> highlights one.
 
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Button, EmptyState, List, ListRow, Loading, Page, RowAction, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
@@ -8,9 +8,7 @@ import { errorText } from '../lib/errors.js';
 import { formatDate } from '../lib/format.js';
 import { copyText } from './copy-field.js';
 
-export const SHARES_PAGE_ID = 'shares';
-
-export function SharesView({ api, client, connection, selectedId }) {
+export function SharesView({ api, client, connection, scope = 1, selectedId, onChanged, lead = null }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.();
   const [state, setState] = useState({ loading: true, shares: [], error: null });
@@ -19,11 +17,11 @@ export function SharesView({ api, client, connection, selectedId }) {
     let live = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     client.listShares().then(
-      (shares) => { if (live) setState({ loading: false, shares, error: null }); },
+      (shares) => { if (live) setState({ loading: false, shares: shares.filter((s) => (scope === 2) === (s.scope === 2)), error: null }); },
       (error) => { if (live) { connection.report(error); setState({ loading: false, shares: [], error }); } },
     );
     return () => { live = false; };
-  }, [client, reloadKey]);
+  }, [client, reloadKey, scope]);
 
   const copy = async (share) => {
     if (!(await copyText(api, share.url))) {
@@ -40,6 +38,7 @@ export function SharesView({ api, client, connection, selectedId }) {
       await client.deleteShare(share.id);
       api.toast.success(t('shares.revoked'));
       setReloadKey((k) => k + 1);
+      onChanged?.();
     } catch (err) {
       connection.report(err); api.toast.error(errorText(t, err));
     }
@@ -55,7 +54,9 @@ export function SharesView({ api, client, connection, selectedId }) {
   let body;
   if (state.loading) body = h(Loading, { label: t('browser.loading') });
   else if (state.error) body = h(EmptyState, { icon: 'alert-triangle', title: errorText(t, state.error), actions: h(Button, { variant: 'secondary', size: 'sm', onClick: () => setReloadKey((k) => k + 1) }, t('common.retry')) });
-  else if (!state.shares.length) body = h(EmptyState, { icon: 'link', title: t('shares.empty'), description: t('shares.emptyHint') });
+  else if (!state.shares.length) body = scope === 2
+    ? h(EmptyState, { icon: 'cloud-upload', title: t('uploads.empty'), description: t('uploads.emptyHint') })
+    : h(EmptyState, { icon: 'link', title: t('shares.empty'), description: t('shares.emptyHint') });
   else {
     body = h(List, { label: t('shares.title') }, state.shares.map((s) => h(ListRow, {
       key: s.id, title: s.name || s.id, subtitle: describe(s), icon: s.scope === 2 ? 'cloud-upload' : 'link', selected: s.id === selectedId,
@@ -68,9 +69,9 @@ export function SharesView({ api, client, connection, selectedId }) {
   }
   return h(Page, { flush: true },
     h(Toolbar, null,
-      h(Text, { weight: 'medium' }, t('shares.title')),
+      lead,
+      h(Text, { weight: 'medium' }, t(scope === 2 ? 'app.uploadLinks' : 'app.shareLinks')),
       h(ToolbarSpacer, null),
-      h(ToolbarButton, { icon: 'folder', label: t('shares.toFiles'), compact: true, onClick: () => void Promise.resolve(api.ui.openPage('files', '')).catch(() => {}) }),
       h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: state.loading, onClick: () => setReloadKey((k) => k + 1) })),
     body);
 }

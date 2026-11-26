@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -174,7 +174,7 @@
       "files.shareFolder": "Share this folder…",
       "shares.title": "Shares",
       "shares.empty": "No share links yet.",
-      "shares.emptyHint": "Share a file from the SFTPGo page or from the composer.",
+      "shares.emptyHint": "Share a file from My files, or with Share as links… in the composer.",
       "shares.until": "until {date}",
       "shares.expired": "expired",
       "shares.noExpiry": "no expiry",
@@ -220,7 +220,15 @@
       "request.inserted": "Upload link inserted",
       "settings.requestFolder": "Folder for requested files",
       "settings.requestFolderHint": "In your SFTPGo home; each request gets its own folder inside.",
-      "shares.uploadTo": "upload to {path}"
+      "shares.uploadTo": "upload to {path}",
+      "app.menu": "SFTPGo menu",
+      "app.myFiles": "My files",
+      "app.links": "Links",
+      "app.shareLinks": "Share links",
+      "app.uploadLinks": "Upload links",
+      "app.signedIn": "Signed in as {account}",
+      "uploads.empty": "No upload links yet.",
+      "uploads.emptyHint": "Use Request files… in the composer's Options menu to let someone send you files."
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -373,7 +381,7 @@
       "files.shareFolder": "Diesen Ordner teilen…",
       "shares.title": "Freigaben",
       "shares.empty": "Noch keine Links.",
-      "shares.emptyHint": "Teilen Sie eine Datei auf der SFTPGo-Seite oder im Editor.",
+      "shares.emptyHint": "Teilen Sie eine Datei unter „Meine Dateien“ oder mit „Als Links teilen…“ im Editor.",
       "shares.until": "bis {date}",
       "shares.expired": "abgelaufen",
       "shares.noExpiry": "ohne Ablauf",
@@ -419,7 +427,15 @@
       "request.inserted": "Upload-Link eingefügt",
       "settings.requestFolder": "Ordner für angeforderte Dateien",
       "settings.requestFolderHint": "In Ihrem SFTPGo-Startordner; jede Anfrage bekommt darin einen eigenen Ordner.",
-      "shares.uploadTo": "Upload nach {path}"
+      "shares.uploadTo": "Upload nach {path}",
+      "app.menu": "SFTPGo-Menü",
+      "app.myFiles": "Meine Dateien",
+      "app.links": "Links",
+      "app.shareLinks": "Freigabe-Links",
+      "app.uploadLinks": "Upload-Links",
+      "app.signedIn": "Angemeldet als {account}",
+      "uploads.empty": "Noch keine Upload-Links.",
+      "uploads.emptyHint": "Mit „Dateien anfordern…“ im Optionen-Menü des Editors kann Ihnen jemand Dateien senden."
     }
   },
   "credentials": {

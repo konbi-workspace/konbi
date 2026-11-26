@@ -379,6 +379,18 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 ### F6 SFTPGo page
 
+> **Changed in 0.8.0 (lip, 2026-11-26):** one app instead of two pages. A
+> single nav-rail entry **SFTPGo** (`files`) opens an app laid out like
+> Bulwark's Contacts and Calendar: a left menu (header with the app name and
+> Upload; **My files** with Home and the top-level folders; **Links** with
+> **Share links** and **Upload links** and their counts; the signed-in account
+> at the bottom) and the folder or link list on the right. On phones the menu
+> opens from a button in each view's toolbar. URLs:
+> `/apps/sftpgo/files/<folder>[/<file>]`, `/apps/sftpgo/files/~shares[/<id>]`,
+> `/apps/sftpgo/files/~uploads[/<id>]`. The slot declares `fill: true` so the
+> app fills the content area and scrolls its own parts. The text below is the
+> original plan.
+
 - **Navigation:**
   - Two pages through `api.ui.setPages`: `files` (nav-rail entry **SFTPGo**)
     and `shares`, both drawn in the `app-page` slot with Bulwark's UI kit.

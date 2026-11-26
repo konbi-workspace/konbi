@@ -122,3 +122,15 @@ describe('request files (F5)', () => {
     expect(requestBlock(t, link).html).toContain('/upload">');
   });
 });
+
+describe('app routes', () => {
+  it('maps page paths to folders and link lists', async () => {
+    const { parseRoute, pagePath } = await import('../src/lib/routes.js');
+    expect(parseRoute('')).toEqual({ kind: 'files', target: '/' });
+    expect(parseRoute('Projects/2026')).toEqual({ kind: 'files', target: '/Projects/2026' });
+    expect(parseRoute('~shares')).toEqual({ kind: 'shares', id: null });
+    expect(parseRoute('~uploads/AbC')).toEqual({ kind: 'uploads', id: 'AbC' });
+    expect(parseRoute('a/../../etc')).toEqual({ kind: 'files', target: '/' });
+    expect(pagePath('/a b')).toBe('a b');
+  });
+});

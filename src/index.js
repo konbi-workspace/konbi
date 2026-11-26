@@ -14,16 +14,13 @@ import { requestBlock } from './lib/requests.js';
 import { refreshCommands } from './lib/commands.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
-import { FilesPage, PAGE_ID } from './ui/files-page.js';
-import { SHARES_PAGE_ID } from './ui/shares-page.js';
+import { FilesPage } from './ui/files-page.js';
+import { PAGE_ID, SECTIONS, openRoute } from './lib/routes.js';
 
 export async function activate(api) {
   setApi(api);
   const t = api.i18n.t;
-  await api.ui.setPages([
-    { id: PAGE_ID, title: t('page.title'), icon: 'cloud' },
-    { id: SHARES_PAGE_ID, title: t('shares.title'), icon: 'link' },
-  ]);
+  await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud' }]);
   await refreshCommands(api);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('composer-options-menu', [{ id: 'request-files', label: t('actions.requestFiles'), icon: 'cloud-upload' }]);
@@ -61,8 +58,8 @@ export async function onAction(api, { surface, actionId, context } = {}) {
     return;
   }
   if (surface === 'command-palette') {
-    const page = actionId === 'open-shares' ? SHARES_PAGE_ID : PAGE_ID;   // "connect": the Files page shows Connect
-    try { await api.ui.openPage(page, ''); } catch { /* not mounted yet */ }
+    // "connect": the app shows Connect when not connected.
+    await openRoute(api, actionId === 'open-shares' ? SECTIONS.shares : '');
     return;
   }
   let props;
@@ -119,5 +116,6 @@ export const hooks = {
 export const slots = {
   'settings-section': { component: SettingsSection },
   'plugin-dialog': { component: PluginDialog },
-  'app-page': { component: FilesPage },
+  // fill: the frame takes the whole content area; the app scrolls its own parts.
+  'app-page': { component: FilesPage, fill: true },
 };

@@ -1,6 +1,7 @@
-// F6: the SFTPGo page (api.ui.setPages, slot "app-page"). Every place has its
-// own URL: /apps/sftpgo/files/<folder>, or /<folder>/<file> to open a folder
-// with that file selected. Moving around goes through api.ui.openPage, so
+// F6: the SFTPGo app (api.ui.setPages, slot "app-page"): a left menu
+// (app-shell.js) and, on the right, a folder or a list of links. Every place
+// has its own URL (lib/routes.js): /apps/sftpgo/files/<folder>, or
+// /<folder>/<file> to open a folder with that file selected. Moving around goes through api.ui.openPage, so
 // Back, Forward, reload and bookmarks work. Upload (button or drop), new
 // folder, refresh; on a file: download, attach to a new message, rename,
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
@@ -19,16 +20,12 @@ import { baseName, cleanName, joinPath, normalizePath, parentPath } from '../lib
 import { planUpload } from '../lib/save.js';
 import { connectionMessage, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
-import { SHARES_PAGE_ID, SharesView } from './shares-page.js';
+import { SharesView } from './shares-page.js';
+import { AppShell, MenuButton } from './app-shell.js';
+import { PAGE_ID, openRoute, pagePath, parseRoute } from '../lib/routes.js';
 
-export const PAGE_ID = 'files';
+export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
-
-/** The page path (no leading slash, as the host passes it) for an SFTPGo path. */
-export function pagePath(path) {
-  const p = normalizePath(path);
-  return p === '/' ? '' : p.slice(1);
-}
 
 function useNarrow() {
   const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
@@ -42,7 +39,7 @@ function useNarrow() {
   return narrow;
 }
 
-export function FilesPage({ pageId = PAGE_ID, path = '' }) {
+export function FilesPage({ path = '' }) {
   const api = getApi();
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn.origin) : null), [connection.conn?.origin]);
@@ -57,8 +54,27 @@ export function FilesPage({ pageId = PAGE_ID, path = '' }) {
         : connection.status === 'waiting' ? h(Button, { variant: 'secondary', onClick: () => connection.cancel() }, t('common.cancel')) : null,
     }));
   }
-  if (pageId === SHARES_PAGE_ID) return h(SharesView, { api, client, connection, selectedId: String(path ?? '').split('/')[0] || null });
-  return h(FilesBrowser, { api, client, connection, target: normalizePath('/' + String(path ?? '')) });
+  return h(App, { api, client, connection, path });
+}
+
+/** The menu on the left, the place on the right. */
+function App({ api, client, connection, path }) {
+  const narrow = useNarrow();
+  const route = useMemo(() => parseRoute(path), [path]);
+  const [reloadKey, setReloadKey] = useState(0);
+  const uploadRef = useRef(null);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
+  const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
+  const changed = () => setReloadKey((k) => k + 1);
+  const upload = () => {
+    if (route.kind === 'files') uploadRef.current?.();
+    else void openRoute(api, '');
+  };
+  const main = route.kind === 'files'
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead })
+    : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, menu, setMenu }, main);
 }
 
 /**
@@ -111,9 +127,8 @@ function UploadRow({ api, job, onCancel, onDismiss, onRetry }) {
   return h(ListRow, { title: job.file.name, icon: job.file.name, subtitle, actions });
 }
 
-function FilesBrowser({ api, client, connection, target }) {
+function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null }) {
   const t = api.i18n.t;
-  const narrow = useNarrow();
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
@@ -134,9 +149,7 @@ function FilesBrowser({ api, client, connection, target }) {
 
   /** Move the tab: the host updates the URL and hands us the new path. */
   const go = async (path) => {
-    let ok = false;
-    try { ok = await api.ui.openPage(PAGE_ID, pagePath(path)); } catch { ok = false; }
-    if (ok === false) api.toast.error(t('files.cantNavigate'));
+    if (!(await openRoute(api, pagePath(path)))) api.toast.error(t('files.cantNavigate'));
   };
   const fail = (err) => {
     if (err instanceof SftpgoError && err.code === 'cancelled') return;
@@ -147,7 +160,8 @@ function FilesBrowser({ api, client, connection, target }) {
     setBusy(kind);
     try { await fn(); } catch (err) { fail(err); } finally { setBusy(null); }
   };
-  const reload = () => setReloadKey((k) => k + 1);
+  const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
+  useEffect(() => { if (uploadRef) uploadRef.current = () => inputRef.current?.click(); });
 
   // Uploads: one at a time (the proxy may refuse parallel ones).
   const update = (id, patch) => setJobs((list) => list.map((j) => (j.id === id ? { ...j, ...patch } : j)));
@@ -189,6 +203,7 @@ function FilesBrowser({ api, client, connection, target }) {
     const raw = String(answer?.name ?? '').trim();
     if (!raw) return;
     await go(await client.mkdir(joinPath(folder, cleanName(raw))));
+    onChanged?.();
   });
 
   const share = (entry) => run('share', async () => {
@@ -196,7 +211,7 @@ function FilesBrowser({ api, client, connection, target }) {
       title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
       extraProps: { view: 'share', path: entry.path, name: entry.name, isDir: !!entry.isDir },
     });
-    if (result?.id) api.toast.success(t('share.made'));
+    if (result?.id) { api.toast.success(t('share.made')); onChanged?.(); }
   });
 
   const select = (entry) => void go(file?.path === entry.path ? folder : entry.path);
@@ -204,6 +219,7 @@ function FilesBrowser({ api, client, connection, target }) {
   let toolbar;
   if (file) {
     toolbar = h(Toolbar, null,
+      lead,
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
       narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
@@ -216,18 +232,19 @@ function FilesBrowser({ api, client, connection, target }) {
   } else if (narrow && filterOpen) {
     // Phones: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,
+      lead,
       browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[1],
       h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
   } else {
     const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) });
     toolbar = h(Toolbar, null,
+      lead,
       crumbs,
       narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => inputRef.current?.click() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
-      narrow ? null : h(ToolbarButton, { icon: 'link', label: t('shares.title'), compact: true, onClick: () => void Promise.resolve(api.ui.openPage(SHARES_PAGE_ID, '')).catch(() => {}) }),
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null,
       narrow ? null : h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));
@@ -235,9 +252,9 @@ function FilesBrowser({ api, client, connection, target }) {
 
   // Rename or delete the folder being shown, from its own page.
   const here = { path: folder, name: baseName(folder), isDir: true };
-  const renameFolder = () => run('folder-menu', async () => { const to = await renameEntry(api, client, here); if (to) await go(to); });
+  const renameFolder = () => run('folder-menu', async () => { const to = await renameEntry(api, client, here); if (to) { onChanged?.(); await go(to); } });
   const deleteFolder = () => run('folder-menu', async () => {
-    if (await deleteEntry(api, client, here)) { api.toast.success(t('files.deleted', { name: here.name })); await go(parentPath(folder)); }
+    if (await deleteEntry(api, client, here)) { api.toast.success(t('files.deleted', { name: here.name })); onChanged?.(); await go(parentPath(folder)); }
   });
 
   const uploads = jobs.map((job) => h(UploadRow, {

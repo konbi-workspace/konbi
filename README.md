@@ -38,15 +38,16 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   make one; an existing name gets " (2)". The notification links to the folder.
 
 - **Share links:** **Share as links…** in the picker puts a "Files shared with SFTPGo"
-  block in the message; **Share link…** on the Files page (file or folder). Password
-  (generated) and expiry, defaults in Settings → SFTPGo. **Shares** in the app bar lists
-  your links: copy, open, revoke.
+  block in the message; **Share link…** in the app (file or folder). Password
+  (generated) and expiry, defaults in Settings → SFTPGo. **Links** in the app's menu lists
+  share and upload links: copy, open, revoke.
 - **Request files…** in the composer's Options menu: a new folder and an upload link for
   it go in the message. Whoever gets it can drop files there, without seeing what's inside.
 - **Large attachments:** from 10 MB (setting), Bulwark offers to put the file in SFTPGo
   (`Mail attachments/<date>/`) and add a link instead. Up to 100 MB.
-- **SFTPGo** in the app bar: your files, with a URL for every folder and file.
-  Upload (button or drop), new folder, rename, delete, download, attach to a new message.
+- **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files and your top
+  folders, Share links, Upload links) and a URL for every place. Upload (button or drop),
+  new folder, rename, delete, download, attach to a new message.
 
 - **Command palette** (Ctrl+K): "SFTPGo: Open files", "SFTPGo: Shares", and "SFTPGo: Connect"
   while not connected.

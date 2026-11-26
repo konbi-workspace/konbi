@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+- One SFTPGo app instead of separate Files and Shares pages: a left menu like
+  Contacts (My files with your top folders, Share links, Upload links, the
+  account), the content on the right, the whole content area filled. On
+  phones the menu opens from the toolbar. Links now live at
+  /apps/sftpgo/files/~shares and ~uploads.
+
 ## 0.7.0 (M5)
 
 - Request files… in the composer's Options menu: a new folder and an
