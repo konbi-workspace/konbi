@@ -80,6 +80,8 @@ def main():
         print("folder deleted:", gone)
         shot(page, "5-done")
         # F8: command palette
+        # Focus Bulwark itself: shortcuts typed inside a plugin frame stay in the frame.
+        page.evaluate("() => { document.activeElement?.blur(); document.body.focus(); }")
         page.keyboard.press("Control+k"); page.wait_for_timeout(800); page.keyboard.type("Drive"); page.wait_for_timeout(800)
         entries = page.get_by_text(re.compile("^Drive: ")).all_inner_texts()
         page.get_by_text("Drive: Shares").first.click(); page.wait_for_timeout(2500)

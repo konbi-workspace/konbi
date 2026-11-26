@@ -53,7 +53,9 @@ services:
     depends_on: [lldap]
 
   bulwark:
-    image: ghcr.io/bulwarkmail/webmail:1.21.2
+    # Our fork (konbi-bulwark, branch konbi/plugin-page-keep-frame): 1.21.2 plus a fix that
+    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi1 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi1
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0

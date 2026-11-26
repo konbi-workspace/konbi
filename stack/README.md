@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 (webmail) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patch (webmail; our image `konbi-bulwark:1.21.2-konbi1`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -119,3 +119,11 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   this in EdenText itself would let the shim go (upstream issue to open).
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
+- **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
+  `konbi/plugin-page-keep-frame`): plugin pages keep their frame while their path
+  changes, so moving between folders in Drive doesn't restart it. Build with
+  `docker build -t konbi-bulwark:1.21.2-konbi1 ~/konbi/konbi-bulwark` (the Dockerfile
+  sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
+  `/en/` the official one shows; both work.
+- **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
+  don't work while focus is inside Drive; click outside it first.

@@ -17,7 +17,7 @@ def sign_in(page):
     if pw.count() == 0:
         page.keyboard.press("Enter"); page.wait_for_timeout(1500); pw = page.locator("input[type=password]:visible")
     pw.first.fill(PW); page.keyboard.press("Enter")
-    page.wait_for_url(f"https://mail.{D}/*/mail/**", timeout=45000)
+    page.wait_for_url(re.compile(r"/([a-z]{2}/)?mail/"), timeout=45000)
 
 def plugin_frame(page):
     for f in page.frames:
