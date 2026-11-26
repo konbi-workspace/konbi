@@ -1,6 +1,8 @@
 # Base images by digest, so a build gets the image that was reviewed; the
 # Dependabot docker entry moves the digest when the tag gets a new image.
 FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+# konbi: the Next.js build needs more than Node's default heap (OOM at ~4 GB).
+ENV NODE_OPTIONS=--max-old-space-size=6144
 WORKDIR /app
 COPY package.json package-lock.json ./
 # @sentry/cli's install script looks for a binary for this platform and fails
