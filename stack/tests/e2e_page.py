@@ -69,7 +69,18 @@ def main():
         gone = dav("/" + urllib.parse.quote(FOLDER) + "/")
         print("folder deleted:", gone)
         shot(page, "5-done")
-        ok = up == 200 and renamed == 200 and gone == 404 and f is not None
+        # F8: command palette
+        page.keyboard.press("Control+k"); page.wait_for_timeout(800); page.keyboard.type("SFTPGo"); page.wait_for_timeout(800)
+        entries = page.get_by_text(re.compile("^SFTPGo: ")).all_inner_texts()
+        page.get_by_text("SFTPGo: Shares").first.click(); page.wait_for_timeout(2500)
+        palette = "SFTPGo: Open files" in entries and page.url.endswith("/apps/sftpgo/shares")
+        print("palette:", entries, palette)
+        # phone width: the page still shows the files
+        page.set_viewport_size({"width": 400, "height": 820})
+        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        phone = page_frame(page, "hello.txt") is not None; shot(page, "6-phone")
+        print("phone:", phone)
+        ok = palette and phone and up == 200 and renamed == 200 and gone == 404 and f is not None
         print("page ok:", ok)
         b.close(); sys.exit(0 if ok else 1)
 
