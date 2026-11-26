@@ -7,6 +7,8 @@ import { joinPath, normalizePath } from './paths.js';
 
 export const CREDENTIAL = 'sftpgo';
 /** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
+/** How long a folder listing is reused, in ms. */
+export const LIST_TTL = 3000;
 export const BUFFERED_LIMIT = 24 * 1024 * 1024;
 /** Largest upload through the proxy (its request body limit). SFTPGo's REST API has no chunked upload. */
 export const UPLOAD_LIMIT = 100 * 1024 * 1024;
@@ -69,16 +71,31 @@ export function sortEntries(entries, locale) {
 /** A client for one SFTPGo server (an origin such as https://files.example.com). */
 export function createClient(api, origin, opts = {}) {
   const base = `${origin}/api/v2/user`;
+  const listings = new Map();
+  const now = () => Date.now();
   return {
     origin,
     /** The files and folders in `path`, folders first. */
-    async list(path = '/', { locale, signal } = {}) {
+    async list(path = '/', { locale, signal, fresh = false } = {}) {
       const dir = normalizePath(path);
-      const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
-      const data = parseJson(res.body);
-      if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
-      return sortEntries(data.map((raw) => toEntry(dir, raw)).filter(Boolean), locale);
+      // The page, the list and the tree ask for the same folder at once: share
+      // one request (and its answer for a few seconds). Any change clears it.
+      const key = `${dir}\n${locale ?? ''}`;
+      const hit = !fresh && listings.get(key);
+      if (hit && now() - hit.at < LIST_TTL) return hit.promise;
+      const promise = (async () => {
+        const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
+        const data = parseJson(res.body);
+        if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
+        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter(Boolean), locale);
+      })();
+      listings.set(key, { at: now(), promise });
+      promise.catch(() => { if (listings.get(key)?.promise === promise) listings.delete(key); });
+      return promise;
     },
+
+    /** Forgets cached listings (after a change made elsewhere, or Refresh). */
+    forget() { listings.clear(); },
 
     /** The names in `path`; an empty list when the folder doesn't exist yet. */
     async names(path) {
@@ -110,6 +127,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Writes `body` (ArrayBuffer, Uint8Array or Blob) to `path`, making missing folders. Overwrites. */
     async upload(path, body, { signal, onProgress } = {}) {
+      listings.clear();
       const p = normalizePath(path);
       await sftpgoRequest(api, `${base}/files/upload?path=${encodeURIComponent(p)}&mkdir_parents=true`, {
         method: 'POST',
@@ -124,6 +142,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Makes a folder (and its parents). */
     async mkdir(path) {
+      listings.clear();
       const p = normalizePath(path);
       await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(p)}&mkdir_parents=true`, { method: 'POST', responseType: 'text' }, opts);
       return p;
@@ -131,6 +150,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Renames or moves a file or folder to the full path `target`. */
     async move(path, target) {
+      listings.clear();
       const from = normalizePath(path); const to = normalizePath(target);
       await sftpgoRequest(api, `${base}/file-actions/move?path=${encodeURIComponent(from)}&target=${encodeURIComponent(to)}`, { method: 'POST', responseType: 'text' }, opts);
       return to;
@@ -138,6 +158,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Deletes a file, or a folder with everything in it. */
     async remove(entry) {
+      listings.clear();
       const p = normalizePath(entry.path);
       if (p === '/') throw new SftpgoError('bad_path');
       await sftpgoRequest(api, `${base}/${entry.isDir ? 'dirs' : 'files'}?path=${encodeURIComponent(p)}`, { method: 'DELETE', responseType: 'text' }, opts);

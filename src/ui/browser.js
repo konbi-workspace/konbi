@@ -21,10 +21,16 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
   onErrorRef.current = onError;
 
   useEffect(() => { setFilter(''); }, [path]);
+  // A reload (after a change, maybe made in a dialog's own frame) skips the
+  // shared listing cache; moving to another folder may use it.
+  const lastKey = useRef(reloadKey + ':' + retry);
   useEffect(() => {
     const mine = ++seq.current;
+    const fresh = lastKey.current !== reloadKey + ':' + retry;
+    lastKey.current = reloadKey + ':' + retry;
+    // Keep the rows on screen while the next ones load: no blank flash.
     setState((s) => ({ ...s, loading: true, error: null }));
-    client.list(path, { locale }).then(
+    client.list(path, { locale, fresh }).then(
       (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
       (error) => {
         if (seq.current !== mine) return;

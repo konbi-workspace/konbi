@@ -717,3 +717,13 @@ A selected file has the same: **File actions** (⋯) with Share, Compress to zip
 and Rename (0.14.2); Extract on a .zip stays a button.
 Since 0.14.3 the file menu also has Attach to new message, Convert to PDF and
 Delete (last, in red).
+
+### Speed (0.15.0)
+
+- Folder listings are shared: one request per folder at a time, reused for 3 s,
+  dropped on any change; reloads after a change bypass it.
+- Moving inside the app must not rebuild the frame: Bulwark 1.21.2 re-created
+  the page for every path; konbi-bulwark keeps it (PluginPagesHost in the apps
+  layout). Measured: folder click to list ~0.1 s, no new frame, no restart.
+- Known: keyboard focus stays in the frame, so Bulwark shortcuts (Ctrl+K) only
+  work after clicking outside Drive.

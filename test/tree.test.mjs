@@ -72,3 +72,20 @@ describe('drag to move', () => {
     expect(moveTarget('/AB', '/A')).toBe('/A/AB');
   });
 });
+
+import { createClient } from '../src/lib/client.js';
+import { fakeApi } from '../test-utils/fake-api.mjs';
+describe('listing cache', () => {
+  it('shares one request for the same folder and clears on a change', async () => {
+    const api = fakeApi({ handlers: { 'proxy.fetch': async () => ({ status: 200, ok: true, headers: {}, body: [] }) } });
+    const dirs = () => api.calls('proxy.fetch').filter((c) => c.args[1].includes('/dirs?path=%2FA') && (c.args[2]?.method ?? 'GET') === 'GET').length;
+    const c = createClient(api, 'https://files.example.com');
+    await Promise.all([c.list('/A'), c.list('/A'), c.list('/A')]);
+    expect(dirs()).toBe(1);
+    await c.mkdir('/A/new');
+    await c.list('/A');
+    expect(dirs()).toBe(2);
+    await c.list('/A', { fresh: true });
+    expect(dirs()).toBe(3);
+  });
+});

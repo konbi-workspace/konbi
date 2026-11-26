@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "Drive",
-  "version": "0.14.3",
+  "version": "0.15.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",

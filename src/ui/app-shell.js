@@ -156,17 +156,22 @@ export function useFolderTree(client, reloadKey, target) {
   const [branches, setBranches] = useState(() => new Map());
   const [expanded, setExpanded] = useState(() => new Set(remembered));
   const loading = useRef(new Set());
+  const fresh = useRef(false);
   const load = (path) => {
     if (loading.current.has(path)) return;
     loading.current.add(path);
     setBranches((b) => new Map(b).set(path, { status: 'loading', folders: b.get(path)?.folders ?? [] }));
-    client.list(path).then(
+    client.list(path, { fresh: fresh.current }).then(
       (entries) => setBranches((b) => new Map(b).set(path, { status: 'ok', folders: entries.filter((e) => e.isDir).map((e) => ({ path: e.path, name: e.name })) })),
       () => setBranches((b) => new Map(b).set(path, { status: 'error', folders: [] })),
     ).finally(() => loading.current.delete(path));
   };
   // A change anywhere: forget what was loaded; the effect below loads what's open again.
-  useEffect(() => { setBranches(new Map()); }, [client, reloadKey]);
+  useEffect(() => {
+    // After a change: reload what's open from SFTPGo itself, not the cache.
+    if (reloadKey) { fresh.current = true; setTimeout(() => { fresh.current = false; }, 3000); }
+    setBranches(new Map());
+  }, [client, reloadKey]);
   // The way to the current place is open.
   useEffect(() => {
     if (!target) return;

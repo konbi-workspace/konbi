@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.0
+
+- **Faster moving around.** The page, the list and the menu shared nothing,
+  so each folder was asked for about three times; now identical listings share
+  one request and are reused for 3 s. Any change (upload, new folder, move,
+  delete, rename) clears them, and a reload after a change (also from a dialog)
+  always asks SFTPGo again.
+- Needs konbi-bulwark's fix that keeps a plugin page's frame while its path
+  changes (branch `konbi/plugin-page-keep-frame`): before it, every folder
+  click rebuilt the whole plugin. With both, opening a folder takes ~0.1 s.
+
 ## 0.14.3
 
 - **File actions** (⋯) now also holds Attach to new message, Convert to PDF and
