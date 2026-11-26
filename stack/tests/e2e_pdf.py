@@ -43,7 +43,7 @@ def main():
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
         page.goto(f"https://mail.{D}/en/apps/sftpgo/files/{urllib.parse.quote(DIR)}/notes.txt", wait_until="load")
-        f = page_frame(page, "Convert to PDF"); f.get_by_role("button", name="Convert to PDF").click()
+        f = page_frame(page, "notes.txt"); page.wait_for_timeout(1000); f.get_by_role("button", name="File actions").click(); page.wait_for_timeout(300); page.screenshot(path="/out/file-menu.png") if len(sys.argv) > 2 else None; f.get_by_role("menuitem", name="Convert to PDF").click()
         page.wait_for_url(re.compile(r"notes\.pdf$"), timeout=60000)
         st, body = dav(f"{DIR}/notes.pdf"); ok["convert"] = body[:5] == b"%PDF-"
         page.goto(f"https://mail.{D}/en/apps/sftpgo/files/{urllib.parse.quote(DIR)}", wait_until="load"); f = page_frame(page, "My files"); page.wait_for_timeout(1500)

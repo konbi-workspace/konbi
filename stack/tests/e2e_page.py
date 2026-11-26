@@ -59,7 +59,7 @@ def main():
         # select -> file URL; reload keeps it
         f.get_by_text("note.txt", exact=True).last.click()
         page.wait_for_url(re.compile(r"note\.txt$"), timeout=10000)
-        page.reload(wait_until="load"); f = page_frame(page, "Attach to new message"); shot(page, "4-selected")
+        page.reload(wait_until="load"); f = page_frame(page, "note.txt"); page.wait_for_timeout(1000); f = f if f and f.get_by_role("button", name="File actions").count() == 1 else None; shot(page, "4-selected")
         print("reload keeps the selection:", f is not None)
         # rename
         f.get_by_role("button", name="File actions").click(); f.get_by_role("menuitem", name="Rename").click(); page.wait_for_timeout(800)
