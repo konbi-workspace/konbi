@@ -33,7 +33,7 @@ check "connect page behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}
 check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
 
 echo "browser tests..."
-for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_pdf.py alice" "e2e_tree.py alice"; do
+for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_pdf.py alice" "e2e_tree.py alice" "e2e_move.py alice"; do
   set -- $t
   docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
     -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
