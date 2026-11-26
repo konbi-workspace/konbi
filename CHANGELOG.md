@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.10.0
+
+- PDF tools with Stirling-PDF, inside the app. On a PDF, **PDF tools**:
+  compress, rotate, merge with other PDFs (tick them in order), split into
+  files (a folder next to it), remove pages, page numbers, watermark, OCR
+  (English, French, German, Portuguese, Chinese), protect with a password,
+  remove the password. Results go next to the original; tools that change a
+  PDF can replace it instead. On Office files, text and pictures: **Convert
+  to PDF**.
+- Stirling is reached through Bulwark's proxy with an admin credential
+  (`pdfUrl`, secret `pdfApiKey`): the key never reaches the browser. Without
+  `pdfUrl` the buttons don't show.
+
 ## 0.9.0
 
 - Word documents in the app, with EdenText: **New document** in a folder and

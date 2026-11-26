@@ -25,6 +25,7 @@ import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute } from '../lib/routes.js';
 import { documentName, isDocument } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
+import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
@@ -76,12 +77,14 @@ function App({ api, client, connection, path }) {
     changed();
     if (result?.uploaded) void openRoute(api, '');
   };
-  const [editorUrl, setEditorUrl] = useState(null);
-  useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setEditorUrl(c?.editorUrl || '')).catch(() => setEditorUrl('')); }, []);
+  // Admin settings: the document editor and the PDF service.
+  const [config, setConfig] = useState(null);
+  useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
+  const editorUrl = config === null ? null : (config.editorUrl || '');
   const main = route.kind === 'edit'
     ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, lead, onChanged: changed }))
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead, pdfUrl: config?.pdfUrl || '' })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, menu, setMenu }, main);
 }
@@ -118,7 +121,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null }) {
+function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, pdfUrl = '' }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -179,6 +182,25 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   });
   const edit = (entry) => void openRoute(api, editPath(entry.path));
 
+  // PDF tools (Stirling-PDF), when the admin set up the PDF service.
+  const pdf = useMemo(() => createPdfClient(api, pdfUrl), [pdfUrl]);
+  const pdfTools = (entry) => run('pdf', async () => {
+    const result = await api.ui.openDialog({
+      title: t('pdf.title', { name: entry.name }), slot: 'plugin-dialog', width: 560,
+      extraProps: { view: 'pdf', path: entry.path, name: entry.name, size: entry.size, pdfUrl },
+    });
+    if (result?.path) { api.toast.success(t(`pdf.done.${result.tool}`)); onChanged?.(); await go(result.path); reload(); }
+  });
+  const convert = (entry) => run('convert', async () => {
+    const req = convertRequest(entry.name);
+    const bytes = await client.download(entry);
+    const out = await pdf.run(req.endpoint, [{ bytes, name: entry.name, type: 'application/octet-stream' }], req.fields);
+    const dest = await planUpload(client, parentPath(entry.path), resultName(entry.name));
+    await client.upload(dest, out.bytes);
+    api.toast.success(t('pdf.converted', { name: baseName(dest) }));
+    onChanged?.(); await go(dest); reload();
+  });
+
   const share = (entry) => run('share', async () => {
     const result = await api.ui.openDialog({
       title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
@@ -197,6 +219,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
       isDocument(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
+      pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
+      pdf.available && canConvert(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.convert'), compact: narrow, busy: busy === 'convert', disabled: !!busy, onClick: () => void convert(file) }) : null,
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
       h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),

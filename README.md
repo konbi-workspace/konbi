@@ -48,6 +48,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 - **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files and your top
   folders, Share links, Upload links) and a URL for every place. Upload (button or drop),
   new folder, rename, delete, download, attach to a new message.
+- **PDF tools:** Convert to PDF, and on a PDF compress, rotate, merge, split, remove pages,
+  page numbers, watermark, OCR, password. Needs a Stirling-PDF (`pdfUrl`, `pdfApiKey`).
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
   writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).
 
