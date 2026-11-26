@@ -37,6 +37,12 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   SFTPGo** in the open message's toolbar (saved as `<subject>.eml`). Pick a folder or
   make one; an existing name gets " (2)". The notification links to the folder.
 
+- **Share links:** **Share as links…** in the picker puts a "Files shared with SFTPGo"
+  block in the message; **Share link…** on the Files page (file or folder). Password
+  (generated) and expiry, defaults in Settings → SFTPGo. **Shares** in the app bar lists
+  your links: copy, open, revoke.
+- **Large attachments:** from 10 MB (setting), Bulwark offers to put the file in SFTPGo
+  (`Mail attachments/<date>/`) and add a link instead. Up to 100 MB.
 - **SFTPGo** in the app bar: your files, with a URL for every folder and file.
   Upload (button or drop), new folder, rename, delete, download, attach to a new message.
 

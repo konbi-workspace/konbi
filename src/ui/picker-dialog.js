@@ -1,13 +1,15 @@
 // F2 "From SFTPGo" in the composer's Attach menu: pick files, attach copies
-// to that composer (api.composer.attach with the click's composerId).
-// Share links (F7) come in M3.
+// to that composer (api.composer.attach with the click's composerId), or
+// share them as links (F7): the link block goes in at the caret (index.js).
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, DialogButtons, ProgressBar, Row, Stack, Text } from '@plugin-host/ui';
+import { Alert, DialogButtons, Heading, ProgressBar, Row, Spinner, Stack, Text } from '@plugin-host/ui';
 import { attachEntries, attachable } from '../lib/attach.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
+import { defaultShareOptions, shareEntries } from '../lib/shares.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
+import { ShareOptions, shareOptionsValid } from './share-options.js';
 
 export const LAST_PATH_KEY = 'pickerPath';
 
@@ -18,6 +20,8 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   const [selected, setSelected] = useState(() => new Map());
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
+  const [showShare, setShowShare] = useState(false);
+  const [share, setShare] = useState(() => defaultShareOptions(api.plugin?.settings));
   const abortRef = useRef(null);
   const browser = useBrowser({ api, client, path, onError: report });
 
@@ -40,12 +44,12 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
     const controller = new AbortController();
     abortRef.current = controller;
     let attached = 0;
-    setBusy({ index: 0, count: entries.length, loaded: 0, total: entries[0]?.size || 0, name: entries[0]?.name });
+    setBusy({ kind: 'attach', index: 0, count: entries.length, loaded: 0, total: entries[0]?.size || 0, name: entries[0]?.name });
     try {
       if (!composerId) throw new SftpgoError('attach_refused');
       await attachEntries(api, client, entries, {
         signal: controller.signal,
-        onProgress: (p) => setBusy(p),
+        onProgress: (p) => setBusy({ kind: 'attach', ...p }),
         onAttach: async (blob) => {
           const ok = await api.composer.attach(composerId, blob);
           if (ok !== false) attached++;
@@ -68,27 +72,44 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
     }
   };
 
+  const shareLinks = async () => {
+    if (!showShare) { setShowShare(true); return; }
+    setError(null);
+    setBusy({ kind: 'share' });
+    try {
+      onResult({ action: 'links', links: await shareEntries(client, entries, share) });
+    } catch (err) {
+      setBusy(null); report?.(err); setError(err);
+    }
+  };
+
+  const tooBig = entries.some((e) => !attachable(e));
   const click = (id) => {
-    if (id === 'cancel') { if (busy) abortRef.current?.abort(); else onResult(null); }
+    if (id === 'cancel') { if (busy && busy.kind !== 'share') abortRef.current?.abort(); else if (!busy) onResult(null); }
     if (id === 'attach') void attach();
+    if (id === 'links') void shareLinks();
   };
   const fraction = busy && busy.total ? busy.loaded / busy.total : null;
   return h(Stack, { gap: 3 },
     h(Row, { gap: 2, wrap: false }, ...browserBar({ api, browser, path, onNavigate: navigate })),
     h(BrowserList, {
       api, browser, mode: 'files', selected, onNavigate: navigate, onToggle: toggle,
-      isDisabled: (e) => !attachable(e), disabledHint: t('picker.tooLarge'),
     }),
     h(Text, { tone: 'muted', size: 'xs' },
       entries.length ? t('picker.selected', { count: entries.length, size: formatSize(total, locale) }) : t('picker.hint')),
-    busy ? h(Stack, { gap: 2 },
+    tooBig && !showShare ? h(Alert, { tone: 'info', icon: 'link' }, t('picker.tooLargeShare')) : null,
+    showShare ? h(Stack, { gap: 3 }, h(Heading, { level: 4 }, t('share.options')), h(ShareOptions, { api, value: share, onChange: setShare })) : null,
+    busy?.kind === 'share' ? h(Spinner, { label: t('picker.sharing') }) : null,
+    busy && busy.kind !== 'share' ? h(Stack, { gap: 2 },
       h(Text, { size: 'xs' }, t('picker.downloading', { name: busy.name ?? '', index: (busy.index ?? 0) + 1, count: busy.count ?? 1 })),
       h(ProgressBar, { value: fraction, label: t('picker.progress') })) : null,
     error ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, errorText(t, error)) : null,
     h(DialogButtons, {
       buttons: [
         { id: 'cancel', label: t('common.cancel'), variant: 'secondary' },
-        { id: 'attach', label: t('picker.attach'), variant: 'primary', disabled: !entries.length || !!busy, busy: !!busy },
+        { id: 'links', label: showShare ? t('picker.createLinks') : t('picker.shareLinks'), variant: showShare || tooBig ? 'primary' : 'secondary',
+          disabled: !entries.length || !!busy || (showShare && !shareOptionsValid(share)), busy: busy?.kind === 'share' },
+        { id: 'attach', label: t('picker.attach'), variant: showShare || tooBig ? 'secondary' : 'primary', disabled: !entries.length || !!busy || tooBig, busy: !!busy && busy.kind !== 'share' },
       ],
       onClick: click,
     }),

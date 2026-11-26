@@ -7,14 +7,21 @@
 
 import { getApi, setApi } from './lib/host.js';
 import { emlName } from './lib/save.js';
+import { linkBlock } from './lib/shares.js';
+import { errorText } from './lib/errors.js';
+import { shouldOffer } from './lib/offload.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
 import { FilesPage, PAGE_ID } from './ui/files-page.js';
+import { SHARES_PAGE_ID } from './ui/shares-page.js';
 
 export async function activate(api) {
   setApi(api);
   const t = api.i18n.t;
-  await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud' }]);
+  await api.ui.setPages([
+    { id: PAGE_ID, title: t('page.title'), icon: 'cloud' },
+    { id: SHARES_PAGE_ID, title: t('shares.title'), icon: 'link' },
+  ]);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('actions.saveAttachment'), icon: 'cloud-upload' }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('actions.saveMessage'), icon: 'cloud-upload' }]);
@@ -27,6 +34,15 @@ export async function onAction(api, { surface, actionId, context } = {}) {
     const result = await api.ui.openDialog({ title: t('picker.title'), slot: 'plugin-dialog', fill: true, width: 760, extraProps: { view: 'picker', composerId: context?.composerId } });
     const n = Number(result?.attached) || 0;
     if (n) api.toast.success(t(n === 1 ? 'composer.attached_one' : 'composer.attached', { count: n }));
+    if (result?.action === 'links' && Array.isArray(result.links) && result.links.length) {
+      const block = linkBlock(t, result.links, api.i18n.getLocale?.());
+      try {
+        await api.composer.replaceSelection(context?.composerId, { html: block.html });
+        api.toast.success(t(result.links.length === 1 ? 'composer.linksInserted_one' : 'composer.linksInserted', { count: result.links.length }));
+      } catch (err) {
+        api.toast.error(errorText(t, err));
+      }
+    }
     return;
   }
   let props;
@@ -51,9 +67,33 @@ export async function onAction(api, { surface, actionId, context } = {}) {
   }
 }
 
+/**
+ * F3: a file the user attaches in the composer (onBeforeBlobUpload hands over
+ * its staged id). From the size in the settings on, offer to put it in SFTPGo
+ * and add a link instead. Returns the composer's ExternalAttachmentResult, or
+ * undefined to attach as usual. Closing the dialog leaves the file out.
+ */
+export async function offerLargeUpload(api, payload) {
+  const fileId = typeof payload === 'string' ? payload : payload?.fileId;
+  if (typeof fileId !== 'string' || !fileId) return undefined;
+  let file = null;
+  try { file = await api.upfiles.get(fileId); } catch { return undefined; }
+  if (!(await shouldOffer(api, file))) return undefined;
+  const result = await api.ui.openDialog({
+    title: api.i18n.t('offload.title'), slot: 'plugin-dialog', width: 560,
+    extraProps: { view: 'offload', fileId, name: file.name, size: file.size },
+  });
+  if (result?.externalAttachment === true && typeof result.html === 'string' && typeof result.text === 'string') {
+    return { externalAttachment: true, html: result.html, text: result.text, fileId };
+  }
+  if (result?.action === 'attach') return undefined;
+  return { externalAttachment: true, html: '', text: '', fileId };
+}
+
 // The host calls hooks with the payload only; the api comes from activate().
 export const hooks = {
   onAction: (payload) => { const api = getApi(); return api ? onAction(api, payload) : undefined; },
+  onBeforeBlobUpload: (payload) => { const api = getApi(); return api ? offerLargeUpload(api, payload) : undefined; },
 };
 
 export const slots = {

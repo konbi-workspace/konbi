@@ -8,6 +8,8 @@ import { joinPath, normalizePath } from './paths.js';
 export const CREDENTIAL = 'sftpgo';
 /** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
 export const BUFFERED_LIMIT = 24 * 1024 * 1024;
+/** Largest upload through the proxy (its request body limit). SFTPGo's REST API has no chunked upload. */
+export const UPLOAD_LIMIT = 100 * 1024 * 1024;
 const DIR_BIT = 2147483648; // Go's fs.ModeDir
 const SYMLINK_BIT = 134217728; // fs.ModeSymlink
 
@@ -130,6 +132,45 @@ export function createClient(api, origin, opts = {}) {
       const p = normalizePath(entry.path);
       if (p === '/') throw new SftpgoError('bad_path');
       await sftpgoRequest(api, `${base}/${entry.isDir ? 'dirs' : 'files'}?path=${encodeURIComponent(p)}`, { method: 'DELETE', responseType: 'text' }, opts);
+    },
+
+    /** Creates a share; resolves to { id, url }. SFTPGo answers with the id in Location only. */
+    async createShare({ paths, name, description = '', password = '', expiresAt = 0, scope = 1 }) {
+      const body = JSON.stringify({ name, description, scope, paths: paths.map(normalizePath), password, expires_at: expiresAt, max_tokens: 0 });
+      const res = await sftpgoRequest(api, `${base}/shares`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, responseType: 'text' }, opts);
+      const headers = res?.headers ?? {};
+      const location = Object.entries(headers).find(([k]) => k.toLowerCase() === 'location')?.[1] ?? '';
+      let id = String(location).split('/').pop();
+      if (!id) {
+        // No header through the proxy: the newest share with this name is ours.
+        const mine = (await this.listShares()).filter((s) => s.name === name).sort((a, b) => b.created - a.created);
+        id = mine[0]?.id;
+      }
+      if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new SftpgoError('bad_answer', { detail: 'share id' });
+      return { id, url: this.shareUrl(id) };
+    },
+
+    /** The user's shares, newest first. */
+    async listShares() {
+      const res = await sftpgoRequest(api, `${base}/shares?limit=500&order=DESC`, { responseType: 'json' }, opts);
+      const data = parseJson(res.body);
+      if (!Array.isArray(data)) throw new SftpgoError('bad_answer');
+      return data.filter((s) => s && typeof s.id === 'string').map((s) => ({
+        id: s.id, name: String(s.name ?? ''), description: String(s.description ?? ''),
+        paths: Array.isArray(s.paths) ? s.paths.map(String) : [], scope: Number(s.scope) || 1,
+        created: Number(s.created_at) || 0, expires: Number(s.expires_at) || 0, lastUse: Number(s.last_use_at) || 0,
+        uses: Number(s.used_tokens) || 0, maxUses: Number(s.max_tokens) || 0,
+        hasPassword: !!s.password, url: this.shareUrl(s.id),
+      })).sort((a, b) => b.created - a.created);
+    },
+
+    async deleteShare(id) {
+      await sftpgoRequest(api, `${base}/shares/${encodeURIComponent(id)}`, { method: 'DELETE', responseType: 'text' }, opts);
+    },
+
+    /** The public page of a share. */
+    shareUrl(id) {
+      return `${origin}/web/client/pubshares/${encodeURIComponent(id)}`;
     },
 
     /** The SFTPGo web client page of a folder, for "Open in SFTPGo". */

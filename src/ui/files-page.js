@@ -10,7 +10,7 @@ import {
   Alert, Button, EmptyState, ListRow, Loading, Page, ProgressBar, RowAction, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { createClient } from '../lib/client.js';
+import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { attachable } from '../lib/attach.js';
@@ -19,6 +19,7 @@ import { baseName, cleanName, joinPath, normalizePath, parentPath } from '../lib
 import { planUpload } from '../lib/save.js';
 import { connectionMessage, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
+import { SHARES_PAGE_ID, SharesView } from './shares-page.js';
 
 export const PAGE_ID = 'files';
 const NARROW = '(max-width: 640px)';
@@ -41,7 +42,7 @@ function useNarrow() {
   return narrow;
 }
 
-export function FilesPage({ path = '' }) {
+export function FilesPage({ pageId = PAGE_ID, path = '' }) {
   const api = getApi();
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn.origin) : null), [connection.conn?.origin]);
@@ -56,6 +57,7 @@ export function FilesPage({ path = '' }) {
         : connection.status === 'waiting' ? h(Button, { variant: 'secondary', onClick: () => connection.cancel() }, t('common.cancel')) : null,
     }));
   }
+  if (pageId === SHARES_PAGE_ID) return h(SharesView, { api, client, connection, selectedId: String(path ?? '').split('/')[0] || null });
   return h(FilesBrowser, { api, client, connection, target: normalizePath('/' + String(path ?? '')) });
 }
 
@@ -153,7 +155,7 @@ function FilesBrowser({ api, client, connection, target }) {
     const controller = controllers.current.get(job.id);
     update(job.id, { state: 'running', loaded: 0, error: null });
     try {
-      if (!attachable({ size: job.file.size })) throw new SftpgoError('too_large', { detail: job.file.name });
+      if (job.file.size > UPLOAD_LIMIT) throw new SftpgoError('too_large_upload', { detail: job.file.name });
       const dest = await planUpload(client, job.folder, cleanName(job.file.name));
       await client.upload(dest, job.file, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total: total || job.file.size }) });
       update(job.id, { state: 'done', loaded: job.file.size });
@@ -188,6 +190,14 @@ function FilesBrowser({ api, client, connection, target }) {
     await go(await client.mkdir(joinPath(folder, cleanName(raw))));
   });
 
+  const share = (entry) => run('share', async () => {
+    const result = await api.ui.openDialog({
+      title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
+      extraProps: { view: 'share', path: entry.path, name: entry.name, isDir: !!entry.isDir },
+    });
+    if (result?.id) api.toast.success(t('share.made'));
+  });
+
   const select = (entry) => void go(file?.path === entry.path ? folder : entry.path);
 
   let toolbar;
@@ -198,6 +208,7 @@ function FilesBrowser({ api, client, connection, target }) {
       h(ToolbarSpacer, null),
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: narrow, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
+      h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),
       h(ToolbarButton, { icon: 'pencil', label: t('files.rename'), compact: true, disabled: !!busy, onClick: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) }),
       h(ToolbarButton, { icon: 'trash', label: t('files.delete'), compact: true, disabled: !!busy, onClick: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) }),
       h(ToolbarButton, { icon: 'external-link', label: t('files.open'), compact: true, onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(client.webUrl(folder))).catch(() => {}) }));
@@ -207,6 +218,8 @@ function FilesBrowser({ api, client, connection, target }) {
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => inputRef.current?.click() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
+      folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
+      h(ToolbarButton, { icon: 'link', label: t('shares.title'), compact: true, onClick: () => void Promise.resolve(api.ui.openPage(SHARES_PAGE_ID, '')).catch(() => {}) }),
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null,
       h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));

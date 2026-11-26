@@ -8,8 +8,10 @@ import { createClient } from '../lib/client.js';
 import { connectionMessage, useConnection } from './connection-ui.js';
 import { PickerDialog } from './picker-dialog.js';
 import { SaveDialog } from './save-dialog.js';
+import { ShareDialog } from './share-dialog.js';
+import { OffloadDialog } from './offload-dialog.js';
 
-const VIEWS = { picker: PickerDialog, save: SaveDialog };
+const VIEWS = { picker: PickerDialog, save: SaveDialog, share: ShareDialog, offload: OffloadDialog };
 
 /** Not connected (or the key stopped working): say so, offer Connect, keep Cancel in the footer. */
 export function ConnectionDialogBody({ api, connection: c, onCancel }) {
@@ -32,7 +34,8 @@ export function PluginDialog(props) {
   const View = VIEWS[props.view];
   if (!View) return null;
   if (connection.status !== 'connected' || !client) {
-    return h(ConnectionDialogBody, { api, connection, onCancel: () => props.onResult?.(null) });
+    const cancelled = props.view === 'offload' ? { action: 'attach' } : null;
+    return h(ConnectionDialogBody, { api, connection, onCancel: () => props.onResult?.(cancelled) });
   }
   return h(View, { ...props, api, client, report: connection.report });
 }

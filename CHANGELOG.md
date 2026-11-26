@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (M3)
+
+- Share links: Share as links… in the picker (link block at the caret),
+  Share link… on the Files page for files and folders, and a Shares page
+  (copy, open, revoke). Generated passwords and expiry, with user settings.
+- Large attachments: from 10 MB, offer to upload to SFTPGo and add a link
+  instead (up to 100 MB). Files page uploads go up to 100 MB too.
+- Share names use "Bulwark - " (SFTPGo refuses ':' in names).
+
 ## 0.4.0
 
 - SFTPGo page in the app bar (/apps/sftpgo/files/...): browse with clean URLs

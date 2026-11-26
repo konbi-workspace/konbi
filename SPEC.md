@@ -336,6 +336,9 @@ permissions it needs. All strings shown to users live in `manifest.json` → `lo
     chunked or resumable upload, so files over 100 MB can't be offloaded in
     v1, and the dialog says so.
   - Chunked upload is an SFTPGo-side change (see §10).
+- **As built (M3):** the dialog also offers **Leave it out**; closing it does
+  the same. Files go to `<uploadFolder>/<YYYY-MM-DD>/` (setting, default
+  "Mail attachments"). The Files page's uploads use the same 100 MB limit.
 - **Permissions:** `email:read`, `email:blob-read`, `http:proxy`.
 
 ### F4 Save attachments and messages to SFTPGo
@@ -414,7 +417,8 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 ### F7 Share options (shared by F2, F3, F5, F6)
 
-- **Name:** the share's `name` is "Bulwark: <message subject or file name>",
+- **Name:** the share's `name` is "Bulwark - <message subject or file name>"
+  (SFTPGo refuses `/`, `:` and control characters in share names; they become `-`),
   so shares made from mail are easy to tell apart in SFTPGo.
 - **Description:** "Created from Bulwark Mail".
 - **Password:**
@@ -424,6 +428,10 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
     remembers the 403 from SFTPGo and locks the toggle from then on.
   - Generated as 16 characters, excluding look-alike characters.
 - **Expiry:** `expiryDays` default 14; 0 means never.
+- **As built (M3):** one share per file, so each link can be revoked on its own.
+  Shares made from mail have the description "Created from Bulwark Mail".
+  The "locked toggle" and "hide when sharing is disabled" parts below wait
+  for S3; until then SFTPGo's 403 shows as an error.
 - **Disabled sharing:** if the user has `shares-disabled`, every
   "Share"/"Request" entry is hidden and **Attach copies** stays. This is
   known up front with S3; otherwise the plugin learns it from the first 403.
@@ -515,7 +523,7 @@ Other rules:
 | M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Workflow written; waits for an Actions runner (konbi/infra) |
 | M1 | F1 + client, errors, paths, plus one-click sign-in (F1b via konbi-connect) | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
 | M2 | F2 attach copies + F4 save | **done 2026-11-26**: files go both ways in the e2e test (`infra/stack/tests/e2e_m2.py`) |
-| M3 | F7 + share links in F2, F3 | links open on the SFTPGo share page |
+| M3 | F7 + share links in F2, F3 | **done 2026-11-26**: links open on the SFTPGo share page (`infra/stack/tests/e2e_share.py`) |
 | M4 | F6 page + shares tab, F8 | page usable on desktop and phone |
 | M5 | F5 request files | upload link accepts a file from a logged-out browser |
 | M6 | 1.0.0 release | zip attached to a Forgejo release, README with screenshots |
