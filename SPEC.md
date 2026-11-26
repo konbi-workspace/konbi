@@ -309,8 +309,25 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 ### F6 SFTPGo page
 
-- **Navigation:** a nav-rail entry **SFTPGo** (`api.ui.setPages`, one page,
-  id `files`), using the `app-page` slot.
+- **Navigation:**
+  - Two pages through `api.ui.setPages`: `files` (nav-rail entry **SFTPGo**)
+    and `shares`, both drawn in the `app-page` slot with Bulwark's UI kit.
+  - Users never see SFTPGo's own web client or an embedded frame of it. The
+    only exceptions are public share links and **Open in SFTPGo**.
+- **Clean URLs:**
+  - Every view has a Bulwark URL that can be bookmarked and shared. Back and
+    Forward work, and a reload keeps the place.
+    - `/apps/sftpgo/files` is the root folder.
+    - `/apps/sftpgo/files/Projects/2026/report.pdf` is a folder, or a file
+      opened in the details panel.
+    - `/apps/sftpgo/shares` and `/apps/sftpgo/shares/<shareId>` show the share list and one share.
+  - The slot gets the part after the page id as `path`. The plugin moves
+    between views with `api.ui.openPage(pageId, path)`, never with internal
+    state alone.
+  - Path segments are percent-encoded. `.` and `..` are rejected (the host
+    enforces this too), and paths are limited by the host's maximum length.
+  - Other features link here. For example, the toast after F4's save opens
+    `/apps/sftpgo/files/<folder>`.
 - **Toolbar:** breadcrumb, filter, **Upload** (button and drag and drop;
   progress, cancel and retry per file), **New folder** and **Refresh**.
 - **File list:** name, size, modified; folders first.
@@ -321,7 +338,7 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
   - **Rename** (`POST /user/file-actions/move`).
   - **Delete**, with a confirmation (`DELETE /user/files` / `/user/dirs`).
   - **Open in SFTPGo** (`openExternalUrl` to the web client).
-- **Shares tab:**
+- **Shares page** (`/apps/sftpgo/shares`):
   - Lists `GET /user/shares` with name, paths, scope, expiry, uses and last use.
   - **Copy link** and **Revoke** (`DELETE /user/shares/{id}`).
 - **Phone layout:** a single column, with actions in a menu.
@@ -349,7 +366,8 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 These go in the command palette (`ui:commands`):
 
-- **SFTPGo: Open files** (F6)
+- **SFTPGo: Open files** (F6, `/apps/sftpgo/files`)
+- **SFTPGo: Shares** (F6, `/apps/sftpgo/shares`)
 - **SFTPGo: Connect** (F1, shown only while not connected)
 
 ## 6. Permissions summary
