@@ -57,19 +57,18 @@ docker compose logs -f <service>
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
-| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP |
+| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
 | `tests/` | Playwright browser checks |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
-| `scripts/sftpgo-apikey.sh <user>` | Issues the user's SFTPGo API key for the Bulwark plugin (replaces their previous one) |
+| `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
 
 ### Bulwark plugin (bulwark-sftpgo)
 
 1. Build it: `cd ~/konbi/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
-3. The user signs in once at https://files.dev.konbi.cc, then gets a key:
-   `./scripts/sftpgo-apikey.sh <user>`.
-4. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, paste the key.
+3. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, then **Allow** in the
+   tab that opens (Authelia sign-in, same code as in Bulwark). Members of `files` only.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 

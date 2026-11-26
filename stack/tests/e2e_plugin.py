@@ -1,11 +1,12 @@
-"""Headless check of the bulwark-sftpgo plugin: sign in to Bulwark, open the plugin's
-settings section, connect with an SFTPGo API key (E2E_SFTPGO_KEY) and see the home folder."""
+"""Headless check of the bulwark-sftpgo plugin: sign in to Bulwark, open Settings > Add-ons >
+SFTPGo and connect. Default: the sign-in flow (approve page behind Authelia, click Allow).
+With E2E_SFTPGO_KEY set and E2E_MODE=key: paste an admin-issued key instead."""
 import os, re, sys
 from playwright.sync_api import sync_playwright
 
 D = os.environ["BASE_DOMAIN"]; USER = os.environ.get("E2E_USER", "alice")
 PW = os.environ["TEST_USER_PASSWORD"]; KEY = os.environ.get("E2E_SFTPGO_KEY", "")
-STEP = os.environ.get("E2E_STEP", "connect")
+MODE = os.environ.get("E2E_MODE", "signin")
 
 def sign_in(page):
     page.goto(f"https://mail.{D}/en/login", wait_until="networkidle")
@@ -26,31 +27,47 @@ def plugin_frame(page):
         except Exception: pass
     return None
 
+def text_of(f):
+    return " | ".join(t for t in f.inner_text("body").split("\n") if t.strip()) if f else ""
+
 with sync_playwright() as p:
-    b = p.chromium.launch(); page = b.new_page(viewport={"width": 1280, "height": 900})
+    b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1280, "height": 900}); page = ctx.new_page()
     sign_in(page)
     page.goto(f"https://mail.{D}/en/settings", wait_until="load"); page.wait_for_timeout(4000)
-    nav = page.get_by_text(re.compile(r"^(Add-ons|Plugins|Extensions)$")).first
-    if nav.count(): nav.click(); page.wait_for_timeout(1500)
-    sftp = page.get_by_text("SFTPGo", exact=True).first
-    if sftp.count(): sftp.click(); page.wait_for_timeout(3000)
-    page.screenshot(path="/out/plugin-1-settings.png", full_page=True)
+    page.get_by_text(re.compile(r"^Add-ons$")).first.click(); page.wait_for_timeout(1500)
+    page.get_by_text("SFTPGo", exact=True).first.click(); page.wait_for_timeout(3000)
     f = plugin_frame(page)
     print("plugin section:", "found" if f else "missing")
-    if not f: print(page.inner_text("body")[:1500]); sys.exit(1)
-    print("section text:", " | ".join(f.inner_text("body").split("\n"))[:300])
-    if STEP == "connect" and KEY:
-        f.get_by_role("button", name=re.compile("Connect")).first.click(); page.wait_for_timeout(1500)
-        page.screenshot(path="/out/plugin-2-dialog.png")
-        dialog = page.get_by_role("dialog")
-        dialog.locator("input[type=password]").fill(KEY)
+    if not f: sys.exit(1)
+    print("before:", text_of(f)[:200])
+    if "Connected to SFTPGo" in text_of(f):        # start clean
+        f.get_by_role("button", name="Disconnect").click(); page.wait_for_timeout(3000); f = plugin_frame(page)
+    if MODE == "key":
+        f.get_by_role("button", name="Use an API key").click(); page.wait_for_timeout(1500)
+        dialog = page.get_by_role("dialog"); dialog.locator("input[type=password]").fill(KEY)
         dialog.get_by_role("button", name=re.compile("^Connect$")).click()
-        page.wait_for_timeout(4000)
-        page.screenshot(path="/out/plugin-3-connected.png", full_page=True)
-        f = plugin_frame(page)
-        text = f.inner_text("body") if f else ""
-        print("after connect:", " | ".join(text.split("\n"))[:300])
-        ok = "Connected to SFTPGo" in text
-        print("plugin connected:", ok)
-        sys.exit(0 if ok else 1)
-    b.close()
+    else:
+        f.get_by_role("button", name=re.compile("^Connect")).first.click(); page.wait_for_timeout(1500)
+        page.screenshot(path="/out/plugin-2-dialog.png")
+        with ctx.expect_page(timeout=20000) as new_tab:
+            page.get_by_role("dialog").get_by_role("button", name=re.compile("^(Continue|Connect)$")).click()
+        tab = new_tab.value; tab.wait_for_load_state("networkidle")
+        page.wait_for_timeout(1000); f = plugin_frame(page)
+        print("waiting:", text_of(f)[:220])
+        code = re.search(r"code ([A-Z0-9]{4}-[A-Z0-9]{4})", text_of(f))
+        if "auth." in tab.url:                     # Authelia sign-in first
+            tab.fill("#username-textfield", USER); tab.fill("#password-textfield", PW); tab.click("#sign-in-button")
+            tab.wait_for_url(f"https://files.{D}/konbi-connect/approve**", timeout=30000)
+        tab.screenshot(path="/out/plugin-approve.png")
+        page_code = tab.locator(".code").inner_text()
+        print("code in Bulwark:", code.group(1) if code else None, "| on approve page:", page_code)
+        if not code or code.group(1) != page_code: sys.exit("codes differ")
+        tab.get_by_role("button", name="Allow").click(); tab.wait_for_load_state()
+        print("approve page:", tab.locator("h1").inner_text())
+    page.wait_for_timeout(6000)
+    page.screenshot(path="/out/plugin-3-connected.png")
+    f = plugin_frame(page); text = text_of(f)
+    print("after:", text[:220])
+    ok = "Connected to SFTPGo" in text
+    print("plugin connected:", ok)
+    b.close(); sys.exit(0 if ok else 1)

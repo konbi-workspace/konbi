@@ -28,13 +28,14 @@ check "webdav: alice uploads hello.txt" "$(echo hello | curl -s -o /dev/null -w 
 check "webdav: alice (files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "alice:$PW" -X PROPFIND https://dav.$D/)" 207
 check "webdav: bob (not in files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "bob:$PW" -X PROPFIND https://dav.$D/)" 401
 check "ldap UI behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://ldap.$D/ | cut -d/ -f3)" "auth.$D"
+check "connect flow closed to the internet" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://files.$D/konbi-connect/flow)" 403
+check "connect page behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' "https://files.$D/konbi-connect/approve?flow=x" | cut -d/ -f3)" "auth.$D"
 check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
 
 echo "browser tests..."
-KEY=$(sh scripts/sftpgo-apikey.sh alice)   # replaces alice's previous plugin key
 for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice"; do
   set -- $t
-  docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" -e E2E_SFTPGO_KEY="$KEY" \
+  docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
     -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
     sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/$1" 2>/dev/null > /tmp/e2e.out
   last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)

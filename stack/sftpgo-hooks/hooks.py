@@ -5,6 +5,9 @@ POST /auth       external auth hook: checks the password with an LDAP bind (WebD
 POST /prelogin   pre-login hook: runs before every login, OIDC (Authelia) included.
                  Creates the user on first login, disables it when it left FILES_GROUP.
 
+Port 8000 is internal (SFTPGo calls it). connect.py serves the public "Connect SFTPGo"
+flow for the Bulwark plugin on port 8001.
+
 SFTPGo semantics: auth hook answers {"username": ""} to refuse; pre-login answers 204 to
 keep the user unchanged, or a user object to create/update it.
 """
@@ -71,4 +74,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(204)  # unknown user stays unknown -> login refused
         self.reply(404)
 
-ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+if __name__ == "__main__":
+    import threading, connect
+    threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
+    ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

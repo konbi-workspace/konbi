@@ -34,6 +34,34 @@ files.{$BASE_DOMAIN} {
 	request_header @apikey X-SFTPGO-API-KEY {http.request.header.X-API-Key}
 	request_header @apikey -X-API-Key
 
+	# "Connect SFTPGo" for the Bulwark plugin (sftpgo-hooks/connect.py).
+	# flow/poll are for Bulwark's server only; the approve page needs an Authelia sign-in.
+	request_header -X-Konbi-Public
+	@konbi_external {
+		path /konbi-connect/*
+		not remote_ip private_ranges
+	}
+	request_header @konbi_external X-Konbi-Public 1
+	@konbi_internal_only {
+		path /konbi-connect/flow /konbi-connect/poll
+		not remote_ip private_ranges
+	}
+	handle @konbi_internal_only {
+		respond 403
+	}
+	handle /konbi-connect/approve* {
+		# route keeps this order: drop client-sent identity headers, then Authelia sets them
+		route {
+			request_header -Remote-User
+			request_header -Remote-Groups
+			import authelia
+			reverse_proxy sftpgo-hooks:8001
+		}
+	}
+	handle /konbi-connect/* {
+		reverse_proxy sftpgo-hooks:8001
+	}
+
 	@admin path /web/admin /web/admin/* /api/v2/admins* /api/v2/users* /api/v2/groups* /api/v2/folders* /api/v2/roles*
 	handle @admin {
 		import authelia

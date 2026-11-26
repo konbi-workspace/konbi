@@ -99,6 +99,8 @@ services:
       LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}
       LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
       FILES_GROUP: files
+      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py issues plugin API keys
+      PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
     depends_on: [lldap]
 
   sftpgo:

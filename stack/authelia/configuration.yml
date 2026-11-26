@@ -27,6 +27,9 @@ access_control:
       subject: group:lldap_admin
       policy: two_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
+      resources: ['^/konbi-connect/approve([/?].*)?$']
+      policy: one_factor   # the Bulwark plugin's "Connect SFTPGo" page (sftpgo-hooks/connect.py)
+    - domain: files.{{ env "BASE_DOMAIN" }}
       resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
       subject: group:lldap_admin
       policy: two_factor
