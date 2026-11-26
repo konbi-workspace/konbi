@@ -12,4 +12,10 @@ until curl -fsS -o /dev/null http://127.0.0.1:17170/health; do sleep 2; done
 python3 -I scripts/seed-lldap.py
 sh scripts/setup-stalwart.sh
 docker compose up -d --build
+if [ -f ../../bulwark-sftpgo/bulwark-sftpgo.zip ]; then
+  until curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"; do sleep 2; done
+  python3 -I scripts/install-plugins.py
+else
+  echo "bulwark-sftpgo.zip not built: skipping plugin install (npm run package in ~/konbi/bulwark-sftpgo)"
+fi
 echo "stack up: https://mail.$BASE_DOMAIN  https://files.$BASE_DOMAIN  https://auth.$BASE_DOMAIN"

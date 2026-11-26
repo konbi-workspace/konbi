@@ -27,6 +27,13 @@ ldap.{$BASE_DOMAIN} {
 
 # SFTPGo web client (OIDC through Authelia); admin pages behind Authelia
 files.{$BASE_DOMAIN} {
+	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
+	# SFTPGo's X-SFTPGO-API-KEY), so the bulwark-sftpgo plugin sends X-API-Key and we rename it.
+	# Remove once Bulwark lists X-SFTPGO-API-KEY (konbi-bulwark issue).
+	@apikey header X-API-Key *
+	request_header @apikey X-SFTPGO-API-KEY {http.request.header.X-API-Key}
+	request_header @apikey -X-API-Key
+
 	@admin path /web/admin /web/admin/* /api/v2/admins* /api/v2/users* /api/v2/groups* /api/v2/folders* /api/v2/roles*
 	handle @admin {
 		import authelia

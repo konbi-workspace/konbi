@@ -40,7 +40,8 @@ def check_password(dn, password):
 def user_object(uid, mail, status=1):
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
             "permissions": {"/": ["*"]}, "quota_size": QUOTA_MB * 1024 * 1024,
-            "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"]}}
+            "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
+                        "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, code, obj=None):

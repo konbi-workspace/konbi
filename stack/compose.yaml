@@ -65,7 +65,10 @@ services:
       OAUTH_CLIENT_ID: bulwark
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
-      PLUGIN_PROXY_PRIVATE_ORIGINS: http://sftpgo:8080,http://lldap:17170
+      # files.* resolves to Caddy inside the network (a private address), so it must be listed
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170
+      ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
+      STALWART_ADMIN_ACCESS: "off"
     volumes:
       - bulwark-data:/app/data
     depends_on: [stalwart]
