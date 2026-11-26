@@ -51,7 +51,7 @@ def main():
         open_ok = status(url)[0] == 200
         button(page, d, "Close").click(); page.wait_for_timeout(800)
         # shares page: both listed, revoke the open one
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/shares", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/~shares", wait_until="load")
         s = page_frame(page, "Bulwark - hello.txt"); shot(page, "5-shares")
         n = s.get_by_text("Bulwark - hello.txt").count()
         print("shares listed:", n)
@@ -77,7 +77,7 @@ def main():
         stored = dav(f"/Mail%20attachments/{day}/big.bin")
         print("link in message:", offloaded, "| file in SFTPGo:", stored)
         dav("/Mail%20attachments/", "DELETE")
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/shares", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/~shares", wait_until="load")
         s = page_frame(page, "Bulwark - big.bin")
         if s:
             s.get_by_role("button", name="Revoke").first.click(); page.wait_for_timeout(700)

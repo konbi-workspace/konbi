@@ -71,8 +71,8 @@ docker compose logs -f <service>
    tab that opens (Authelia sign-in, same code as in Bulwark). Members of `files` only.
 4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
    (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
-5. **SFTPGo** in the app bar opens the plugin's Files page (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
-6. Share links (picker, Files page, **Shares** page) and the large-attachment offer. `tests/e2e_share.py` checks them.
+5. **SFTPGo** in the app bar opens the plugin's app: left menu with My files and Links (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
+6. Share links (picker, the app, its **Links** menu) and the large-attachment offer. `tests/e2e_share.py` checks them.
 7. **Request files…** (composer Options): an upload link to a new folder. `tests/e2e_request.py` uploads through it from a signed-out browser.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).

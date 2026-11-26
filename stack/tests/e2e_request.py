@@ -36,7 +36,7 @@ def main():
         got = dav(folder + "/from-guest.txt")
         print("guest's file in the request folder:", got)
         dav(folder + "/", "DELETE")
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/shares", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/~uploads", wait_until="load")
         s = page_frame(page, "upload to")
         if s:
             s.get_by_role("button", name="Revoke").first.click(); page.wait_for_timeout(700)

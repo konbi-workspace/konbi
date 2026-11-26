@@ -38,7 +38,8 @@ for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice" "e2e_m2
   docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
     -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
     sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/$1" 2>/dev/null > /tmp/e2e.out
+  rc=$?   # a crash after a True line must still fail
   last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
-  case "$last" in *True) echo "ok   browser $1: $last";; *) echo "FAIL browser $1: $last"; fail=1;; esac
+  case "$rc:$last" in 0:*True) echo "ok   browser $1: $last";; *) echo "FAIL browser $1 (exit $rc): $last"; fail=1;; esac
 done
 exit $fail
