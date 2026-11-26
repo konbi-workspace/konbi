@@ -66,7 +66,7 @@ services:
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
     volumes:
@@ -82,6 +82,22 @@ services:
       # Storage shim for the sandboxed embed (edentext/konbi-storage-shim.js).
       - ./edentext/konbi-storage-shim.js:/usr/share/nginx/html/konbi-storage-shim.js:ro
       - ./edentext/40-konbi-storage-shim.sh:/docker-entrypoint.d/40-konbi-storage-shim.sh:ro
+
+  # Stirling-PDF: PDF tools for the SFTPGo plugin (compress, merge, convert...).
+  # Internal only: Bulwark's plugin proxy calls its API with STIRLING_API_KEY;
+  # no public address and no web UI exposed.
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:3.3.0
+    restart: unless-stopped
+    environment:
+      SECURITY_ENABLELOGIN: "true"
+      SECURITY_CUSTOMGLOBALAPIKEY: ${STIRLING_API_KEY}
+      SECURITY_INITIALLOGIN_USERNAME: admin
+      SECURITY_INITIALLOGIN_PASSWORD: ${STIRLING_ADMIN_PASSWORD}
+      SYSTEM_ENABLEANALYTICS: "false"
+      SYSTEM_MAXFILESIZE: "100"
+    volumes:
+      - stirling-config:/configs
 
   authelia:
     image: authelia/authelia:4.39.28
@@ -143,6 +159,7 @@ services:
 
 volumes:
   authelia-data:
+  stirling-config:
   sftpgo-data:
   sftpgo-home:
   bulwark-data:

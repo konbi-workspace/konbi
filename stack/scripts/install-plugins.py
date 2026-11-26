@@ -12,7 +12,8 @@ for line in open(os.path.join(HERE, "..", ".env")):
     if m: env[m.group(1)] = m.group(2)
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
-CONFIG = {"sftpgo": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}"}}
+CONFIG = {"sftpgo": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
+                     "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]}}
 
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

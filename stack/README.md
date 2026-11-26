@@ -9,6 +9,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
+| (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
@@ -77,6 +78,7 @@ docker compose logs -f <service>
 6. Share links (picker, the app, its **Links** menu) and the large-attachment offer. `tests/e2e_share.py` checks them.
 7. **Request files…** (composer Options): an upload link to a new folder. `tests/e2e_request.py` uploads through it from a signed-out browser.
 8. **New document** and **Edit** (.docx, .odt) in the SFTPGo app open EdenText in place; Save writes the file back to SFTPGo. `tests/e2e_docs.py` checks it.
+9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
