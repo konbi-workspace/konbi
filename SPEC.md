@@ -466,6 +466,81 @@ These go in the command palette (`ui:commands`):
 - **SFTPGo: Shares** (F6, `/apps/sftpgo/shares`)
 - **SFTPGo: Connect** (F1, shown only while not connected)
 
+### F9 Documents (EdenText), built in 0.9.0
+
+> Added 2026-11-26 (lip): "create and open new word files inside sftpgo plugin";
+> EdenText gets no app of its own in the menu.
+
+- **New document** in a folder's toolbar (and in an empty folder): asks for a
+  name (`.docx` unless the user types `.odt`), picks a free name, and opens the
+  editor at `/apps/sftpgo/files/~edit/<path>`, which creates the file in SFTPGo
+  at once.
+- **Edit** on a selected `.docx`, `.odt`, `.dotx`, `.ott`.
+- The editor is [EdenText](https://github.com/stffnb/edentext) (AGPL-3.0, browser
+  only), served by the stack at `docs.<domain>` and embedded with `?embed=1`
+  (embed protocol 1). The plugin is the host of the file: it loads the bytes from
+  SFTPGo (`load`), and on Save or Ctrl+S exports in the file's own format
+  (`export`), uploads it back and sends `markSaved`. The toolbar shows Opening /
+  Saved / Unsaved changes; **Download as PDF**; closing with unsaved changes asks
+  first.
+- Admin setting `editorUrl`; its origin must be in the manifest's
+  `frameOrigins`.
+- **Sandbox:** the editor frame inherits Bulwark's plugin sandbox (opaque origin).
+  Messages go to `*` and are matched by window. On the server: no
+  `frame-ancestors`, CORS on EdenText's static files, and a shim loaded first for
+  localStorage and Web Locks (`infra/stack/edentext/`).
+- EdenText's "Powered by EdenText" link and logo stay visible (its §7(b) term).
+- Limits: one editor at a time per file (the last save wins); files up to 24 MB.
+
+### F10 PDF tools (Stirling-PDF), built in 0.10.0
+
+> Added 2026-11-26 (lip): Stirling-PDF over BentoPDF because it has an API, inside
+> the SFTPGo app, not as a separate plugin.
+
+- **Convert to PDF** on Office files, text and pictures (`/api/v1/convert/file/pdf`,
+  pictures `/api/v1/convert/img/pdf`): the PDF goes next to the original.
+- **PDF tools** on a PDF, in one dialog: compress (light/medium/strong), rotate,
+  merge with other PDFs (ticked in order), split into files (a folder of parts:
+  Stirling returns a zip, unpacked in the browser), remove pages, page numbers,
+  watermark, OCR (eng, fra, deu, por, chi_sim), protect with a password, remove
+  the password. Results are named `<name> (<what>).pdf`; tools that change a PDF
+  can replace the original instead (checkbox).
+- Stirling-PDF runs inside the stack only (`http://stirling-pdf:8080`, in Bulwark's
+  `PLUGIN_PROXY_PRIVATE_ORIGINS`), locked with an API key. The plugin declares an
+  **admin credential** `stirling` (`pdfUrl` + secret `pdfApiKey`, header
+  `X-API-Key`): the key stays on the webmail server. No `pdfUrl`: no PDF buttons.
+- Requests are multipart, built by the plugin. Errors: `pdf_off` (not set up or
+  refused), `pdf_failed` (with Stirling's message), `pdf_password`.
+- Limits: 24 MB per file (Bulwark's buffered proxy), no progress while Stirling
+  works.
+
+### F11 Folder navigation in the left menu (dropdown tree), planned
+
+> Asked 2026-11-26 (lip): "drop down navigation inside folder". Issue #28.
+
+Today the left menu lists Home and the top-level folders only. To reach
+`Projects/2026/Clients`, people click through the list. The menu becomes a tree:
+
+- Every folder in **My files** has a chevron. Clicking it opens or closes the
+  folder in place and shows its subfolders, indented one level, loaded when first
+  opened (one `client.list`, folders only), with a small spinner meanwhile.
+- Clicking a folder's **name** opens it on the right, as today. Opening a folder
+  by any route (list, breadcrumb, URL, Back) unfolds the tree down to it, and that
+  row is highlighted.
+- Folders with no subfolders show no chevron once loaded.
+- The open/closed state is remembered per user for the session; a reload keeps
+  the current folder's path unfolded.
+- After an upload, new folder, rename, move or delete, the affected branch
+  reloads; a branch that errors shows a retry row.
+- Keyboard: Up/Down between rows, Right opens (or goes to the first child), Left
+  closes (or goes to the parent), Enter opens the folder (the tree pattern).
+- Phones: the same tree in the overlay menu; choosing a folder closes the menu.
+- Limits: 200 subfolders per branch shown, then "Show all in the list".
+
+Done when: a folder three levels down is reachable from the menu without the
+list, the path to the current folder is always unfolded, and `e2e_page.py`
+checks both.
+
 ## 6. Permissions summary
 
 ```json
