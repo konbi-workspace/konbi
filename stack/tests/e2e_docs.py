@@ -1,6 +1,6 @@
 """Word documents in the SFTPGo app, edited with EdenText (docs.$BASE_DOMAIN).
 
-New document -> the editor opens at /apps/sftpgo/files/~edit/<name>.docx and creates the
+New document -> the editor opens at /apps/drive/files/~edit/<name>.docx and creates the
 file; type, Save; the .docx in SFTPGo holds the text; reload -> the text is back.
 """
 import base64, io, re, sys, time, zipfile, urllib.parse, urllib.request
@@ -29,7 +29,7 @@ def main():
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(1000)
         f.get_by_role("button", name="New", exact=True).first.click(); f.get_by_role("menuitem", name="Document").click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").locator("input").first.fill(NAME); page.keyboard.press("Enter")

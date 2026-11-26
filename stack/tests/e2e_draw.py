@@ -34,7 +34,7 @@ def main():
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         page.on("console", lambda m: print("CONSOLE", m.type, m.text[:200]) if m.type in ("error", "warning") and "draw." in (m.location or {}).get("url", "draw.") else None)
         sign_in(page); page.wait_for_timeout(2000)
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(1000)
         f.get_by_role("button", name="New", exact=True).first.click(); page.wait_for_timeout(300); page.screenshot(path="/out/new-menu.png") if len(sys.argv) > 1 else None; f.get_by_role("menuitem", name="Whiteboard").click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").locator("input").first.fill(NAME); page.keyboard.press("Enter")

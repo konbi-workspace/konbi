@@ -24,7 +24,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/" + urllib.parse.quote(f"{TOP}/Box"), wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/" + urllib.parse.quote(f"{TOP}/Box"), wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(3000)
         f.get_by_role("button", name="Folder actions").click(); page.wait_for_timeout(300); page.screenshot(path="/out/folder-menu.png") if len(sys.argv) > 1 else None; f.get_by_role("menuitem", name="Compress folder to zip").click()
         page.wait_for_timeout(5000)

@@ -12,7 +12,7 @@ for line in open(os.path.join(HERE, "..", ".env")):
     if m: env[m.group(1)] = m.group(2)
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
-CONFIG = {"sftpgo": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
+CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
                      "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]}}
 
@@ -50,3 +50,7 @@ for z in zips:
     for key, value in CONFIG.get(pid, {}).items():
         call("PUT", f"/api/admin/plugins/{pid}/config", {"key": key, "value": value})
     print(f"plugin {pid} {version}: installed, enabled for everyone")
+# Drive was installed as "sftpgo" before 0.16.0 (its URLs said /apps/sftpgo): remove that copy.
+if any((p.get("id") == "sftpgo") for p in (lambda r: r if isinstance(r, list) else r.get("plugins", []))(call("GET", "/api/admin/plugins") or [])):
+    call("DELETE", "/api/admin/plugins", {"id": "sftpgo"})
+    print("plugin sftpgo (old id of Drive): removed")

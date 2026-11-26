@@ -1,5 +1,5 @@
 """Browser check of the bulwark-sftpgo Files page (F6), run after e2e_plugin.py
-connected alice: open /apps/sftpgo/files, make a folder, upload into it,
+connected alice: open /apps/drive/files, make a folder, upload into it,
 check the clean URLs, reload, Back, rename and delete."""
 import os, re, sys, time, base64, urllib.request, urllib.parse
 from playwright.sync_api import sync_playwright
@@ -33,13 +33,13 @@ def main():
         sign_in(page); page.wait_for_timeout(2000)
         rail = page.get_by_role("link", name="Drive").or_(page.get_by_role("button", name="Drive"))
         print("rail entry:", rail.count() > 0)
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         f = page_frame(page, "hello.txt"); shot(page, "1-home")
         if not f: sys.exit("page missing")
         # new folder -> URL follows
         f.get_by_role("button", name="New", exact=True).first.click(); f.get_by_role("menuitem", name="Folder").click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").locator("input").first.fill(FOLDER); page.keyboard.press("Enter")
-        page.wait_for_url(re.compile(r"/apps/sftpgo/files/page%20check"), timeout=15000)
+        page.wait_for_url(re.compile(r"/apps/drive/files/page%20check"), timeout=15000)
         print("folder url:", urllib.parse.unquote(page.url.split("/apps/")[1]))
         f = page_frame(page, "My files"); page.wait_for_timeout(1000); shot(page, "2-folder")
         # upload
@@ -71,11 +71,11 @@ def main():
         page.go_back(); page.wait_for_timeout(2000)
         print("back:", urllib.parse.unquote(page.url.split("/apps/")[1]))
         # delete the folder from its own page
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/{urllib.parse.quote(FOLDER)}", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/{urllib.parse.quote(FOLDER)}", wait_until="load")
         f = page_frame(page, "renamed.txt")
         f.get_by_role("button", name="Delete folder").click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").get_by_role("button", name="Delete").click()
-        page.wait_for_url(re.compile(r"/apps/sftpgo/files/?$"), timeout=10000); page.wait_for_timeout(1500)
+        page.wait_for_url(re.compile(r"/apps/drive/files/?$"), timeout=10000); page.wait_for_timeout(1500)
         gone = dav("/" + urllib.parse.quote(FOLDER) + "/")
         print("folder deleted:", gone)
         shot(page, "5-done")
@@ -85,19 +85,19 @@ def main():
         page.keyboard.press("Control+k"); page.wait_for_timeout(800); page.keyboard.type("Drive"); page.wait_for_timeout(800)
         entries = page.get_by_text(re.compile("^Drive: ")).all_inner_texts()
         page.get_by_text("Drive: Shares").first.click(); page.wait_for_timeout(2500)
-        palette = "Drive: Open files" in entries and page.url.endswith("/apps/sftpgo/files/~shares")
+        palette = "Drive: Open files" in entries and page.url.endswith("/apps/drive/files/~shares")
         print("palette:", entries, palette)
         # left menu: Home, then back to the link lists
         m = page_frame(page, "My files")
         m.get_by_role("button", name="Upload links").click(); page.wait_for_timeout(2000)
-        menu_ok = page.url.endswith("/apps/sftpgo/files/~uploads")
+        menu_ok = page.url.endswith("/apps/drive/files/~uploads")
         m = page_frame(page, "My files")
         m.get_by_role("button", name="Home").click(); page.wait_for_timeout(2000)
-        menu_ok = menu_ok and re.search(r"/apps/sftpgo/files/?$", page.url) is not None
+        menu_ok = menu_ok and re.search(r"/apps/drive/files/?$", page.url) is not None
         print("left menu:", menu_ok)
         # phone width: the page still shows the files
         page.set_viewport_size({"width": 400, "height": 820})
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         phone = page_frame(page, "hello.txt") is not None; shot(page, "6-phone")
         print("phone:", phone)
         ok = palette and menu_ok and phone and up == 200 and renamed == 200 and gone == 404 and f is not None

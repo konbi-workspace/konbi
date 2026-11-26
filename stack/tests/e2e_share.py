@@ -39,7 +39,7 @@ def main():
         print("public page:", code, "->", loc.split("/")[-1][:40])
         public_ok = code == 302 and "/login" in loc
         # files page: share hello.txt
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/hello.txt", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/hello.txt", wait_until="load")
         f = page_frame(page, "hello.txt")
         f.get_by_role("button", name="File actions").click(); f.get_by_role("menuitem", name="Share link…").click(); page.wait_for_timeout(1200)
         d = page_frame(page, "Anyone with the link"); shot(page, "3-share-dialog")
@@ -51,7 +51,7 @@ def main():
         open_ok = status(url)[0] == 200
         button(page, d, "Close").click(); page.wait_for_timeout(800)
         # shares page: both listed, revoke the open one
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/~shares", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/~shares", wait_until="load")
         s = page_frame(page, "Bulwark - hello.txt"); shot(page, "5-shares")
         n = s.get_by_text("Bulwark - hello.txt").count()
         print("shares listed:", n)
@@ -77,7 +77,7 @@ def main():
         stored = dav(f"/Mail%20attachments/{day}/big.bin")
         print("link in message:", offloaded, "| file in SFTPGo:", stored)
         dav("/Mail%20attachments/", "DELETE")
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/~shares", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/~shares", wait_until="load")
         s = page_frame(page, "Bulwark - big.bin")
         if s:
             s.get_by_role("button", name="Revoke").first.click(); page.wait_for_timeout(700)

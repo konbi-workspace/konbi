@@ -25,13 +25,13 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(1500)
         tree = f.get_by_role("tree")
         for name in PATH[:-1]:
             tree.get_by_role("button", name=f"Open {name}").click(); page.wait_for_timeout(1200)
         tree.locator(f'[role=treeitem][data-path="/{"/".join(PATH)}"] button').last.click()
-        want = "/apps/sftpgo/files/" + "/".join(urllib.parse.quote(x) for x in PATH)
+        want = "/apps/drive/files/" + "/".join(urllib.parse.quote(x) for x in PATH)
         page.wait_for_url(re.compile(re.escape(want) + "$"), timeout=10000)
         reached = page.url.endswith(want)
         print("reached from the menu:", reached)
@@ -42,7 +42,7 @@ def main():
         unfolded = unfolded and opened == ["true", "true"]
         print("unfolded after reload:", unfolded, opened)
         # Open the deep, long-named branch, then measure: nothing in the menu wider than it.
-        page.goto(f"https://mail.{D}/en/apps/sftpgo/files/" + "/".join(urllib.parse.quote(x) for x in DEEP), wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/drive/files/" + "/".join(urllib.parse.quote(x) for x in DEEP), wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(5000)
         wide = f.evaluate("""() => {
           const nav = document.querySelector('nav');
