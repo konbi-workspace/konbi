@@ -1,0 +1,54 @@
+{
+  "id": "sftpgo",
+  "name": "SFTPGo",
+  "version": "0.1.0",
+  "author": "konbi",
+  "description": "SFTPGo integration for Bulwark Mail",
+  "type": "ui-extension",
+  "permissions": [
+    "email:read",
+    "ui:sidebar-widget",
+    "ui:observe",
+    "ui:commands"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.15.0",
+  "settingsSchema": {
+    "enabled": {
+      "type": "boolean",
+      "label": "Enable Plugin",
+      "description": "Toggle the main functionality on or off",
+      "default": true
+    },
+    "sectionTitle": {
+      "type": "string",
+      "label": "Section title",
+      "description": "Shown as the header of the sidebar section. Leave empty for the default.",
+      "default": ""
+    }
+  },
+  "locales": {
+    "en": {
+      "section.title": "SFTPGo",
+      "section.empty": "Nothing here yet",
+      "action.add": "Add item",
+      "dialog.title": "Add item",
+      "dialog.name": "Name",
+      "dialog.hint": "Shown in the sidebar section.",
+      "dialog.cancel": "Cancel",
+      "dialog.add": "Add",
+      "toast.added": "Added {name}"
+    },
+    "de": {
+      "section.title": "SFTPGo",
+      "section.empty": "Noch nichts hier",
+      "action.add": "Eintrag hinzufügen",
+      "dialog.title": "Eintrag hinzufügen",
+      "dialog.name": "Name",
+      "dialog.hint": "Erscheint im Bereich in der Seitenleiste.",
+      "dialog.cancel": "Abbrechen",
+      "dialog.add": "Hinzufügen",
+      "toast.added": "{name} hinzugefügt"
+    }
+  }
+}
