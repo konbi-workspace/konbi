@@ -10,6 +10,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
+| https://draw.dev.konbi.cc | konbi draw (Excalidraw 0.18, built from `draw/`; whiteboards embedded by Drive) | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
@@ -61,6 +62,7 @@ docker compose logs -f <service>
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
+| `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
@@ -81,7 +83,7 @@ docker compose logs -f <service>
 9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
 10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
 11. Drag a file or folder onto a folder (in the tree or the list) to move it; `tests/e2e_move.py` checks both.
-12. **Compress to zip** (a file, or the folder you are in) and **Extract** on a .zip; `tests/e2e_zip.py` zips a folder and extracts it again.
+K. **New > Whiteboard** and Edit on a `.excalidraw` file open konbi draw in place; Save as PNG/SVG next to it. `tests/e2e_draw.py` checks it.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 

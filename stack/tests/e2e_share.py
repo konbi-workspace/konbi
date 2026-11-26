@@ -24,7 +24,7 @@ def main():
         # composer: Share as links
         page.get_by_role("button", name=re.compile("^Compose")).first.click(); page.wait_for_timeout(2500)
         page.get_by_role("button", name=re.compile("^Attach")).last.click(); page.wait_for_timeout(800)
-        page.get_by_text("From SFTPGo").first.click()
+        page.get_by_text("From Drive").first.click()
         f = page_frame(page, "Tick the files")
         f.get_by_text("hello.txt", exact=True).first.click(); page.wait_for_timeout(300)
         button(page, f, "Share as links…").click(); page.wait_for_timeout(800); shot(page, "1-options")
@@ -67,7 +67,7 @@ def main():
         page.goto(f"https://mail.{D}/en/mail/inbox", wait_until="load"); page.wait_for_timeout(3000)
         page.get_by_role("button", name=re.compile("^Compose")).first.click(); page.wait_for_timeout(2500)
         page.locator("input[type=file]").first.set_input_files(files=[{"name": "big.bin", "mimeType": "application/octet-stream", "buffer": b"x" * (12 * 1024 * 1024)}])
-        o = page_frame(page, "Put it in SFTPGo"); shot(page, "7-offer")
+        o = page_frame(page, "Put it in Drive"); shot(page, "7-offer")
         print("large-file offer:", o is not None)
         button(page, o, "Upload and share").click(); page.wait_for_timeout(15000); shot(page, "8-offloaded")
         body = page.locator("[aria-label=Message]").first

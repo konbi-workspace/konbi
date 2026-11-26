@@ -83,6 +83,12 @@ services:
       - ./edentext/konbi-storage-shim.js:/usr/share/nginx/html/konbi-storage-shim.js:ro
       - ./edentext/40-konbi-storage-shim.sh:/docker-entrypoint.d/40-konbi-storage-shim.sh:ro
 
+  # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
+  draw:
+    build: ./draw
+    image: konbi-draw:0.1.0
+    restart: unless-stopped
+
   # Stirling-PDF: PDF tools for the SFTPGo plugin (compress, merge, convert...).
   # Internal only: Bulwark's plugin proxy calls its API with STIRLING_API_KEY;
   # no public address and no web UI exposed.

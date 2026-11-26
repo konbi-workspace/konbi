@@ -37,6 +37,13 @@ docs.{$BASE_DOMAIN} {
 	reverse_proxy edentext:80
 }
 
+draw.{$BASE_DOMAIN} {
+	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
+	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
+	header Access-Control-Allow-Origin "*"
+	reverse_proxy draw:80
+}
+
 files.{$BASE_DOMAIN} {
 	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
 	# SFTPGo's X-SFTPGO-API-KEY), so the bulwark-sftpgo plugin sends X-API-Key and we rename it.

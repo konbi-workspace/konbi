@@ -13,6 +13,7 @@ for line in open(os.path.join(HERE, "..", ".env")):
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
 CONFIG = {"sftpgo": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
+        "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
                      "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]}}
 
 jar = http.cookiejar.CookieJar()

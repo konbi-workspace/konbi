@@ -23,7 +23,7 @@ def plugin_frame(page):
     for f in page.frames:
         if f == page.main_frame: continue
         try:
-            if "SFTPGo" in f.inner_text("body", timeout=500): return f
+            if "Drive" in f.inner_text("body", timeout=500): return f
         except Exception: pass
     return None
 
@@ -36,7 +36,7 @@ def main():
         sign_in(page)
         page.goto(f"https://mail.{D}/en/settings", wait_until="load"); page.wait_for_timeout(4000)
         page.get_by_text(re.compile(r"^Add-ons$")).first.click(); page.wait_for_timeout(1500)
-        page.get_by_text("SFTPGo", exact=True).first.click(); page.wait_for_timeout(3000)
+        page.get_by_text("Drive", exact=True).first.click(); page.wait_for_timeout(3000)
         f = plugin_frame(page)
         print("plugin section:", "found" if f else "missing")
         if not f: sys.exit(1)
@@ -69,7 +69,7 @@ def main():
         page.screenshot(path="/out/plugin-3-connected.png")
         f = plugin_frame(page); text = text_of(f)
         print("after:", text[:220])
-        ok = "Connected to SFTPGo" in text
+        ok = "Connected to Drive" in text
         print("plugin connected:", ok)
         b.close(); sys.exit(0 if ok else 1)
 

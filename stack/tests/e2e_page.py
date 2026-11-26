@@ -31,13 +31,13 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
-        rail = page.get_by_role("link", name="SFTPGo").or_(page.get_by_role("button", name="SFTPGo"))
+        rail = page.get_by_role("link", name="Drive").or_(page.get_by_role("button", name="Drive"))
         print("rail entry:", rail.count() > 0)
         page.goto(f"https://mail.{D}/en/apps/sftpgo/files", wait_until="load")
         f = page_frame(page, "hello.txt"); shot(page, "1-home")
         if not f: sys.exit("page missing")
         # new folder -> URL follows
-        f.get_by_role("button", name="New folder").click(); page.wait_for_timeout(800)
+        f.get_by_role("button", name="New", exact=True).first.click(); f.get_by_role("menuitem", name="Folder").click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").locator("input").first.fill(FOLDER); page.keyboard.press("Enter")
         page.wait_for_url(re.compile(r"/apps/sftpgo/files/page%20check"), timeout=15000)
         print("folder url:", urllib.parse.unquote(page.url.split("/apps/")[1]))
@@ -80,10 +80,10 @@ def main():
         print("folder deleted:", gone)
         shot(page, "5-done")
         # F8: command palette
-        page.keyboard.press("Control+k"); page.wait_for_timeout(800); page.keyboard.type("SFTPGo"); page.wait_for_timeout(800)
-        entries = page.get_by_text(re.compile("^SFTPGo: ")).all_inner_texts()
-        page.get_by_text("SFTPGo: Shares").first.click(); page.wait_for_timeout(2500)
-        palette = "SFTPGo: Open files" in entries and page.url.endswith("/apps/sftpgo/files/~shares")
+        page.keyboard.press("Control+k"); page.wait_for_timeout(800); page.keyboard.type("Drive"); page.wait_for_timeout(800)
+        entries = page.get_by_text(re.compile("^Drive: ")).all_inner_texts()
+        page.get_by_text("Drive: Shares").first.click(); page.wait_for_timeout(2500)
+        palette = "Drive: Open files" in entries and page.url.endswith("/apps/sftpgo/files/~shares")
         print("palette:", entries, palette)
         # left menu: Home, then back to the link lists
         m = page_frame(page, "My files")
