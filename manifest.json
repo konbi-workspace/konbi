@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -234,7 +234,25 @@
       "upload.limit": "Into {folder}, up to {limit} each.",
       "upload.list": "Uploads",
       "upload.closeWhenDone": "Uploading…",
-      "files.uploadedTo": "Uploaded to {path}"
+      "files.uploadedTo": "Uploaded to {path}",
+      "editor.edit": "Edit",
+      "editor.new": "New document",
+      "editor.newTitle": "New document",
+      "editor.newName": "Name",
+      "editor.newPlaceholder": "Document",
+      "editor.close": "Close",
+      "editor.save": "Save",
+      "editor.pdf": "Download as PDF",
+      "editor.saving": "Saving…",
+      "editor.loading": "Opening…",
+      "editor.unsaved": "Unsaved changes",
+      "editor.saved": "Saved",
+      "editor.leaveTitle": "Close {name} without saving?",
+      "editor.leaveText": "Your changes since the last save will be lost.",
+      "editor.leave": "Close without saving",
+      "editor.error": "The editor couldn't do that: {message}",
+      "editor.refused": "The document editor refused this page. Check its embed.config.json.",
+      "editor.frameTitle": "Editing {name}"
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -447,7 +465,25 @@
       "upload.limit": "Nach {folder}, je höchstens {limit}.",
       "upload.list": "Uploads",
       "upload.closeWhenDone": "Wird hochgeladen…",
-      "files.uploadedTo": "Hochgeladen nach {path}"
+      "files.uploadedTo": "Hochgeladen nach {path}",
+      "editor.edit": "Bearbeiten",
+      "editor.new": "Neues Dokument",
+      "editor.newTitle": "Neues Dokument",
+      "editor.newName": "Name",
+      "editor.newPlaceholder": "Dokument",
+      "editor.close": "Schließen",
+      "editor.save": "Speichern",
+      "editor.pdf": "Als PDF herunterladen",
+      "editor.saving": "Wird gespeichert…",
+      "editor.loading": "Wird geöffnet…",
+      "editor.unsaved": "Ungespeicherte Änderungen",
+      "editor.saved": "Gespeichert",
+      "editor.leaveTitle": "{name} ohne Speichern schließen?",
+      "editor.leaveText": "Änderungen seit dem letzten Speichern gehen verloren.",
+      "editor.leave": "Ohne Speichern schließen",
+      "editor.error": "Der Editor konnte das nicht: {message}",
+      "editor.refused": "Der Dokumenteditor hat diese Seite abgelehnt. Prüfen Sie seine embed.config.json.",
+      "editor.frameTitle": "{name} bearbeiten"
     }
   },
   "credentials": {
@@ -474,6 +510,13 @@
       "label": "Connect by signing in",
       "description": "Users connect by approving access on a page next to SFTPGo (konbi's connect service at /konbi-connect). Turn off if your SFTPGo has no such service: users then paste an API key an administrator created.",
       "default": true
+    },
+    "editorUrl": {
+      "type": "string",
+      "label": "Document editor (EdenText)",
+      "description": "Address of the EdenText the plugin embeds to create and edit .docx and .odt files. It must also be in the plugin's frameOrigins (set when the plugin is packaged).",
+      "placeholder": "https://docs.example.com",
+      "default": ""
     }
   },
   "settingsSchema": {
@@ -517,5 +560,8 @@
       "description": "settings.requestFolderHint",
       "default": "Mail attachments/Requests"
     }
-  }
+  },
+  "frameOrigins": [
+    "https://docs.dev.konbi.cc"
+  ]
 }

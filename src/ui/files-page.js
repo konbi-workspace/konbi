@@ -22,7 +22,9 @@ import { connectionMessage, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
 import { AppShell, MenuButton } from './app-shell.js';
-import { PAGE_ID, openRoute, pagePath, parseRoute } from '../lib/routes.js';
+import { PAGE_ID, editPath, openRoute, pagePath, parseRoute } from '../lib/routes.js';
+import { documentName, isDocument } from '../lib/documents.js';
+import { EditorView } from './editor-view.js';
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
@@ -74,7 +76,11 @@ function App({ api, client, connection, path }) {
     changed();
     if (result?.uploaded) void openRoute(api, '');
   };
-  const main = route.kind === 'files'
+  const [editorUrl, setEditorUrl] = useState(null);
+  useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setEditorUrl(c?.editorUrl || '')).catch(() => setEditorUrl('')); }, []);
+  const main = route.kind === 'edit'
+    ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, lead, onChanged: changed }))
+    : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, menu, setMenu }, main);
@@ -161,6 +167,18 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     onChanged?.();
   });
 
+  // New document: name it, then open it in the editor, which creates the file.
+  const newDocument = () => run('document', async () => {
+    const answer = await api.ui.prompt({
+      title: t('editor.newTitle'), confirmLabel: t('save.create'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'name', label: t('editor.newName'), placeholder: t('editor.newPlaceholder'), required: true }],
+    });
+    if (answer?.name == null) return;
+    const dest = await planUpload(client, folder, cleanName(documentName(answer.name, t('editor.newPlaceholder'))));
+    await openRoute(api, editPath(dest));
+  });
+  const edit = (entry) => void openRoute(api, editPath(entry.path));
+
   const share = (entry) => run('share', async () => {
     const result = await api.ui.openDialog({
       title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
@@ -178,12 +196,12 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
       narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
       h(ToolbarSpacer, null),
+      isDocument(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
       h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),
       h(ToolbarButton, { icon: 'pencil', label: t('files.rename'), compact: true, disabled: !!busy, onClick: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) }),
-      h(ToolbarButton, { icon: 'trash', label: t('files.delete'), compact: true, disabled: !!busy, onClick: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) }),
-      h(ToolbarButton, { icon: 'external-link', label: t('files.open'), compact: true, onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(client.webUrl(folder))).catch(() => {}) }));
+      h(ToolbarButton, { icon: 'trash', label: t('files.delete'), compact: true, disabled: !!busy, onClick: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) }));
   } else if (narrow && filterOpen) {
     // Phones: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,
@@ -198,6 +216,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
+      h(ToolbarButton, { icon: 'file-plus', label: t('editor.new'), compact: narrow, busy: busy === 'document', onClick: () => void newDocument() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
@@ -216,6 +235,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     icon: 'upload', title: t('browser.empty'), description: t('files.uploadHint'),
     actions: [
       h(Button, { key: 'upload', size: 'sm', icon: 'upload', onClick: () => void openUpload() }, t('files.upload')),
+      h(Button, { key: 'doc', size: 'sm', variant: 'secondary', icon: 'file-plus', onClick: () => void newDocument() }, t('editor.new')),
       h(Button, { key: 'folder', size: 'sm', variant: 'secondary', icon: 'folder-plus', onClick: () => void newFolder() }, t('save.newFolder')),
     ],
   });

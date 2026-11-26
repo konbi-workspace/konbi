@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0
+
+- Word documents in the app, with EdenText: **New document** in a folder and
+  **Edit** on a .docx or .odt open the editor in place
+  (/apps/sftpgo/files/~edit/<path>). Save (or Ctrl+S) writes the file back to
+  SFTPGo, with Saved / Unsaved changes shown; Download as PDF; closing with
+  unsaved changes asks first. The editor's address is the admin setting
+  `editorUrl`; its origin must be in the manifest's `frameOrigins`.
+- The selected file's "Open in SFTPGo" button is gone: everything happens in
+  the app.
+
 ## 0.8.3
 
 - Choose files is back in the upload dialog, without leaving for SFTPGo. The

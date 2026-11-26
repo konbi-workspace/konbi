@@ -48,6 +48,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 - **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files and your top
   folders, Share links, Upload links) and a URL for every place. Upload (button or drop),
   new folder, rename, delete, download, attach to a new message.
+- **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
+  writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).
 
 - **Command palette** (Ctrl+K): "SFTPGo: Open files", "SFTPGo: Shares", and "SFTPGo: Connect"
   while not connected.
