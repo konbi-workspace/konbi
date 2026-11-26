@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.2
+
+- The menu bar has Mail's background (`--color-secondary`); in dark it was the page's black.
+
 ## 0.16.1
 
 - Menus and buttons use Bulwark's font (they fell back to Arial in the plugin frame).

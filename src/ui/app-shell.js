@@ -25,7 +25,7 @@ const styles = {
   shell: { display: 'flex', height: '100%', background: 'var(--color-background)' },
   side: {
     width: SIDEBAR_WIDTH, flex: `0 0 ${SIDEBAR_WIDTH}px`, display: 'flex', flexDirection: 'column',
-    borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-sidebar, var(--color-background))', height: '100%',
+    borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-secondary, var(--color-background))', height: '100%',
     minWidth: 0, overflow: 'hidden',
   },
   sideOverlay: { position: 'fixed', inset: 0, zIndex: 20, width: '100%', flex: 'none' },
