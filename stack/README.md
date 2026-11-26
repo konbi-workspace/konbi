@@ -59,7 +59,7 @@ docker compose logs -f <service>
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
-| `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page) |
+| `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
 
@@ -72,6 +72,7 @@ docker compose logs -f <service>
 4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
    (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
 5. **SFTPGo** in the app bar opens the plugin's Files page (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
+6. Share links (picker, Files page, **Shares** page) and the large-attachment offer. `tests/e2e_share.py` checks them.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
@@ -99,5 +100,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **CORS is permissive** on Stalwart, because Bulwark's browser code calls JMAP directly.
 - **Re-applying Stalwart config restarts Stalwart.** It's applied in recovery mode, so there's no standing admin API key yet.
 - **IMAPS and SMTP use Stalwart's self-signed certificate.**
+- **Bulwark's admin login is rate-limited.** Installing the plugin many times in a row
+  (`install-plugins.py`) can get HTTP 429; wait a minute.
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
