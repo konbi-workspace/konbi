@@ -9,6 +9,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
+| https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (self-signed cert in dev) |
@@ -59,6 +60,7 @@ docker compose logs -f <service>
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
+| `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
@@ -74,6 +76,7 @@ docker compose logs -f <service>
 5. **SFTPGo** in the app bar opens the plugin's app: left menu with My files and Links (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
 6. Share links (picker, the app, its **Links** menu) and the large-attachment offer. `tests/e2e_share.py` checks them.
 7. **Request files…** (composer Options): an upload link to a new folder. `tests/e2e_request.py` uploads through it from a signed-out browser.
+8. **New document** and **Edit** (.docx, .odt) in the SFTPGo app open EdenText in place; Save writes the file back to SFTPGo. `tests/e2e_docs.py` checks it.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
@@ -103,5 +106,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **IMAPS and SMTP use Stalwart's self-signed certificate.**
 - **Bulwark's admin login is rate-limited.** Installing the plugin many times in a row
   (`install-plugins.py`) can get HTTP 429; wait a minute.
+- **EdenText runs inside Bulwark's plugin sandbox**, so its origin is opaque: no
+  `frame-ancestors` (CSP can't name an opaque parent), CORS open on its static files, and
+  `edentext/konbi-storage-shim.js` stands in for localStorage and Web Locks. A guard for
+  this in EdenText itself would let the shim go (upstream issue to open).
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.

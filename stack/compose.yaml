@@ -73,6 +73,16 @@ services:
       - bulwark-data:/app/data
     depends_on: [stalwart]
 
+  # EdenText: the browser word processor (.docx/.odt) the SFTPGo plugin embeds.
+  # Static files only: documents never reach this server (embed mode).
+  edentext:
+    image: ghcr.io/stffnb/edentext:v0.14.0
+    restart: unless-stopped
+    volumes:
+      # Storage shim for the sandboxed embed (edentext/konbi-storage-shim.js).
+      - ./edentext/konbi-storage-shim.js:/usr/share/nginx/html/konbi-storage-shim.js:ro
+      - ./edentext/40-konbi-storage-shim.sh:/docker-entrypoint.d/40-konbi-storage-shim.sh:ro
+
   authelia:
     image: authelia/authelia:4.39.28
     restart: unless-stopped

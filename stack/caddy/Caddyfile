@@ -26,6 +26,17 @@ ldap.{$BASE_DOMAIN} {
 }
 
 # SFTPGo web client (OIDC through Authelia); admin pages behind Authelia
+# EdenText, the word processor the SFTPGo plugin embeds. No frame-ancestors: its parent is
+# the plugin's sandbox frame, whose origin is opaque, and CSP can't name that (Chrome then
+# refuses https://mail. as well). It serves static files only and holds no document: every
+# file comes from the embedding page over postMessage, and goes back the same way.
+# The sandbox is inherited, so EdenText itself runs with an opaque origin and loads its
+# own (module, crossorigin) scripts and styles cross-origin: allow that. Public static files.
+docs.{$BASE_DOMAIN} {
+	header Access-Control-Allow-Origin "*"
+	reverse_proxy edentext:80
+}
+
 files.{$BASE_DOMAIN} {
 	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
 	# SFTPGo's X-SFTPGO-API-KEY), so the bulwark-sftpgo plugin sends X-API-Key and we rename it.
