@@ -11,6 +11,15 @@ import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 
 const SIDEBAR_WIDTH = 256;
 
+// Icon colours like Mail's sidebar (its role colours: theme chart tokens at 80%).
+const tint = (token) => `color-mix(in srgb, var(${token}) 80%, transparent)`;
+export const ICON_COLORS = {
+  home: tint('--color-chart-1'),       // as Inbox
+  folder: tint('--color-warning'),     // folder yellow
+  shares: tint('--color-chart-2'),     // as Sent
+  uploads: tint('--color-info'),
+};
+
 const styles = {
   shell: { display: 'flex', height: '100%', background: 'var(--color-background)' },
   side: {
@@ -40,13 +49,13 @@ const styles = {
   main: { flex: 1, minWidth: 0, height: '100%', overflowY: 'auto' },
 };
 
-function NavRow({ icon, label, count, active, indent, onClick }) {
+function NavRow({ icon, label, count, active, indent, color, onClick }) {
   return h('button', {
     type: 'button', style: styles.row(active, indent), onClick, 'aria-current': active ? 'page' : undefined,
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : 'var(--color-muted-foreground)' } }, h(Icon, { name: icon, size: 'sm' })),
+  h('span', { style: { display: 'flex', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'sm' })),
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
@@ -103,7 +112,7 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
       style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
-    h('span', { style: { display: 'flex', color: on ? 'var(--color-primary)' : 'var(--color-muted-foreground)' } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'sm' })),
+    h('span', { style: { display: 'flex', color: ICON_COLORS.folder } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'sm' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
@@ -111,7 +120,7 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
     h('div', { role: 'treeitem', 'aria-level': 1, 'aria-selected': homeActive },
       h('button', { type: 'button', ref: homeRef, tabIndex: (focus ?? (activeIndex >= 0 ? activeIndex : -1)) === -1 ? 0 : -1, onKeyDown: onKey(-1), onFocus: () => setFocus(-1),
         style: styles.row(homeActive), onClick: onHome, 'aria-current': homeActive ? 'page' : undefined },
-      h('span', { style: { display: 'flex', width: 16, color: homeActive ? 'var(--color-primary)' : 'var(--color-muted-foreground)' } }, h(Icon, { name: 'home', size: 'sm' })),
+      h('span', { style: { display: 'flex', width: 16, color: ICON_COLORS.home } }, h(Icon, { name: 'home', size: 'sm' })),
       h('span', { style: styles.label }, t('browser.home')))),
     h('div', { role: 'group' }, rows.map(row)));
 }
@@ -205,8 +214,8 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       h(Group, { label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
         h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)) })),
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
-        h(NavRow, { icon: 'link', label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
-        h(NavRow, { icon: 'cloud-upload', label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }))),
+        h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
+        h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }))),
     h('div', { style: styles.footer, title: account },
       h(Text, { tone: 'muted', size: 'xs', truncate: true }, t('app.signedIn', { account }))));
 

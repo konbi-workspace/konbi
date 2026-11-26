@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1
+
+- Coloured icons in the left menu, like Mail's sidebar: Home in the Inbox
+  colour, folders yellow, Share links in the Sent colour, Upload links in the
+  info colour (theme tokens at 80%).
+
 ## 0.11.0
 
 - The left menu's **My files** is a folder tree (#28, SPEC F11): every folder has
