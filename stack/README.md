@@ -59,7 +59,7 @@ docker compose logs -f <service>
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
-| `tests/` | Playwright browser checks |
+| `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
 
@@ -69,6 +69,8 @@ docker compose logs -f <service>
 2. Install it: `python3 -I scripts/install-plugins.py`.
 3. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, then **Allow** in the
    tab that opens (Authelia sign-in, same code as in Bulwark). Members of `files` only.
+4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
+   (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
