@@ -108,7 +108,34 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(204)  # unknown user stays unknown -> login refused
         self.reply(404)
 
+SYNC_SECONDS = int(os.environ.get("GROUP_SYNC_SECONDS", "60"))
+
+def sync_group_folders():
+    """Drive signs in with an API key, which skips the login hooks: so also keep every
+    SFTPGo user's group folders in line with LLDAP on a timer."""
+    import connect, time
+    while True:
+        try:
+            code, users = connect.sftpgo("GET", "/api/v2/users?limit=500")
+            for u in users or []:
+                info = lookup(u["username"])
+                groups = info[3] if info and info[2] else []
+                ensure_folders(groups)
+                want = sorted(f"group-{g}" for g in groups if f"group-{g}" in _known_folders)
+                have = sorted(f["name"] for f in u.get("virtual_folders") or [] if f["name"].startswith("group-"))
+                if want == have: continue
+                others = [f for f in u.get("virtual_folders") or [] if not f["name"].startswith("group-")]
+                perms = {k: v for k, v in (u.get("permissions") or {}).items() if k == "/" or f"group-{k.strip('/')}" not in have}
+                folders = others + [{"name": n, "virtual_path": "/" + n[6:], "quota_size": -1, "quota_files": -1} for n in want]
+                perms.update({"/" + n[6:]: ["*"] for n in want})
+                c, body = connect.sftpgo("PUT", f"/api/v2/users/{u['username']}", {**u, "virtual_folders": folders, "permissions": perms})
+                print(f"group folders {u['username']}: {have} -> {want} ({c})", flush=True)
+        except Exception as e:
+            print(f"group folder sync: {e}", flush=True)
+        time.sleep(SYNC_SECONDS)
+
 if __name__ == "__main__":
     import threading, connect
+    threading.Thread(target=sync_group_folders, daemon=True).start()
     threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

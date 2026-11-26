@@ -45,8 +45,8 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
   (P1). Someone who leaves `files` is disabled on their next login.
 - **Group folders:** every LLDAP group a person belongs to (except `mail`, `files`, `lldap_*`)
   is a shared folder at the top of their Drive (`/konbi`), one storage for all members
-  (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hook mounts them at each
-  login, so joining or leaving a group shows on the next sign-in.
+  (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hooks keep them in line
+  with LLDAP at each login and every minute (Drive's API key skips the login hooks).
 
 ## Usage
 
