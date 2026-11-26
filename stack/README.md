@@ -5,15 +5,15 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.15-235-253-162.sslip.io | Bulwark 1.21.2 (webmail) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
-| https://stalwart.15-235-253-162.sslip.io | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
-| https://files.15-235-253-162.sslip.io | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
-| https://dav.15-235-253-162.sslip.io | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
-| https://auth.15-235-253-162.sslip.io | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
-| https://ldap.15-235-253-162.sslip.io | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 (webmail) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
+| https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
+| https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
+| https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
+| https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (self-signed cert in dev) |
 
-The `sslip.io` hostnames resolve to the server's IP, and Caddy gets Let's Encrypt certificates
+`*.dev.konbi.cc` points at this server (DNS only, in Cloudflare), and Caddy gets Let's Encrypt certificates
 for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 
 ## How it fits together

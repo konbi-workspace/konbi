@@ -8,7 +8,7 @@ env = {}
 for line in open(os.path.join(HERE, "..", ".env")):
     m = re.match(r"^([A-Z_][A-Z0-9_]*)=([^#\s]*)", line)
     if m: env[m.group(1)] = m.group(2)
-URL = f"https://ldap.{env['BASE_DOMAIN']}"
+URL = "http://127.0.0.1:17170"   # host-only port; ldap.$BASE_DOMAIN is behind Authelia
 MAIL = env["MAIL_DOMAIN"]
 
 def http(path, body, token=None):

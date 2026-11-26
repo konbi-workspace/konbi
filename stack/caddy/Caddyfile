@@ -1,4 +1,4 @@
-# konbi dev stack: Let's Encrypt certificates for the sslip.io hostnames.
+# konbi dev stack: Let's Encrypt certificates for *.dev.konbi.cc ($BASE_DOMAIN).
 
 (authelia) {
 	forward_auth authelia:9091 {
