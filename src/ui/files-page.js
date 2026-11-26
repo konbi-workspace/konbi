@@ -304,11 +304,17 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: narrow, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
-      folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
-      folder !== '/' ? h(ToolbarButton, { icon: 'archive', label: t('zip.compressFolder'), compact: true, busy: busy === 'zip', disabled: !!busy, onClick: () => void compress({ path: folder, name: baseName(folder), isDir: true }) }) : null,
-      folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
-      folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null,
-      narrow ? null : h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));
+      folder !== '/' ? h(NewMenu, {
+        label: t('files.folderActions'),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        items: [
+          { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
+          { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
+          { id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => void renameFolder() },
+        ],
+      }) : null,
+      folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)
+
   }
 
   // Rename or delete the folder being shown, from its own page.

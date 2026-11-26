@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+- The open folder's Share, Compress to zip and Rename are grouped behind one
+  **Folder actions** (⋯) button; Delete stays visible. Refresh is gone (the
+  list reloads after every change).
+
 ## 0.14.0
 
 - **Whiteboards** (#35, SPEC F13): New > Whiteboard creates a `.excalidraw`
