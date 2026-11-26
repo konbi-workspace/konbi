@@ -1,0 +1,42 @@
+#!/bin/sh
+# End-to-end checks against the running stack: mail delivery, Bulwark SSO, WebDAV, SFTPGo OIDC.
+set -u
+cd "$(dirname "$0")/.."
+. ./.env
+D=$BASE_DOMAIN; PW=$TEST_USER_PASSWORD; fail=0
+check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1 (got $2, want $3)"; fail=1; fi; }
+
+check "stalwart: LLDAP password login" "$(curl -s -o /dev/null -w '%{http_code}' -u "alice:$PW" https://stalwart.$D/jmap/session)" 200
+check "stalwart: wrong password refused" "$(curl -s -o /dev/null -w '%{http_code}' -u "alice:x" https://stalwart.$D/jmap/session)" 401
+check "stalwart: file storage disabled" "$(curl -s -u "alice:$PW" -H 'Content-Type: application/json' https://stalwart.$D/jmap/ -d '{"using":["urn:ietf:params:jmap:core","urn:ietf:params:jmap:filenode"],"methodCalls":[["FileNode/query",{"accountId":"c"},"a"]]}' | grep -o forbidden | head -1)" forbidden
+python3 -I - "$PW" <<'PY' || fail=1
+import smtplib, ssl, sys
+from email.message import EmailMessage
+ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+want = {"bob@konbi.test": True, "contact@konbi.test": True, "team@konbi.test": True, "nobody@konbi.test": False}
+bad = 0
+for to, accept in want.items():
+    m = EmailMessage(); m["From"] = "alice@konbi.test"; m["To"] = to; m["Subject"] = "test.sh"; m.set_content("x")
+    try:
+        with smtplib.SMTP_SSL("127.0.0.1", 465, context=ctx, timeout=20) as s:
+            s.login("alice", sys.argv[1]); s.send_message(m); got = True
+    except smtplib.SMTPRecipientsRefused: got = False
+    print(("ok  " if got == accept else "FAIL"), f" smtp: {to} {'accepted' if got else 'refused'}"); bad |= got != accept
+sys.exit(bad)
+PY
+check "webdav: alice uploads hello.txt" "$(echo hello | curl -s -o /dev/null -w '%{http_code}' -u "alice:$PW" -T - https://dav.$D/hello.txt)" 201
+check "webdav: alice (files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "alice:$PW" -X PROPFIND https://dav.$D/)" 207
+check "webdav: bob (not in files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "bob:$PW" -X PROPFIND https://dav.$D/)" 401
+check "ldap UI behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://ldap.$D/ | cut -d/ -f3)" "auth.$D"
+check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
+
+echo "browser tests..."
+for t in "e2e_login.py alice" "e2e_files.py alice"; do
+  set -- $t
+  docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
+    -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
+    sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/$1" 2>/dev/null > /tmp/e2e.out
+  last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
+  case "$last" in *True) echo "ok   browser $1: $last";; *) echo "FAIL browser $1: $last"; fail=1;; esac
+done
+exit $fail

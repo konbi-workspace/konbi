@@ -1,0 +1,86 @@
+# konbi dev stack
+
+The Stalwart stack on the dev server, using official images only. It covers mail, webmail,
+files and sign-in, with LLDAP as the single place where accounts live.
+
+| URL | Service | Signs in with |
+|---|---|---|
+| https://mail.15-235-253-162.sslip.io | Bulwark 1.21.2 (webmail) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://stalwart.15-235-253-162.sslip.io | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
+| https://files.15-235-253-162.sslip.io | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
+| https://dav.15-235-253-162.sslip.io | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
+| https://auth.15-235-253-162.sslip.io | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
+| https://ldap.15-235-253-162.sslip.io | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
+| IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (self-signed cert in dev) |
+
+The `sslip.io` hostnames resolve to the server's IP, and Caddy gets Let's Encrypt certificates
+for them. The mail domain is `konbi.test`, so no mail leaves the stack.
+
+## How it fits together
+
+```
+           LLDAP  ── the only place accounts, aliases and groups are created
+          /  |  \
+ Stalwart    |   Authelia ── OIDC ──► SFTPGo web client
+ (LDAP dir)  |   (LDAP)    └─ forward-auth ─► LLDAP UI, SFTPGo admin
+     │       └─ sftpgo-hooks ─► SFTPGo (WebDAV passwords, auto-create users in `files`)
+     └─ OAuth provider ──► Bulwark
+```
+
+- **Stalwart** uses LLDAP as its only directory, and checks passwords by LDAP bind.
+  - Mail accounts are the members of the `mail` group.
+  - The primary address is `mail`, and aliases come from the `mailAlias1`…`mailAlias5` attributes.
+- **Groups with a `mail` attribute** (e.g. `team@konbi.test`) are Stalwart group accounts.
+  Mail sent to them lands in a **shared mailbox** that every member can open. It isn't
+  copied into each member's inbox.
+- **Bulwark** signs in through Stalwart's built-in OAuth provider. Stalwart 1.x can use only
+  one directory, and it uses LLDAP, so Bulwark doesn't go through Authelia.
+- **Stalwart's file storage is off.** Its built-in `User` role has every `jmapFileNode*` and
+  `davFile*` permission disabled. SFTPGo is the file store.
+- **SFTPGo** accounts are created on first login for members of `files`, by `sftpgo-hooks`
+  (P1). Someone who leaves `files` is disabled on their next login.
+
+## Usage
+
+```sh
+cd ~/konbi/infra/stack
+./scripts/up.sh        # first run or re-converge: secrets, LLDAP seed, Stalwart config, all services
+./scripts/test.sh      # end-to-end checks (SMTP, JMAP, WebDAV, browser sign-in to Bulwark and SFTPGo)
+docker compose logs -f <service>
+```
+
+| File | What |
+|---|---|
+| `compose.yaml` | All services, pinned versions |
+| `.env` (from `.env.example`) | Hostnames and generated secrets; never committed |
+| `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
+| `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` |
+| `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
+| `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
+| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP |
+| `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
+| `tests/` | Playwright browser checks |
+
+### Accounts
+
+| User | Groups | Use |
+|---|---|---|
+| `admin` | `lldap_admin` | LLDAP admin; password `LLDAP_ADMIN_PASSWORD` |
+| `alice` | `mail`, `files`, `team` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
+| `bob` | `mail`, `team` | Test user without file storage |
+| `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
+| `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
+
+Authelia's dev notifier writes one-time codes, for setting up 2FA, to
+`/config/notification.txt` in the `authelia` container:
+`docker compose exec authelia cat /config/notification.txt`.
+
+## Known limits (dev)
+
+- **LLDAP can't filter on list attributes**, so aliases use five single-value slots
+  instead of one list. The fix belongs in `konbi-lldap`.
+- **Groups deliver to a shared mailbox, not to each member's inbox.** Stalwart's
+  distribution lists (`MailingList`) are internal-only, so they can't come from LLDAP.
+- **CORS is permissive** on Stalwart, because Bulwark's browser code calls JMAP directly.
+- **Re-applying Stalwart config restarts Stalwart.** It's applied in recovery mode, so there's no standing admin API key yet.
+- **IMAPS and SMTP use Stalwart's self-signed certificate.**

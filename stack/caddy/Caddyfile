@@ -1,0 +1,43 @@
+# konbi dev stack: Let's Encrypt certificates for the sslip.io hostnames.
+
+(authelia) {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+}
+
+auth.{$BASE_DOMAIN} {
+	reverse_proxy authelia:9091
+}
+
+mail.{$BASE_DOMAIN} {
+	reverse_proxy bulwark:3000
+}
+
+stalwart.{$BASE_DOMAIN} {
+	reverse_proxy stalwart:8080
+}
+
+# LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login
+ldap.{$BASE_DOMAIN} {
+	import authelia
+	reverse_proxy lldap:17170
+}
+
+# SFTPGo web client (OIDC through Authelia); admin pages behind Authelia
+files.{$BASE_DOMAIN} {
+	@admin path /web/admin /web/admin/* /api/v2/admins* /api/v2/users* /api/v2/groups* /api/v2/folders* /api/v2/roles*
+	handle @admin {
+		import authelia
+		reverse_proxy sftpgo:8080
+	}
+	handle {
+		reverse_proxy sftpgo:8080
+	}
+}
+
+# SFTPGo WebDAV (LLDAP password, checked by sftpgo-hooks)
+dav.{$BASE_DOMAIN} {
+	reverse_proxy sftpgo:10080
+}

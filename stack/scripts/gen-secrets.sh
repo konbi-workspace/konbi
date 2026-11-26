@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fill empty secrets in .env with random values. Safe to re-run: existing values are kept.
+set -eu
+cd "$(dirname "$0")/.."
+[ -f .env ] || cp .env.example .env
+for key in $(grep -E '^[A-Z_]+=$' .env | cut -d= -f1); do
+  val=$(openssl rand -base64 33 | tr -d '/+=\n' | cut -c1-40)
+  sed -i "s|^$key=\$|$key=$val|" .env
+done
+chmod 600 .env
+echo "secrets ok"

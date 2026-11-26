@@ -1,0 +1,74 @@
+# Authelia for the konbi dev stack. Rendered by Authelia's template filter
+# (X_AUTHELIA_CONFIG_FILTERS=template); secrets come from AUTHELIA_* env vars and /secrets.
+theme: auto
+server:
+  address: tcp://:9091
+log:
+  level: info
+
+authentication_backend:
+  password_change:
+    disable: false
+  password_reset:
+    disable: true          # no mail delivery to the outside in dev
+  ldap:
+    implementation: lldap
+    address: ldap://lldap:3890
+    base_dn: {{ env "LDAP_BASE_DN" }}
+    user: uid=authelia,ou=people,{{ env "LDAP_BASE_DN" }}
+    # password: AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD
+
+access_control:
+  default_policy: deny
+  rules:
+    - domain: auth.{{ env "BASE_DOMAIN" }}
+      policy: bypass
+    - domain: ldap.{{ env "BASE_DOMAIN" }}
+      subject: group:lldap_admin
+      policy: two_factor
+    - domain: files.{{ env "BASE_DOMAIN" }}
+      resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
+      subject: group:lldap_admin
+      policy: two_factor
+    - domain: files.{{ env "BASE_DOMAIN" }}
+      policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
+
+session:
+  cookies:
+    - domain: {{ env "BASE_DOMAIN" }}
+      authelia_url: https://auth.{{ env "BASE_DOMAIN" }}
+      default_redirection_url: https://mail.{{ env "BASE_DOMAIN" }}
+  # secret: AUTHELIA_SESSION_SECRET
+
+regulation:
+  max_retries: 5
+  find_time: 2m
+  ban_time: 10m
+
+storage:
+  local:
+    path: /config/db.sqlite3
+  # encryption_key: AUTHELIA_STORAGE_ENCRYPTION_KEY
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt   # dev: one-time codes land here
+
+identity_providers:
+  oidc:
+    # hmac_secret: AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET
+    claims_policies:
+      id-token-profile:      # SFTPGo reads the username from the ID token
+        id_token: [preferred_username, email, name, groups]
+    jwks:
+      - key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
+    clients:
+      - client_id: sftpgo
+        client_name: SFTPGo
+        client_secret: {{ secret "/secrets/sftpgo-oidc-secret.hash" }}
+        authorization_policy: one_factor
+        claims_policy: id-token-profile
+        redirect_uris:
+          - https://files.{{ env "BASE_DOMAIN" }}/web/oidc/redirect
+        scopes: [openid, profile, email, groups]
+        token_endpoint_auth_method: client_secret_basic

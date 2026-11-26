@@ -1,0 +1,135 @@
+# konbi dev stack. Official images, pinned. See README.md.
+name: konbi
+
+x-hosts: &caddy-aliases
+  aliases:
+    - mail.${BASE_DOMAIN}
+    - stalwart.${BASE_DOMAIN}
+    - auth.${BASE_DOMAIN}
+    - ldap.${BASE_DOMAIN}
+    - files.${BASE_DOMAIN}
+    - dav.${BASE_DOMAIN}
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default: *caddy-aliases     # containers reach every public hostname through Caddy
+
+  lldap:
+    image: lldap/lldap:v0.6.3
+    restart: unless-stopped
+    environment:
+      LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LLDAP_JWT_SECRET: ${LLDAP_JWT_SECRET}
+      LLDAP_KEY_SEED: ${LLDAP_KEY_SEED}
+      LLDAP_LDAP_USER_PASS: ${LLDAP_ADMIN_PASSWORD}
+      LLDAP_HTTP_URL: https://ldap.${BASE_DOMAIN}
+      TZ: Etc/UTC
+    volumes:
+      - lldap-data:/data
+
+  stalwart:
+    image: stalwartlabs/stalwart:v1.1.0
+    restart: unless-stopped
+    environment:
+      LLDAP_STALWART_BIND_PASSWORD: ${LLDAP_STALWART_BIND_PASSWORD}
+    ports:
+      - "993:993"   # IMAPS (self-signed in dev)
+      - "465:465"   # SMTP submission over TLS
+    volumes:
+      - ./stalwart/config.json:/etc/stalwart/config.json:ro
+      - stalwart-data:/var/lib/stalwart
+    depends_on: [lldap]
+
+  bulwark:
+    image: ghcr.io/bulwarkmail/webmail:1.21.2
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      APP_NAME: konbi mail (dev)
+      JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
+      OAUTH_ENABLED: "true"
+      OAUTH_ISSUER_URL: https://stalwart.${BASE_DOMAIN}
+      OAUTH_CLIENT_ID: bulwark
+      OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
+      SESSION_SECRET: ${BULWARK_SESSION_SECRET}
+      PLUGIN_PROXY_PRIVATE_ORIGINS: http://sftpgo:8080,http://lldap:17170
+    volumes:
+      - bulwark-data:/app/data
+    depends_on: [stalwart]
+
+  authelia:
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD: ${LLDAP_AUTHELIA_BIND_PASSWORD}
+      AUTHELIA_SESSION_SECRET: ${AUTHELIA_SESSION_SECRET}
+      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
+      AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET: ${AUTHELIA_OIDC_HMAC_SECRET}
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./secrets:/secrets:ro
+      - authelia-data:/config
+    depends_on: [lldap]
+
+  sftpgo-hooks:
+    build: ./sftpgo-hooks
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}
+      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      FILES_GROUP: files
+    depends_on: [lldap]
+
+  sftpgo:
+    image: drakkan/sftpgo:v2.7.6
+    restart: unless-stopped
+    environment:
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_HOOK: http://sftpgo-hooks:8000/auth
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_SCOPE: "1"     # passwords only
+      SFTPGO_DATA_PROVIDER__PRE_LOGIN_HOOK: http://sftpgo-hooks:8000/prelogin
+      SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+      SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
+      SFTPGO_HTTPD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CONFIG_URL: https://auth.${BASE_DOMAIN}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_ID: sftpgo
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_SECRET: ${SFTPGO_OIDC_CLIENT_SECRET}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://files.${BASE_DOMAIN}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__USERNAME_FIELD: preferred_username
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__SCOPES: openid,profile,email,groups
+      SFTPGO_WEBDAVD__BINDINGS__0__PORT: "10080"
+      SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
+      SFTPGO_WEBDAVD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"           # SFTP off in dev
+    volumes:
+      - sftpgo-data:/srv/sftpgo
+      - sftpgo-home:/var/lib/sftpgo
+    depends_on: [sftpgo-hooks, authelia]
+
+volumes:
+  authelia-data:
+  sftpgo-data:
+  sftpgo-home:
+  bulwark-data:
+  caddy-data:
+  caddy-config:
+  lldap-data:
+  stalwart-data:
