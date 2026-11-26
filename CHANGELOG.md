@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1
+
+- Menus and buttons use Bulwark's font (they fell back to Arial in the plugin frame).
+
 ## 0.16.0
 
 - Plugin id `drive` (was `sftpgo`): URLs are `/apps/drive/files/...`. Reinstalling removes the old copy; each user connects Drive again once.

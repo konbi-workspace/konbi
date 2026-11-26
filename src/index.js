@@ -119,3 +119,12 @@ export const slots = {
   // fill: the frame takes the whole content area; the app scrolls its own parts.
   'app-page': { component: FilesPage, fill: true },
 };
+
+// Inside the plugin frame, form controls would use the browser's default font
+// (Arial) instead of Bulwark's: make them inherit it, like the Mail app.
+if (typeof document !== 'undefined' && !document.getElementById('konbi-drive-fonts')) {
+  const style = document.createElement('style');
+  style.id = 'konbi-drive-fonts';
+  style.textContent = 'button,input,select,textarea{font-family:inherit;letter-spacing:inherit}';
+  (document.head || document.documentElement).appendChild(style);
+}
