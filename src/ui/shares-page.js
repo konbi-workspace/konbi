@@ -45,7 +45,7 @@ export function SharesView({ api, client, connection, selectedId }) {
     }
   };
   const describe = (s) => {
-    const parts = [s.paths.join(', ')];
+    const parts = [s.scope === 2 ? t('shares.uploadTo', { path: s.paths.join(', ') }) : s.paths.join(', ')];
     parts.push(s.expires ? (s.expires < Date.now() ? t('shares.expired') : t('shares.until', { date: formatDate(s.expires, locale) })) : t('shares.noExpiry'));
     if (s.hasPassword) parts.push(t('shares.withPassword'));
     parts.push(s.lastUse ? t('shares.usedOn', { count: s.uses, date: formatDate(s.lastUse, locale) }) : t('shares.unused'));
@@ -58,7 +58,7 @@ export function SharesView({ api, client, connection, selectedId }) {
   else if (!state.shares.length) body = h(EmptyState, { icon: 'link', title: t('shares.empty'), description: t('shares.emptyHint') });
   else {
     body = h(List, { label: t('shares.title') }, state.shares.map((s) => h(ListRow, {
-      key: s.id, title: s.name || s.id, subtitle: describe(s), icon: 'link', selected: s.id === selectedId,
+      key: s.id, title: s.name || s.id, subtitle: describe(s), icon: s.scope === 2 ? 'cloud-upload' : 'link', selected: s.id === selectedId,
       actions: [
         h(RowAction, { key: 'copy', icon: 'copy', label: t('share.copy'), onClick: () => void copy(s) }),
         h(RowAction, { key: 'open', icon: 'external-link', label: t('shares.open'), onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(s.url)).catch(() => {}) }),

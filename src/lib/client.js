@@ -135,8 +135,8 @@ export function createClient(api, origin, opts = {}) {
     },
 
     /** Creates a share; resolves to { id, url }. SFTPGo answers with the id in Location only. */
-    async createShare({ paths, name, description = '', password = '', expiresAt = 0, scope = 1 }) {
-      const body = JSON.stringify({ name, description, scope, paths: paths.map(normalizePath), password, expires_at: expiresAt, max_tokens: 0 });
+    async createShare({ paths, name, description = '', password = '', expiresAt = 0, scope = 1, maxUses = 0 }) {
+      const body = JSON.stringify({ name, description, scope, paths: paths.map(normalizePath), password, expires_at: expiresAt, max_tokens: Math.max(0, Math.floor(Number(maxUses) || 0)) });
       const res = await sftpgoRequest(api, `${base}/shares`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, responseType: 'text' }, opts);
       const headers = res?.headers ?? {};
       const location = Object.entries(headers).find(([k]) => k.toLowerCase() === 'location')?.[1] ?? '';
@@ -147,7 +147,7 @@ export function createClient(api, origin, opts = {}) {
         id = mine[0]?.id;
       }
       if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) throw new SftpgoError('bad_answer', { detail: 'share id' });
-      return { id, url: this.shareUrl(id) };
+      return { id, url: this.shareUrl(id, scope) };
     },
 
     /** The user's shares, newest first. */
@@ -160,7 +160,7 @@ export function createClient(api, origin, opts = {}) {
         paths: Array.isArray(s.paths) ? s.paths.map(String) : [], scope: Number(s.scope) || 1,
         created: Number(s.created_at) || 0, expires: Number(s.expires_at) || 0, lastUse: Number(s.last_use_at) || 0,
         uses: Number(s.used_tokens) || 0, maxUses: Number(s.max_tokens) || 0,
-        hasPassword: !!s.password, url: this.shareUrl(s.id),
+        hasPassword: !!s.password, url: this.shareUrl(s.id, Number(s.scope) || 1),
       })).sort((a, b) => b.created - a.created);
     },
 
@@ -168,9 +168,9 @@ export function createClient(api, origin, opts = {}) {
       await sftpgoRequest(api, `${base}/shares/${encodeURIComponent(id)}`, { method: 'DELETE', responseType: 'text' }, opts);
     },
 
-    /** The public page of a share. */
-    shareUrl(id) {
-      return `${origin}/web/client/pubshares/${encodeURIComponent(id)}`;
+    /** The public page of a share: download for read shares, upload for write shares. */
+    shareUrl(id, scope = 1) {
+      return `${origin}/web/client/pubshares/${encodeURIComponent(id)}${scope === 2 ? '/upload' : ''}`;
     },
 
     /** The SFTPGo web client page of a folder, for "Open in SFTPGo". */

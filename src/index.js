@@ -10,6 +10,7 @@ import { emlName } from './lib/save.js';
 import { linkBlock } from './lib/shares.js';
 import { errorText } from './lib/errors.js';
 import { shouldOffer } from './lib/offload.js';
+import { requestBlock } from './lib/requests.js';
 import { refreshCommands } from './lib/commands.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
@@ -25,6 +26,7 @@ export async function activate(api) {
   ]);
   await refreshCommands(api);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
+  await api.ui.setActions('composer-options-menu', [{ id: 'request-files', label: t('actions.requestFiles'), icon: 'cloud-upload' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('actions.saveAttachment'), icon: 'cloud-upload' }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-message', label: t('actions.saveMessage'), icon: 'cloud-upload' }]);
 }
@@ -44,6 +46,17 @@ export async function onAction(api, { surface, actionId, context } = {}) {
       } catch (err) {
         api.toast.error(errorText(t, err));
       }
+    }
+    return;
+  }
+  if (surface === 'composer-options-menu' && actionId === 'request-files') {
+    const result = await api.ui.openDialog({ title: t('request.title'), slot: 'plugin-dialog', width: 560, extraProps: { view: 'request' } });
+    if (result?.action !== 'request' || !result.link?.url) return;
+    try {
+      await api.composer.replaceSelection(context?.composerId, { html: requestBlock(t, result.link).html });
+      api.toast.success(t('request.inserted'));
+    } catch (err) {
+      api.toast.error(errorText(t, err));
     }
     return;
   }

@@ -107,3 +107,18 @@ describe('command palette (F8)', () => {
     }
   });
 });
+
+describe('request files (F5)', () => {
+  it('makes the folder and a write share to it, with the upload page URL', async () => {
+    const { createRequest, requestBlock, requestRoot } = await import('../src/lib/requests.js');
+    const api = server();
+    const link = await createRequest(createClient(api, 'https://f'), {
+      root: requestRoot({}), name: 'From Bob', maxUses: 3, options: { usePassword: true, password: 'pw-12345678', includePassword: true, expireDate: '' },
+    });
+    expect(link).toMatchObject({ folder: '/Mail attachments/Requests/From Bob', url: 'https://f/web/client/pubshares/AbC123/upload' });
+    const [mkdir, share] = api.calls('proxy.fetch').map((c) => c.args);
+    expect(mkdir[1]).toContain('/dirs?path=%2FMail%20attachments%2FRequests%2FFrom%20Bob');
+    expect(JSON.parse(share[2].body)).toMatchObject({ scope: 2, paths: ['/Mail attachments/Requests/From Bob'], max_tokens: 3, password: 'pw-12345678' });
+    expect(requestBlock(t, link).html).toContain('/upload">');
+  });
+});

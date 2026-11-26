@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "SFTPGo",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "author": "konbi",
   "description": "Use your SFTPGo file storage from Bulwark Mail. You connect by approving access on your SFTPGo server (or with an API key); the key stays on the webmail server.",
   "type": "ui-extension",
@@ -207,7 +207,20 @@
       "error.too_large_upload": "Too big to upload from here (100 MB at most).",
       "commands.files": "SFTPGo: Open files",
       "commands.shares": "SFTPGo: Shares",
-      "commands.connect": "SFTPGo: Connect"
+      "commands.connect": "SFTPGo: Connect",
+      "actions.requestFiles": "Request files…",
+      "request.title": "Request files",
+      "request.intro": "Make an upload link: whoever gets it can put files in a new folder in your SFTPGo. They can't see what is already there.",
+      "request.folder": "New folder",
+      "request.folderHint": "Made in {root}.",
+      "request.maxUses": "Most uploads (optional)",
+      "request.maxUsesHint": "Empty or 0: no limit.",
+      "request.create": "Insert upload link",
+      "request.lead": "Upload your files here:",
+      "request.inserted": "Upload link inserted",
+      "settings.requestFolder": "Folder for requested files",
+      "settings.requestFolderHint": "In your SFTPGo home; each request gets its own folder inside.",
+      "shares.uploadTo": "upload to {path}"
     },
     "de": {
       "settings.title": "SFTPGo-Konto",
@@ -393,7 +406,20 @@
       "error.too_large_upload": "Zu groß zum Hochladen von hier (höchstens 100 MB).",
       "commands.files": "SFTPGo: Dateien öffnen",
       "commands.shares": "SFTPGo: Freigaben",
-      "commands.connect": "SFTPGo: Verbinden"
+      "commands.connect": "SFTPGo: Verbinden",
+      "actions.requestFiles": "Dateien anfordern…",
+      "request.title": "Dateien anfordern",
+      "request.intro": "Erstellt einen Upload-Link: Wer ihn bekommt, kann Dateien in einen neuen Ordner in Ihrem SFTPGo legen, ohne zu sehen, was schon da ist.",
+      "request.folder": "Neuer Ordner",
+      "request.folderHint": "Wird in {root} angelegt.",
+      "request.maxUses": "Höchstens so viele Uploads (optional)",
+      "request.maxUsesHint": "Leer oder 0: keine Grenze.",
+      "request.create": "Upload-Link einfügen",
+      "request.lead": "Laden Sie Ihre Dateien hier hoch:",
+      "request.inserted": "Upload-Link eingefügt",
+      "settings.requestFolder": "Ordner für angeforderte Dateien",
+      "settings.requestFolderHint": "In Ihrem SFTPGo-Startordner; jede Anfrage bekommt darin einen eigenen Ordner.",
+      "shares.uploadTo": "Upload nach {path}"
     }
   },
   "credentials": {
@@ -456,6 +482,12 @@
       "label": "settings.uploadFolder",
       "description": "settings.uploadFolderHint",
       "default": "Mail attachments"
+    },
+    "requestFolder": {
+      "type": "string",
+      "label": "settings.requestFolder",
+      "description": "settings.requestFolderHint",
+      "default": "Mail attachments/Requests"
     }
   }
 }

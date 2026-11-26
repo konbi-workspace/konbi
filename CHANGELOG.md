@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (M5)
+
+- Request files… in the composer's Options menu: a new folder and an
+  upload link to it (password, expiry, most uploads), inserted in the
+  message. The Shares page marks upload links.
+
 ## 0.6.0 (M4)
 
 - Command palette entries: Open files, Shares, and Connect while not connected.

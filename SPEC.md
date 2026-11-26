@@ -370,6 +370,11 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 - **What it does:** creates a write share (scope 2, `paths` = [folder]) and
   inserts "Upload your files here: <url>" into the message.
 - **Settings:** `requestFolder` sets where these folders go.
+- **As built (0.7.0):** plugins can't read the composer's recipients or
+  subject, so the folder name is suggested as "Request <date> <time>" and is
+  editable. `requestFolder` defaults to "Mail attachments/Requests". The link
+  is SFTPGo's upload page, `/web/client/pubshares/<id>/upload`; the visitor
+  can't see what is already in the folder. The Shares page marks upload links.
 - **Permissions:** `ui:composer-toolbar`, `compose:write`, `http:proxy`.
 
 ### F6 SFTPGo page
@@ -528,7 +533,7 @@ Other rules:
 | M2 | F2 attach copies + F4 save | **done 2026-11-26**: files go both ways in the e2e test (`infra/stack/tests/e2e_m2.py`) |
 | M3 | F7 + share links in F2, F3 | **done 2026-11-26**: links open on the SFTPGo share page (`infra/stack/tests/e2e_share.py`) |
 | M4 | F6 page + shares tab, F8 | **done 2026-11-26**: page usable on desktop and phone (`tests/e2e_page.py` checks 400 px) |
-| M5 | F5 request files | upload link accepts a file from a logged-out browser |
+| M5 | F5 request files | **done 2026-11-26**: upload link accepts a file from a logged-out browser (`tests/e2e_request.py`) |
 | M6 | 1.0.0 release | zip attached to a Forgejo release, README with screenshots |
 | S1 | konbi-sftpgo: login flow + self-revoke (v2 auth) | separate PR in `konbi/konbi-sftpgo` |
 | S2 | konbi-sftpgo: chunked or resumable upload API | uploads over 100 MB possible |
