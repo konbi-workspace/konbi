@@ -1,7 +1,7 @@
 // Upload to an SFTPGo folder, in a dialog. A dialog because Bulwark's own
 // file-drop overlay covers every page while files are dragged in from
 // outside, and steps aside only while a dialog is open: so drag and drop
-// works here, and Choose files works everywhere.
+// works here. Choose files opens SFTPGo's own page (see below).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, DialogButtons, List, ListRow, ProgressBar, RowAction, Stack, Text } from '@plugin-host/ui';
@@ -37,7 +37,6 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
   const t = api.i18n.t;
   const [jobs, setJobs] = useState([]);
   const [over, setOver] = useState(false);
-  const inputRef = useRef(null);
   const controllers = useRef(new Map());
   const queue = useRef(Promise.resolve());
   const done = useRef(0);
@@ -91,11 +90,10 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
     },
     h(Text, { weight: 'medium' }, t('upload.drop')),
     h(Text, { tone: 'muted', size: 'xs' }, t('upload.limit', { folder, limit: formatSize(UPLOAD_LIMIT, api.i18n.getLocale?.()) })),
-    h(Button, { icon: 'upload', onClick: () => inputRef.current?.click() }, t('upload.choose'))),
-    h('input', {
-      ref: inputRef, type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabIndex: -1, 'data-testid': 'sftpgo-upload-input',
-      onChange: (e) => { if (e.target.files?.length) addFiles(e.target.files); e.target.value = ''; },
-    }),
+    // No <input type=file> here: Chrome kills the plugin's sandboxed (null-origin) frame
+    // once its file chooser returns (RESULT_CODE_KILLED_BAD_MESSAGE). Choosing files
+    // happens on SFTPGo's own page, in the same folder.
+    h(Button, { icon: 'external-link', onClick: () => void Promise.resolve().then(() => api.ui.openExternalUrl(client.webUrl(folder))).catch(() => {}) }, t('upload.choose'))),
     jobs.length ? h(List, { label: t('upload.list') }, jobs.map((job) => h(JobRow, { key: job.id, api, job, onCancel: cancel, onRetry: enqueue }))) : null,
     h(DialogButtons, {
       buttons: [{ id: 'close', label: busy ? t('upload.closeWhenDone') : t('common.close'), variant: 'primary', disabled: busy }],

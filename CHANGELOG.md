@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+- No file chooser inside the plugin: picking a file there made Chrome kill the
+  page (RESULT_CODE_KILLED_BAD_MESSAGE, a null-origin sandbox frame). The upload
+  dialog takes dropped files; Choose files opens SFTPGo's own page in that folder.
+
 ## 0.8.1
 
 - Upload opens a dialog with a drop zone and Choose files. Dragging files onto
