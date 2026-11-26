@@ -58,7 +58,7 @@ docker compose logs -f <service>
 | `compose.yaml` | All services, pinned versions |
 | `.env` (from `.env.example`) | Hostnames and generated secrets; never committed |
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
-| `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` |
+| `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
@@ -67,6 +67,7 @@ docker compose logs -f <service>
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/setup-listmonk.py` | listmonk: the **Newsletter plugin** role and the API user `bulwark`; prints its token for `.env` (run in the Docker network, see the script) |
+| `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` (and the group addresses) in Bulwark's directory: Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
 
@@ -132,3 +133,6 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **listmonk can't send yet:** its SMTP still has the default placeholder. It needs a
   `newsletter@` account in Stalwart (bulwark-newsletter M0). In dev only the stack's own
   addresses (`konbi.test`) can receive.
+- **Directory: a new member appears after `scripts/sync-directory.py`** (or their first
+  sign-in or mail). Accounts removed or renamed in LLDAP stay in Stalwart until deleted
+  there: the old `team@` group is still listed.
