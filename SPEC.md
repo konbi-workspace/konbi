@@ -668,3 +668,21 @@ Other rules:
 7. **Languages:** beyond `en` and `de` (e.g. `fr`, `ja`)?
 8. **Share URL:** should share links use SFTPGo's `/web/client/pubshares/<id>`
    page, or our own branded landing page?
+
+### F12 Zip and unzip, built in 0.13.0
+
+- **Compress to zip** (selected file) and **Compress folder to zip** (the open
+  folder, not Home): SFTPGo's `POST /user/streamzip` builds the archive; the
+  plugin uploads it next to the original as `<name>.zip` (or `<name> (2).zip`)
+  and selects it.
+- **Extract** on a `.zip`: downloaded (24 MB limit), read in the browser
+  (stored and deflate entries), written into a new folder `<name>` (or
+  `<name> (2)`) next to the zip, subfolders kept. Leading folders shared by
+  every entry are dropped (SFTPGo's zips hold full paths).
+- Safety: entries with `..` are skipped, absolute paths made relative,
+  `__MACOSX` and `.DS_Store` skipped; refuses over 5000 entries, over 512 MB
+  unpacked, ZIP64, encryption, other compression methods (`zip_failed` with
+  the reason).
+- Done when: `tests/e2e_zip.py` zips a folder with a subfolder and extracts it
+  with the same content. Later: bigger zips (streaming), choosing several
+  items, extracting into the current folder.

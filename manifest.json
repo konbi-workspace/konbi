@@ -1,7 +1,7 @@
 {
   "id": "sftpgo",
   "name": "Drive",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -335,7 +335,13 @@
       "tree.close": "Close {name}",
       "tree.error": "Couldn't load. Try again",
       "tree.showAll": "Show all in the list",
-      "move.done": "Moved {name} to {folder}"
+      "move.done": "Moved {name} to {folder}",
+      "zip.compress": "Compress to zip",
+      "zip.compressFolder": "Compress folder to zip",
+      "zip.extract": "Extract",
+      "zip.made": "Made {name}",
+      "zip.extracted": "Extracted {count} files into {name}",
+      "error.zip_failed": "Couldn't handle this zip."
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -649,7 +655,13 @@
       "tree.close": "{name} zuklappen",
       "tree.error": "Konnte nicht geladen werden. Erneut versuchen",
       "tree.showAll": "Alle in der Liste zeigen",
-      "move.done": "{name} nach {folder} verschoben"
+      "move.done": "{name} nach {folder} verschoben",
+      "zip.compress": "Als ZIP komprimieren",
+      "zip.compressFolder": "Ordner als ZIP komprimieren",
+      "zip.extract": "Entpacken",
+      "zip.made": "{name} erstellt",
+      "zip.extracted": "{count} Dateien nach {name} entpackt",
+      "error.zip_failed": "Diese ZIP-Datei konnte nicht verarbeitet werden."
     }
   },
   "credentials": {

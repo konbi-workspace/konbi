@@ -99,6 +99,15 @@ export function createClient(api, origin, opts = {}) {
       return bytes;
     },
 
+    /** A zip of files and folders, made by SFTPGo (Uint8Array). */
+    async zip(paths, { signal } = {}) {
+      const res = await sftpgoRequest(api, `${base}/streamzip`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(paths.map((p) => normalizePath(p))), responseType: 'arraybuffer', signal,
+      }, opts);
+      return res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
+    },
+
     /** Writes `body` (ArrayBuffer, Uint8Array or Blob) to `path`, making missing folders. Overwrites. */
     async upload(path, body, { signal, onProgress } = {}) {
       const p = normalizePath(path);

@@ -7,6 +7,7 @@
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
 import { moveTarget } from '../lib/dnd.js';
+import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
@@ -217,6 +218,29 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     onChanged?.(); await go(dest); reload();
   });
 
+  // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
+  const compress = (entry) => run('zip', async () => {
+    const bytes = await client.zip([entry.path]);
+    const dest = await planUpload(client, parentPath(entry.path), zipName(entry.name));
+    await client.upload(dest, bytes);
+    api.toast.success(t('zip.made', { name: baseName(dest) }));
+    onChanged?.(); await go(dest); reload();
+  });
+  // Unzip (F12): read it here, write every file into a new folder next to it.
+  const extract = (entry) => run('unzip', async () => {
+    const zip = readZip(await client.download(entry));
+    const into = await planUpload(client, parentPath(entry.path), extractFolderName(entry.name));
+    await client.mkdir(into);
+    for (const f of zip.folders) await client.mkdir(joinRelative(into, f));
+    let done = 0;
+    for (const f of zip.files) {
+      await client.upload(joinRelative(into, f.path), await f.read());
+      done += 1;
+    }
+    api.toast.success(t('zip.extracted', { count: done, name: baseName(into) }));
+    onChanged?.(); await go(into); reload();
+  });
+
   const share = (entry) => run('share', async () => {
     const result = await api.ui.openDialog({
       title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
@@ -237,6 +261,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       isDocument(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
       pdf.available && canConvert(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.convert'), compact: narrow, busy: busy === 'convert', disabled: !!busy, onClick: () => void convert(file) }) : null,
+      isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) })
+        : h(ToolbarButton, { icon: 'archive', label: t('zip.compress'), compact: true, busy: busy === 'zip', disabled: !!busy, onClick: () => void compress(file) }),
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       attachable(file) ? h(ToolbarButton, { icon: 'paperclip', label: t('files.attachNew'), compact: narrow, busy: busy === 'attach', disabled: !!busy, onClick: () => void run('attach', () => attachToNewMessage(api, client, file)) }) : null,
       h(ToolbarButton, { icon: 'share', label: t('files.share'), compact: narrow, disabled: !!busy, onClick: () => void share(file) }),
@@ -259,6 +285,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarButton, { icon: 'file-plus', label: t('editor.new'), compact: narrow, busy: busy === 'document', onClick: () => void newDocument() }),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, busy: busy === 'folder', onClick: () => void newFolder() }),
       folder !== '/' ? h(ToolbarButton, { icon: 'share', label: t('files.shareFolder'), compact: true, disabled: !!busy, onClick: () => void share({ path: folder, name: baseName(folder), isDir: true }) }) : null,
+      folder !== '/' ? h(ToolbarButton, { icon: 'archive', label: t('zip.compressFolder'), compact: true, busy: busy === 'zip', disabled: !!busy, onClick: () => void compress({ path: folder, name: baseName(folder), isDir: true }) }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'pencil', label: t('files.renameFolder'), compact: true, disabled: !!busy, onClick: () => void renameFolder() }) : null,
       folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null,
       narrow ? null : h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, busy: browser.loading, onClick: reload }));

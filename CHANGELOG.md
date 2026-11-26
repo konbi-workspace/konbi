@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.0
+
+- **Zip and unzip** (#34, SPEC F12). **Compress to zip** on a selected file, and
+  **Compress folder to zip** for the folder you are in: SFTPGo builds the zip,
+  which lands next to the original (a free name, then it is selected).
+  **Extract** on a .zip unpacks it into a new folder next to it, keeping
+  subfolders; leading folders every entry shares are dropped.
+- Safe extraction: no `..` or absolute paths, `__MACOSX` skipped, at most
+  5000 entries and 512 MB unpacked; ZIP64 and password-protected archives are
+  refused with a clear message. Zips up to 24 MB can be extracted (same
+  limit as other in-browser downloads).
+
 ## 0.12.0
 
 - The app is called **Drive** everywhere users see it (app bar, menu, actions,
