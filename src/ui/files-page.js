@@ -6,6 +6,7 @@
 // folder, refresh; on a file: download, attach to a new message, rename,
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
+import { moveTarget } from '../lib/dnd.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
@@ -70,6 +71,21 @@ function App({ api, client, connection, path }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
+  // Drag and drop onto a folder: move there (SPEC F11). A selected item that moves
+  // is followed to its new place.
+  const move = async (source, folder) => {
+    const to = moveTarget(source, folder);
+    if (!to) return;
+    const name = to.split('/').pop();
+    try {
+      await client.move(source, to);
+      api.toast.success(api.i18n.t('move.done', { name, folder: folder === '/' ? api.i18n.t('browser.home') : folder.split('/').pop() }));
+      if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/'))) void openRoute(api, pagePath(to + route.target.slice(source.length)));
+    } catch (err) {
+      api.toast.error(errorText(api.i18n.t, err));
+    }
+    changed();
+  };
   const upload = async () => {
     if (route.kind === 'files') { uploadRef.current?.(); return; }
     // From the link lists: upload to Home, then show it.
@@ -84,9 +100,9 @@ function App({ api, client, connection, path }) {
   const main = route.kind === 'edit'
     ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, lead, onChanged: changed }))
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, lead, pdfUrl: config?.pdfUrl || '' })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, pdfUrl: config?.pdfUrl || '' })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, menu, setMenu }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, menu, setMenu }, main);
 }
 
 /**
@@ -121,14 +137,14 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, pdfUrl = '' }) {
+function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, pdfUrl = '', onMove, appKey }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
   const [busy, setBusy] = useState(null);
   const [filterOpen, setFilterOpen] = useState(false);
-  const browser = useBrowser({ api, client, path: folder, reloadKey, onError: connection.report });
+  const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
 
   const selected = useMemo(() => {
     const hit = place.select && browser.entries.find((e) => e.path === place.select);
@@ -268,7 +284,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   h(Page, { flush: true },
     toolbar,
     place.resolving && !browser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
-      api, browser, mode: 'manage', selected, columns: true, empty,
+      api, browser, mode: 'manage', selected, columns: true, empty, onMove,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,

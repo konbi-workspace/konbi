@@ -58,3 +58,17 @@ describe('compact breadcrumb', () => {
     expect(c[1].name).toBe('xxxxxxxxx…');
   });
 });
+
+import { moveTarget } from '../src/lib/dnd.js';
+describe('drag to move', () => {
+  it('moves into another folder', () => {
+    expect(moveTarget('/A/report.pdf', '/B')).toBe('/B/report.pdf');
+    expect(moveTarget('/A/x', '/')).toBe('/x');
+  });
+  it('refuses pointless or impossible moves', () => {
+    expect(moveTarget('/A/report.pdf', '/A')).toBe(null);
+    expect(moveTarget('/A', '/A')).toBe(null);
+    expect(moveTarget('/A', '/A/sub')).toBe(null);
+    expect(moveTarget('/AB', '/A')).toBe('/A/AB');
+  });
+});

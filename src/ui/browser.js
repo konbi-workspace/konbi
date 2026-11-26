@@ -5,6 +5,8 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
+import { dragProps, dropProps } from '../lib/dnd.js';
+import { useState as useDropState } from 'react';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
@@ -59,8 +61,9 @@ export function browserBar({ api, browser, path, onNavigate }) {
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, before = null, empty = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, before = null, empty = null, onMove = null }) {
   const t = api.i18n.t;
+  const [over, setOver] = useDropState(null);
   const locale = api.i18n.getLocale?.();
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
@@ -78,8 +81,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       const isSelected = selected?.has(entry.path) ?? false;
       const off = !entry.isDir && (mode === 'folder' || isDisabled?.(entry));
       const tickable = mode === 'files' && !entry.isDir && !off;
-      return h(ListRow, {
-        key: entry.path,
+      const item = h(ListRow, {
         title: entry.name,
         subtitle: off && mode === 'files' ? disabledHint : undefined,
         icon: entry.isDir ? 'folder' : entry.name,
@@ -94,6 +96,13 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
           if (tickable || (mode === 'manage' && !off)) onToggle?.(entry);
         },
       });
+      if (!onMove) return h('div', { key: entry.path, style: { display: 'contents' } }, item);
+      // Drag any row onto a folder (here or in the menu) to move it there.
+      return h('div', {
+        key: entry.path, role: 'none', 'data-drag-path': entry.path, ...dragProps(entry.path),
+        ...(entry.isDir ? dropProps(entry.path, onMove, setOver) : {}),
+        style: over === entry.path ? { outline: '2px solid var(--color-primary)', outlineOffset: -2, borderRadius: 4 } : undefined,
+      }, item);
     });
   }
   const cols = columns ? [

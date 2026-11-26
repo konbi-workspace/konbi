@@ -38,7 +38,7 @@ describe('shares', () => {
     await c.deleteShare('a');
     expect(api.calls('proxy.fetch').at(-1).args[1]).toBe('https://f/api/v2/user/shares/a');
   });
-  it('names shares the way SFTPGo accepts', async () => {
+  it('names shares the way Drive accepts', async () => {
     const { shareName } = await import('../src/lib/shares.js');
     expect(shareName('Re: a/b')).toBe('Bulwark - Re- a-b');
     expect(shareName('')).toBe('Bulwark - file');

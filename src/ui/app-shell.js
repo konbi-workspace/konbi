@@ -7,6 +7,7 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Text, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
 import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
+import { dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -57,13 +58,21 @@ function NavRow({ icon, label, count, active, indent, color, onClick }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'sm' })),
+  h('span', { style: { display: 'flex', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })),
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
-function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
+function FolderTree({ api, tree, active, onOpen, homeActive, onHome, onMove }) {
   const t = api.i18n.t;
+  const [over, setOver] = useState(null);
+  const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
+  // Hovering a closed folder while dragging opens it after a moment.
+  useEffect(() => {
+    if (!over || over === '/' || tree.expanded.has(over)) return undefined;
+    const id = setTimeout(() => tree.toggle(over), 700);
+    return () => clearTimeout(id);
+  }, [over]);
   const rows = useMemo(() => visibleRows(tree.branches, tree.expanded), [tree.branches, tree.expanded]);
   const [focus, setFocus] = useState(null); // index into rows; -1 = Home
   const refs = useRef([]);
@@ -103,7 +112,8 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
     const on = r.path === active;
     return h('div', {
       key: r.path, role: 'treeitem', 'aria-level': r.level + 1, 'aria-expanded': r.hasChildren ? r.open : undefined, 'aria-selected': on, 'data-path': r.path,
-      style: { ...styles.row(on), padding: 0, paddingInlineStart: pad - 18, gap: 0 },
+      ...(onMove ? dropProps(r.path, onMove, setOver) : {}),
+      style: { ...styles.row(on), padding: 0, paddingInlineStart: pad - 18, gap: 0, ...(over === r.path ? hover : {}) },
     },
     h('button', {
       type: 'button', tabIndex: -1, 'aria-label': t(r.open ? 'tree.close' : 'tree.open', { name: r.name }),
@@ -115,15 +125,15 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome }) {
       style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
-    h('span', { style: { display: 'flex', color: ICON_COLORS.folder } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'sm' })),
+    h('span', { style: { display: 'flex', color: ICON_COLORS.folder } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'md' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
   return h('div', { role: 'tree', 'aria-label': t('app.myFiles') },
-    h('div', { role: 'treeitem', 'aria-level': 1, 'aria-selected': homeActive },
+    h('div', { role: 'treeitem', 'aria-level': 1, 'aria-selected': homeActive, 'data-path': '/', ...(onMove ? dropProps('/', onMove, setOver) : {}), style: over === '/' ? hover : undefined },
       h('button', { type: 'button', ref: homeRef, tabIndex: (focus ?? (activeIndex >= 0 ? activeIndex : -1)) === -1 ? 0 : -1, onKeyDown: onKey(-1), onFocus: () => setFocus(-1),
         style: styles.row(homeActive), onClick: onHome, 'aria-current': homeActive ? 'page' : undefined },
-      h('span', { style: { display: 'flex', width: 16, color: ICON_COLORS.home } }, h(Icon, { name: 'home', size: 'sm' })),
+      h('span', { style: { display: 'flex', width: 16, color: ICON_COLORS.home } }, h(Icon, { name: 'home', size: 'md' })),
       h('span', { style: styles.label }, t('browser.home')))),
     h('div', { role: 'group' }, rows.map(row)));
 }
@@ -194,7 +204,7 @@ export function useSidebarData(client, reloadKey) {
   return data;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, menu = false, setMenu = () => {}, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, menu = false, setMenu = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
@@ -215,7 +225,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)) })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove })),
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }))),

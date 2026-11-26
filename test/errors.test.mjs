@@ -8,7 +8,7 @@ const t = (key, vars = {}) => (manifest.locales.en[key] ?? key).replace(/\{(\w+)
 
 describe('errorFromResponse', () => {
   it('passes successful answers', () => expect(errorFromResponse(res(200, '[]'))).toBe(null));
-  it('treats SFTPGo\'s 400 for a bad API key as auth (SFTPGo 2.7 answer)', () => {
+  it('treats Drive\'s 400 for a bad API key as auth (Drive 2.7 answer)', () => {
     const e = errorFromResponse(res(400, '{"error":"the provided api key is not valid","message":""}'));
     expect(e.code).toBe('auth');
     expect(needsConnect(e)).toBe(true);
@@ -43,9 +43,9 @@ describe('errorText', () => {
   it('has an English sentence for every code', () => {
     for (const code of ERROR_CODES) expect(manifest.locales.en[`error.${code}`], code).toBeTruthy();
   });
-  it('adds SFTPGo\'s detail where it helps, and the wait for 429', () => {
-    expect(errorText(t, new SftpgoError('forbidden', { detail: 'permission denied' }))).toBe('You aren\'t allowed to do this in that folder on SFTPGo. (permission denied)');
-    expect(errorText(t, new SftpgoError('auth', { detail: 'x' }))).toBe('SFTPGo doesn\'t accept the connection any more.');
-    expect(errorText(t, new SftpgoError('rate_limited', { retryAfter: 5 }))).toBe('SFTPGo is busy. Try again in 5 s.');
+  it('adds Drive\'s detail where it helps, and the wait for 429', () => {
+    expect(errorText(t, new SftpgoError('forbidden', { detail: 'permission denied' }))).toBe('You aren\'t allowed to do this in that folder on Drive. (permission denied)');
+    expect(errorText(t, new SftpgoError('auth', { detail: 'x' }))).toBe('Drive doesn\'t accept the connection any more.');
+    expect(errorText(t, new SftpgoError('rate_limited', { retryAfter: 5 }))).toBe('Drive is busy. Try again in 5 s.');
   });
 });

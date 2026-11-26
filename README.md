@@ -1,4 +1,4 @@
-# bulwark-sftpgo
+# bulwark-sftpgo (Drive)
 
 A [Bulwark Mail](https://github.com/bulwarkmail/webmail) plugin for
 [SFTPGo](https://github.com/drakkan/sftpgo).

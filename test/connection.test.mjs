@@ -26,7 +26,7 @@ describe('connection', () => {
     expect(api.calls('proxy.fetch')).toHaveLength(0);
   });
 
-  it('forgets a key SFTPGo refuses', async () => {
+  it('forgets a key Drive refuses', async () => {
     const api = fakeApi({ handlers: {
       'proxy.connect': async () => ({ connected: true, origin: 'https://f.example' }),
       'proxy.fetch': async () => ({ status: 400, ok: false, headers: {}, body: '{"error":"the provided api key is not valid"}' }),

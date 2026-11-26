@@ -69,7 +69,7 @@ describe('attachEntries', () => {
     await expect(attachEntries(api, createClient(api, O), [{ path: '/a', name: 'a', size: 1 }], { onAttach: async () => false }))
       .rejects.toMatchObject({ code: 'attach_refused', detail: 'a' });
   });
-  it('reports mail-server failures as mail errors, not SFTPGo errors', async () => {
+  it('reports mail-server failures as mail errors, not Drive errors', async () => {
     const api = sftpgo([], { 'jmap.uploadBlob': async () => { throw new Error('429 Too Many Requests'); } });
     await expect(attachEntries(api, createClient(api, O), [{ path: '/a', name: 'a', size: 1 }], { onAttach: async () => true }))
       .rejects.toMatchObject({ code: 'mail_rate_limited' });
@@ -113,7 +113,7 @@ import { canDownload, deleteEntry, renameEntry } from '../src/lib/files.js';
 import { pagePath } from '../src/ui/files-page.js';
 
 describe('Files page helpers', () => {
-  it('maps SFTPGo paths to page paths', () => {
+  it('maps Drive paths to page paths', () => {
     expect(pagePath('/')).toBe('');
     expect(pagePath('/Projects/2026')).toBe('Projects/2026');
   });

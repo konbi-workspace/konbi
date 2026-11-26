@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.0
+
+- The app is called **Drive** everywhere users see it (app bar, menu, actions,
+  messages). The plugin id stays `sftpgo`, so URLs (`/apps/sftpgo/...`) and
+  settings don't change.
+- **Drag and drop to move:** drag a file or folder from the list onto a folder in
+  the menu's tree (or Home), or onto a folder row in the list. Hovering a closed
+  folder opens it; moves into the same place or into itself are ignored; if the
+  open item moves, the page follows it.
+- Menu icons are 16 px, the same as Mail's sidebar.
+
 ## 0.11.2
 
 - The left menu never scrolls sideways: rows can't grow past it, long names end

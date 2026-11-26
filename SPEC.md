@@ -558,6 +558,15 @@ to offer large attachments as links".
 
 ## 7. Configuration
 
+**Drag to move (0.12.0):** a row of the list can be dragged onto a folder in the
+tree, onto Home, or onto a folder row; it is moved there (`file-actions/move`)
+with a toast. Hovering a closed folder for 0.7 s opens it. A drop onto the
+item's own folder, onto itself or into its own subfolder does nothing. Drags
+carry a private type, so files dropped from the computer still go to upload.
+`tests/e2e_move.py` checks a drop on the tree and on a folder row.
+
+**Name:** users see the plugin as **Drive**; the id stays `sftpgo`.
+
 ### Admin (`configSchema`)
 
 | Key | Type | Default | Meaning |

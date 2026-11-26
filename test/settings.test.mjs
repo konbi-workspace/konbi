@@ -33,14 +33,14 @@ describe('settings section', () => {
         return { status: 200, ok: true, headers: {}, body: [{ name: 'a', mode: 420 }, { name: 'b', mode: 420 }] };
       },
     });
-    expect(screen.getByText('SFTPGo isn\'t connected')).toBeTruthy();
+    expect(screen.getByText('Drive isn\'t connected')).toBeTruthy();
     expect(screen.getByText(/Server: files\.example\.com/)).toBeTruthy();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Connect SFTPGo' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Connect Drive' })); });
     expect(api.calls('proxy.connect')[0].args[1].mode).toBe('signin');
     expect(api.calls('ui.openExternalUrl')[0].args[0]).toBe(`${O}/konbi-connect/approve?flow=f`);
-    expect(screen.getByText('Connected to SFTPGo at files.example.com as alice')).toBeTruthy();
+    expect(screen.getByText('Connected to Drive at files.example.com as alice')).toBeTruthy();
     expect(screen.getByText('Your home folder has 2 items.')).toBeTruthy();
-    expect(api.calls('toast.success')[0].args[0]).toBe('SFTPGo is connected (files.example.com).');
+    expect(api.calls('toast.success')[0].args[0]).toBe('Drive is connected (files.example.com).');
   });
 
   it('still offers an admin-issued key', async () => {
@@ -52,7 +52,7 @@ describe('settings section', () => {
     });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use an API key' })); });
     expect(api.calls('proxy.connect')[0].args[1].mode).toBe('password');
-    expect(screen.getByText('Connected to SFTPGo at files.example.com')).toBeTruthy();
+    expect(screen.getByText('Connected to Drive at files.example.com')).toBeTruthy();
   });
 
   it('says when the stored key stopped working', async () => {
@@ -60,7 +60,7 @@ describe('settings section', () => {
       'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: 'https://files.example.com' }],
       'proxy.fetch': async () => ({ status: 400, ok: false, headers: {}, body: '{"error":"the provided api key is not valid"}' }),
     });
-    expect(screen.getByText('SFTPGo doesn\'t accept the key any more')).toBeTruthy();
+    expect(screen.getByText('Drive doesn\'t accept the key any more')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Connect again' })).toBeTruthy();
   });
 
@@ -75,7 +75,7 @@ describe('settings section', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Disconnect' })); });
     expect(api.calls('proxy.fetch').some((c) => c.args[1].endsWith('/konbi-connect/revoke'))).toBe(true);
     expect(api.calls('proxy.disconnect')).toHaveLength(1);
-    expect(screen.getByText('SFTPGo isn\'t connected')).toBeTruthy();
+    expect(screen.getByText('Drive isn\'t connected')).toBeTruthy();
   });
 });
 
