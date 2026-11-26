@@ -10,6 +10,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
+| https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
 | https://draw.dev.konbi.cc | konbi draw (Excalidraw 0.18, built from `draw/`; whiteboards embedded by Drive) | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
@@ -65,6 +66,7 @@ docker compose logs -f <service>
 | `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
+| `scripts/setup-listmonk.py` | listmonk: the **Newsletter plugin** role and the API user `bulwark`; prints its token for `.env` (run in the Docker network, see the script) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
 
@@ -127,3 +129,6 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
   don't work while focus is inside Drive; click outside it first.
+- **listmonk can't send yet:** its SMTP still has the default placeholder. It needs a
+  `newsletter@` account in Stalwart (bulwark-newsletter M0). In dev only the stack's own
+  addresses (`konbi.test`) can receive.

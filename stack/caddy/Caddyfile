@@ -44,6 +44,20 @@ docs.{$BASE_DOMAIN} {
 	reverse_proxy edentext:80
 }
 
+news.{$BASE_DOMAIN} {
+	encode zstd gzip
+	# Recipients reach only listmonk's public pages; the admin UI and API need Authelia
+	# (Bulwark's plugin calls the API internally, not through here).
+	@admin path /admin /admin/* /api/*
+	handle @admin {
+		import authelia
+		reverse_proxy listmonk:9000
+	}
+	handle {
+		reverse_proxy listmonk:9000
+	}
+}
+
 draw.{$BASE_DOMAIN} {
 	encode zstd gzip
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and

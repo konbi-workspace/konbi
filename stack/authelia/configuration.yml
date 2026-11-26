@@ -35,6 +35,9 @@ access_control:
       policy: two_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
+    - domain: news.{{ env "BASE_DOMAIN" }}
+      subject: group:lldap_admin
+      policy: two_factor   # listmonk's own admin UI and API (Caddy sends only /admin and /api here)
 
 session:
   cookies:

@@ -68,7 +68,7 @@ services:
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
     volumes:
@@ -90,6 +90,44 @@ services:
     build: ./draw
     image: konbi-draw:0.1.0
     restart: unless-stopped
+
+  # listmonk: newsletters (lists, subscribers, campaigns). The Newsletter plugin drives it
+  # through its API (internal http://listmonk:9000); news.<domain> serves only the public
+  # pages recipients need (subscribe, unsubscribe, links, archive); its admin UI is behind Authelia.
+  listmonk-db:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: listmonk
+      POSTGRES_PASSWORD: ${LISTMONK_DB_PASSWORD}
+      POSTGRES_DB: listmonk
+    volumes:
+      - listmonk-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U listmonk"]
+      interval: 5s
+      retries: 20
+
+  listmonk:
+    image: listmonk/listmonk:v6.2.0
+    restart: unless-stopped
+    depends_on:
+      listmonk-db:
+        condition: service_healthy
+    # Install (idempotent: creates tables and the admin only the first time), then run.
+    command: [sh, -c, "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && ./listmonk --config ''"]
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_app__root_url: https://news.${BASE_DOMAIN}
+      LISTMONK_db__host: listmonk-db
+      LISTMONK_db__port: 5432
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: ${LISTMONK_DB_PASSWORD}
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_ADMIN_USER: admin
+      LISTMONK_ADMIN_PASSWORD: ${LISTMONK_ADMIN_PASSWORD}
+      TZ: UTC
 
   # Stirling-PDF: PDF tools for the SFTPGo plugin (compress, merge, convert...).
   # Internal only: Bulwark's plugin proxy calls its API with STIRLING_API_KEY;
@@ -166,6 +204,7 @@ services:
     depends_on: [sftpgo-hooks, authelia]
 
 volumes:
+  listmonk-db:
   authelia-data:
   stirling-config:
   sftpgo-data:
