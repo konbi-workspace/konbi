@@ -91,10 +91,20 @@ Manifest credential:
   "sftpgo": {
     "label": "SFTPGo",
     "scope": "user",
-    "inject": { "type": "header", "name": "X-SFTPGO-API-KEY", "prefix": "" }
+    "inject": { "type": "header", "name": "X-API-Key", "prefix": "" }
   }
 }
 ```
+
+Bulwark only lets a credential put its secret into a fixed list of headers
+(`Authorization`, `X-API-Key` and a few others; `CREDENTIAL_HEADER_NAMES` in
+`lib/plugin-secrets/credentials.ts`). `X-SFTPGO-API-KEY` isn't on it, so the
+plugin sends `X-API-Key` and the reverse proxy in front of SFTPGo renames it
+(`request_header` in Caddy, see konbi/infra `stack/caddy/Caddyfile`). Once
+Bulwark lists `X-SFTPGO-API-KEY` (konbi-bulwark issue), the manifest switches
+to it and the rename goes away.
+
+Bulwark also needs plugins turned on in the admin policy (`pluginsEnabled`).
 
 Setting it up:
 
@@ -454,8 +464,8 @@ Other rules:
 
 | # | Content | Done when |
 |---|---|---|
-| M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push |
-| M1 | F1 + client, errors, paths | connect, folder listing and error mapping tested against a real SFTPGo |
+| M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Workflow written; waits for an Actions runner (konbi/infra) |
+| M1 | F1 + client, errors, paths | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
 | M2 | F2 attach copies + F4 save | files go both ways in the e2e test |
 | M3 | F7 + share links in F2, F3 | links open on the SFTPGo share page |
 | M4 | F6 page + shares tab, F8 | page usable on desktop and phone |

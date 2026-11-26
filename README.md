@@ -7,8 +7,22 @@ Scaffolded from the official
 [plugin-template](https://github.com/bulwarkmail/plugins/tree/main/plugin-template).
 See [SPEC.md](SPEC.md) for what it will do.
 
-It still does what the template does (a sidebar section with an "add item"
-dialog and a command palette entry); the SFTPGo features come next.
+**Status: M1.** The plugin connects to SFTPGo and shows the connection under
+**Settings → Add-ons → SFTPGo**. Attaching, saving and sharing files come in M2–M4
+(see the milestones in SPEC.md §10).
+
+## Connecting (v1: API key)
+
+1. Sign in once to the SFTPGo web client, so your SFTPGo account exists.
+2. An admin issues you a key. In the konbi dev stack:
+   `~/konbi/infra/stack/scripts/sftpgo-apikey.sh <username>`.
+3. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, and paste the key.
+   The key is stored on the Bulwark server and only sent to SFTPGo.
+
+The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
+credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the
+reverse proxy in front of SFTPGo renames it (see `stack/caddy/Caddyfile` in
+konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 
 ## Develop
 
@@ -19,13 +33,16 @@ npm run build     # bundle to dist/index.js
 npm run package   # build and write bulwark-sftpgo.zip
 ```
 
-Upload `bulwark-sftpgo.zip` under **Admin → Plugins** in Bulwark.
+Upload `bulwark-sftpgo.zip` under **Admin → Plugins** in Bulwark, with plugins
+turned on in the admin policy. In the konbi dev stack, `scripts/install-plugins.py`
+in konbi/infra does both and sets the SFTPGo server.
 
 ## Layout
 
 - `manifest.json`: id, permissions, settings schema and translations
 - `src/index.js`: slots, hooks and `activate`, wired to the host API
-- `src/lib/`: plugin logic and UI, built with the host's UI kit (`@plugin-host/ui`)
+- `src/lib/`: plugin logic (SFTPGo client, errors, paths, connection)
+- `src/ui/`: slots, built with the host's UI kit (`@plugin-host/ui`)
 - `test/`: unit tests, run against a fake api
 - `test-utils/`: the fake api and UI kit stand-in, copied from
   [bulwarkmail/plugins](https://github.com/bulwarkmail/plugins/tree/main/test-utils)
@@ -35,4 +52,5 @@ The full plugin API is documented in
 
 ## License
 
-AGPL-3.0, like the template it is based on.
+AGPL-3.0, like the template it is based on. Parts of `src/lib` and `src/ui`
+follow Bulwark's Nextcloud plugin (AGPL-3.0); the files say which.
