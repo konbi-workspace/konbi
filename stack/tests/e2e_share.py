@@ -40,8 +40,8 @@ def main():
         public_ok = code == 302 and "/login" in loc
         # files page: share hello.txt
         page.goto(f"https://mail.{D}/en/apps/sftpgo/files/hello.txt", wait_until="load")
-        f = page_frame(page, "Share link")
-        f.get_by_role("button", name="Share link…").click(); page.wait_for_timeout(1200)
+        f = page_frame(page, "hello.txt")
+        f.get_by_role("button", name="File actions").click(); f.get_by_role("menuitem", name="Share link…").click(); page.wait_for_timeout(1200)
         d = page_frame(page, "Anyone with the link"); shot(page, "3-share-dialog")
         d.get_by_text("Protect with a password").click()          # off: open link
         button(page, d, "Create link").click(); page.wait_for_timeout(3000)

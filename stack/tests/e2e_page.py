@@ -62,7 +62,7 @@ def main():
         page.reload(wait_until="load"); f = page_frame(page, "Attach to new message"); shot(page, "4-selected")
         print("reload keeps the selection:", f is not None)
         # rename
-        f.get_by_role("button", name="Rename").first.click(); page.wait_for_timeout(800)
+        f.get_by_role("button", name="File actions").click(); f.get_by_role("menuitem", name="Rename").click(); page.wait_for_timeout(800)
         inp = page.get_by_role("dialog").locator("input").first; inp.fill("renamed.txt"); page.keyboard.press("Enter")
         page.wait_for_url(re.compile(r"renamed\.txt$"), timeout=10000)
         renamed = dav("/" + urllib.parse.quote(FOLDER) + "/renamed.txt")
