@@ -1,30 +1,14 @@
 // A file previewed in place inside Drive (/apps/drive/files/~view/<path>):
-// text and Markdown (editable, saved back to SFTPGo), pictures, PDFs (konbi PDF
+// text (editable, saved back to SFTPGo), pictures, PDFs (konbi PDF
 // viewer, pdf.js, in a frame). Nothing goes through SFTPGo's own web pages.
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Loading, Segmented, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
-import { markdownElements } from '../lib/markdown.js';
+import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { baseName } from '../lib/paths.js';
 import { TEXT_EDIT_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
 import { DEFAULT_DRAW_URL, editorOrigin } from '../lib/documents.js';
 import { openRoute, pagePath } from '../lib/routes.js';
-
-const mdStyles = `
-.konbi-md { max-width: 860px; margin: 0 auto; padding: 24px 28px 48px; line-height: 1.6; font-size: 15px; color: var(--color-foreground); overflow-wrap: anywhere; }
-.konbi-md h1, .konbi-md h2 { border-bottom: 1px solid var(--color-border); padding-bottom: .3em; }
-.konbi-md h1 { font-size: 1.8em; } .konbi-md h2 { font-size: 1.4em; } .konbi-md h3 { font-size: 1.15em; }
-.konbi-md a { color: var(--color-primary); }
-.konbi-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: var(--color-muted); padding: .15em .35em; border-radius: 4px; }
-.konbi-md pre { background: var(--color-muted); padding: 12px 14px; border-radius: 6px; overflow-x: auto; }
-.konbi-md pre code { background: none; padding: 0; }
-.konbi-md blockquote { margin: 0; padding: 0 1em; color: var(--color-muted-foreground); border-inline-start: 3px solid var(--color-border); }
-.konbi-md table { border-collapse: collapse; display: block; overflow-x: auto; }
-.konbi-md th, .konbi-md td { border: 1px solid var(--color-border); padding: 6px 12px; }
-.konbi-md img { max-width: 100%; }
-.konbi-md hr { border: 0; border-top: 1px solid var(--color-border); }
-`;
 
 export function ViewerView({ api, client, connection, path, size = 0, drawUrl, lead = null, onChanged }) {
   const t = api.i18n.t;
@@ -33,12 +17,11 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
   const [state, setState] = useState({ status: 'loading' }); // loading | ready | error
   const [text, setText] = useState('');
   const [saved, setSaved] = useState('');
-  const [mode, setMode] = useState(kind === 'markdown' ? 'preview' : 'edit');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [url, setUrl] = useState(null);
   const bytesRef = useRef(null);
-  const dirty = (kind === 'text' || kind === 'markdown') && text !== saved;
+  const dirty = kind === 'text' && text !== saved;
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
 
@@ -50,7 +33,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
         if (tooBig(kind, size)) throw Object.assign(new Error(t('view.tooBig')), { tooBig: true });
         const bytes = await client.download({ path, name, size });
         if (!live) return;
-        if (kind === 'text' || kind === 'markdown') {
+        if (kind === 'text') {
           if (looksBinary(bytes)) throw new Error(t('view.binary'));
           const s = decodeText(bytes);
           setText(s); setSaved(s);
@@ -98,7 +81,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
     await openRoute(api, pagePath(path));
   };
 
-  const editable = (kind === 'text' || kind === 'markdown') && state.status === 'ready' && !state.readOnly;
+  const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
   let body;
   if (state.status === 'loading') body = h(Loading, { label: t('editor.loading') });
@@ -106,7 +89,6 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (kind === 'image') body = h(ImageView, { url, name });
   else if (kind === 'pdf') body = h(PdfFrame, { api, bytesRef, name, drawUrl });
-  else if (kind === 'markdown' && mode === 'preview') body = h(MarkdownView, { text });
   else body = h(TextEditor, { value: text, onChange: setText, readOnly: !editable, label: name });
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
@@ -116,11 +98,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
       h(Text, { weight: 'medium', truncate: true }, name),
       status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
       h(ToolbarSpacer, null),
-      kind === 'markdown' && state.status === 'ready'
-        ? h(Segmented, { value: mode, onChange: setMode, label: t('view.mode'),
-            options: [{ value: 'preview', label: t('view.preview') }, { value: 'edit', label: t(editable ? 'view.edit' : 'view.source') }] })
-        : null,
-      editable && (kind === 'text' || mode === 'edit')
+      editable
         ? h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: saving, disabled: !dirty || saving, onClick: () => void save() })
         : null),
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
@@ -135,13 +113,6 @@ function TextEditor({ value, onChange, readOnly, label }) {
       font: '13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', tabSize: 4,
       background: 'var(--color-background)', color: 'var(--color-foreground)' },
   });
-}
-
-function MarkdownView({ text }) {
-  const content = useMemo(() => markdownElements(text), [text]);
-  return h('div', null,
-    h('style', null, mdStyles),
-    h('div', { className: 'konbi-md', 'data-testid': 'drive-markdown' }, content));
 }
 
 function ImageView({ url, name }) {

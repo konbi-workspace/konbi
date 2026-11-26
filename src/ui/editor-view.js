@@ -1,4 +1,5 @@
-// A document open in EdenText, or a whiteboard in konbi draw (Excalidraw), inside Drive (/apps/drive/files/~edit/<path>).
+// A document open in EdenText, a whiteboard in konbi draw (Excalidraw) or a Markdown file
+// in the konbi Markdown editor (Toast UI), inside Drive (/apps/drive/files/~edit/<path>).
 // The file stays in SFTPGo: loaded from there, saved back there (Save or Ctrl+S).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
@@ -117,7 +118,7 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
       h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() })),
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('iframe', {
-      ref: frameRef, key: path, src: `${origin}/?embed=1`, title: t('editor.frameTitle', { name }),
+      ref: frameRef, key: path, src: `${origin}${editor.page}`, title: t('editor.frameTitle', { name }),
       style: { flex: 1, width: '100%', border: 0, minHeight: 0 },
     }));
 }

@@ -732,10 +732,14 @@ Delete (last, in red).
 **Preview** on a selected file opens it in place (`~view/<path>`), never in SFTPGo's pages:
 - **Text** (txt, log, csv, json, code…): a monospace editor; **Save** (or Ctrl+S) writes it back.
   Over 2 MB it is read-only, over 20 MB not opened. UTF-8, else Latin-1; binary files refused.
-- **Markdown**: rendered (GFM: tables, task lists), with **Edit** to change the source. Rendered
-  as React elements from marked's tokens (Bulwark refuses plugins that set innerHTML): raw HTML
-  shows as text, links only http(s)/mailto, opening in a new tab.
 - **Pictures** (png, jpg, gif, webp, svg, bmp, avif): fitted, click for full size.
 - **PDF**: the konbi PDF viewer (pdf.js 4.10, `pdf.html` on the draw host), sent the bytes by
   postMessage; pages render as they scroll in, zoom and fit width. Chrome's own viewer doesn't
   run in the plugin sandbox, and Stirling-PDF would need a server round trip per page.
+
+### F15 Markdown editor (0.18.0)
+`.md` files open in the **konbi Markdown editor** (Toast UI Editor 3.2.2, `md.html` on the draw
+host), embedded like EdenText and the whiteboard (protocol key `konbimd`: init, load, new,
+export md|html, markSaved; events ready, dirty, saveRequest). WYSIWYG or Markdown with a side
+preview (switch at the bottom, remembered), toolbar for headings, bold, lists, task lists,
+tables, links, images, code. Save or Ctrl+S writes the Markdown back. **New > Markdown document**.

@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -355,10 +355,6 @@
       "files.folderActions": "Folder actions",
       "files.fileActions": "File actions",
       "view.open": "Preview",
-      "view.preview": "Preview",
-      "view.edit": "Edit",
-      "view.source": "Source",
-      "view.mode": "View",
       "view.saved": "{name} saved",
       "view.readOnly": "Read-only (large file)",
       "view.tooBig": "This file is too large to preview here. Download it instead.",
@@ -366,7 +362,10 @@
       "view.unsupported": "This kind of file can't be previewed.",
       "view.pdfTitle": "PDF: {name}",
       "view.pdfFailed": "This PDF could not be opened.",
-      "view.pdfPassword": "This PDF is protected by a password."
+      "view.pdfPassword": "This PDF is protected by a password.",
+      "md.newTitle": "New Markdown document",
+      "md.newPlaceholder": "Notes",
+      "new.markdown": "Markdown document"
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -700,10 +699,6 @@
       "files.folderActions": "Ordneraktionen",
       "files.fileActions": "Dateiaktionen",
       "view.open": "Vorschau",
-      "view.preview": "Vorschau",
-      "view.edit": "Bearbeiten",
-      "view.source": "Quelltext",
-      "view.mode": "Ansicht",
       "view.saved": "{name} gespeichert",
       "view.readOnly": "Nur lesen (große Datei)",
       "view.tooBig": "Diese Datei ist zu groß für die Vorschau. Bitte herunterladen.",
@@ -711,7 +706,10 @@
       "view.unsupported": "Für diese Dateiart gibt es keine Vorschau.",
       "view.pdfTitle": "PDF: {name}",
       "view.pdfFailed": "Dieses PDF konnte nicht geöffnet werden.",
-      "view.pdfPassword": "Dieses PDF ist mit einem Passwort geschützt."
+      "view.pdfPassword": "Dieses PDF ist mit einem Passwort geschützt.",
+      "md.newTitle": "Neues Markdown-Dokument",
+      "md.newPlaceholder": "Notizen",
+      "new.markdown": "Markdown-Dokument"
     }
   },
   "credentials": {

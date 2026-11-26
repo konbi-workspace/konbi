@@ -28,7 +28,7 @@ import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview } from '../lib/preview.js';
 import { ViewerView } from './viewer-view.js';
-import { documentName, drawingName, isEditable } from '../lib/documents.js';
+import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
 import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
 
@@ -212,6 +212,15 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     const dest = await planUpload(client, folder, cleanName(drawingName(answer.name, t('draw.newPlaceholder'))));
     await openRoute(api, editPath(dest));
   });
+  const newMarkdown = () => run('markdown', async () => {
+    const answer = await api.ui.prompt({
+      title: t('md.newTitle'), confirmLabel: t('save.create'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'name', label: t('editor.newName'), placeholder: t('md.newPlaceholder'), required: true }],
+    });
+    if (answer?.name == null) return;
+    const dest = await planUpload(client, folder, cleanName(markdownName(answer.name, t('md.newPlaceholder'))));
+    await openRoute(api, editPath(dest));
+  });
   const edit = (entry) => void openRoute(api, editPath(entry.path));
   const view = (entry) => void openRoute(api, viewPath(entry.path));
 
@@ -273,6 +282,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     items: [
       { id: 'folder', icon: 'folder-plus', color: 'color-mix(in srgb, var(--color-warning) 80%, transparent)', label: t('new.folder'), onSelect: () => void newFolder() },
       { id: 'document', icon: 'file-text', color: 'color-mix(in srgb, var(--color-chart-1) 80%, transparent)', label: t('new.document'), onSelect: () => void newDocument() },
+      { id: 'markdown', icon: 'markdown', color: 'color-mix(in srgb, var(--color-chart-3) 80%, transparent)', label: t('new.markdown'), onSelect: () => void newMarkdown() },
       { id: 'whiteboard', icon: 'brush', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('new.whiteboard'), onSelect: () => void newDrawing() },
     ],
   });

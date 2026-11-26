@@ -37,6 +37,7 @@ export function editorOrigin(url, fallback = DEFAULT_EDITOR_URL) {
 // Whiteboards (.excalidraw) with konbi draw, an Excalidraw page the stack serves
 // at draw.<domain> (infra/stack/draw), same request/event shape under `konbidraw`.
 export const DRAW_EXT = ['excalidraw'];
+export const MARKDOWN_EXT = ['md', 'markdown', 'mdown', 'mkd'];
 export const DEFAULT_DRAW_URL = 'https://draw.dev.konbi.cc';
 
 /** A whiteboard the drawing editor opens. */
@@ -44,8 +45,19 @@ export function isDrawing(entry) {
   return !!entry && !entry.isDir && DRAW_EXT.includes(extOf(entry.name ?? baseName(entry.path ?? '')));
 }
 
+/** A Markdown file, opened in the konbi Markdown editor (Toast UI, on the draw host). */
+export function isMarkdown(entry) {
+  return !!entry && !entry.isDir && MARKDOWN_EXT.includes(extOf(entry.name ?? baseName(entry.path ?? '')));
+}
+
 /** Anything Drive opens in an editor. */
-export const isEditable = (entry) => isDocument(entry) || isDrawing(entry);
+export const isEditable = (entry) => isDocument(entry) || isDrawing(entry) || isMarkdown(entry);
+
+/** A new Markdown file's name from what the user typed. */
+export function markdownName(raw, fallback = 'Notes') {
+  const name = String(raw ?? '').trim().replace(/[\/\\:\u0000-\u001f]/g, '-') || fallback;
+  return MARKDOWN_EXT.includes(extOf(name)) ? name : `${name}.md`;
+}
 
 /** A new whiteboard's file name from what the user typed. */
 export function drawingName(raw, fallback = 'Whiteboard') {
@@ -59,9 +71,12 @@ export function drawingName(raw, fallback = 'Whiteboard') {
  */
 export function editorFor(name, { editorUrl, drawUrl } = {}) {
   if (DRAW_EXT.includes(extOf(name))) {
-    return { kind: 'draw', key: 'konbidraw', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), save: 'excalidraw', exports: ['png', 'svg'] };
+    return { kind: 'draw', key: 'konbidraw', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), page: '/?embed=1', save: 'excalidraw', exports: ['png', 'svg'] };
   }
-  return { kind: 'docs', key: 'edentext', origin: editorOrigin(editorUrl), save: saveFormat(name), exports: ['pdf'] };
+  if (MARKDOWN_EXT.includes(extOf(name))) {
+    return { kind: 'markdown', key: 'konbimd', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), page: '/md.html', save: 'md', exports: [] };
+  }
+  return { kind: 'docs', key: 'edentext', origin: editorOrigin(editorUrl), page: '/?embed=1', save: saveFormat(name), exports: ['pdf'] };
 }
 
 /**

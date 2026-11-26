@@ -1,5 +1,5 @@
-// What Drive can show in place: text (editable), Markdown (rendered, editable),
-// pictures, PDFs (konbi PDF viewer, pdf.js). See ui/viewer-view.js.
+// What Drive can show in place: text (editable), pictures, PDFs (Markdown opens in
+// the konbi Markdown editor instead, see documents.js), (konbi PDF viewer, pdf.js). See ui/viewer-view.js.
 
 const ext = (name) => (/\.([^./]+)$/.exec(String(name || '').toLowerCase()) || [])[1] || '';
 
@@ -26,7 +26,6 @@ export function previewKind(entry) {
   if (!name || (typeof entry === 'object' && entry?.isDir)) return null;
   const e = ext(name);
   const bare = String(name).toLowerCase();
-  if (MARKDOWN_EXT.has(e)) return 'markdown';
   if (IMAGE_EXT.has(e)) return 'image';
   if (e === 'pdf') return 'pdf';
   if (TEXT_EXT.has(e) || ['dockerfile', 'makefile', 'readme', 'license', 'changelog'].includes(bare)) return 'text';
