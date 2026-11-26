@@ -1,6 +1,6 @@
 # bulwark-sftpgo: specification
 
-Status: draft 1 (2026-11-26) · Owner: konbi · Plugin id: `sftpgo`
+Status: draft 2 (2026-11-26) · Owner: konbi · Plugin id: `sftpgo`
 
 ## 1. Goal
 
@@ -32,7 +32,9 @@ same places.
 |---|---|---|
 | Bulwark | 1.22.0 (our fork, `konbi/konbi-bulwark`) | `minAppVersion` **1.20.0**, for `optionalPermissions` and the composer API |
 | SFTPGo | 2.7.x (our fork, `konbi/konbi-sftpgo`) | REST API v2, user scope only |
-| Stalwart | any version Bulwark supports | not used by the plugin directly |
+| Stalwart | any version Bulwark supports (`konbi/konbi-stalwart`) | not used by the plugin directly |
+| Authelia | 4.39.x (`konbi/konbi-authelia`) | OpenID Connect provider for every service (§4a) |
+| LLDAP | 0.6.x | user and group directory, the single place accounts are created (§4a) |
 
 ## 3. Architecture
 
@@ -121,8 +123,9 @@ This adds a Nextcloud-style login flow to our SFTPGo fork:
 
 - `POST /api/v2/user/loginflow` returns `{ login_url, poll_token }`.
 - The user opens `login_url` (`api.ui.openExternalUrl`), signs in to the
-  SFTPGo web client (with 2FA if they have it set up) and approves "Bulwark
-  Mail".
+  SFTPGo web client and approves "Bulwark Mail". With the platform in §4a,
+  the sign-in goes through Authelia, which handles 2FA and is usually
+  already signed in.
 - SFTPGo creates a user-scope API key named "Bulwark Mail (<date>)".
 - The plugin polls `POST /api/v2/user/loginflow/poll` through the proxy with
   `capture: { secret: 'api_key', username: 'username' }`. The proxy stores
@@ -130,8 +133,87 @@ This adds a Nextcloud-style login flow to our SFTPGo fork:
 - **Disconnect** revokes the key in SFTPGo, using a new
   `DELETE /api/v2/user/apikeys/self` endpoint.
 
-v2 is the only part of this project that touches SFTPGo itself. It is
-tracked separately (see §10) and is not needed to ship v1.
+v2 is the plugin's only change to SFTPGo itself. It is tracked separately
+(see §10). It isn't needed to ship v1, but with Authelia (§4a) it is the
+intended default.
+
+## 4a. Identity and provisioning (platform)
+
+This section describes the platform the plugin runs on, not the plugin
+itself. The plugin has to fit into it, and it changes how §4 works.
+
+### Roles
+
+| Component | Role |
+|---|---|
+| **LLDAP** | The source of truth for people and groups. An admin creates a user once (uid, display name, `mail`, groups). |
+| **Authelia** | Sign-in for everything: password + 2FA (TOTP or WebAuthn), sessions, and the OpenID Connect provider. Authelia reads users from LLDAP (`authentication_backend.ldap.implementation: lldap`). |
+| **Stalwart** | Reads accounts and mail addresses from LLDAP (LDAP directory). Accepts Authelia access tokens for JMAP/IMAP through its OIDC directory. |
+| **Bulwark** | Signs users in with Authelia (`OAUTH_ENABLED=true`, `OAUTH_ISSUER_URL`=Authelia), then talks JMAP to Stalwart with that token. |
+| **SFTPGo** | Web client sign-in with Authelia (`httpd.bindings[].oidc`, `username_field: preferred_username`). Its **pre-login hook** creates the SFTPGo user on first sign-in from the OIDC claims (home dir, quota by LLDAP group, `allow_api_key_auth: true`). |
+| **Forgejo** | Optional: an OIDC auth source with Authelia, so the team uses the same accounts. |
+
+```
+                     ┌──────────┐
+     admin ────────► │  LLDAP   │  users, groups, mail
+                     └────┬─────┘
+             LDAP bind    │    LDAP lookups
+          ┌───────────────┼────────────────┐
+          ▼               │                ▼
+   ┌────────────┐         │         ┌────────────┐
+   │  Authelia  │ ◄───────┘         │  Stalwart  │
+   │  (OIDC)    │                   │ (mailboxes)│
+   └─────┬──────┘                   └─────▲──────┘
+  OIDC   │ sign-in                         │ JMAP + token
+  ┌──────┼──────────────┬─────────────────┘
+  ▼      ▼              ▼
+ Bulwark SFTPGo      Forgejo
+```
+
+### One account, from creation to use
+
+1. An admin adds `alice` to LLDAP with `mail: alice@konbi.cc` and the groups `mail` and `files`.
+2. Stalwart sees her in the directory, so her mailbox exists.
+3. Alice signs in to Bulwark through Authelia and sets up 2FA on first use.
+4. The first time she opens SFTPGo (directly, or through the plugin's
+   **Connect**), Authelia signs her in, and the pre-login hook creates her
+   SFTPGo user. Group `files` selects the quota and folder template.
+5. Removing her from LLDAP (or from a group) blocks sign-in everywhere.
+   Deprovisioning is covered below.
+
+### What this changes for the plugin
+
+- **Group gating:** only users in the LLDAP group `files` get an SFTPGo
+  account. Others see "Your account has no SFTPGo storage" instead of
+  **Connect**.
+- **Sign-in:** the plugin still needs an SFTPGo API key, because the proxy
+  rule from §4 still applies. With Authelia in front, the login flow (S1)
+  becomes the normal path. The user approves "Bulwark Mail" on SFTPGo's page
+  after one Authelia sign-in, which is usually already active, so it's one click.
+- **Admin-issued keys (§4 v1)** stay as a fallback for setups without Authelia.
+- **Username:** the same everywhere (LLDAP `uid` = OIDC `preferred_username`
+  = SFTPGo username = Stalwart account name). The plugin can show "Connected
+  as alice" from `proxy.accounts()` once S1 stores the username.
+
+### Deprovisioning
+
+- **Disabled in LLDAP:** Authelia refuses sign-in, and Stalwart refuses the account.
+- **SFTPGo:**
+  - Existing API keys would keep working, so a nightly sync job (`P2`)
+    disables SFTPGo users who aren't in LLDAP's `files` group and deletes
+    their API keys.
+  - Their data is kept for a retention period chosen by the admin.
+- **Bulwark:** the stored plugin credential is useless once the SFTPGo key is gone.
+
+### Platform work items
+
+| # | Content | Where |
+|---|---|---|
+| P1 | SFTPGo pre-login hook: create or update users from OIDC claims and LLDAP groups | small service or script next to SFTPGo, or `konbi-sftpgo` |
+| P2 | Sync job LLDAP → SFTPGo: disable or remove users, revoke API keys | same as P1 |
+| P3 | Authelia config: OIDC clients for Bulwark, SFTPGo, Forgejo, plus 2FA policy | `konbi/infra` (new repo) |
+| P4 | Stalwart: LDAP directory on LLDAP, OIDC directory on Authelia | `konbi/infra` |
+| P5 | docker-compose for the whole stack (LLDAP, Authelia, Stalwart, Bulwark, SFTPGo) behind one reverse proxy with TLS | `konbi/infra`; also used for e2e tests (§11) |
 
 ## 5. Features
 
@@ -365,19 +447,26 @@ Other rules:
   `/user/files`, shares, errors) in `test/fixtures/`, refreshed against the
   pinned SFTPGo version.
 - **End to end** (Playwright, later milestone):
-  - Uses `docker-compose.test.yml` with Stalwart, Bulwark (our fork) and
-    SFTPGo seeded with one user and API key.
+  - Uses the P5 stack (LLDAP, Authelia, Stalwart, Bulwark, SFTPGo), seeded
+    with one LLDAP user in groups `mail` and `files`.
+  - Also tests one user without `files`, for the group gate.
   - Covers the flows in M2 to M5.
 - **CI:** Forgejo Actions with a Docker runner; zips are built on tags and attached to the release.
 
 ## 12. Open questions
 
-1. **Auth:** is v1's admin-issued API key acceptable at launch, or do we
-   build S1 (login flow) before 1.0?
-2. **Deployment:** will Bulwark and SFTPGo share a domain or host? If so,
+1. **Auth:** with Authelia planned, do we build S1 (login flow) before 1.0
+   and keep admin-issued keys only as a fallback? (Recommended.)
+2. **LLDAP groups:** are `mail` and `files` the right groups? Should quota
+   tiers be groups (`files-10g`, `files-100g`)?
+3. **LLDAP fork:** fork LLDAP into konbi as well, or run upstream images
+   unchanged? (Nothing in this spec needs LLDAP changes.)
+4. **Deprovisioning:** how long do we keep SFTPGo data after a user is
+   removed?
+5. **Deployment:** will Bulwark and SFTPGo share a domain or host? If so,
    the admin needs `PLUGIN_PROXY_PRIVATE_ORIGINS`.
-3. **Publishing:** do we publish to the Bulwark extension directory
+6. **Publishing:** do we publish to the Bulwark extension directory
    (needs a GitHub repo and `publish.json`) or only install our own zip?
-4. **Languages:** beyond `en` and `de` (e.g. `fr`, `ja`)?
-5. **Share URL:** should share links use SFTPGo's `/web/client/pubshares/<id>`
+7. **Languages:** beyond `en` and `de` (e.g. `fr`, `ja`)?
+8. **Share URL:** should share links use SFTPGo's `/web/client/pubshares/<id>`
    page, or our own branded landing page?
