@@ -30,7 +30,7 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 - **Stalwart** uses LLDAP as its only directory, and checks passwords by LDAP bind.
   - Mail accounts are the members of the `mail` group.
   - The primary address is `mail`, and aliases come from the `mailAlias1`…`mailAlias5` attributes.
-- **Groups with a `mail` attribute** (e.g. `team@konbi.test`) are Stalwart group accounts.
+- **Groups with a `mail` attribute** (e.g. `konbi@konbi.test`, the whole team) are Stalwart group accounts.
   Mail sent to them lands in a **shared mailbox** that every member can open. It isn't
   copied into each member's inbox.
 - **Bulwark** signs in through Stalwart's built-in OAuth provider. Stalwart 1.x can use only
@@ -82,9 +82,9 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | User | Groups | Use |
 |---|---|---|
 | `admin` | `lldap_admin` | LLDAP admin; password `LLDAP_ADMIN_PASSWORD` |
-| `alice` | `mail`, `files`, `team` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
-| `bob` | `mail`, `team` | Test user without file storage |
-| `lip` | `mail`, `files`, `team`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
+| `alice` | `mail`, `files`, `konbi` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
+| `bob` | `mail`, `konbi` | Test user without file storage |
+| `lip` | `mail`, `files`, `konbi`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
 

@@ -37,12 +37,17 @@ if "mail" not in {a.lower() for a in group_attrs}:
 
 # 2. groups
 groups = {g["displayName"]: g["id"] for g in gql("{ groups { id displayName } }")["groups"]}
-for name in ["mail", "files", "team"]:
+# The whole team's group was called "team" until 2026-11-26; rename it in place
+# so its members stay.
+if "team" in groups and "konbi" not in groups:
+    gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g={"id": groups["team"], "displayName": "konbi"})
+    groups["konbi"] = groups.pop("team")
+for name in ["mail", "files", "konbi"]:
     if name not in groups:
         groups[name] = gql("mutation($n: String!) { createGroup(name: $n) { id } }", n=name)["createGroup"]["id"]
-# "team" is a mail group: mail to team@ reaches every member
+# "konbi" is a mail group with everyone in it: mail to konbi@ reaches every member
 gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }",
-    g={"id": groups["team"], "insertAttributes": [{"name": "mail", "value": [f"team@{MAIL}"]}]})
+    g={"id": groups["konbi"], "insertAttributes": [{"name": "mail", "value": [f"konbi@{MAIL}"]}]})
 
 # 3. users
 users = {u["id"] for u in gql("{ users { id } }")["users"]}
@@ -52,9 +57,9 @@ SEED = [
     ("stalwart", f"stalwart@service.{MAIL}", "Stalwart (LDAP lookups)", [], ["lldap_strict_readonly"], "LLDAP_STALWART_BIND_PASSWORD"),
     ("authelia", f"authelia@service.{MAIL}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD"),
     ("sftpgo", f"sftpgo@service.{MAIL}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD"),
-    ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "team"], "TEST_USER_PASSWORD"),
-    ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "team"], "TEST_USER_PASSWORD"),
-    ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "team", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
+    ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD"),
+    ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD"),
+    ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "konbi", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
 ]
 PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:

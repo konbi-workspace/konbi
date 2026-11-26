@@ -13,7 +13,7 @@ python3 -I - "$PW" <<'PY' || fail=1
 import smtplib, ssl, sys
 from email.message import EmailMessage
 ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
-want = {"bob@konbi.test": True, "contact@konbi.test": True, "team@konbi.test": True, "nobody@konbi.test": False}
+want = {"bob@konbi.test": True, "contact@konbi.test": True, "konbi@konbi.test": True, "team@konbi.test": False, "nobody@konbi.test": False}
 bad = 0
 for to, accept in want.items():
     m = EmailMessage(); m["From"] = "alice@konbi.test"; m["To"] = to; m["Subject"] = "test.sh"; m.set_content("x")
