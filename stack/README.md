@@ -81,6 +81,7 @@ docker compose logs -f <service>
 9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
 10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
 11. Drag a file or folder onto a folder (in the tree or the list) to move it; `tests/e2e_move.py` checks both.
+12. **Compress to zip** (a file, or the folder you are in) and **Extract** on a .zip; `tests/e2e_zip.py` zips a folder and extracts it again.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
