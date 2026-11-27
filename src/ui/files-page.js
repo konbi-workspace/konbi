@@ -336,8 +336,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     toolbar = h(Toolbar, null,
       lead,
       crumbs,
-      narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarSpacer, null),
+      narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: narrow, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {

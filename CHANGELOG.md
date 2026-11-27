@@ -4,6 +4,10 @@
 
 
 
+
+## 0.24.0 (2026-11-27)
+
+- The folder filter sits on the right of the toolbar, before Upload and New.
 ## 0.23.0 (2026-11-27)
 
 - No footer under the side menu ("Signed in as …").
