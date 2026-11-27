@@ -68,6 +68,12 @@ notifier:
 identity_providers:
   oidc:
     # hmac_secret: AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET
+    authorization_policies:
+      files-only:            # Photos: only members of `files` (bulwark-immich #12)
+        default_policy: deny
+        rules:
+          - policy: one_factor
+            subject: 'group:files'
     claims_policies:
       id-token-profile:      # SFTPGo reads the username from the ID token
         id_token: [preferred_username, email, name, groups]
@@ -86,7 +92,7 @@ identity_providers:
       - client_id: immich
         client_name: Photos
         client_secret: {{ secret "/secrets/immich-oidc-secret.hash" }}
-        authorization_policy: one_factor
+        authorization_policy: files-only
         claims_policy: id-token-profile
         redirect_uris:
           - https://photos.{{ env "BASE_DOMAIN" }}/auth/login

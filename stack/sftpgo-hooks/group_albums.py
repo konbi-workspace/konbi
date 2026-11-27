@@ -1,4 +1,4 @@
-"""Group albums in Photos (bulwark-immich SPEC F15).
+"""Group albums in Photos (bulwark-immich SPEC F15), and Photos access (#12).
 
 For each team group in LLDAP (not mail, files, lldap_*), an Immich album named after the
 group, owned by a service account, shared as editor with the group's members who can use
@@ -78,7 +78,7 @@ def sync_once():
                                                        "albumUsers": [{"userId": i, "role": "editor"} for i in want]}, key=key)
             print(f"group album {g}: created for {sorted(want.values())} ({status})", flush=True)
             continue
-        have = {u["user"]["id"] for u in album.get("albumUsers") or []}
+        have = {u["user"]["id"] for u in album.get("albumUsers") or [] if u.get("role") != "owner"}
         add = [i for i in want if i not in have]
         if add:
             status, _ = immich("PUT", f"/albums/{album['id']}/users", {"albumUsers": [{"userId": i, "role": "editor"} for i in add]}, key=key)
@@ -87,9 +87,49 @@ def sync_once():
             status, _ = immich("DELETE", f"/albums/{album['id']}/user/{i}", key=key)
             print(f"group album {g}: removed a member who left ({status})", flush=True)
 
+def files_members():
+    """{uid} of people in `files` (who may use Photos)."""
+    with Connection(Server(hooks.LDAP_URL), hooks.BIND_DN, hooks.BIND_PW, auto_bind=True) as c:
+        c.search(f"cn={hooks.FILES_GROUP},ou=groups,{hooks.BASE_DN}", "(objectClass=*)", SUBTREE, attributes=["member", "uniqueMember"])
+        out = set()
+        for e in c.entries:
+            for attr in ("member", "uniqueMember"):
+                if attr in e:
+                    for dn in e[attr].values:
+                        out.add(str(dn).split(",")[0].split("=", 1)[1])
+        return out
+
+def disable(u):
+    """Someone left `files` (bulwark-immich #12: disable, never delete): their keys and
+    sessions go, their password becomes random, uploads stop (quota 0). Authelia's
+    files-only policy already stops konbi sign-in. Their photos stay."""
+    def act(token):
+        status, keys = immich("GET", "/api-keys", token=token)
+        for k in keys or []: immich("DELETE", f"/api-keys/{k['id']}", token=token)
+        immich("DELETE", "/sessions", token=token)   # every other session
+    as_user(u["id"], u["email"], act)                # leaves a random password
+    immich("PUT", f"/admin/users/{u['id']}", {"quotaSizeInBytes": 0}, key=ADMIN_KEY)
+
+def sync_access():
+    """Disable Photos accounts of people who left `files`; enable them again when they
+    come back (no quota: bulwark-immich #11)."""
+    allowed = files_members()
+    if not allowed: return                           # LDAP hiccup: change nothing
+    status, users = immich("GET", "/admin/users", key=ADMIN_KEY)
+    for u in users or []:
+        label = u.get("storageLabel")
+        if not label or u.get("isAdmin") or u.get("email") == SERVICE_EMAIL or u.get("deletedAt"): continue
+        if label not in allowed and u.get("quotaSizeInBytes") != 0:
+            disable(u); print(f"photos access {label}: disabled (left {hooks.FILES_GROUP})", flush=True)
+        elif label in allowed and u.get("quotaSizeInBytes") == 0:
+            immich("PUT", f"/admin/users/{u['id']}", {"quotaSizeInBytes": None}, key=ADMIN_KEY)
+            print(f"photos access {label}: enabled again", flush=True)
+
 def loop():
     time.sleep(20)
     while True:
         try: sync_once()
         except Exception as e: print(f"group albums: {e}", flush=True)
+        try: sync_access()
+        except Exception as e: print(f"photos access: {e}", flush=True)
         time.sleep(SECONDS)
