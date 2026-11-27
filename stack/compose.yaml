@@ -69,10 +69,10 @@ services:
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN}
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision"}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision"}'
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -184,6 +184,11 @@ services:
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
+      VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
+      VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
+      STATE_DIR: /state                                      # Vikunja passwords (needed to issue new keys)
+    volumes:
+      - hooks-state:/state
     depends_on: [lldap]
 
   sftpgo:
@@ -215,6 +220,49 @@ services:
     depends_on: [sftpgo-hooks, authelia]
 
   # Immich 3.4.2 (photos), versions as in its release compose. Spike for the Photos plugin
+  # Tasks (bulwark-vikunja SPEC): API only, reached through Bulwark's proxy; no public site
+  # in v1. Accounts and keys come from sftpgo-hooks (vikunja_connect.py).
+  vikunja:
+    image: vikunja/vikunja:2.8.0
+    restart: unless-stopped
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: https://tasks.${BASE_DOMAIN}/
+      VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SECRET}
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"        # only sftpgo-hooks can reach it (no public route)
+      VIKUNJA_SERVICE_TIMEZONE: Europe/Paris
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_HOST: vikunja-db
+      VIKUNJA_DATABASE_USER: vikunja
+      VIKUNJA_DATABASE_PASSWORD: ${VIKUNJA_DB_PASSWORD}
+      VIKUNJA_DATABASE_DATABASE: vikunja
+    volumes:
+      - vikunja-files:/app/vikunja/files
+    depends_on:
+      vikunja-db: { condition: service_healthy }
+      vikunja-files-owner: { condition: service_completed_successfully }
+
+  # Vikunja runs as uid 1000; a new volume belongs to root.
+  vikunja-files-owner:
+    image: busybox:1.37.0
+    command: ["chown", "1000", "/files"]
+    volumes:
+      - vikunja-files:/files
+    restart: "no"
+
+  vikunja-db:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vikunja
+      POSTGRES_PASSWORD: ${VIKUNJA_DB_PASSWORD}
+      POSTGRES_DB: vikunja
+    volumes:
+      - vikunja-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vikunja"]
+      interval: 5s
+      retries: 20
+
   # (bulwark-immich SPEC): API only from Bulwark; web and mobile app at photos.
   immich-server:
     image: ghcr.io/immich-app/immich-server:v3.4.2
@@ -253,6 +301,9 @@ services:
     restart: unless-stopped
 
 volumes:
+  vikunja-files:
+  vikunja-db:
+  hooks-state:
   immich-data:
   immich-db:
   immich-models:

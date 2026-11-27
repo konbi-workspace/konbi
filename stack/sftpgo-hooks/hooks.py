@@ -144,4 +144,7 @@ if __name__ == "__main__":
     if os.environ.get("IMMICH_URL"):
         import group_albums
         threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
+    if os.environ.get("VIKUNJA_URL"):
+        import vikunja_connect
+        threading.Thread(target=vikunja_connect.loop, daemon=True).start() # Tasks: accounts, team "konbi"
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

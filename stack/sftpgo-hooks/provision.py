@@ -7,6 +7,7 @@ the signature and age, that the person may use the app (LLDAP), and answers
 {secret, origin, username} with a key for that person only:
   drive/sftpgo   a user-scope SFTPGo API key (connect.issue_key)
   photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
+  tasks/vikunja  a Vikunja token for the Tasks plugin (vikunja_connect)
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,6 +27,9 @@ def backends():
         im = ImmichBackend()
         photos = lambda info: bool(info[2] and info[1])
         out["photos/immich"] = (im.issue, photos, im.public)
+    if os.environ.get("VIKUNJA_URL"):
+        import vikunja_connect as vc
+        out["tasks/vikunja"] = (vc.issue, lambda info: bool(info[1]), vc.ORIGIN)   # anyone with a mail address
     return out
 
 def uid_of(username):
