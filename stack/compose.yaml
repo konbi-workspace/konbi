@@ -54,8 +54,8 @@ services:
 
   bulwark:
     # Our fork (konbi-bulwark, branch konbi/plugin-page-keep-frame): 1.21.2 plus a fix that
-    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi1 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.21.2-konbi1
+    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi2 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi2
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
@@ -68,7 +68,8 @@ services:
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283
+      PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
     volumes:

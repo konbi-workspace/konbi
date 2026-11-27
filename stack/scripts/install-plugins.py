@@ -14,7 +14,9 @@ BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
-                     "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]}}
+                     "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]},
+          # Photos (bulwark-immich) proof of concept: one Immich key (alice's), see SPEC M0.
+          "photos": {"immichUrl": "http://immich-server:2283", "apiKey": env.get("IMMICH_POC_KEY", "")}}
 
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
