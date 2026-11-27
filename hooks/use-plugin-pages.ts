@@ -1,11 +1,23 @@
 "use client";
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { allPages, subscribePages, type RegisteredPage } from '@/lib/plugin-sandbox/pages';
+import { usePluginStore } from '@/stores/plugin-store';
 
-/** Pages plugins registered with api.ui.setPages, in install order. */
+/**
+ * Pages plugins registered with api.ui.setPages, in install order. Plugins
+ * activate in parallel, so pages are sorted by the installed list rather than
+ * by when each plugin called setPages.
+ */
 export function usePluginPages(): RegisteredPage[] {
-  return useSyncExternalStore(subscribePages, allPages, allPages);
+  const pages = useSyncExternalStore(subscribePages, allPages, allPages);
+  const plugins = usePluginStore((s) => s.plugins);
+  return useMemo(() => sortByInstallOrder(pages, plugins.map((p) => p.id)), [pages, plugins]);
+}
+
+export function sortByInstallOrder(pages: RegisteredPage[], order: string[]): RegisteredPage[] {
+  const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
+  return pages.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p.pluginId) - rank(b.p.pluginId) || a.i - b.i).map((x) => x.p);
 }
 
 /** The in-app route of a plugin page: /apps/<pluginId>/<pageId>. */
