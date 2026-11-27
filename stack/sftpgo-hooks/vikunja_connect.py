@@ -10,7 +10,7 @@
 - Someone loses their mail address or leaves LLDAP: their tokens go and their password
   changes (account disabled, tasks kept). Back: a new password, keys again on demand.
 """
-import json, os, secrets, threading, time, urllib.request, urllib.error
+import base64, json, os, secrets, threading, time, urllib.request, urllib.error
 from ldap3 import Server, Connection, SUBTREE
 
 import hooks
@@ -60,10 +60,31 @@ def ensure_account(uid, mail, state):
     print(f"tasks account {uid}: can't register ({status} {res and res.get('message')})", flush=True)
     return None
 
+class SignInError(RuntimeError):
+    def __init__(self, uid, status): super().__init__(f"sign in {uid}: {status}"); self.status = status
+
 def login(uid, pw):
     status, res = vk("POST", "/login", {"username": uid, "password": pw, "long_token": False})
-    if status != 200: raise RuntimeError(f"sign in {uid}: {status}")
+    if status != 200: raise SignInError(uid, status)
     return res["token"]
+
+SESSION_SECONDS = 300
+_sessions = {}                                    # uid -> (password, token, until)
+
+def token_expiry(jwt):
+    try:
+        part = jwt.split(".")[1]
+        return float(json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))["exp"])
+    except (IndexError, KeyError, ValueError, TypeError): return 0
+
+def session(uid, pw):
+    """A signed-in token for uid, reused for a few minutes: Vikunja refuses (429) frequent
+    sign-ins from one address, and every project page needs one."""
+    hit = _sessions.get(uid)
+    if hit and hit[0] == pw and hit[2] > time.time(): return hit[1]
+    jwt = login(uid, pw)
+    _sessions[uid] = (pw, jwt, min(time.time() + SESSION_SECONDS, token_expiry(jwt) - 30))
+    return jwt
 
 def permissions(jwt):
     status, routes = vk("GET", "/routes", token=jwt)
@@ -113,7 +134,7 @@ def set_profile(uid, name, state):
 
 def service_jwt(state):
     pw = ensure_account(SERVICE, f"{SERVICE}@konbi.local", state)
-    return login(SERVICE, pw)
+    return session(SERVICE, pw)
 
 def ensure_team(jwt, members):
     status, teams = vk("GET", "/teams", token=jwt)
@@ -135,7 +156,11 @@ def disable(uid, state):
     """Tokens gone, password changed; the account and its tasks stay."""
     pw = state.get(uid)
     if not pw or state.get(f"{uid}:disabled"): return
-    jwt = login(uid, pw)
+    try: jwt = login(uid, pw)
+    except SignInError as e:
+        if e.status != 412: raise                     # 412: never confirmed, nobody can sign in
+        state[f"{uid}:disabled"] = True; save(state); return
+    _sessions.pop(uid, None)
     drop_tokens(jwt)
     new = secrets.token_urlsafe(30)
     status, _ = vk("POST", "/user/password", {"old_password": pw, "new_password": new}, token=jwt)
@@ -154,7 +179,8 @@ def sync_once():
             if state.pop(f"{uid}:disabled", None): save(state); print(f"tasks account {uid}: enabled again", flush=True)
         ensure_team(service_jwt(state), [u for u in everyone if u in state])
         for uid in [k for k in state if ":" not in k and k != SERVICE and k not in everyone]:
-            disable(uid, state)
+            try: disable(uid, state)
+            except Exception as e: print(f"tasks account {uid}: not disabled: {e}", flush=True)   # the others still are
 
 def loop():
     time.sleep(15)

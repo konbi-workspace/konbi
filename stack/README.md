@@ -167,6 +167,8 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 
 ## Local AI
 
+The box has about 12 GB of RAM: while coding or building images, `docker compose stop ollama immich-machine-learning`, and start them again to test AI features (until then mail waits unsorted and drafts get no AI suggestion). `docker compose up -d` without service names starts them too.
+
 `ollama` (ollama/ollama:0.40.16, internal only, 4 CPUs / 5 GB max) runs small models on the CPU; the model files are in the `ollama-models` volume (`docker compose exec ollama ollama pull qwen3.5:2b` after a fresh install). `sftpgo-hooks` uses it: `ai_drafts.py` (task from an email: title, deadline words, urgency) with `ai_dates.py` (French/English deadline words to a date, in code, never by the model), served at `POST /ai/task-draft` on port 8004 (the plugin's `caldav` credential). Nothing is logged but the user name. Wiki decisions 46 and 51.
 
 ### Automatic mail sorting
@@ -179,4 +181,6 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 
 ## Projects
 
-A project is an LLDAP group with the `konbiproject` attribute (wiki decision 54, konbi/bulwark-projects). `sftpgo-hooks/projects.py` creates them (LLDAP admin account `konbi-projects`, `LLDAP_PROJECTS_PASSWORD`), shares a Tasks project with the members (synced every 2 min) and serves the Projects plugin (`/projects`, `/people` on port 8004, credential `projects/service`). The shared Drive folder and Photos album come from the existing group sync. Plugin service keys are now one per person per plugin (`caldav_tokens.issue_for`).
+A project is an LLDAP group with the `konbiproject` attribute (wiki decisions 54 and 55, konbi/bulwark-projects). Its other attributes (`projectstatus`, `tasksproject`, `projectslug`, `projectcontacts`) are added by `scripts/seed-lldap.py`: re-run it on an existing stack. `sftpgo-hooks/projects.py` creates and renames projects (LLDAP admin account `konbi-projects`, `LLDAP_PROJECTS_PASSWORD`), turns existing group folders into projects, keeps their contacts, shares a Tasks project with the members (synced every 2 min) and serves the Projects plugin (`/projects…`, `/people` on port 8004, credential `projects/service`; routes in the module's docstring). The shared Drive folder and Photos album come from the existing group sync. A rename keeps the folder's directory, so a new group with the old name gets `<name> (2)`. Plugin service keys are one per person per plugin (`caldav_tokens.issue_for`).
+
+Tests: `tests/test_projects.py` (unit, command in the file), `tests/check_project_folders.py` (live: adopt and rename), `tests/e2e_projects.py` (browser).

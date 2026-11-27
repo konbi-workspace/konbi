@@ -29,7 +29,9 @@ server = Server(LDAP_URL)
 # LLDAP groups that are about access, not teams: no shared folder for them.
 SYSTEM_GROUPS = {g.strip() for g in os.environ.get("SYSTEM_GROUPS", "mail,files").split(",") if g.strip()}
 GROUPS_DIR = os.environ.get("GROUPS_DIR", "/srv/sftpgo/groups")   # one folder per group, shared by its members
-GROUP_RE = re.compile(r"^[A-Za-z0-9._ -]{1,64}$")
+# Group (and project) names: letters with accents, digits, space and . _ - ' & ( ). A folder
+# and an album get this name, so no / \ : or control characters.
+GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 
 def team_groups(dns):
     """Group names from memberOf DNs, without access groups (mail, files, lldap_*)."""
@@ -56,6 +58,14 @@ def check_password(dn, password):
     c = Connection(server, dn, password)
     ok = c.bind(); c.unbind(); return ok
 
+def free_path(group, used):
+    """The directory of a new group folder: GROUPS_DIR/<group>, or "<group> (2)"... when
+    another folder lives there (renaming a project keeps its files where they are, so the
+    old name must not open them to a new group)."""
+    path, n = f"{GROUPS_DIR}/{group}", 2
+    while path in used: path, n = f"{GROUPS_DIR}/{group} ({n})", n + 1
+    return path
+
 _known_folders = set()
 def ensure_folders(groups):
     """SFTPGo only mounts folders it already has: create missing ones (admin API)."""
@@ -66,7 +76,10 @@ def ensure_folders(groups):
         import urllib.parse
         code, _ = connect.sftpgo("GET", f"/api/v2/folders/{urllib.parse.quote(name)}")   # names may have spaces
         if code == 404:
-            code, body = connect.sftpgo("POST", "/api/v2/folders", {"name": name, "mapped_path": f"{GROUPS_DIR}/{g}",
+            listed, folders = connect.sftpgo("GET", "/api/v2/folders?limit=500")
+            if listed != 200: continue                       # unsure which directories are used: next time
+            path = free_path(g, {f.get("mapped_path") for f in folders or []})
+            code, body = connect.sftpgo("POST", "/api/v2/folders", {"name": name, "mapped_path": path,
                                                                    "description": f"Shared folder of the LLDAP group {g}"})
             print(f"folder {name}: created ({code})", flush=True)
         if code in (200, 201): _known_folders.add(name)
@@ -137,7 +150,9 @@ def sync_group_folders():
         time.sleep(SYNC_SECONDS)
 
 if __name__ == "__main__":
-    import threading, connect
+    import sys, threading
+    sys.modules["hooks"] = sys.modules[__name__]   # one copy: modules that "import hooks" share its folder cache
+    import connect
     threading.Thread(target=sync_group_folders, daemon=True).start()
     threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
     import provision

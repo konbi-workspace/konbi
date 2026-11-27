@@ -73,7 +73,7 @@ def _mail(uid):
 def _jwt(uid):
     st = vc.load()
     if uid not in st: raise RuntimeError("no account")
-    return vc.login(uid, st[uid])
+    return vc.session(uid, st[uid])
 
 class Handler(BaseHTTPRequestHandler):
     def _projects(self, method):
@@ -91,6 +91,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/people" and method == "GET": return self.send(200, pr.people()) or True
             if path == "/projects" and method == "GET": return self.send(200, [pr.public(p) for p in pr.mine(uid)]) or True
+            if path == "/projects/folders" and method == "GET": return self.send(200, pr.team_groups_of(uid)) or True
+            if path == "/projects/adopt" and method == "POST": return self.send(201, pr.public(pr.adopt(uid, body.get("name"), body.get("ref")))) or True
             if path == "/projects" and method == "POST":
                 p = pr.create(uid, body.get("name"), body.get("ref"), body.get("members") or [])
                 self.log_message("project created by %s", uid)
@@ -99,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = pr.find(uid, parts[1])
                 if len(parts) == 2 and method == "GET": return self.send(200, pr.overview(uid, p)) or True
                 if parts[2:] == ["members"] and method == "PUT": return self.send(200, pr.public(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))) or True
+                if parts[2:] == ["contacts"] and method == "PUT": return self.send(200, pr.public(pr.set_contacts(p, body.get("contacts") or []))) or True
+                if parts[2:] == ["settings"] and method == "PUT": return self.send(200, pr.public(pr.rename(p, body.get("name", p["name"]), body.get("ref")))) or True
                 if parts[2:] == ["status"] and method == "PUT": return self.send(200, pr.public(pr.set_status(p, body.get("status")))) or True
             self.send(404, {"error": "not found"})
         except pr.Error as e: self.send(e.status, {"error": e.code})
