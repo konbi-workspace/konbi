@@ -48,7 +48,6 @@ const styles = {
   }),
   label: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   count: { fontSize: 12, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' },
-  footer: { borderTop: '1px solid var(--color-border)', padding: '10px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' },
   main: { flex: 1, minWidth: 0, height: '100%', overflowY: 'auto' },
 };
 
@@ -235,9 +234,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
-    h('div', { style: styles.footer, title: account },
-      h(Text, { tone: 'muted', size: 'xs', truncate: true }, t('app.signedIn', { account }))));
+      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })));
 
   // Phones: the menu covers the page while open; each view's toolbar has the button (MenuButton).
   if (narrow) return h('div', { style: { height: '100%', overflowY: 'auto' } }, menu ? sidebar : null, children);

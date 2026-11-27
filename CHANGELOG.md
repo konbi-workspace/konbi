@@ -3,6 +3,10 @@
 
 
 
+
+## 0.23.0 (2026-11-27)
+
+- No footer under the side menu ("Signed in as …").
 ## 0.22.0 (2026-11-27)
 
 - Removed **Add to Photos** (0.20.0) and its Photos credential: Drive and Photos stay separate.
