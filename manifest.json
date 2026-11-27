@@ -1,0 +1,50 @@
+{
+  "id": "photos",
+  "name": "Photos",
+  "version": "0.1.0",
+  "author": "konbi",
+  "description": "Photos: the team's pictures and videos from Immich, inside Bulwark. Proof of concept: one Immich account set by the administrator.",
+  "type": "ui-extension",
+  "permissions": ["http:proxy", "ui:app-page"],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.20.0",
+  "credentials": {
+    "immich": { "label": "Immich", "scope": "admin", "inject": { "type": "header", "name": "x-api-key", "prefix": "" }, "secretKey": "apiKey", "originKey": "immichUrl" }
+  },
+  "configSchema": {
+    "immichUrl": { "type": "string", "label": "Immich server", "description": "Address Bulwark calls Immich at, e.g. http://immich-server:2283. A private address must also be in PLUGIN_PROXY_PRIVATE_ORIGINS.", "placeholder": "http://immich-server:2283", "default": "" },
+    "apiKey": { "type": "secret", "label": "Immich API key", "description": "Proof of concept: one Immich user's API key (asset.read, asset.view, timeline.read…). Stays on the webmail server." }
+  },
+  "locales": {
+    "en": {
+      "page.title": "Photos",
+      "app.title": "Photos",
+      "app.loading": "Loading your photos…",
+      "app.empty": "No photos yet.",
+      "app.notSet": "Photos isn't set up: an administrator needs to enter the Immich server and API key (Admin → Plugins → Photos).",
+      "app.error": "Immich couldn't be reached: {message}",
+      "app.retry": "Retry",
+      "app.count": "{count} items",
+      "viewer.close": "Close",
+      "viewer.prev": "Previous",
+      "viewer.next": "Next",
+      "viewer.tooBig": "This video is too large to play here yet.",
+      "stats": "{loaded} thumbnails · {avg} ms average · {waits} waits for the proxy limit"
+    },
+    "de": {
+      "page.title": "Fotos",
+      "app.title": "Fotos",
+      "app.loading": "Fotos werden geladen…",
+      "app.empty": "Noch keine Fotos.",
+      "app.notSet": "Fotos ist nicht eingerichtet: Ein Administrator muss Immich-Server und API-Schlüssel eintragen (Admin → Plugins → Fotos).",
+      "app.error": "Immich ist nicht erreichbar: {message}",
+      "app.retry": "Erneut versuchen",
+      "app.count": "{count} Elemente",
+      "viewer.close": "Schließen",
+      "viewer.prev": "Zurück",
+      "viewer.next": "Weiter",
+      "viewer.tooBig": "Dieses Video ist hier noch zu groß zum Abspielen.",
+      "stats": "{loaded} Vorschaubilder · {avg} ms im Schnitt · {waits}× auf das Proxy-Limit gewartet"
+    }
+  }
+}
