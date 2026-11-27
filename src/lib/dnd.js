@@ -19,6 +19,12 @@ export function moveTarget(source, folder) {
   return (dst === '/' ? '' : dst) + '/' + baseName(src);
 }
 
+/**
+ * Was this move refused because `source` is a shared folder at the top of Drive? Without
+ * konbi's service (shared.js) those can't be moved.
+ */
+export const isFixedFolder = (source, err) => err?.code === 'forbidden' && parentPath(normalizePath(source)) === '/';
+
 /** Is our kind of drag (an item, not files from the computer) in progress? */
 export const isItemDrag = (e) => [...(e.dataTransfer?.types || [])].includes(DRAG_TYPE);
 

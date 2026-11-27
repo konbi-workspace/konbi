@@ -59,7 +59,7 @@ describe('compact breadcrumb', () => {
   });
 });
 
-import { moveTarget } from '../src/lib/dnd.js';
+import { isFixedFolder, moveTarget } from '../src/lib/dnd.js';
 describe('drag to move', () => {
   it('moves into another folder', () => {
     expect(moveTarget('/A/report.pdf', '/B')).toBe('/B/report.pdf');
@@ -87,5 +87,13 @@ describe('listing cache', () => {
     expect(dirs()).toBe(2);
     await c.list('/A', { fresh: true });
     expect(dirs()).toBe(3);
+  });
+});
+
+describe('shared folders at the top of Drive', () => {
+  it('are recognised when the server refuses to move them', () => {
+    expect(isFixedFolder('/konbi', { code: 'forbidden' })).toBe(true);
+    expect(isFixedFolder('/konbi/Clients', { code: 'forbidden' })).toBe(false);   // another refusal
+    expect(isFixedFolder('/Mine', { code: 'exists' })).toBe(false);
   });
 });

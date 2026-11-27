@@ -4,6 +4,7 @@
 import { SftpgoError, errorFromException, mailError } from './errors.js';
 import { attachable, mimeType } from './attach.js';
 import { cleanName, joinPath, parentPath } from './paths.js';
+import { moveItem, removeItem } from './shared.js';
 
 // What api.ui.downloadFile refuses: programs, scripts, pages a browser would open.
 const BLOCKED_EXT = new Set('exe msi bat cmd com scr ps1 vbs vbe js jse wsf hta jar lnk app dmg pkg sh command html htm xhtml shtml svg mhtml xml'.split(' '));
@@ -44,7 +45,7 @@ export async function renameEntry(api, client, entry) {
   });
   const raw = String(answer?.name ?? '').trim();
   if (!raw || raw === entry.name) return null;
-  return client.move(entry.path, joinPath(parentPath(entry.path), cleanName(raw)));
+  return moveItem(api, client, entry.path, joinPath(parentPath(entry.path), cleanName(raw)));
 }
 
 /** Confirm, then delete. Resolves to true when deleted. */
@@ -56,6 +57,6 @@ export async function deleteEntry(api, client, entry) {
     confirmLabel: t('files.delete'), cancelLabel: t('common.cancel'), danger: true,
   });
   if (!ok) return false;
-  await client.remove(entry);
+  await removeItem(api, client, entry);
   return true;
 }

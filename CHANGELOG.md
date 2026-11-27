@@ -5,6 +5,23 @@
 
 
 
+## 0.26.0 (2026-11-27)
+
+- Shared folders can be moved into your own folders, and back to the top (F18). Only your view changes; a folder of yours that holds one can be moved and renamed too.
+- Deleting a folder that holds a shared folder says which one to move out first.
+- Needs konbi's service (credential `projects`) and `places.py` on the server.
+
+## 0.25.1 (2026-11-27)
+
+- Fixed: a folder in the left menu couldn't be dragged into another folder (menu folders only took drops).
+- Moving a shared folder at the top of Drive, which the server doesn't allow, says why.
+
+## 0.25.0 (2026-11-27)
+
+- **Create project** on a folder that isn't in a konbi project, **Project: …** on one that is: both open the Projects app (F17).
+- **Save to Drive** from an email in a project opens on that project's folder.
+- New optional credential `projects`; without that service Drive looks as before.
+
 ## 0.24.0 (2026-11-27)
 
 - The folder filter sits on the right of the toolbar, before Upload and New.

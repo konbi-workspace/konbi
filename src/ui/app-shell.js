@@ -7,7 +7,7 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, Text, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
 import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
-import { dropProps } from '../lib/dnd.js';
+import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -111,7 +111,8 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome, onMove }) {
     const on = r.path === active;
     return h('div', {
       key: r.path, role: 'treeitem', 'aria-level': r.level + 1, 'aria-expanded': r.hasChildren ? r.open : undefined, 'aria-selected': on, 'data-path': r.path,
-      ...(onMove ? dropProps(r.path, onMove, setOver) : {}),
+      // Dragged onto another folder it moves there; others can be dropped on it.
+      ...(onMove ? { ...dragProps(r.path), ...dropProps(r.path, onMove, setOver) } : {}),
       style: { ...styles.row(on), padding: 0, paddingInlineStart: pad - 18, gap: 0, ...(over === r.path ? hover : {}) },
     },
     h('button', {

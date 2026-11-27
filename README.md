@@ -47,6 +47,10 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   (`Mail attachments/<date>/`) and add a link instead. Up to 100 MB.
 - **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files as a folder tree, Share links, Upload links) and a URL for every place. Upload (button or drop),
   new folder, rename, delete, download, attach to a new message.
+- **Shared folders** (konbi only): drag a team's or project's folder into one of your own
+  folders; the others see no change.
+- **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one
+  that belongs to a project; saving an attachment from a project's email opens on its folder.
 - **PDF tools:** Convert to PDF, and on a PDF compress, rotate, merge, split, remove pages,
   page numbers, watermark, OCR, password. Needs a Stirling-PDF (`pdfUrl`, `pdfApiKey`).
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save

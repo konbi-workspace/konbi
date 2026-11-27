@@ -6,7 +6,8 @@
 // folder, refresh; on a file: download, attach to a new message, rename,
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
-import { moveTarget } from '../lib/dnd.js';
+import { isFixedFolder, moveTarget } from '../lib/dnd.js';
+import { moveItem } from '../lib/shared.js';
 import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -29,6 +30,7 @@ import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '..
 import { canPreview } from '../lib/preview.js';
 import { isToolImage } from '../lib/images.js';
 import { sizeChange } from './image-dialog.js';
+import { projectButton, useFolderProject } from './folder-project.js';
 import { HelpView } from './help-view.js';
 import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
@@ -37,9 +39,10 @@ import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
+const TIGHT = '(max-width: 1100px)';   // the toolbar has no room for another label
 
-function useNarrow() {
-  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
+function useNarrow(media = NARROW) {
+  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(media) : null;
   const [narrow, setNarrow] = useState(() => query?.matches ?? false);
   useEffect(() => {
     if (!query) return undefined;
@@ -85,11 +88,11 @@ function App({ api, client, connection, path }) {
     if (!to) return;
     const name = to.split('/').pop();
     try {
-      await client.move(source, to);
+      await moveItem(api, client, source, to);
       api.toast.success(api.i18n.t('move.done', { name, folder: folder === '/' ? api.i18n.t('browser.home') : folder.split('/').pop() }));
       if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/'))) void openRoute(api, pagePath(to + route.target.slice(source.length)));
     } catch (err) {
-      api.toast.error(errorText(api.i18n.t, err));
+      api.toast.error(isFixedFolder(source, err) ? api.i18n.t('move.shared', { name: source.split('/').pop() }) : errorText(api.i18n.t, err));
     }
     changed();
   };
@@ -288,6 +291,9 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   });
 
   const select = (entry) => void go(file?.path === entry.path ? folder : entry.path);
+  // Projects (F17): "Create project" on a folder that isn't in one, else its project.
+  const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
+  const tight = useNarrow(TIGHT);
 
   // One "New" button for everything that can be created here.
   const newMenu = (trigger) => h(NewMenu, {
@@ -338,6 +344,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       crumbs,
       h(ToolbarSpacer, null),
       narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
+      projectButton({ api, project, compact: narrow || tight }),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: narrow, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {

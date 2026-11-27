@@ -532,6 +532,8 @@ Today the left menu lists Home and the top-level folders only. To reach
   the current folder's path unfolded.
 - After an upload, new folder, rename, move or delete, the affected branch
   reloads; a branch that errors shows a retry row.
+- Drag a folder in the menu (or a row of the list) onto a folder to move it (0.25.1 for
+  menu folders). Shared folders: F18.
 - Keyboard: Up/Down between rows, Right opens (or goes to the first child), Left
   closes (or goes to the parent), Enter opens the folder (the tree pattern).
 - Phones: the same tree in the overlay menu; choosing a folder closes the menu.
@@ -757,3 +759,33 @@ in the browser (canvas): nothing goes to a server, and it's instant.
 EXIF orientation is applied first. The result goes next to the picture (`photo (resized).jpg`),
 or replaces it when the tool allows and the format stays. Over 16384 px a side is refused.
 Animated GIFs keep only their first frame.
+
+### F17 Projects (0.25.0; konbi Projects, wiki decision 57)
+Only on a server with konbi's projects service (credential `projects`, scope user, header
+`Authorization: Bearer`, provisioned as `drive/projects`); without it nothing below appears.
+Drive asks and links; the **Projects** app creates and shows projects.
+- **Folder view** (not the home folder): `GET /project-folder?path=` → button **Create
+  project** (`free`: opens `projects/new/folder/<path>`), or **Project: <name>** (`project`,
+  `inside`: opens it); nothing for `closed`, `contains`, `taken`. Icon only under 1100 px.
+- **Save to Drive** (attachment or message) from an email tagged `$label:p-<slug>`:
+  `GET /project-folders`, opens on the first such project's folder I can see, with a button
+  per project. A folder picked by the person wins; saving into a project folder doesn't
+  change the remembered folder.
+- Sent to the service: folder paths. Never file names or contents.
+
+### F18 Moving shared folders (0.26.0; konbi, wiki decision 58)
+Asked by lip: folders have no fixed place; "Dupont villa" couldn't be put in "Projets".
+- A shared folder (a team's or project's) starts at the top of Drive. Each person may keep
+  it in one of their **own** folders: drag it there, or drop it on Home to bring it back.
+  No file moves and nobody's access changes; others see no difference. WebDAV and phones
+  show the same place.
+- A folder of mine that holds shared folders can be moved and renamed; they go along.
+- Refused, with the reason: into another shared folder (only I would see it there),
+  renaming a shared folder (the project is renamed instead), deleting it, and deleting a
+  folder that holds one ("Move that out first").
+- The file server refuses these moves itself, so Drive asks konbi's service when it does:
+  `POST /drive/move {from, to}`, `GET /drive/shared` (credential `projects`). Without the
+  service, shared folders stay at the top and Drive says so.
+- Known limits: share links made to files inside it stop working after a move; a file
+  program that empties folders one file at a time (SFTP) can delete shared files inside a
+  folder being deleted, as it can inside any shared folder.

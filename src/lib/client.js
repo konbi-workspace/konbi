@@ -148,6 +148,9 @@ export function createClient(api, origin, opts = {}) {
       return p;
     },
 
+    /** Drop remembered listings: something changed outside these calls. */
+    forget() { listings.clear(); },
+
     /** Renames or moves a file or folder to the full path `target`. */
     async move(path, target) {
       listings.clear();

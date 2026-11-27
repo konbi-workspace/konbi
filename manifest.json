@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.24.0",
+  "version": "0.26.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -437,7 +437,16 @@
       "help.tool.cyberduck": "macOS and Windows: browse, upload and edit files.",
       "help.tool.winscp": "Windows: transfer and sync folders.",
       "help.tool.filezilla": "Windows, macOS, Linux: transfer files over SFTP or FTP.",
-      "help.tool.rclone": "Command line: sync, back up, or mount your Drive."
+      "help.tool.rclone": "Command line: sync, back up, or mount your Drive.",
+      "project.create": "Create project",
+      "project.open": "Project: {name}",
+      "project.unavailable": "Projects isn't installed.",
+      "project.saveHint": "This email is in a project. A file saved in its folder joins it.",
+      "move.shared": "“{name}” is a shared folder: it stays at the top of Drive. The folders inside it can be moved.",
+      "error.shared_inside": "A shared folder goes in your own folders, not inside another shared folder: only you would see it there.",
+      "error.shared_name": "A shared folder keeps its name. For a project's folder, rename the project.",
+      "error.shared_delete": "A shared folder can't be deleted: it belongs to everyone who shares it.",
+      "error.shared_held": "This folder holds the shared folder “{name}”. Move that out first."
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -853,7 +862,16 @@
       "help.tool.cyberduck": "macOS und Windows: Dateien durchsuchen, hochladen, bearbeiten.",
       "help.tool.winscp": "Windows: Dateien übertragen und Ordner synchronisieren.",
       "help.tool.filezilla": "Windows, macOS, Linux: Dateien per SFTP oder FTP übertragen.",
-      "help.tool.rclone": "Kommandozeile: synchronisieren, sichern oder Drive einbinden."
+      "help.tool.rclone": "Kommandozeile: synchronisieren, sichern oder Drive einbinden.",
+      "project.create": "Projekt erstellen",
+      "project.open": "Projekt: {name}",
+      "project.unavailable": "Projekte ist nicht installiert.",
+      "project.saveHint": "Diese E-Mail gehört zu einem Projekt. Eine Datei in dessen Ordner gehört dazu.",
+      "move.shared": "„{name}“ ist ein geteilter Ordner: er bleibt oben in Drive. Die Ordner darin lassen sich verschieben.",
+      "error.shared_inside": "Ein geteilter Ordner gehört in deine eigenen Ordner, nicht in einen anderen geteilten Ordner: dort würdest nur du ihn sehen.",
+      "error.shared_name": "Ein geteilter Ordner behält seinen Namen. Beim Ordner eines Projekts benenne das Projekt um.",
+      "error.shared_delete": "Ein geteilter Ordner lässt sich nicht löschen: er gehört allen, die ihn teilen.",
+      "error.shared_held": "Dieser Ordner enthält den geteilten Ordner „{name}“. Verschiebe diesen zuerst heraus."
     }
   },
   "credentials": {
@@ -876,6 +894,15 @@
       },
       "secretKey": "pdfApiKey",
       "originKey": "pdfUrl"
+    },
+    "projects": {
+      "label": "Projects (konbi server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
     }
   },
   "configSchema": {
