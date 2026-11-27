@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2026-11-27)
+
+- No footer under the side menu (signed-in line and Open Immich link; Open Immich stays on Phone & apps).
+
 ## 1.0.0 (2026-11-27)
 
 First stable release. Photos inside Bulwark, each person with their own Immich key, given

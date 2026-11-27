@@ -107,10 +107,7 @@ function App({ api, origin, user, path, onExpired }) {
         style: { width: '100%', boxSizing: 'border-box', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-background)', color: 'inherit', font: 'inherit', fontSize: 14 } })),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
       ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
-      : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
-    h('div', { style: { borderTop: '1px solid var(--color-border)', padding: '10px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' } },
-      user ? t('app.signedIn', { user }) : null,
-      h('div', null, h('button', { type: 'button', onClick: () => void api.ui.openExternalUrl(origin), style: { border: 0, background: 'none', padding: 0, color: 'var(--color-primary)', cursor: 'pointer', font: 'inherit' } }, t('app.openImmich')))));
+      : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
 
   let view;
   const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true) };
