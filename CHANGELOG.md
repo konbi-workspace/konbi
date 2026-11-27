@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (2026-11-27)
+
+- **Add to Drive** (selection and viewer): the originals go to the Drive folder Photos,
+  never replacing a file. Photos has its own Drive key, given automatically.
+
 ## 0.5.0 (2026-11-27)
 
 - **Mail**: Attach > **From Photos** in the composer (smaller pictures by default, or the
