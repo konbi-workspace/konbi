@@ -27,6 +27,22 @@ for tmpl in stalwart/plan-*.ndjson.tmpl; do
     $CLI_IMAGE --no-color apply --file /plan.ndjson | tail -n +2
 done
 
+# The mail-sorter account may act for each user (AI labels, wiki decision 52). Stalwart only
+# knows an LDAP account after its first login: scripts/seed-lldap.py creates it, the hooks
+# service signs in with it, and re-running this script grants the permission.
+SORTER_ID=$(docker run --rm --network $NET -e STALWART_URL=http://stalwart-recovery:8080 -e STALWART_USER=admin -e STALWART_PASSWORD="$STALWART_RECOVERY_PASSWORD" \
+  $CLI_IMAGE --no-color query Account --json 2>/dev/null | python3 -I -c "import json,sys
+for l in sys.stdin:
+    try: a=json.loads(l)
+    except ValueError: continue
+    if str(a.get('emailAddress','')).startswith('sorter@'): print(a['id']); break")
+if [ -n "$SORTER_ID" ]; then
+  docker run --rm --network $NET -e STALWART_URL=http://stalwart-recovery:8080 -e STALWART_USER=admin -e STALWART_PASSWORD="$STALWART_RECOVERY_PASSWORD" \
+    $CLI_IMAGE --no-color update Account "$SORTER_ID" --json '{"permissions":{"@type":"Merge","enabledPermissions":{"impersonate":true},"disabledPermissions":{}}}' | tail -1
+else
+  echo "mail-sorter not known to Stalwart yet: run this script again once sftpgo-hooks is up"
+fi
+
 docker rm -f stalwart-recovery >/dev/null
 docker compose up -d stalwart >/dev/null
 echo "stalwart: config applied and restarted"

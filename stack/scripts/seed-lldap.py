@@ -62,6 +62,9 @@ SEED = [
     ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "konbi", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
     # Sends Tasks' emails (Vikunja through the sftpgo-hooks relay), logged in like a person.
     ("tasks-mail", f"tasks@{MAIL}", "konbi Tasks", [], ["mail"], "TASKS_MAIL_PASSWORD"),
+    # Sorts incoming mail with the local AI (sftpgo-hooks mail_sorter.py): may act for
+    # each user in Stalwart (impersonate, granted by scripts/setup-stalwart.sh).
+    ("mail-sorter", f"sorter@{MAIL}", "konbi mail sorting", [], ["mail"], "MAIL_SORTER_PASSWORD"),
 ]
 PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:

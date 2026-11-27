@@ -9,6 +9,8 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   DELETE /caldav/tokens/<id>
   GET    /mail-prefs           {email: bool}   Tasks emails on (default) or off
   PUT    /mail-prefs           {email: bool}   also sets Vikunja's reminder/overdue mails
+  GET    /sort-prefs           -> {sort: bool, labels: [...]}   automatic mail sorting (decision 52)
+  PUT    /sort-prefs           {sort: bool}
   POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
 import json, os, re, secrets, threading
@@ -40,6 +42,10 @@ def issue(uid, info):
         d = {k: u for k, u in _load().items() if u != uid}
         d[key] = uid; _save(d)
     return key
+
+def ai_sort_categories():
+    import ai_sort
+    return ai_sort.CATEGORIES
 
 def _uid(header):
     m = re.match(r"Bearer\s+(\S+)$", header or "")
@@ -79,6 +85,11 @@ class Handler(BaseHTTPRequestHandler):
             mail = _mail(uid)
             if not mail: return self.send(404, {"error": "no address"})
             return self.send(200, {"email": mail not in mail_relay.opted_out()})
+        if self.path == "/sort-prefs":
+            uid = self._who()
+            if not uid: return
+            import mail_sorter
+            return self.send(200, {"sort": mail_sorter.enabled(uid), "labels": [{"id": k, "label": v[0], "color": v[1]} for k, v in ai_sort_categories().items()]})
         if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
@@ -118,6 +129,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, draft)
 
     def do_PUT(self):
+        if self.path == "/sort-prefs":
+            uid = self._who()
+            if not uid: return
+            try: on = bool(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}").get("sort"))
+            except ValueError: return self.send(400, {"error": "bad json"})
+            import mail_sorter
+            mail_sorter.set_enabled(uid, on)
+            return self.send(200, {"sort": on})
         if self.path != "/mail-prefs": return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return

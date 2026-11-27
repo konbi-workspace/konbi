@@ -25,7 +25,8 @@ PROMPT = ("You read one email and propose ONE task for its reader. Answer in JSO
 PRIORITY = {"none": 0, "normal": 0, "high": 3, "urgent": 4}
 
 def _chat(system, user, schema, timeout=150):
-    body = {"model": MODEL, "stream": False, "think": False, "format": schema,   # no long reasoning on CPU "options": {"temperature": 0, "num_ctx": 4096},
+    body = {"model": MODEL, "stream": False, "think": False, "format": schema,   # think off: no long reasoning on CPU
+            "options": {"temperature": 0, "num_ctx": 4096},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with _busy, urllib.request.urlopen(req, timeout=timeout) as r:
