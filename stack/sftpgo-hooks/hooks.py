@@ -149,4 +149,7 @@ if __name__ == "__main__":
         threading.Thread(target=vikunja_connect.loop, daemon=True).start() # Tasks: accounts, team "konbi"
         import caldav_tokens
         threading.Thread(target=caldav_tokens.serve, daemon=True).start()  # port 8004: phone passwords
+        if os.environ.get("TASKS_MAIL_PASSWORD"):
+            import mail_relay
+            threading.Thread(target=mail_relay.serve, daemon=True).start()  # port 2525: Tasks emails to Stalwart
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

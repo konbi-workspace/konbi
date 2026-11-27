@@ -185,6 +185,8 @@ services:
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
       VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
+      TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
+      TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
       STATE_DIR: /state                                      # Vikunja passwords (needed to issue new keys)
     volumes:
@@ -227,6 +229,16 @@ services:
     restart: unless-stopped
     environment:
       VIKUNJA_SERVICE_PUBLICURL: https://tasks.${BASE_DOMAIN}/
+      # Tasks emails (wiki decision 50): through the sftpgo-hooks relay (opt-outs) to Stalwart.
+      VIKUNJA_MAILER_ENABLED: "true"
+      VIKUNJA_MAILER_HOST: sftpgo-hooks
+      VIKUNJA_MAILER_PORT: "2525"
+      VIKUNJA_MAILER_AUTHTYPE: plain
+      VIKUNJA_MAILER_USERNAME: ""
+      VIKUNJA_MAILER_PASSWORD: ""
+      VIKUNJA_MAILER_FORCESSL: "false"
+      VIKUNJA_MAILER_SKIPTLSVERIFY: "true"
+      VIKUNJA_MAILER_FROMEMAIL: tasks@${MAIL_DOMAIN}
       VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SECRET}
       VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"        # only sftpgo-hooks can reach it (no public route)
       VIKUNJA_SERVICE_TIMEZONE: Europe/Paris

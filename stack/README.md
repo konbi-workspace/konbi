@@ -160,3 +160,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 ## Tasks on phones (CalDAV)
 
 Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays internal. People sign in with a phone password made in Tasks › Phone & apps: `sftpgo-hooks` (`caldav_tokens.py`, port 8004) creates it in Vikunja for them, reached through Bulwark's proxy with the provisioned `tasks/caldav` credential. Test: `tests/e2e_tasks_caldav.py`.
+
+## Tasks emails
+
+Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port 2525, internal only). It drops mail for people who turned Tasks emails off (`/state/mail-optout.json`, set from Tasks › Updates) and passes the rest to Stalwart, logged in as `tasks@<mail domain>` (LLDAP user `tasks-mail`, password `TASKS_MAIL_PASSWORD`; hidden from the directory). Unauthenticated mail from a local address lands in Spam, hence the login. Test: `scripts/test.sh` (opt-out block).

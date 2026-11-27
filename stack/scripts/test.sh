@@ -50,4 +50,14 @@ docker run --rm --network konbi_default -e E2E_USER=bob -e TASK_TITLE="$T" -e BA
   sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/e2e_tasks_updates.py" 2>/dev/null > /tmp/e2e.out
 rc=$?; last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
 case "$rc:$last" in 0:*True) echo "ok   browser e2e_tasks_updates.py: $last";; *) echo "FAIL browser e2e_tasks_updates.py (exit $rc): $last"; fail=1;; esac
+# Tasks emails, opt-out per person: bob turns them off, the next task email to him is
+# dropped by the relay; on again, it is sent.
+pref() { docker run --rm --network konbi_default -e E2E_USER=bob -e EMAIL=$1 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
+  -v "$PWD/tests:/tests:ro" mcr.microsoft.com/playwright/python:v1.55.0-noble \
+  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/e2e_tasks_email_pref.py" 2>/dev/null | grep -q "ok: True"; }
+mailed() { docker compose exec -T sftpgo-hooks python3 -I /tmp/prep.py >/dev/null; sleep 70
+  docker compose logs --since 75s sftpgo-hooks 2>&1 | grep -oE "relay: (dropped|sent to [0-9]+)" | tail -1; }
+pref off && r_off=$(mailed); pref on && r_on=$(mailed)
+case "$r_off|$r_on" in "relay: dropped|relay: sent to"*) echo "ok   tasks emails opt-out: off dropped, on sent";;
+  *) echo "FAIL tasks emails opt-out: off '$r_off', on '$r_on'"; fail=1;; esac
 exit $fail

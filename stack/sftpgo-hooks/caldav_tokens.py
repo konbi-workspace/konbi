@@ -7,10 +7,14 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   GET    /caldav/tokens        [{id, created}]
   POST   /caldav/tokens        {id, created, token}   the password, shown once
   DELETE /caldav/tokens/<id>
+  GET    /mail-prefs           {email: bool}   Tasks emails on (default) or off
+  PUT    /mail-prefs           {email: bool}   also sets Vikunja's reminder/overdue mails
 """
 import json, os, re, secrets, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import vikunja_connect as vc
+import mail_relay
+import hooks
 
 ORIGIN = os.environ.get("CALDAV_TOKENS_ORIGIN", "http://sftpgo-hooks:8004")
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "caldav-keys.json")
@@ -40,6 +44,11 @@ def _uid(header):
     if not m: return None
     with _lock: return _load().get(m.group(1))
 
+def _mail(uid):
+    """The person's address (LLDAP), the one their Vikunja account was registered with."""
+    info = hooks.lookup(uid)
+    return (info[1] or "").lower() if info else ""
+
 def _jwt(uid):
     st = vc.load()
     if uid not in st: raise RuntimeError("no account")
@@ -62,6 +71,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/healthz": return self.send(200, {"ok": True})
+        if self.path == "/mail-prefs":
+            uid = self._who()
+            if not uid: return
+            mail = _mail(uid)
+            if not mail: return self.send(404, {"error": "no address"})
+            return self.send(200, {"email": mail not in mail_relay.opted_out()})
         if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
@@ -80,6 +95,22 @@ class Handler(BaseHTTPRequestHandler):
         if s not in (200, 201): return self.send(502, {"error": "upstream"})
         self.log_message("caldav password created for %s", uid)
         self.send(201, {"id": t["id"], "created": t["created"], "token": t["token"]})
+
+    def do_PUT(self):
+        if self.path != "/mail-prefs": return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        try: on = bool(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024)) or b"{}").get("email"))
+        except ValueError: return self.send(400, {"error": "bad json"})
+        jwt = _jwt(uid)
+        mail = _mail(uid)
+        s, u = vc.vk("GET", "/user", token=jwt)
+        if s != 200 or not mail: return self.send(502, {"error": "upstream"})
+        mail_relay.set_opt_out(mail, not on)
+        settings = dict(u.get("settings") or {}); settings.update({"email_reminders_enabled": on, "overdue_tasks_reminders_enabled": on})
+        vc.vk("POST", "/user/settings/general", settings, token=jwt)
+        self.log_message("tasks emails %s for %s", "on" if on else "off", uid)
+        self.send(200, {"email": on})
 
     def do_DELETE(self):
         m = re.match(r"^/caldav/tokens/(\d+)$", self.path)

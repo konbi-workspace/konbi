@@ -48,6 +48,10 @@ off = {"locked": True, "value": False, "hidden": True}
 for key in ("enableCalendarTasks", "showTasksOnCalendar"):
     if policy.setdefault("restrictions", {}).get(key) != off:
         policy["restrictions"][key] = off; changed.append(f"{key} locked off")
+# tasks@ only sends Tasks' emails: not a person to pick in the address book.
+hidden = policy.setdefault("directoryHiddenLocalparts", [])
+if "tasks" not in hidden:
+    hidden.append("tasks"); changed.append("tasks@ hidden from the directory")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))

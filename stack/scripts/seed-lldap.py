@@ -60,6 +60,8 @@ SEED = [
     ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD"),
     ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD"),
     ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "konbi", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
+    # Sends Tasks' emails (Vikunja through the sftpgo-hooks relay), logged in like a person.
+    ("tasks-mail", f"tasks@{MAIL}", "konbi Tasks", [], ["mail"], "TASKS_MAIL_PASSWORD"),
 ]
 PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:

@@ -22,7 +22,7 @@ KEY_NAME = "Bulwark (konbi)"
 SERVICE = "konbi-tasks"
 TEAM = "konbi"
 SECONDS = int(os.environ.get("VIKUNJA_SYNC_SECONDS", "300"))
-SKIP = {"admin", "sftpgo", "stalwart", "authelia", SERVICE}
+SKIP = {"admin", "sftpgo", "stalwart", "authelia", "tasks-mail", SERVICE}
 # Permission groups the plugin doesn't need.
 UNUSED = {"migration", "mcp", "webhooks", "projects_webhooks", "feeds"}
 _lock = threading.Lock()
