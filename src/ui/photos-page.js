@@ -89,6 +89,17 @@ function App({ api, origin, user, path, onExpired }) {
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
   const go = (kind, id) => void openRoute(api, kind, id);
+  // Upload (menu header, like Drive): into the open timeline or album, else the timeline.
+  const uploadRef = useRef(null);
+  const fileRef = useRef(null);
+  const [pendingFiles, setPendingFiles] = useState(null);
+  const pickFiles = (e) => {
+    const f = [...e.target.files]; e.target.value = '';
+    if (!f.length) return;
+    if (uploadRef.current) uploadRef.current(f);
+    else { setPendingFiles(f); go('photos'); }
+    setMenu(false);
+  };
   const onError = useCallback((err) => { if (err?.code === 'auth' || err?.code === 'no_credential') { onExpired(); return true; } return false; }, [onExpired]);
 
   if (version && version.major !== undefined && !supportedVersion(version)) {
@@ -101,6 +112,9 @@ function App({ api, origin, user, path, onExpired }) {
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } },
       h('span', { style: { flex: 1 } }, t('app.title')),
+      h('button', { type: 'button', title: t('upload.button'), 'aria-label': t('upload.button'), 'data-testid': 'photos-upload', onClick: () => fileRef.current?.click(),
+        style: { border: 0, background: 'none', padding: 6, borderRadius: 6, cursor: 'pointer', color: 'inherit', display: 'flex' } }, h(Icon, { name: 'upload', size: 16 })),
+      h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
     h('form', { style: { padding: '10px 12px 4px' }, onSubmit: (e) => { e.preventDefault(); if (query.trim()) go('search', query.trim()); } },
       h('input', { type: 'search', value: query, onChange: (e) => setQuery(e.target.value), placeholder: t('search.placeholder'), 'aria-label': t('search.placeholder'), 'data-testid': 'photos-search',
@@ -110,7 +124,7 @@ function App({ api, origin, user, path, onExpired }) {
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
 
   let view;
-  const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true) };
+  const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true), uploadRef, pendingFiles, setPendingFiles };
   if (['photos', 'favorites', 'archive', 'trash', 'album', 'person'].includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
   else if (route.kind === 'search' || route.kind === 'place') view = h(AssetsView, { key: `${route.kind}/${route.id}`, ...common, route });
   else if (route.kind === 'albums') view = h(AlbumsView, common);
@@ -137,7 +151,7 @@ function NavRow({ icon, label, active, color, onClick }) {
  * (Immich's timeline), or search results and a place (a list). Selection toolbar,
  * upload (timeline and albums), viewer.
  */
-function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, openMenu }) {
+function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, openMenu, uploadRef, pendingFiles, setPendingFiles }) {
   const t = api.i18n.t;
   const selection = useSelection();
   const [reload, setReload] = useState(0);
@@ -148,7 +162,6 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   const [list, setList] = useState(null);           // search / place results
   const [upload, setUpload] = useState(null);       // { done, total, name }
   const [dragging, setDragging] = useState(false);
-  const fileRef = useRef(null);
   const kind = route.kind;
   const flat = kind === 'search' || kind === 'place';
   const opts = kind === 'album' ? { albumId: route.id } : kind === 'person' ? { personId: route.id } : { view: kind };
@@ -242,6 +255,15 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     : kind === 'place' ? route.id
     : t(`nav.${kind}`);
   const canUpload = kind === 'photos' || (kind === 'album' && subject && subject.isOwner !== false);
+  const uploadTo = useRef(null); uploadTo.current = doUpload;
+  useEffect(() => {
+    if (!uploadRef) return undefined;
+    uploadRef.current = canUpload ? (f) => uploadTo.current(f) : null;
+    return () => { uploadRef.current = null; };
+  }, [canUpload]);
+  useEffect(() => {
+    if (canUpload && pendingFiles?.length) { const f = pendingFiles; setPendingFiles(null); void doUpload(f); }
+  }, [canUpload, pendingFiles]);
   const albumButtons = kind === 'album' && subject ? [
     h(Button, { key: 'share', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'albumShare', album: subject }), 'data-testid': 'album-share-button' }, t('album.share')),
     h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'link', albumId: subject.id }) }, t('album.link')),
@@ -261,8 +283,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     h(Header, { api, title, sub: total != null ? t('app.count', { count: total }) : null, narrow, openMenu },
       ...albumButtons, ...personButtons,
       trash && total ? h(Button, { size: 'sm', variant: 'secondary', onClick: async () => { if (await ask({ title: t('trash.emptyTitle'), text: t('trash.emptyText'), danger: true, confirmLabel: t('trash.empty') })) { try { await immich.emptyTrash(); api.toast.success(t('trash.emptied')); } catch (e) { api.toast.error(e.message); } changed(); } } }, t('trash.empty')) : null,
-      canUpload ? h(Button, { size: 'sm', icon: 'upload', onClick: () => fileRef.current?.click(), disabled: !!upload, 'data-testid': 'photos-upload' }, t('upload.button')) : null,
-      h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; void doUpload(f); } })),
+    ),
     trash ? h('div', { style: { padding: '8px 16px 0', fontSize: 13, color: 'var(--color-muted-foreground)' } }, t('trash.note')) : null,
     upload ? h('div', { 'data-testid': 'upload-progress', style: { padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--color-border)' } }, t('upload.progress', { done: upload.done, total: upload.total, name: upload.name })) : null,
     selBar,

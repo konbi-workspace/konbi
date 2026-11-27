@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-11-27)
+
+- **Upload** moves to the menu header (icon, like Drive): into the open timeline or album you own,
+  else into the timeline, which opens. Drop on the timeline still works.
+
 ## 1.0.1 (2026-11-27)
 
 - No footer under the side menu (signed-in line and Open Immich link; Open Immich stays on Phone & apps).
