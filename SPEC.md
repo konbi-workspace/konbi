@@ -1,6 +1,8 @@
 # bulwark-immich: specification
 
-Draft, 2026-11-27. A **Photos** app inside Bulwark, driving [Immich](https://immich.app)
+Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped).
+
+Written 2026-11-27. A **Photos** app inside Bulwark, driving [Immich](https://immich.app)
 3.4 through its API: the team's photos and videos, albums, people, search, sharing,
 next to mail, calendar and Drive. Immich's own web UI and mobile apps keep working
 (the phone app is how photos get backed up), but nothing in Bulwark sends people there.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0 (2026-11-27)
+
+First stable release. Photos inside Bulwark, each person with their own Immich key, given
+automatically (no setup):
+
+- The app: timeline, viewer, upload, favorites, archive, trash, albums, shared links, people,
+  places, smart search, On this day, group albums (one per team group), Phone & apps page.
+- Mail: attach from Photos (smaller pictures or originals, or a link), share an album in a
+  message, save pictures from a message.
+- Sign-in to Immich (web and phone app) with konbi (Authelia).
+- Not in 1.0: playing videos over 25 MB in place (Open in Immich), merging people, search
+  filters. Drive and Photos stay separate (Add to Drive dropped).
+
 ## 0.8.0 (2026-11-27)
 
 - Removed **Add to Drive** (0.6.0) and its Drive credential: Photos and Drive stay separate.
