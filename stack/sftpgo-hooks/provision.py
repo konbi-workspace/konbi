@@ -1,0 +1,75 @@
+"""Automatic keys for Bulwark plugins (Bulwark konbi patch, lib/plugin-secrets/provision.ts).
+
+POST /provision on port 8003, internal network only (no Caddy route). Bulwark sends
+{pluginId, credentialId, username, ts} signed with PROVISION_SECRET (HMAC-SHA256 hex in
+X-Provision-Signature); `username` is the account Stalwart authenticated. This checks
+the signature and age, that the person may use the app (LLDAP), and answers
+{secret, origin, username} with a key for that person only:
+  drive/sftpgo   a user-scope SFTPGo API key (connect.issue_key)
+  photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
+"""
+import hmac, hashlib, json, os, re, time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from hooks import USERNAME_RE, lookup
+
+SECRET = os.environ.get("PROVISION_SECRET", "").encode()
+MAX_AGE = 120
+
+def backends():
+    import connect
+    out = {"drive/sftpgo": (lambda uid, info: connect.issue_key(uid, info[1]), lambda info: bool(info[2]),
+                            os.environ.get("SFTPGO_PUBLIC_ORIGIN", connect.PUBLIC))}
+    if os.environ.get("IMMICH_URL"):
+        from immich_connect import ImmichBackend
+        im = ImmichBackend()
+        out["photos/immich"] = (im.issue, lambda info: bool(info[2] and info[1]), im.public)
+    return out
+
+def uid_of(username):
+    u = str(username or "").strip().lower()
+    u = u.split("@", 1)[0]
+    return u if USERNAME_RE.match(u) else ""
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "konbi-provision"
+    table = None
+
+    def send(self, code, body):
+        raw = json.dumps(body).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
+        self.end_headers(); self.wfile.write(raw)
+
+    def do_GET(self):
+        self.send(200 if self.path == "/healthz" else 404, {"ok": self.path == "/healthz"})
+
+    def do_POST(self):
+        if self.path != "/provision": return self.send(404, {"error": "not found"})
+        if len(SECRET) < 32: return self.send(503, {"error": "not configured"})
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > 4096: return self.send(400, {"error": "bad body"})
+        body = self.rfile.read(n)
+        want = hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(want, self.headers.get("X-Provision-Signature", "")):
+            return self.send(401, {"error": "bad signature"})
+        try: req = json.loads(body)
+        except ValueError: return self.send(400, {"error": "bad json"})
+        if abs(time.time() - float(req.get("ts", 0))) > MAX_AGE: return self.send(401, {"error": "stale"})
+        kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
+        entry = self.table.get(kind)
+        if not entry: return self.send(404, {"error": "unknown credential"})
+        uid = uid_of(req.get("username"))
+        info = lookup(uid) if uid else None
+        issue, allowed, origin = entry
+        if not info or not allowed(info): return self.send(403, {"error": "no access"})
+        try: key = issue(uid, info)
+        except Exception as e:
+            self.log_message("provision %s for %s failed: %s", kind, uid, e)
+            return self.send(502, {"error": "upstream"})
+        self.log_message("provision %s for %s: key issued", kind, uid)
+        self.send(200, {"secret": key, "origin": origin, "username": uid})
+
+def serve():
+    Handler.table = backends()
+    ThreadingHTTPServer(("0.0.0.0", 8003), Handler).serve_forever()

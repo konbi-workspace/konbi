@@ -41,14 +41,15 @@ def team_groups(dns):
     return sorted(set(out))
 
 def lookup(uid):
-    """Return (dn, mail, in_files_group, team groups) for uid, or None."""
+    """Return (dn, mail, in_files_group, team groups, display name) for uid, or None."""
     with Connection(server, BIND_DN, BIND_PW, auto_bind=True) as c:
-        c.search(f"ou=people,{BASE_DN}", f"(uid={escape_filter_chars(uid)})", SUBTREE, attributes=["mail", "memberOf"])
+        c.search(f"ou=people,{BASE_DN}", f"(uid={escape_filter_chars(uid)})", SUBTREE, attributes=["mail", "memberOf", "cn"])
         if not c.entries: return None
         e = c.entries[0]
         dns = [str(g) for g in (e.memberOf.values if "memberOf" in e else [])]
         return (e.entry_dn, str(e.mail) if "mail" in e else "",
-                f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in [d.lower() for d in dns], team_groups(dns))
+                f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in [d.lower() for d in dns], team_groups(dns),
+                str(e.cn) if "cn" in e and str(e.cn) else uid)
 
 def check_password(dn, password):
     if not password: return False
@@ -138,4 +139,6 @@ if __name__ == "__main__":
     import threading, connect
     threading.Thread(target=sync_group_folders, daemon=True).start()
     threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
+    import provision
+    threading.Thread(target=provision.serve, daemon=True).start() # port 8003: automatic keys for Bulwark
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

@@ -5,12 +5,12 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi2`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi7`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
-| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; the Photos plugin, bulwark-immich, is a proof of concept): web, mobile app server, API | Immich's own login for now (admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD`); OIDC with Authelia is M0 |
+| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | **Sign in with konbi** → Authelia (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
 | https://draw.dev.konbi.cc | konbi draw 0.3.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
@@ -66,7 +66,7 @@ docker compose logs -f <service>
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
-| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); the plugin's one-click connect (`connect.py`, `/konbi-connect` on `files.`) |
+| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003, internal only: Drive's SFTPGo key, Photos' Immich key); the one-click connect fallback (`connect.py`, `immich_connect.py`, `/konbi-connect` on `files.` and `photos.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
 | `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
@@ -80,8 +80,9 @@ docker compose logs -f <service>
 
 1. Build it: `cd ~/konbi/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
-3. In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, then **Allow** in the
-   tab that opens (Authelia sign-in, same code as in Bulwark). Members of `files` only.
+3. Nothing to connect: Bulwark gets each person's Drive key from `sftpgo-hooks/provision.py`
+   the first time they open Drive (members of `files` only). The **Connect** button in
+   Settings → Add-ons → Drive is only the fallback for a Bulwark without provisioning.
 4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
    (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
 5. **Drive** (the bulwark-sftpgo plugin) in the app bar opens the plugin's app: left menu with My files and Links (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
@@ -91,7 +92,7 @@ docker compose logs -f <service>
 9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
 10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
 11. Drag a file or folder onto a folder (in the tree or the list) to move it; `tests/e2e_move.py` checks both.
-**Photos** (bulwark-immich 0.1.0, proof of concept): the Immich timeline and viewer with one Immich key (`IMMICH_POC_KEY`, alice's). `tests/e2e_photos.py` checks it and prints timings.
+**Photos** (bulwark-immich 0.3.0): each person's Immich timeline and viewer, with their own key, given automatically like Drive's. Setup: `python3 -I scripts/setup-immich.py` (admin key for the provisioning service, Authelia sign-in in Immich). `tests/e2e_photos.py` checks it and prints timings.
 
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
@@ -134,8 +135,11 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
   `konbi/plugin-page-keep-frame`): plugin pages keep their frame while their path
   changes, so moving between folders in Drive doesn't restart it. Its proxy limit per user and plugin is set by `PLUGIN_PROXY_RATE_LIMIT` (1500 here; 300
-  upstream), for Photos' thumbnails. Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi2 ~/konbi/konbi-bulwark` (the Dockerfile
+  upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
+  `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
+  authenticated), and replace a key the server refuses. Plugin pages follow the install
+  order in the app bar (Drive before Photos). Build with
+  `docker build -t konbi-bulwark:1.21.2-konbi7 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts

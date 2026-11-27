@@ -35,6 +35,11 @@ access_control:
       policy: two_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
+    - domain: photos.{{ env "BASE_DOMAIN" }}
+      resources: ['^/konbi-connect/approve([/?].*)?$']
+      policy: one_factor   # the Photos plugin's "Connect Photos" page (sftpgo-hooks/immich_connect.py)
+    - domain: photos.{{ env "BASE_DOMAIN" }}
+      policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
     - domain: news.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
       policy: two_factor   # listmonk's own admin UI and API (Caddy sends only /admin and /api here)
@@ -78,3 +83,14 @@ identity_providers:
           - https://files.{{ env "BASE_DOMAIN" }}/web/oidc/redirect
         scopes: [openid, profile, email, groups]
         token_endpoint_auth_method: client_secret_basic
+      - client_id: immich
+        client_name: Photos
+        client_secret: {{ secret "/secrets/immich-oidc-secret.hash" }}
+        authorization_policy: one_factor
+        claims_policy: id-token-profile
+        redirect_uris:
+          - https://photos.{{ env "BASE_DOMAIN" }}/auth/login
+          - https://photos.{{ env "BASE_DOMAIN" }}/user-settings
+          - app.immich:///oauth-callback
+        scopes: [openid, profile, email]
+        token_endpoint_auth_method: client_secret_post

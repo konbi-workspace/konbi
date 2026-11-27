@@ -49,7 +49,35 @@ photos.{$BASE_DOMAIN} {
 	request_body {
 		max_size 50GB
 	}
-	reverse_proxy immich-server:2283
+	# "Connect Photos" for the Bulwark plugin (sftpgo-hooks/immich_connect.py, port 8002),
+	# same rules as Drive's on files.
+	request_header -X-Konbi-Public
+	@konbi_external {
+		path /konbi-connect/*
+		not remote_ip private_ranges
+	}
+	request_header @konbi_external X-Konbi-Public 1
+	@konbi_internal_only {
+		path /konbi-connect/flow /konbi-connect/poll
+		not remote_ip private_ranges
+	}
+	handle @konbi_internal_only {
+		respond 403
+	}
+	handle /konbi-connect/approve* {
+		route {
+			request_header -Remote-User
+			request_header -Remote-Groups
+			import authelia
+			reverse_proxy sftpgo-hooks:8002
+		}
+	}
+	handle /konbi-connect/* {
+		reverse_proxy sftpgo-hooks:8002
+	}
+	handle {
+		reverse_proxy immich-server:2283
+	}
 }
 
 news.{$BASE_DOMAIN} {
