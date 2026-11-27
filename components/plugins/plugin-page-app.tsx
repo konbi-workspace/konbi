@@ -19,19 +19,19 @@ import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { findPage, subscribePages } from "@/lib/plugin-sandbox/pages";
+import { allPages, findPage, resolvePage, subscribePages } from "@/lib/plugin-sandbox/pages";
 import { offersForSlot, subscribe as subscribeSlots } from "@/lib/plugin-sandbox/registry";
 import { cn } from "@/lib/utils";
 import { PluginPageSkeleton, PluginPageSkeletonBody } from "@/components/boot-skeleton/plugin-page-skeleton";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
 
 export interface PluginPageAppProps {
-  /** Path segments after `/apps`: `[pluginId, pageId, ...subPath]`. */
+  /** Path segments after `/apps`: `[pluginId, ...]`, read by resolvePage. */
   linkSegments?: string[];
 }
 
 /**
- * A page a plugin added with api.ui.setPages, at /apps/<pluginId>/<pageId>.
+ * A page a plugin added with api.ui.setPages, at /apps/<pluginId>[/<pageId>].
  * The app's own frame (navigation rail, or Mountain View's top bar, and the
  * phone navigation) stays around it; the plugin's `app-page` slot fills the
  * content area and gets the rest of the path as `path`.
@@ -39,8 +39,10 @@ export interface PluginPageAppProps {
 export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
   const t = useTranslations("plugin_pages");
   const skeleton = useSkeletonLabels();
-  const [pluginId = "", pageId = "", ...rest] = linkSegments;
-  const subPath = rest.join("/");
+  // Which page the address names depends on the pages registered so far.
+  useSyncExternalStore(subscribePages, allPages, allPages);
+  const { pluginId, pageId, path } = resolvePage(linkSegments);
+  const subPath = path.join("/");
 
   const { isAuthenticated, logout, checkAuth, isLoading: authLoading } = useAuthStore();
   const [initialCheckDone, setInitialCheckDone] = useState(

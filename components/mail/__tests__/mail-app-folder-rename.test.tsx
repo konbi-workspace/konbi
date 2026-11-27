@@ -7,6 +7,7 @@ import { useEmailStore } from '@/stores/email-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { usePluginStore } from '@/stores/plugin-store';
 import { useThemeStore } from '@/stores/theme-store';
+import { AccountSwitcher } from '@/components/layout/account-switcher';
 import { useToastStore } from '@/stores/toast-store';
 import { DEFAULT_SEARCH_FILTERS } from '@/lib/jmap/search-utils';
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
@@ -281,6 +282,8 @@ it.each([
   useSettingsStore.setState({ hideAccountSwitcher: false, interfaceLayout: 'default', enableUnifiedMailbox: false } as never);
   await renderMail(); await submitRename('A renamed');
   expect(aUpdate).toHaveBeenCalledWith('same-id', { name: 'A renamed' }, undefined);
+  // konbi: accounts switch from the app bar's avatar (the rail is mocked above).
+  render(<AccountSwitcher variant="rail" />);
   fireEvent.click(screen.getByTestId('account-switcher'));
   const bOption = screen.getAllByTestId('account-option').find(el => el.textContent?.includes(accounts.find(account => account.id === bId)!.email))!;
   fireEvent.click(bOption);

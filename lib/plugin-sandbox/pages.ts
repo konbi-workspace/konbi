@@ -1,6 +1,7 @@
 // Full pages plugins add to the app (`api.ui.setPages`): each gets an entry
 // in the navigation rail and its own route, /apps/<pluginId>/<pageId>, where
-// the plugin's `app-page` slot fills the content area.
+// the plugin's `app-page` slot fills the content area. konbi: the page a plugin
+// names after itself has the shorter route /apps/<pluginId>.
 
 export interface PluginPage {
   id: string;
@@ -97,6 +98,25 @@ export function allPages(): RegisteredPage[] {
 
 export function findPage(pluginId: string, pageId: string): RegisteredPage | null {
   return byPlugin.get(pluginId)?.find((p) => p.id === pageId) ?? null;
+}
+
+/**
+ * konbi: which page the segments after `/apps` name, and the path below it. A second
+ * segment that is one of the plugin's pages names it (so the long address of the page
+ * named after the plugin still works); anything else is a path of that page.
+ */
+export function resolvePage(segments: string[]): { pluginId: string; pageId: string; path: string[] } {
+  const [pluginId = '', second, ...rest] = segments;
+  if (second !== undefined && (second === pluginId || findPage(pluginId, second))) return { pluginId, pageId: second, path: rest };
+  if (second === undefined || findPage(pluginId, pluginId)) return { pluginId, pageId: pluginId, path: segments.slice(1) };
+  return { pluginId, pageId: second, path: rest };
+}
+
+/** konbi: the in-app route of a plugin's page and the segments below it (not yet encoded). */
+export function pagePath(pluginId: string, pageId: string, path: string[] = []): string {
+  // The short route, unless the path starts like a page's id and would be read as one.
+  const short = pageId === pluginId && !(path.length > 0 && (path[0] === pluginId || findPage(pluginId, path[0])));
+  return ['/apps', ...[pluginId, ...(short ? [] : [pageId]), ...path].map(encodeURIComponent)].join('/');
 }
 
 /** Test helper. */

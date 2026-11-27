@@ -953,7 +953,9 @@ export function NavigationRail({
           </>
         )}
 
-        {onLogout && !showRailAccountList && (
+        {/* konbi: Mail's menu has no account switcher, so the rail keeps its
+            avatar in simple mode, which hides the account list. */}
+        {onLogout && (!showRailAccountList || simpleMode) && (
           <AccountSwitcher variant="rail" />
         )}
       </div>

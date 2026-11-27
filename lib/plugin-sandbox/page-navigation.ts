@@ -5,8 +5,7 @@
 // the handler PluginPageNavigator sets; without one (nothing mounted yet)
 // the request resolves to false and the plugin can open a tab instead.
 
-import { findPage } from './pages';
-import { pluginPageHref } from '@/hooks/use-plugin-pages';
+import { findPage, pagePath } from './pages';
 
 /** The longest path a plugin may pass. */
 export const MAX_PAGE_PATH_LENGTH = 2000;
@@ -28,13 +27,12 @@ export function pagePathHref(pluginId: string, pageId: unknown, path: unknown): 
   if (typeof pageId !== 'string' || !findPage(pluginId, pageId)) {
     throw new Error(`ui.openPage: "${String(pageId)}" is not a page of this plugin`);
   }
-  const href = pluginPageHref({ pluginId, id: pageId });
-  if (path === undefined || path === null || path === '') return href;
+  if (path === undefined || path === null || path === '') return pagePath(pluginId, pageId);
   if (typeof path !== 'string') throw new Error('ui.openPage: path must be a string');
   if (path.length > MAX_PAGE_PATH_LENGTH) throw new Error(`ui.openPage: path longer than ${MAX_PAGE_PATH_LENGTH} characters`);
   const segments = path.replace(/^\/+/, '').split('/');
   if (segments.some((s) => s === '.' || s === '..')) throw new Error('ui.openPage: path must not contain "." or ".." segments');
-  return `${href}/${segments.map(encodeURIComponent).join('/')}`;
+  return pagePath(pluginId, pageId, segments);
 }
 
 /** Checks the request and moves the tab: true when it went, false when nothing could take it. */

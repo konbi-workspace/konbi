@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { allPages, subscribePages, type RegisteredPage } from '@/lib/plugin-sandbox/pages';
+import { allPages, pagePath, resolvePage, subscribePages, type RegisteredPage } from '@/lib/plugin-sandbox/pages';
 import { usePluginStore } from '@/stores/plugin-store';
 
 /**
@@ -20,13 +20,15 @@ export function sortByInstallOrder(pages: RegisteredPage[], order: string[]): Re
   return pages.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p.pluginId) - rank(b.p.pluginId) || a.i - b.i).map((x) => x.p);
 }
 
-/** The in-app route of a plugin page: /apps/<pluginId>/<pageId>. */
+/** The in-app route of a plugin page: /apps/<pluginId>[/<pageId>] (pagePath). */
 export function pluginPageHref(page: Pick<RegisteredPage, 'pluginId' | 'id'>): string {
-  return `/apps/${encodeURIComponent(page.pluginId)}/${encodeURIComponent(page.id)}`;
+  return pagePath(page.pluginId, page.id);
 }
 
 /** Whether `pathname` (locale already stripped) shows this page. */
 export function isPluginPageActive(pathname: string, page: Pick<RegisteredPage, 'pluginId' | 'id'>): boolean {
-  const href = pluginPageHref(page);
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const [root, ...segments] = pathname.split('/').filter(Boolean);
+  if (root !== 'apps') return false;
+  const shown = resolvePage(segments);
+  return shown.pluginId === page.pluginId && shown.pageId === page.id;
 }

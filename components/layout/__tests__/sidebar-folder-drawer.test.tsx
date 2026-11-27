@@ -94,9 +94,13 @@ describe('the folded column\'s drawer (default layout)', () => {
     openFromAllFolders();
     const inDrawer = screen.getByTestId('sidebar-collapse').className;
     cleanup();
-    useUIStore.setState({ sidebarCollapsed: false } as never);
+    // Docked, only a compact desktop has the button (a full one has no fold button).
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...realMatchMedia(query), matches: query.includes(' and ') })) as typeof window.matchMedia;
+    useUIStore.setState({ sidebarCollapsed: false, compactSidebarExpanded: true } as never);
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
     const docked = screen.getByTestId('sidebar-collapse').className;
+    window.matchMedia = realMatchMedia;
     for (const classes of [inDrawer, docked]) {
       expect(classes).toContain('hover:bg-muted');
       expect(classes).not.toContain('hover:bg-accent');
