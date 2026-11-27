@@ -41,24 +41,28 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
 
 ## 3. Accounts and access
 
-- **Who:** members of an LLDAP group **`photos`** (open question 1). Immich accounts are
-  created by OIDC on first web/app sign-in, or by the connect service (below) on first
-  plugin use, whichever comes first; matched by email. Storage label = LLDAP uid.
-- **Quota:** an LLDAP attribute `immichQuota` (GiB) exposed by Authelia as the claim
-  `immich_quota`; empty = the default from the config (open question 4).
-- **Admins:** `lldap_admin` members get Immich's admin role through the claim `immich_role`.
-- **The plugin's key:** Immich has no admin endpoint that makes an API key for another
-  user *(checked: none among the 199 paths)*. So a **connect service** (in `infra/stack`,
-  next to sftpgo-hooks' connect, same one-click flow: a tab, Authelia sign-in, Allow)
-  does, with Immich admin rights:
-  1. find the user by email (`GET /admin/users`), or create them (`POST /admin/users`);
-  2. set a random password (`PUT /admin/users/{id}`), sign in with it (`POST /auth/login`),
-     create an API key named "Bulwark (konbi)" with only the plugin's permissions (§8),
-     sign out (`POST /auth/logout`) *(all checked)*;
-  3. hand the key to Bulwark's credential proxy (like Drive's SFTPGo key). The key never
-     reaches the browser.
+- **Who:** members of the LLDAP group **`files`**, the same people as Drive (decided
+  2026-11-27, question 1). Immich accounts are created by OIDC on first web/app sign-in
+  (Authelia, `autoRegister`), or by the provisioning service on first plugin use,
+  whichever comes first; matched by email. Storage label = LLDAP uid.
+- **Quota:** none in dev; an LLDAP attribute later (question 4).
+- **The plugin's key: automatic, nobody connects anything** (decided 2026-11-27: the stack
+  ships as one application). Bulwark (our fork, `PLUGIN_PROVISION`) asks konbi's
+  provisioning service (`sftpgo-hooks/provision.py`, port 8003, internal network only)
+  for the person's key the first time they open Photos, with a request signed by a
+  shared secret (HMAC-SHA256, 2 minutes) naming the account **Stalwart authenticated**
+  for that session; a plugin can't choose whose key it gets. The service checks LLDAP
+  (`files`), then, with an Immich admin key limited to `adminUser.*`:
+  1. finds the user by email (`GET /admin/users`), or creates them (`POST /admin/users`);
+  2. sets a random password (`PUT /admin/users/{id}`), signs in with it (`POST /auth/login`),
+     replaces the API key "Bulwark (konbi)" with one holding only the plugin's
+     permissions (§8), signs out *(Immich has no admin endpoint that makes a key for
+     another user, checked on 3.4.2)*;
+  3. answers the key to Bulwark, which keeps it encrypted in its vault. The key never
+     reaches the browser. A key that gets 401 (revoked, replaced) is asked for again once.
   The random password is never shown or kept; people sign in to Immich with OIDC.
-  Reconnecting replaces the key (the old one is deleted).
+  "Connect Photos" (a tab and Allow, `immich_connect.py`) stays as the fallback for a
+  Bulwark without provisioning. Drive's SFTPGo key works the same way.
 - **Leaving the group:** the hook disables the Immich user's sign-in (Immich `PUT
   /admin/users/{id}` can't lock without deleting; open question 5) and deletes the
   plugin key; their pictures stay until an admin deletes the account.
@@ -231,8 +235,8 @@ duplicate.read user.read server.about` (exact list fixed in M1; never `admin*`,
 
 | | Contents |
 |---|---|
-| M0 | Immich in the stack (running since 2026-11-27), config file, OIDC with Authelia, `photos` group, connect service; spike: thumbnails through the proxy (timing), video player page, rate limit patch in our Bulwark fork |
-| M1 | The app: F1 timeline, F2 viewer (photos, small videos), F7 upload, F8 |
+| M0 | **Done 2026-11-27.** Immich in the stack, OIDC with Authelia (web and mobile), automatic per-person keys (provisioning service + Bulwark fork), thumbnails through the proxy (42 ms each; limit raised to 1500/min in our fork), app bar order |
+| M1 | The app: F1 timeline and F2 viewer (photos, small videos) **done in 0.3.0**; F7 upload, F8 to do |
 | M2 | F3 albums, F9 shared links, F2 big videos |
 | M3 | Mail: F11 attach, F12 share an album, F13 save from mail |
 | M4 | F4 people, F5 search, F6 places |
@@ -248,7 +252,7 @@ search by text in a picture (OCR), play a video.
 
 ## 12. Open questions
 
-1. **Who gets Photos:** a new LLDAP group `photos`, or everyone in `files` (Drive)?
+1. ~~Who gets Photos~~: everyone in `files` (default taken 2026-11-27, can change).
 2. **Drive as a library:** index a folder of each Drive (`Photos`) as an Immich library,
    the whole Drive, or nothing (copies only, F10)?
 3. **Group albums** (F15): wanted, and owned by a `konbi` service user?
@@ -256,6 +260,5 @@ search by text in a picture (OCR), play a video.
 5. **Leaving the group:** disable the Immich account (keep the photos) or delete it after
    a delay?
 6. **Big uploads (> 100 MB)** from the plugin: needed in v1, or phone app / Immich web?
-7. **Mobile app sign-in:** Authelia needs the `app.immich:///oauth-callback` redirect
-   (Immich's mobile scheme) on the client; fine?
+7. ~~Mobile app sign-in~~: `app.immich:///oauth-callback` is on Authelia's client (done).
 8. **Name:** "Photos" in the app bar?

@@ -1,11 +1,14 @@
 // The Photos app (POC): the timeline, newest first, month by month, as justified rows
 // of thumbnails; a month loads when it nears the screen, a thumbnail when it's visible.
 // Click opens the viewer (picture or small video).
+// The key is each person's own: Bulwark gets it from konbi's provisioning service
+// (no sign-in step); "Connect Photos" only shows where that service isn't set up.
 
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Loading, Page, Text } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { createImmich, bucketAssets } from '../lib/immich.js';
+import { connect, disconnect, getConnection, serverOf } from '../lib/connection.js';
 import { createThumbs } from '../lib/thumbs.js';
 import { justify, rowsHeight, monthLabel } from '../lib/layout.js';
 import { Viewer } from './viewer.js';
@@ -16,14 +19,43 @@ const TARGET = 180;
 export function PhotosPage() {
   const api = getApi();
   const t = api.i18n.t;
-  const [config, setConfig] = useState(null);
-  useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
-  if (config === null) return h(Page, null, h(Loading, { label: t('app.loading') }));
-  if (!config.immichUrl) return h(Page, null, h(Alert, { tone: 'warning' }, t('app.notSet')));
-  return h(Timeline, { api, base: config.immichUrl });
+  const [state, setState] = useState({ status: 'loading' });
+  const flow = useRef(null);
+  const refresh = useCallback(async () => {
+    const server = await serverOf(api);
+    if (!server) return setState({ status: 'notSet' });
+    const conn = await getConnection(api, server);
+    setState(conn ? { status: 'connected', server, conn } : { status: 'disconnected', server });
+  }, []);
+  useEffect(() => { void refresh(); return () => flow.current?.abort(); }, [refresh]);
+  const start = useCallback(async () => {
+    const controller = new AbortController();
+    flow.current = controller;
+    setState((s) => ({ ...s, status: 'approving' }));
+    try {
+      await connect(api, state.server, { signal: controller.signal, onCode: (c) => setState((s) => ({ ...s, status: 'waiting', ...c })) });
+    } catch (err) {
+      if (err?.code !== 'cancelled') api.toast?.error?.(t(`connect.error.${err?.code || 'unreachable'}`));
+    }
+    await refresh();
+  }, [state.server, refresh]);
+  const signOut = useCallback(async () => { await disconnect(api).catch(() => {}); await refresh(); }, [refresh]);
+
+  if (state.status === 'loading') return h(Page, null, h(Loading, { label: t('app.loading') }));
+  if (state.status === 'notSet') return h(Page, null, h(Alert, { tone: 'warning' }, t('app.notSet')));
+  if (state.status === 'connected') return h(Timeline, { api, base: state.conn.origin, user: state.conn.username, onSignOut: signOut, onExpired: () => setState({ status: 'expired', server: state.server }) });
+  const waiting = state.status === 'waiting';
+  return h(Page, null, h('div', { style: { maxWidth: 480, margin: '12vh auto', display: 'flex', flexDirection: 'column', gap: 16 }, 'data-testid': 'photos-connect' },
+    h(Text, { size: 'lg', weight: 'semibold' }, t(waiting ? 'connect.waitingTitle' : state.status === 'expired' ? 'connect.expiredTitle' : 'connect.title')),
+    h(Text, { tone: 'muted' }, waiting ? t('connect.waiting', { code: state.code }) : t('connect.intro')),
+    waiting
+      ? h('div', { style: { display: 'flex', gap: 8 } },
+          h(Button, { variant: 'secondary', onClick: () => void api.ui.openExternalUrl(state.loginUrl) }, t('connect.reopen')),
+          h(Button, { variant: 'ghost', onClick: () => flow.current?.abort() }, t('connect.cancel')))
+      : h('div', null, h(Button, { onClick: () => void start(), disabled: state.status === 'approving' }, t('connect.button')))));
 }
 
-function Timeline({ api, base }) {
+function Timeline({ api, base, user, onSignOut, onExpired }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.();
   const thumbs = useMemo(() => createThumbs(async (x) => x), []);
@@ -39,7 +71,7 @@ function Timeline({ api, base }) {
 
   const load = useCallback(async () => {
     setError(null); setBuckets(null);
-    try { setBuckets(await immich.buckets()); } catch (err) { setError(err); }
+    try { setBuckets(await immich.buckets()); } catch (err) { if (err?.status === 401 || err?.code === 'no_credential') onExpired?.(); else setError(err); }
   }, [immich]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => thumbs.onStats(setStats), [thumbs]);
@@ -68,7 +100,9 @@ function Timeline({ api, base }) {
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 16px', borderBottom: '1px solid var(--color-border)', flex: 'none' } },
       h(Text, { weight: 'semibold' }, t('app.title')),
-      h(Text, { tone: 'muted', size: 'sm' }, t('app.count', { count: total }))),
+      h(Text, { tone: 'muted', size: 'sm' }, t('app.count', { count: total })),
+      h('div', { style: { flex: 1 } }),
+      user ? h(Text, { tone: 'muted', size: 'sm' }, user) : null),
     h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 16px 24px', minHeight: 0 } },
       total === 0 ? h(Text, { tone: 'muted' }, t('app.empty')) : null,
       width > 0 ? buckets.map((b) => h(Month, {

@@ -1,19 +1,35 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "author": "konbi",
-  "description": "Photos: the team's pictures and videos from Immich, inside Bulwark. Proof of concept: one Immich account set by the administrator.",
+  "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
-  "permissions": ["http:proxy", "ui:app-page"],
+  "permissions": [
+    "http:proxy",
+    "ui:app-page"
+  ],
   "entrypoint": "index.js",
   "minAppVersion": "1.20.0",
   "credentials": {
-    "immich": { "label": "Immich", "scope": "admin", "inject": { "type": "header", "name": "x-api-key", "prefix": "" }, "secretKey": "apiKey", "originKey": "immichUrl" }
+    "immich": {
+      "label": "Photos (Immich)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "x-api-key",
+        "prefix": ""
+      }
+    }
   },
   "configSchema": {
-    "immichUrl": { "type": "string", "label": "Immich server", "description": "Address Bulwark calls Immich at, e.g. http://immich-server:2283. A private address must also be in PLUGIN_PROXY_PRIVATE_ORIGINS.", "placeholder": "http://immich-server:2283", "default": "" },
-    "apiKey": { "type": "secret", "label": "Immich API key", "description": "Proof of concept: one Immich user's API key (asset.read, asset.view, timeline.read…). Stays on the webmail server." }
+    "serverUrl": {
+      "type": "string",
+      "label": "Photos server",
+      "description": "Immich's public address, e.g. https://photos.example.com, with konbi's connect service under /konbi-connect.",
+      "placeholder": "https://photos.example.com",
+      "default": ""
+    }
   },
   "locales": {
     "en": {
@@ -21,7 +37,7 @@
       "app.title": "Photos",
       "app.loading": "Loading your photos…",
       "app.empty": "No photos yet.",
-      "app.notSet": "Photos isn't set up: an administrator needs to enter the Immich server and API key (Admin → Plugins → Photos).",
+      "app.notSet": "Photos isn't set up: an administrator needs to enter the Photos server (Admin → Plugins → Photos).",
       "app.error": "Immich couldn't be reached: {message}",
       "app.retry": "Retry",
       "app.count": "{count} items",
@@ -29,14 +45,29 @@
       "viewer.prev": "Previous",
       "viewer.next": "Next",
       "viewer.tooBig": "This video is too large to play here yet.",
-      "stats": "{loaded} thumbnails · {avg} ms average · {waits} waits for the proxy limit"
+      "stats": "{loaded} thumbnails · {avg} ms average · {waits} waits for the proxy limit",
+      "connect.title": "Connect Photos",
+      "connect.intro": "See your photos and videos here. Connect your Photos account once; Bulwark keeps the key on the webmail server.",
+      "connect.button": "Connect Photos",
+      "connect.waitingTitle": "Allow in the new tab",
+      "connect.waiting": "Click Allow on the page that opened. It shows the code {code}.",
+      "connect.reopen": "Open the page again",
+      "connect.cancel": "Cancel",
+      "connect.expiredTitle": "Connect Photos again",
+      "connect.disconnect": "Disconnect",
+      "connect.error.denied": "Connecting was cancelled.",
+      "connect.error.expired": "The sign-in took too long. Try again.",
+      "connect.error.wrong_server": "That's not the Photos server your administrator set.",
+      "connect.error.no_signin": "This Photos server has no connect page.",
+      "connect.error.bad_answer": "Photos answered oddly. Try again.",
+      "connect.error.unreachable": "Photos couldn't be reached."
     },
     "de": {
       "page.title": "Fotos",
       "app.title": "Fotos",
       "app.loading": "Fotos werden geladen…",
       "app.empty": "Noch keine Fotos.",
-      "app.notSet": "Fotos ist nicht eingerichtet: Ein Administrator muss Immich-Server und API-Schlüssel eintragen (Admin → Plugins → Fotos).",
+      "app.notSet": "Fotos ist nicht eingerichtet: Ein Administrator muss den Fotos-Server eintragen (Admin → Plugins → Fotos).",
       "app.error": "Immich ist nicht erreichbar: {message}",
       "app.retry": "Erneut versuchen",
       "app.count": "{count} Elemente",
@@ -44,7 +75,22 @@
       "viewer.prev": "Zurück",
       "viewer.next": "Weiter",
       "viewer.tooBig": "Dieses Video ist hier noch zu groß zum Abspielen.",
-      "stats": "{loaded} Vorschaubilder · {avg} ms im Schnitt · {waits}× auf das Proxy-Limit gewartet"
+      "stats": "{loaded} Vorschaubilder · {avg} ms im Schnitt · {waits}× auf das Proxy-Limit gewartet",
+      "connect.title": "Fotos verbinden",
+      "connect.intro": "Sieh deine Fotos und Videos hier. Verbinde dein Fotos-Konto einmal; Bulwark behält den Schlüssel auf dem Webmail-Server.",
+      "connect.button": "Fotos verbinden",
+      "connect.waitingTitle": "Im neuen Tab erlauben",
+      "connect.waiting": "Klicke auf der geöffneten Seite auf Erlauben. Sie zeigt den Code {code}.",
+      "connect.reopen": "Seite erneut öffnen",
+      "connect.cancel": "Abbrechen",
+      "connect.expiredTitle": "Fotos erneut verbinden",
+      "connect.disconnect": "Trennen",
+      "connect.error.denied": "Verbinden wurde abgebrochen.",
+      "connect.error.expired": "Die Anmeldung hat zu lange gedauert. Versuch es erneut.",
+      "connect.error.wrong_server": "Das ist nicht der vom Administrator eingetragene Fotos-Server.",
+      "connect.error.no_signin": "Dieser Fotos-Server hat keine Verbindungsseite.",
+      "connect.error.bad_answer": "Fotos hat unerwartet geantwortet. Versuch es erneut.",
+      "connect.error.unreachable": "Fotos ist nicht erreichbar."
     }
   }
 }

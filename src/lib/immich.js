@@ -1,7 +1,8 @@
-// Immich API through Bulwark's proxy (admin credential "immich": server and key in
-// the plugin's admin settings). The key never reaches the browser.
+// Immich API through Bulwark's proxy (user credential "immich": each person's key,
+// from "Connect Photos"). The key never reaches the browser.
 
-export const CREDENTIAL = 'immich';
+export { CREDENTIAL } from './connection.js';
+import { CREDENTIAL } from './connection.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class ImmichError extends Error {
