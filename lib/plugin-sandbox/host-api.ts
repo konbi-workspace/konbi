@@ -77,7 +77,7 @@ import { doAccountDataGet, doAccountDataSet, doUserFindPeople, doUserGetMailAcco
 import { setSectionTitle } from './section-titles';
 import { setSidePanel } from './side-panels';
 import { requestPanel } from './panel-requests';
-import { requestPageNavigation } from './page-navigation';
+import { requestPageNavigation, requestAppPageNavigation } from './page-navigation';
 import { requestCalendarView } from './calendar-navigation';
 import { requestOpenTask } from './open-task';
 import { requestOpenEmail } from './open-email';
@@ -284,6 +284,7 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setPages': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
+  'ui.openAppPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
   // (the task view: ui:tasks or tasks:read; the others: ui:calendar-action
   // or calendar:read).
@@ -2122,6 +2123,7 @@ export async function dispatchApiCall(
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
+    case 'ui.openAppPage': return requestAppPageNavigation(args[0], args[1], args[2]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
     case 'ui.openEmail': return requestOpenEmail(plugin, args[0]);

@@ -68,3 +68,14 @@ export function goInApp(routerHref: string, fullHref: string): void {
 export function resetPageNavigation(): void {
   handler = null;
 }
+
+/**
+ * konbi: a page of another installed plugin (api.ui.openAppPage). Only pages that
+ * plugin registered (findPage), so the tab still never leaves the app's plugin pages.
+ */
+export function requestAppPageNavigation(pluginId: unknown, pageId: unknown, path: unknown): boolean {
+  if (typeof pluginId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(pluginId)) {
+    throw new Error('ui.openAppPage: pluginId must be a plugin id');
+  }
+  return navigateInApp(pagePathHref(pluginId, pageId, path));
+}

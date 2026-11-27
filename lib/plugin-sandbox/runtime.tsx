@@ -925,6 +925,9 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       openPage: (pageId: string, path?: string) =>
         callApi('ui.openPage', [pageId, path]) as Promise<boolean>,
+      // konbi: another plugin's page (the united app: a project page opens its folder in Drive).
+      openAppPage: (pluginId: string, pageId: string, path?: string) =>
+        callApi('ui.openAppPage', [pluginId, pageId, path]) as Promise<boolean>,
       /**
        * Moves this tab to a view of the calendar: 'month', 'week', 'day',
        * 'agenda' (needs ui:calendar-action or calendar:read) or 'tasks', the
