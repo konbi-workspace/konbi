@@ -4,9 +4,10 @@
 //   'people'         people              'people/<id>'   one person's photos
 //   'places'         places              'places/<city>' one city's photos
 //   'search/<text>'  search results      'links'         my shared links
+//   'apps'           phone app and tools
 
 export const PAGE_ID = 'photos';
-const SIMPLE = ['favorites', 'archive', 'trash', 'albums', 'people', 'places', 'links', 'search'];
+const SIMPLE = ['favorites', 'archive', 'trash', 'albums', 'people', 'places', 'links', 'search', 'apps'];
 
 export function parseRoute(path) {
   const p = String(path ?? '').replace(/^\/+|\/+$/g, '');

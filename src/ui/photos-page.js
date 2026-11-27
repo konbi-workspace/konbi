@@ -18,6 +18,8 @@ import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
 import { AlbumsView, LinksView, PeopleView, PlacesView } from './collections.js';
 import { Header } from './header.js';
+import { Memories } from './memories.js';
+import { AppsView } from './apps-view.js';
 
 export function PhotosPage({ path = '' }) {
   const api = getApi();
@@ -67,6 +69,8 @@ const NAV = [
   { kind: 'archive', icon: 'archive', color: '--color-info' },
   { kind: 'links', icon: 'link', color: '--color-chart-4' },
   { kind: 'trash', icon: 'trash', color: '--color-muted-foreground' },
+  null,
+  { kind: 'apps', icon: 'device-mobile', color: '--color-chart-1' },
 ];
 const NAV_FOR = { album: 'albums', person: 'people', place: 'places', search: null };
 
@@ -117,6 +121,7 @@ function App({ api, origin, user, path, onExpired }) {
   else if (route.kind === 'people') view = h(PeopleView, common);
   else if (route.kind === 'places') view = h(PlacesView, common);
   else if (route.kind === 'links') view = h(LinksView, common);
+  else if (route.kind === 'apps') view = h(AppsView, common);
 
   return h('div', { style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
     !narrow || menu ? side : null,
@@ -206,6 +211,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     } catch (err) { api.toast.error(err.status === 413 || /large|too_large/i.test(err.message) ? t('sel.tooLargeDownload') : err.message); }
   };
   const actions = {
+    origin,
     changed,
     addToAlbum: (assetIds) => setDialog({ type: 'album', ids: assetIds }),
     share: (assetIds) => setDialog({ type: 'link', ids: assetIds }),
@@ -274,6 +280,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     trash ? h('div', { style: { padding: '8px 16px 0', fontSize: 13, color: 'var(--color-muted-foreground)' } }, t('trash.note')) : null,
     upload ? h('div', { 'data-testid': 'upload-progress', style: { padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--color-border)' } }, t('upload.progress', { done: upload.done, total: upload.total, name: upload.name })) : null,
     selBar,
+    kind === 'photos' && !ids.length ? h(Memories, { api, immich, thumbs, onOpen: (l, i) => setOpen({ list: [...l], index: i }) }) : null,
     flat
       ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, onOpen: (l, i) => setOpen({ list: l, index: i }), emptyText: kind === 'search' ? t('search.none') : undefined }))
       : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),

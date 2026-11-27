@@ -108,7 +108,8 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
       nav(t('viewer.prev'), 'left', index - 1),
       nav(t('viewer.next'), 'right', index + 1),
       !media ? h(Text, { tone: 'muted' }, '…')
-        : media.error ? h('div', { style: { color: '#eee', padding: 24 } }, media.error)
+        : media.error ? h('div', { style: { color: '#eee', padding: 24, textAlign: 'center' } }, h('div', null, media.error),
+            actions?.origin ? h('button', { type: 'button', onClick: () => void api.ui.openExternalUrl(`${actions.origin}/photos/${asset.id}`), style: { ...btn, marginTop: 14, padding: '0 16px' } }, t('viewer.openInImmich')) : null)
         : media.video ? h('video', { src: media.url, controls: true, autoPlay: true, 'data-testid': 'photo-video', 'data-bytes': media.bytes, style: { maxWidth: '92%', maxHeight: '84%' } })
         : h('img', { src: media.url, alt: info?.originalFileName || '', 'data-testid': 'photo-full', style: { maxWidth: '92%', maxHeight: '84%', objectFit: 'contain' } }),
       asset.date ? h('div', { style: { position: 'absolute', bottom: 14, left: 0, right: 0, textAlign: 'center', color: '#ccc', fontSize: 13 } },

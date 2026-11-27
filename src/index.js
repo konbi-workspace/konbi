@@ -13,6 +13,7 @@ import { isMedia } from './lib/upload.js';
 import { PAGE_ID, openRoute } from './lib/routes.js';
 import { PhotosPage } from './ui/photos-page.js';
 import { PluginDialog } from './ui/dialog.js';
+import { SettingsSection } from './ui/settings-section.js';
 
 export async function activate(api) {
   setApi(api);
@@ -102,6 +103,7 @@ export const hooks = {
 export const slots = {
   'app-page': { component: PhotosPage, fill: true },
   'plugin-dialog': { component: PluginDialog },
+  'settings-section': { component: SettingsSection },
 };
 
 // Inside the plugin frame, form controls would use the browser's default font.

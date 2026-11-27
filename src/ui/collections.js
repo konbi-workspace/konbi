@@ -50,6 +50,9 @@ function useLoad(fn, onError, api) {
   return { data, load, fallback };
 }
 
+/** An album konbi keeps for a team group (sftpgo-hooks/group_albums.py). */
+export const isGroupAlbum = (a) => /\(konbi group album\)/.test(a?.description || '');
+
 export function AlbumsView({ api, immich, thumbs, go, onError, narrow, openMenu }) {
   const t = api.i18n.t;
   const [filter, setFilter] = useState('all');
@@ -65,7 +68,7 @@ export function AlbumsView({ api, immich, thumbs, go, onError, narrow, openMenu 
     fallback || (list.length === 0 ? h('div', { style: { padding: 48, textAlign: 'center' } }, h(Text, { tone: 'muted' }, t('albums.none')))
       : h(Cards, null, list.map((a) => h(Card, {
           key: a.id, testid: 'album-card', onClick: () => go('album', a.id), title: a.albumName,
-          sub: [t('app.count', { count: a.assetCount }), a.shared ? t('albums.sharedMark') : null, a.startDate ? new Date(a.startDate).toLocaleDateString(locale, { year: 'numeric', month: 'short' }) : null].filter(Boolean).join(' · '),
+          sub: [t('app.count', { count: a.assetCount }), isGroupAlbum(a) ? t('albums.groupMark') : a.shared ? t('albums.sharedMark') : null, a.startDate ? new Date(a.startDate).toLocaleDateString(locale, { year: 'numeric', month: 'short' }) : null].filter(Boolean).join(' · '),
           cover: h(Cover, { thumbs, cacheKey: a.albumThumbnailAssetId, load: () => immich.thumbnail(a.albumThumbnailAssetId) }),
         })))),
     naming ? h(AskName, { api, title: t('album.new'), label: t('album.name'), confirmLabel: t('album.create'), onDone: async (name) => {

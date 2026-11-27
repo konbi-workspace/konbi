@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (2026-11-27)
+
+- **Phone & apps** page: Immich app store links (App Store, Google Play, F-Droid), setup steps
+  with the server address, Immich on the web, import tools (immich-go, Immich CLI).
+- **Group albums** marked in the album list; **On this day** strip above the timeline.
+- Settings → Add-ons → Photos: account and phone setup. Big videos: Open in Immich button.
+
 ## 0.6.0 (2026-11-27)
 
 - **Add to Drive** (selection and viewer): the originals go to the Drive folder Photos,

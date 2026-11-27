@@ -236,11 +236,11 @@ duplicate.read user.read server.about` (exact list fixed in M1; never `admin*`,
 | | Contents |
 |---|---|
 | M0 | **Done 2026-11-27.** Immich in the stack, OIDC with Authelia (web and mobile), automatic per-person keys (provisioning service + Bulwark fork), thumbnails through the proxy (42 ms each; limit raised to 1500/min in our fork), app bar order |
-| M1 | The app: F1 timeline and F2 viewer (photos, small videos) **done in 0.3.0**; F7 upload, F8 to do |
-| M2 | F3 albums, F9 shared links, F2 big videos |
-| M3 | Mail: F11 attach, F12 share an album, F13 save from mail |
-| M4 | F4 people, F5 search, F6 places |
-| M5 | F10 Drive and Photos, F15 group albums, F14 on this day |
+| M1 | **Done (0.4.0).** F1 timeline (selection, month select; no date scrubber yet), F2 viewer, F7 upload, F8 favorites/archive/trash |
+| M2 | **Done (0.4.0)** except big videos in place: F3 albums, F9 shared links; videos over 25 MB open in Immich (§7 player page not built) |
+| M3 | **Done (0.5.0).** F11 attach (preview-size JPEG or originals, or a link), F12 share an album, F13 save from mail |
+| M4 | **Done (0.4.0), basic:** F4 people (name; no merge/hide yet), F5 smart search (no filters/suggestions yet), F6 places |
+| M5 | **Done (0.6.0-0.7.0).** F10 Add to Drive / Add to Photos (Drive 0.20.0), F15 group albums (sftpgo-hooks/group_albums.py), F14 on this day (strip above the timeline) |
 
 ## 11. Testing
 
@@ -253,12 +253,12 @@ search by text in a picture (OCR), play a video.
 ## 12. Open questions
 
 1. ~~Who gets Photos~~: everyone in `files` (default taken 2026-11-27, can change).
-2. **Drive as a library:** index a folder of each Drive (`Photos`) as an Immich library,
+2. **Drive as a library** (default taken: copies only, F10; reopen to index a folder): index a folder of each Drive (`Photos`) as an Immich library,
    the whole Drive, or nothing (copies only, F10)?
-3. **Group albums** (F15): wanted, and owned by a `konbi` service user?
+3. ~~Group albums~~ (F15): yes, owned by a service account (`IMMICH_SERVICE_EMAIL`), members of the group who are in `files` as editors (default taken).
 4. **Quota:** a default per person (e.g. 50 GiB) and an LLDAP attribute to change it?
 5. **Leaving the group:** disable the Immich account (keep the photos) or delete it after
    a delay?
-6. **Big uploads (> 100 MB)** from the plugin: needed in v1, or phone app / Immich web?
+6. ~~Big uploads~~: over 100 MB through the phone app or Immich web in v1 (default taken).
 7. ~~Mobile app sign-in~~: `app.immich:///oauth-callback` is on Authelia's client (done).
 8. **Name:** "Photos" in the app bar?

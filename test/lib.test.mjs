@@ -101,3 +101,17 @@ describe('plurals', () => {
     expect(api.i18n.t('y', { count: 1 })).toBe('y');
   });
 });
+
+import { onThisDay } from '../src/ui/memories.js';
+describe('memories', () => {
+  it('keeps past years with pictures, newest first', () => {
+    const today = new Date('2026-11-27T10:00:00Z');
+    const m = (id, year, n = 1, extra = {}) => ({ id, data: { year }, assets: Array.from({ length: n }, (_, i) => ({ id: `${id}${i}`, type: 'IMAGE' })), ...extra });
+    const r = onThisDay([m('a', 2023), m('b', 2025, 2), m('c', 2026), m('d', 2024, 0), m('e', 2022, 1, { isTrashed: true })], today);
+    expect(r.map((x) => [x.year, x.ago, x.items.length])).toEqual([[2025, 1, 2], [2023, 3, 1]]);
+  });
+});
+
+describe('apps route', () => {
+  it('has its own address', () => { expect(parseRoute('apps')).toEqual({ kind: 'apps' }); expect(routePath('apps')).toBe('apps'); });
+});
