@@ -44,6 +44,14 @@ docs.{$BASE_DOMAIN} {
 	reverse_proxy edentext:80
 }
 
+photos.{$BASE_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 50GB
+	}
+	reverse_proxy immich-server:2283
+}
+
 news.{$BASE_DOMAIN} {
 	encode zstd gzip
 	# Recipients reach only listmonk's public pages; the admin UI and API need Authelia

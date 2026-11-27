@@ -10,6 +10,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
+| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; spike for the Photos plugin, bulwark-immich): web, mobile app server, API | Immich's own login for now (admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD`); OIDC with Authelia is M0 |
 | https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
 | https://draw.dev.konbi.cc | konbi draw 0.3.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
@@ -142,3 +143,5 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Directory: a new member appears after `scripts/sync-directory.py`** (or their first
   sign-in or mail). Accounts removed or renamed in LLDAP stay in Stalwart until deleted
   there: the old `team@` group is still listed.
+- **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
+  tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
