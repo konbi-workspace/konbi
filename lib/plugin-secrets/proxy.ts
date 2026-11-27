@@ -5,14 +5,14 @@
 // responses), with size caps, a per-user rate limit and an audit line per
 // request that names no paths, headers or bodies.
 
-import { provisionUserCredential } from './provision';
+import { canProvision, provisionUserCredential } from './provision';
 import { getPlugin } from '@/lib/admin/plugin-registry';
 import { getPluginConfig } from '@/lib/admin/plugin-config';
 import { logger } from '@/lib/logger';
 import { DisallowedUrlError, fetchPublicUrl } from '@/lib/security/url-guard';
 import { observeUpstream } from '@/lib/metrics/upstream';
 import { authHeaderFor, credentialOrigin, privateProxyOrigins, type CredentialInject, type CredentialSpec } from './credentials';
-import { getUserCredential, setUserCredentialSecret, userKey, type VaultUser } from './vault';
+import { deleteUserCredentials, getUserCredential, setUserCredentialSecret, userKey, type VaultUser } from './vault';
 import { declaredUserCredential } from './known-plugins';
 import { declarationOf, settingForServer } from './sealed';
 import { isStoredDataUnavailable } from '@/lib/stored-data-errors';
@@ -374,7 +374,6 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
 
   try {
-    const headers = forwardHeaders(input.headers, credential);
     // Read the whole body first and send it with a Content-Length. Streamed
     // (chunked) uploads reach some servers empty: Paperless (Django) answers
     // "No file was submitted". proxy.ts doesn't run for /api/plugin-proxy,
@@ -383,19 +382,24 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
       ? await readBody(input.body, MAX_PROXY_REQUEST_BYTES)
       : null;
     sent = body?.byteLength ?? 0;
+    const original = body;
     let currentUrl = target.toString();
+    const run = async (cred: ResolvedCredential): Promise<Response | null> => {
+    const headers = forwardHeaders(input.headers, cred);
+    body = original;
+    currentUrl = target.toString();
     let currentMethod = method;
     let upstream: Response | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      upstream = await send(currentUrl, { method: currentMethod, headers, body, signal }, credential.trusted);
+      upstream = await send(currentUrl, { method: currentMethod, headers, body, signal }, cred.trusted);
       if (upstream.status < 300 || upstream.status >= 400 || upstream.status === 304) break;
       const location = upstream.headers.get('location');
       if (!location) break;
       await upstream.body?.cancel().catch(() => {});
       const next = new URL(location, currentUrl);
       // A redirect off the credential's server would take the secret along.
-      if (next.origin !== credential.origin) {
+      if (next.origin !== cred.origin) {
         throw new ProxyError('The server redirected to another address', 502, 'redirect_off_origin');
       }
       if (body && upstream.status !== 307 && upstream.status !== 308) {
@@ -405,6 +409,18 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
       }
       currentUrl = next.toString();
       upstream = null;
+    }
+    return upstream;
+    };
+    let upstream = await run(credential);
+    // konbi: a provisioned key that stopped working (revoked, replaced) is
+    // dropped and asked for again, once, then the request is sent again.
+    if (upstream?.status === 401 && credential.scope === 'user' && canProvision(input.pluginId, input.credentialId)) {
+      await upstream.body?.cancel().catch(() => {});
+      await deleteUserCredentials(input.user, input.pluginId, input.credentialId);
+      const fresh = await resolveCredential(input.user, input.pluginId, input.credentialId);
+      if (fresh && fresh.origin === credential.origin) { credential = fresh; upstream = await run(fresh); }
+      else upstream = await run(credential);
     }
     if (!upstream) throw new ProxyError('Too many redirects', 502, 'too_many_redirects');
 
