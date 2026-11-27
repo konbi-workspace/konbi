@@ -1,22 +1,24 @@
-// The Photos app (POC): the timeline, newest first, month by month, as justified rows
-// of thumbnails; a month loads when it nears the screen, a thumbnail when it's visible.
-// Click opens the viewer (picture or small video).
-// The key is each person's own: Bulwark gets it from konbi's provisioning service
-// (no sign-in step); "Connect Photos" only shows where that service isn't set up.
+// The Photos app (SPEC §4): a left menu like Drive's (Photos, Albums, People, Places,
+// Favorites, Archive, Trash, Shared links, and a search box) and the view on the right.
+// Each person's own Immich key comes from konbi's provisioning service; "Connect Photos"
+// only shows where Bulwark has none.
 
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Loading, Page, Text } from '@plugin-host/ui';
+import { Alert, Button, Icon, Loading, Page, Text } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { createImmich, bucketAssets } from '../lib/immich.js';
-import { connect, disconnect, getConnection, serverOf } from '../lib/connection.js';
+import { createImmich, supportedVersion, toItem } from '../lib/immich.js';
+import { connect, getConnection, serverOf } from '../lib/connection.js';
 import { createThumbs } from '../lib/thumbs.js';
-import { justify, rowsHeight, monthLabel } from '../lib/layout.js';
+import { openRoute, parseRoute } from '../lib/routes.js';
+import { fileName } from '../lib/format.js';
+import { uploadFiles } from '../lib/upload.js';
+import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
+import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
+import { AlbumsView, LinksView, PeopleView, PlacesView } from './collections.js';
+import { Header } from './header.js';
 
-const GAP = 4;
-const TARGET = 180;
-
-export function PhotosPage() {
+export function PhotosPage({ path = '' }) {
   const api = getApi();
   const t = api.i18n.t;
   const [state, setState] = useState({ status: 'loading' });
@@ -39,11 +41,10 @@ export function PhotosPage() {
     }
     await refresh();
   }, [state.server, refresh]);
-  const signOut = useCallback(async () => { await disconnect(api).catch(() => {}); await refresh(); }, [refresh]);
 
   if (state.status === 'loading') return h(Page, null, h(Loading, { label: t('app.loading') }));
   if (state.status === 'notSet') return h(Page, null, h(Alert, { tone: 'warning' }, t('app.notSet')));
-  if (state.status === 'connected') return h(Timeline, { api, base: state.conn.origin, user: state.conn.username, onSignOut: signOut, onExpired: () => setState({ status: 'expired', server: state.server }) });
+  if (state.status === 'connected') return h(App, { api, origin: state.conn.origin, user: state.conn.username, path, onExpired: () => setState({ status: 'expired', server: state.server }) });
   const waiting = state.status === 'waiting';
   return h(Page, null, h('div', { style: { maxWidth: 480, margin: '12vh auto', display: 'flex', flexDirection: 'column', gap: 16 }, 'data-testid': 'photos-connect' },
     h(Text, { size: 'lg', weight: 'semibold' }, t(waiting ? 'connect.waitingTitle' : state.status === 'expired' ? 'connect.expiredTitle' : 'connect.title')),
@@ -55,106 +56,221 @@ export function PhotosPage() {
       : h('div', null, h(Button, { onClick: () => void start(), disabled: state.status === 'approving' }, t('connect.button')))));
 }
 
-function Timeline({ api, base, user, onSignOut, onExpired }) {
+const NAV = [
+  { kind: 'photos', icon: 'photo', color: '--color-chart-1' },
+  { kind: 'albums', icon: 'folder', color: '--color-warning' },
+  { kind: 'people', icon: 'users', color: '--color-chart-2' },
+  { kind: 'places', icon: 'map-pin', color: '--color-chart-3' },
+  null,
+  { kind: 'favorites', icon: 'heart', color: '--color-destructive' },
+  { kind: 'archive', icon: 'archive', color: '--color-info' },
+  { kind: 'links', icon: 'link', color: '--color-chart-4' },
+  { kind: 'trash', icon: 'trash', color: '--color-muted-foreground' },
+];
+const NAV_FOR = { album: 'albums', person: 'people', place: 'places', search: null };
+
+function App({ api, origin, user, path, onExpired }) {
   const t = api.i18n.t;
-  const locale = api.i18n.getLocale?.();
   const thumbs = useMemo(() => createThumbs(async (x) => x), []);
-  const immich = useMemo(() => createImmich(api, base, { onWait: () => thumbs.noteWait() }), [base]);
-  const [buckets, setBuckets] = useState(null);
-  const [error, setError] = useState(null);
-  const [months, setMonths] = useState({});        // timeBucket -> assets[]
-  const [width, setWidth] = useState(0);
-  const [open, setOpen] = useState(null);          // { list, index }
-  const [stats, setStats] = useState(thumbs.stats());
-  const scrollRef = useRef(null);
-  const loadingMonths = useRef(new Set());
-
-  const load = useCallback(async () => {
-    setError(null); setBuckets(null);
-    try { setBuckets(await immich.buckets()); } catch (err) { if (err?.status === 401 || err?.code === 'no_credential') onExpired?.(); else setError(err); }
-  }, [immich]);
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => thumbs.onStats(setStats), [thumbs]);
+  const immich = useMemo(() => createImmich(api, origin, { onWait: () => thumbs.noteWait() }), [origin]);
+  const route = parseRoute(path);
+  const [version, setVersion] = useState(null);
+  const [query, setQuery] = useState(route.kind === 'search' ? route.id : '');
+  const [narrow, setNarrow] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => { immich.version().then(setVersion, () => setVersion({})); }, [immich]);
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return undefined;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth - 32));
-    ro.observe(el); setWidth(el.clientWidth - 32);
-    return () => ro.disconnect();
-  }, [buckets !== null]);
+    const f = () => setNarrow(window.innerWidth < 760);
+    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
+  }, []);
+  useEffect(() => { setMenu(false); }, [path]);
+  const go = (kind, id) => void openRoute(api, kind, id);
+  const onError = useCallback((err) => { if (err?.code === 'auth' || err?.code === 'no_credential') { onExpired(); return true; } return false; }, [onExpired]);
 
-  const loadMonth = useCallback(async (tb) => {
-    if (loadingMonths.current.has(tb)) return;
-    loadingMonths.current.add(tb);
-    try {
-      const assets = bucketAssets(await immich.bucket(tb));
-      setMonths((m) => ({ ...m, [tb]: assets }));
-    } catch (err) { loadingMonths.current.delete(tb); setError(err); }
-  }, [immich]);
-
-  if (error) return h(Page, null, h(Alert, { tone: 'danger' }, t('app.error', { message: error.message })), h(Button, { onClick: () => void load() }, t('app.retry')));
-  if (buckets === null) return h(Page, null, h(Loading, { label: t('app.loading') }));
-  const all = buckets.flatMap((b) => months[b.timeBucket] || []);
-  const total = buckets.reduce((a, b) => a + b.count, 0);
-
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 12, height: 56, padding: '0 16px', borderBottom: '1px solid var(--color-border)', flex: 'none' } },
-      h(Text, { weight: 'semibold' }, t('app.title')),
-      h(Text, { tone: 'muted', size: 'sm' }, t('app.count', { count: total })),
-      h('div', { style: { flex: 1 } }),
-      user ? h(Text, { tone: 'muted', size: 'sm' }, user) : null),
-    h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 16px 24px', minHeight: 0 } },
-      total === 0 ? h(Text, { tone: 'muted' }, t('app.empty')) : null,
-      width > 0 ? buckets.map((b) => h(Month, {
-        key: b.timeBucket, bucket: b, assets: months[b.timeBucket], width, locale, root: scrollRef, thumbs, immich,
-        onNear: () => void loadMonth(b.timeBucket),
-        onOpen: (id) => { const i = all.findIndex((a) => a.id === id); setOpen({ list: all, index: Math.max(0, i) }); },
-      })) : null),
-    h('div', { 'data-testid': 'photos-stats', style: { flex: 'none', padding: '4px 16px', fontSize: 12, color: 'var(--color-muted-foreground)', borderTop: '1px solid var(--color-border)' } },
-      t('stats', { loaded: stats.loaded, avg: stats.loaded ? Math.round(stats.ms / stats.loaded) : 0, waits: stats.waits })),
-    open ? h(Viewer, { api, immich, list: open.list, index: open.index, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => setOpen(null) }) : null);
-}
-
-/** One month: a placeholder of about the right height until its assets are loaded. */
-function Month({ bucket, assets, width, locale, root, thumbs, immich, onNear, onOpen }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (assets) return undefined;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) onNear(); }, { root: root.current, rootMargin: '1200px 0px' });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [!!assets]);
-  const rows = useMemo(() => assets ? justify(assets.map((a) => a.ratio), width, { target: TARGET, gap: GAP }) : null, [assets, width]);
-  const guess = Math.ceil(bucket.count / Math.max(1, Math.floor(width / (TARGET * 1.3)))) * (TARGET + GAP);
-  return h('section', { ref, style: { marginBottom: 20 } },
-    h('h2', { style: { font: 'inherit', fontWeight: 600, fontSize: 15, margin: '12px 0 8px' } }, monthLabel(bucket.timeBucket, locale)),
-    rows
-      ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: GAP } }, rows.map((r, ri) =>
-          h('div', { key: ri, style: { display: 'flex', gap: GAP, height: r.height } }, r.items.map((it) =>
-            h(Tile, { key: assets[it.index].id, asset: assets[it.index], width: it.width, height: r.height, root, thumbs, immich, onOpen })))))
-      : h('div', { style: { height: guess, background: 'var(--color-muted)', borderRadius: 6, opacity: 0.4 } }));
-}
-
-function Tile({ asset, width, height, root, thumbs, immich, onOpen }) {
-  const ref = useRef(null);
-  const [url, setUrl] = useState(null);
-  useEffect(() => {
-    let live = true;
-    const io = new IntersectionObserver((es) => {
-      const e = es[0];
-      if (e.isIntersecting) {
-        thumbs.get(asset.id, async () => ({ bytes: await immich.thumbnail(asset.id), type: 'image/webp' }))
-          .then((u) => { if (live) setUrl(u); }, () => {});
-      } else if (!url) thumbs.cancel(asset.id);
-    }, { root: root.current, rootMargin: '300px 0px' });
-    io.observe(ref.current);
-    return () => { live = false; io.disconnect(); };
-  }, [asset.id]);
-  return h('button', {
-    ref, type: 'button', 'data-testid': 'photo-tile', 'data-loaded': url ? '1' : '0', onClick: () => onOpen(asset.id),
-    'aria-label': asset.date || asset.id,
-    style: { position: 'relative', width, height, flex: 'none', padding: 0, border: 0, borderRadius: 4, overflow: 'hidden', cursor: 'pointer', background: 'var(--color-muted)' },
+  if (version && version.major !== undefined && !supportedVersion(version)) {
+    return h(Page, null, h(Alert, { tone: 'warning' }, t('app.version', { version: `${version.major}.${version.minor}.${version.patch}` })));
+  }
+  const active = NAV_FOR[route.kind] !== undefined ? NAV_FOR[route.kind] : route.kind;
+  const side = h('nav', {
+    'aria-label': t('app.title'), 'data-testid': 'photos-nav',
+    style: { width: 232, flex: '0 0 232px', display: 'flex', flexDirection: 'column', borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-secondary, var(--color-background))', height: '100%', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 40, width: '100%' } : {}) },
   },
-    url ? h('img', { src: url, alt: '', draggable: false, style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }) : null,
-    !asset.isImage ? h('span', { style: { position: 'absolute', right: 6, top: 4, color: '#fff', fontSize: 12, textShadow: '0 1px 2px rgba(0,0,0,.7)' } }, '▶ ' + (asset.duration ? String(asset.duration).replace(/^0:0?|\.\d+$/g, '') : '')) : null);
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } },
+      h('span', { style: { flex: 1 } }, t('app.title')),
+      narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
+    h('form', { style: { padding: '10px 12px 4px' }, onSubmit: (e) => { e.preventDefault(); if (query.trim()) go('search', query.trim()); } },
+      h('input', { type: 'search', value: query, onChange: (e) => setQuery(e.target.value), placeholder: t('search.placeholder'), 'aria-label': t('search.placeholder'), 'data-testid': 'photos-search',
+        style: { width: '100%', boxSizing: 'border-box', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-background)', color: 'inherit', font: 'inherit', fontSize: 14 } })),
+    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
+      ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
+      : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
+    h('div', { style: { borderTop: '1px solid var(--color-border)', padding: '10px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' } },
+      user ? t('app.signedIn', { user }) : null,
+      h('div', null, h('button', { type: 'button', onClick: () => void api.ui.openExternalUrl(origin), style: { border: 0, background: 'none', padding: 0, color: 'var(--color-primary)', cursor: 'pointer', font: 'inherit' } }, t('app.openImmich')))));
+
+  let view;
+  const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true) };
+  if (['photos', 'favorites', 'archive', 'trash', 'album', 'person'].includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
+  else if (route.kind === 'search' || route.kind === 'place') view = h(AssetsView, { key: `${route.kind}/${route.id}`, ...common, route });
+  else if (route.kind === 'albums') view = h(AlbumsView, common);
+  else if (route.kind === 'people') view = h(PeopleView, common);
+  else if (route.kind === 'places') view = h(PlacesView, common);
+  else if (route.kind === 'links') view = h(LinksView, common);
+
+  return h('div', { style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
+    !narrow || menu ? side : null,
+    h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } }, view));
+}
+
+function NavRow({ icon, label, active, color, onClick }) {
+  return h('button', {
+    type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
+    style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '7px 14px', fontSize: 14, font: 'inherit',
+      color: active ? 'var(--color-primary)' : 'var(--color-foreground)', background: active ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: active ? 500 : 400 },
+  }, h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })), h('span', null, label));
+}
+
+/**
+ * Photos of one kind: the timeline, favorites, archive, trash, an album, a person
+ * (Immich's timeline), or search results and a place (a list). Selection toolbar,
+ * upload (timeline and albums), viewer.
+ */
+function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, openMenu }) {
+  const t = api.i18n.t;
+  const selection = useSelection();
+  const [reload, setReload] = useState(0);
+  const [open, setOpen] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [total, setTotal] = useState(null);
+  const [subject, setSubject] = useState(null);     // album or person
+  const [list, setList] = useState(null);           // search / place results
+  const [upload, setUpload] = useState(null);       // { done, total, name }
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef(null);
+  const kind = route.kind;
+  const flat = kind === 'search' || kind === 'place';
+  const opts = kind === 'album' ? { albumId: route.id } : kind === 'person' ? { personId: route.id } : { view: kind };
+  const changed = () => { selection.clear(); setReload((n) => n + 1); if (flat) void loadList(); };
+
+  const loadSubject = useCallback(async () => {
+    try {
+      if (kind === 'album') setSubject(await immich.album(route.id));
+      if (kind === 'person') setSubject(await immich.person(route.id));
+    } catch (err) { if (!onError(err)) api.toast.error(err.message); }
+  }, [kind, route.id]);
+  useEffect(() => { void loadSubject(); }, [loadSubject]);
+
+  const loadList = useCallback(async () => {
+    if (!flat) return;
+    setList(null);
+    try {
+      const res = kind === 'search'
+        ? await immich.smartSearch({ query: route.id, withExif: true })
+        : await immich.metadataSearch({ city: route.id, withExif: true });
+      const items = (res?.assets?.items || []).map(toItem);
+      setList(items); setTotal(items.length);
+    } catch (err) { if (!onError(err)) { api.toast.error(err.message); setList([]); } }
+  }, [kind, route.id]);
+  useEffect(() => { void loadList(); }, [loadList]);
+
+  const ids = [...selection.selected];
+  const doUpload = async (files) => {
+    const arr = [...files];
+    if (!arr.length) return;
+    setUpload({ done: 0, total: arr.length, name: '' });
+    try {
+      const res = await uploadFiles(immich, arr, { albumId: kind === 'album' ? route.id : undefined, onProgress: setUpload });
+      const parts = [t('upload.done', { count: res.uploaded.length })];
+      if (res.duplicates) parts.push(t('upload.duplicates', { count: res.duplicates }));
+      const big = res.skipped.filter((s) => s.reason === 'size').length;
+      const other = res.skipped.length - big;
+      if (big) parts.push(t('upload.tooBig', { count: big }));
+      if (other) parts.push(t('upload.failed', { count: other }));
+      (res.skipped.length ? api.toast.error : api.toast.success)(parts.join(' · '));
+    } catch (err) { api.toast.error(err.message); }
+    setUpload(null); changed();
+  };
+
+  const download = async (assetIds) => {
+    try {
+      if (assetIds.length === 1) {
+        const a = await immich.asset(assetIds[0]);
+        const bytes = await immich.original(assetIds[0]);
+        await api.ui.downloadFile({ content: bytes, filename: a.originalFileName || 'photo', contentType: a.originalMimeType || 'application/octet-stream' });
+      } else {
+        api.toast.success(t('sel.preparingZip', { count: assetIds.length }));
+        const bytes = await immich.archive(assetIds);
+        await api.ui.downloadFile({ content: bytes, filename: fileName(subject?.albumName || t('app.title'), 'zip'), contentType: 'application/zip' });
+      }
+    } catch (err) { api.toast.error(err.status === 413 || /large|too_large/i.test(err.message) ? t('sel.tooLargeDownload') : err.message); }
+  };
+  const actions = {
+    changed,
+    addToAlbum: (assetIds) => setDialog({ type: 'album', ids: assetIds }),
+    share: (assetIds) => setDialog({ type: 'link', ids: assetIds }),
+    download,
+  };
+
+  const bulk = async (fn, msg) => { try { await fn(); api.toast.success(t(msg, { count: ids.length })); } catch (err) { api.toast.error(err.message); } changed(); };
+  const ask = (conf) => new Promise((resolve) => setDialog({ type: 'confirm', ...conf, done: resolve }));
+  const askName = (conf) => new Promise((resolve) => setDialog({ type: 'name', ...conf, done: resolve }));
+
+  const trash = kind === 'trash';
+  const selBar = ids.length ? h('div', { 'data-testid': 'selection-bar', style: { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px', borderBottom: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-primary) 8%, var(--color-background))', flexWrap: 'wrap', flex: 'none' } },
+    h(Button, { variant: 'ghost', size: 'sm', onClick: selection.clear, 'aria-label': t('sel.clear') }, '×'),
+    h(Text, { weight: 'semibold' }, t('sel.count', { count: ids.length })),
+    h('div', { style: { flex: 1 } }),
+    trash
+      ? [h(Button, { key: 'r', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.restore(ids), 'sel.restored') }, t('sel.restore')),
+         h(Button, { key: 'd', size: 'sm', variant: 'destructive', onClick: async () => { if (await ask({ title: t('sel.deleteForever', { count: ids.length }), text: t('sel.deleteForeverText'), danger: true, confirmLabel: t('sel.deleteForeverButton') })) void bulk(() => immich.remove(ids, true), 'sel.deletedForever'); } }, t('sel.deleteForeverButton'))]
+      : [
+          h(Button, { key: 'fav', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { isFavorite: kind !== 'favorites' }), kind === 'favorites' ? 'sel.unfavorited' : 'sel.favorited'), 'data-testid': 'sel-favorite' }, kind === 'favorites' ? t('sel.unfavorite') : t('sel.favorite')),
+          h(Button, { key: 'alb', size: 'sm', variant: 'secondary', onClick: () => actions.addToAlbum(ids), 'data-testid': 'sel-album' }, t('sel.addToAlbum')),
+          kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
+          h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')),
+          h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
+          h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
+          h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
+        ]) : null;
+
+  const title = kind === 'album' ? (subject?.albumName ?? '…')
+    : kind === 'person' ? (subject ? subject.name || t('people.unnamed') : '…')
+    : kind === 'search' ? t('search.title', { query: route.id })
+    : kind === 'place' ? route.id
+    : t(`nav.${kind}`);
+  const canUpload = kind === 'photos' || (kind === 'album' && subject && subject.isOwner !== false);
+  const albumButtons = kind === 'album' && subject ? [
+    h(Button, { key: 'share', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'albumShare', album: subject }), 'data-testid': 'album-share-button' }, t('album.share')),
+    h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'link', albumId: subject.id }) }, t('album.link')),
+    subject.isOwner !== false ? h(Button, { key: 'ren', size: 'sm', variant: 'ghost', onClick: async () => { const n = await askName({ title: t('album.rename'), label: t('album.name'), initial: subject.albumName }); if (n) { try { await immich.updateAlbum(subject.id, { albumName: n }); void loadSubject(); } catch (e) { api.toast.error(e.message); } } } }, t('album.rename')) : null,
+    subject.isOwner !== false ? h(Button, { key: 'del', size: 'sm', variant: 'ghost', onClick: async () => { if (await ask({ title: t('album.deleteTitle', { name: subject.albumName }), text: t('album.deleteText'), danger: true, confirmLabel: t('album.delete') })) { try { await immich.deleteAlbum(subject.id); go('albums'); } catch (e) { api.toast.error(e.message); } } } }, t('album.delete')) : null,
+  ] : [];
+  const personButtons = kind === 'person' && subject ? [
+    h(Button, { key: 'name', size: 'sm', variant: 'secondary', 'data-testid': 'person-name', onClick: async () => { const n = await askName({ title: t('people.name'), label: t('people.nameLabel'), initial: subject.name || '' }); if (n) { try { await immich.updatePerson(subject.id, { name: n }); void loadSubject(); } catch (e) { api.toast.error(e.message); } } } }, subject.name ? t('people.rename') : t('people.name')),
+  ] : [];
+
+  return h('div', {
+    style: { position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 },
+    onDragOver: canUpload ? (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDragging(true); } } : undefined,
+    onDragLeave: canUpload ? (e) => { if (e.currentTarget === e.target) setDragging(false); } : undefined,
+    onDrop: canUpload ? (e) => { e.preventDefault(); setDragging(false); void doUpload(e.dataTransfer.files); } : undefined,
+  },
+    h(Header, { api, title, sub: total != null ? t('app.count', { count: total }) : null, narrow, openMenu },
+      ...albumButtons, ...personButtons,
+      trash && total ? h(Button, { size: 'sm', variant: 'secondary', onClick: async () => { if (await ask({ title: t('trash.emptyTitle'), text: t('trash.emptyText'), danger: true, confirmLabel: t('trash.empty') })) { try { await immich.emptyTrash(); api.toast.success(t('trash.emptied')); } catch (e) { api.toast.error(e.message); } changed(); } } }, t('trash.empty')) : null,
+      canUpload ? h(Button, { size: 'sm', icon: 'upload', onClick: () => fileRef.current?.click(), disabled: !!upload, 'data-testid': 'photos-upload' }, t('upload.button')) : null,
+      h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; void doUpload(f); } })),
+    trash ? h('div', { style: { padding: '8px 16px 0', fontSize: 13, color: 'var(--color-muted-foreground)' } }, t('trash.note')) : null,
+    upload ? h('div', { 'data-testid': 'upload-progress', style: { padding: '8px 16px', fontSize: 13, borderBottom: '1px solid var(--color-border)' } }, t('upload.progress', { done: upload.done, total: upload.total, name: upload.name })) : null,
+    selBar,
+    flat
+      ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, onOpen: (l, i) => setOpen({ list: l, index: i }), emptyText: kind === 'search' ? t('search.none') : undefined }))
+      : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),
+    dragging ? h('div', { style: { position: 'absolute', inset: 8, border: '2px dashed var(--color-primary)', borderRadius: 12, background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontWeight: 600 } }, t('upload.drop')) : null,
+    open ? h(Viewer, { api, immich, list: open.list, index: open.index, actions, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => { setOpen(null); setReload((n) => n + 1); } }) : null,
+    dialog?.type === 'album' ? h(AlbumPicker, { api, immich, ids: dialog.ids, onDone: (id) => { setDialog(null); if (id) selection.clear(); } }) : null,
+    dialog?.type === 'link' ? h(LinkDialog, { api, immich, origin, ids: dialog.ids, albumId: dialog.albumId, onDone: () => setDialog(null) }) : null,
+    dialog?.type === 'albumShare' ? h(ShareAlbumDialog, { api, immich, album: dialog.album, onDone: () => { setDialog(null); void loadSubject(); } }) : null,
+    dialog?.type === 'confirm' ? h(Confirm, { api, ...dialog, onDone: (v) => { setDialog(null); dialog.done(v); } }) : null,
+    dialog?.type === 'name' ? h(AskName, { api, ...dialog, onDone: (v) => { setDialog(null); dialog.done(v); } }) : null);
 }

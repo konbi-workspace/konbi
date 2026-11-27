@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 (2026-11-27)
+
+- **The app**: a left menu like Drive's (Photos, Albums, People, Places, Favorites,
+  Archive, Shared links, Trash) and a search box; each view has its own address.
+- **Select** photos (round check, shift-click for a range, a whole month): favorite,
+  add to album, share link, download (zip for several), archive, delete.
+- **Upload** (button or drop): duplicates skipped by checksum; over 100 MB refused with a
+  pointer to the Immich app. Uploads into an album from the album.
+- **Albums**: create, rename, delete, share with members (viewer or editor), public link.
+- **Shared links**: expiry, downloads, place details (off by default), password; a list
+  to copy, open and revoke.
+- **Trash** with restore, delete for good and empty; **archive** and **favorites** views.
+- **People** (name a person), **places** (cities), **smart search** (Immich's CLIP).
+- Viewer: favorite (F), info panel (I) with an editable description, add to album,
+  share, download, delete or restore, swipe on touch screens.
+- Texts in English, French and German.
+
 ## 0.3.0 (2026-11-27)
 
 - **Each person sees their own photos.** The plugin's key is the person's own Immich key,
