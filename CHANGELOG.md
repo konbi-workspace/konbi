@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- **Image tools**: resize, rotate or flip, crop, convert, compress, remove metadata; in the browser. SPEC F16.
+
 ## 0.18.0
 
 - **Markdown editor**: `.md` files open in the konbi Markdown editor (Toast UI: WYSIWYG or Markdown with preview, tables, task lists). **New > Markdown document**. The simple Markdown preview is gone. SPEC F15.

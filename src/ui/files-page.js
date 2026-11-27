@@ -27,6 +27,8 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview } from '../lib/preview.js';
+import { isToolImage } from '../lib/images.js';
+import { sizeChange } from './image-dialog.js';
 import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
@@ -233,6 +235,14 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     });
     if (result?.path) { api.toast.success(t(`pdf.done.${result.tool}`)); onChanged?.(); await go(result.path); reload(); }
   });
+  // Image tools (F16): in the browser; the dialog saves the result.
+  const imageTools = (entry) => run('image', async () => {
+    const result = await api.ui.openDialog({
+      title: t('img.title', { name: entry.name }), slot: 'plugin-dialog', width: 520,
+      extraProps: { view: 'image', path: entry.path, name: entry.name, size: entry.size },
+    });
+    if (result?.path) { api.toast.success(t('img.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); onChanged?.(); await go(result.path); reload(); }
+  });
   const convert = (entry) => run('convert', async () => {
     const req = convertRequest(entry.name);
     const bytes = await client.download(entry);
@@ -297,6 +307,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
       isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
       pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
+      isToolImage(file) ? h(ToolbarButton, { icon: 'photo-edit', label: t('img.tools'), compact: narrow, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
       isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       h(NewMenu, {

@@ -743,3 +743,17 @@ host), embedded like EdenText and the whiteboard (protocol key `konbimd`: init, 
 export md|html, markSaved; events ready, dirty, saveRequest). WYSIWYG or Markdown with a side
 preview (switch at the bottom, remembered), toolbar for headings, bold, lists, task lists,
 tables, links, images, code. Save or Ctrl+S writes the Markdown back. **New > Markdown document**.
+
+### F16 Image tools (0.19.0)
+**Image tools** on a selected picture (png, jpg, webp, gif, bmp, avif), like PDF tools but done
+in the browser (canvas): nothing goes to a server, and it's instant.
+- **Resize**: by percent, or to a maximum width/height keeping proportions.
+- **Rotate or flip**: 90°, 180°, 270°; mirror left–right or top–bottom.
+- **Crop**: percent to cut from each side.
+- **Convert**: PNG, JPEG (white behind transparency) or WebP, with a quality.
+- **Compress**: quality and an optional longest side; PNG becomes WebP (JPEG where the browser
+  can't encode WebP).
+- **Remove metadata**: re-encodes, dropping EXIF and GPS (every tool does this too).
+EXIF orientation is applied first. The result goes next to the picture (`photo (resized).jpg`),
+or replaces it when the tool allows and the format stays. Over 16384 px a side is refused.
+Animated GIFs keep only their first frame.
