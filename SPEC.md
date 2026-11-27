@@ -258,9 +258,10 @@ search by text in a picture (OCR), play a video.
 2. **Drive as a library**: no link between Drive and Photos (lip, 2026-11-27; F10 dropped): index a folder of each Drive (`Photos`) as an Immich library,
    the whole Drive, or nothing (copies only, F10)?
 3. ~~Group albums~~ (F15): yes, owned by a service account (`IMMICH_SERVICE_EMAIL`), members of the group who are in `files` as editors (default taken).
-4. **Quota:** a default per person (e.g. 50 GiB) and an LLDAP attribute to change it?
-5. **Leaving the group:** disable the Immich account (keep the photos) or delete it after
-   a delay?
+4. ~~Quota~~: none (lip, 2026-11-27, #11).
+5. ~~Leaving the group~~: disable, never delete (lip, 2026-11-27, #12). Authelia only lets
+   members of `files` sign in to Immich; sftpgo-hooks/group_albums.py revokes the person's
+   keys and sessions, sets a random password and quota 0; all undone when they come back.
 6. ~~Big uploads~~: over 100 MB through the phone app or Immich web in v1 (default taken).
 7. ~~Mobile app sign-in~~: `app.immich:///oauth-callback` is on Authelia's client (done).
 8. **Name:** "Photos" in the app bar?
