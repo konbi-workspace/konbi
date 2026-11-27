@@ -1,3 +1,4 @@
+import { provisionPluginCredentials } from '@/lib/plugin-secrets/provision';
 import { NextRequest, NextResponse } from 'next/server';
 import { configManager } from '@/lib/admin/config-manager';
 import { rejectCrossOriginRequest } from '@/lib/security/same-origin';
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
   }
   let credentials;
   try {
+    if (pluginId) await provisionPluginCredentials(user, pluginId);
     credentials = await listUserCredentials(user, pluginId);
   } catch (error) {
     const unavailable = storedDataUnavailableResponse(error, NO_STORE);

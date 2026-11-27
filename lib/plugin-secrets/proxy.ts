@@ -5,6 +5,7 @@
 // responses), with size caps, a per-user rate limit and an audit line per
 // request that names no paths, headers or bodies.
 
+import { provisionUserCredential } from './provision';
 import { getPlugin } from '@/lib/admin/plugin-registry';
 import { getPluginConfig } from '@/lib/admin/plugin-config';
 import { logger } from '@/lib/logger';
@@ -84,7 +85,11 @@ export async function resolveCredential(user: VaultUser, pluginId: string, crede
   // A credential the admin set up never depends on the user's own vault: a
   // user can only store credentials a plugin declares for users, so there
   // is nothing of theirs to find under this id.
-  const stored = spec?.scope === 'admin' ? null : await getUserCredential(user, pluginId, credentialId);
+  let stored = spec?.scope === 'admin' ? null : await getUserCredential(user, pluginId, credentialId);
+  // konbi: an integrated stack hands out the user's key itself (provision.ts).
+  if (!stored && spec?.scope !== 'admin' && await provisionUserCredential(user, pluginId, credentialId)) {
+    stored = await getUserCredential(user, pluginId, credentialId);
+  }
   if (stored) {
     // Only for a plugin this server knows declares it, on the server the
     // manifest fixes (see declaredUserCredential).
