@@ -64,10 +64,25 @@ export function clearPluginPages(pluginId: string): void {
   if (byPlugin.delete(pluginId)) changed();
 }
 
+let pluginOrder: string[] = [];
+
+/**
+ * The installed plugins' order. Plugins activate in parallel inside their sandboxes,
+ * so setPages calls arrive in any order; pages follow this list instead.
+ */
+export function setPluginPageOrder(ids: string[]): void {
+  pluginOrder = [...ids];
+  changed();
+}
+
 /** Every page, plugins in install order. Stable between changes. */
 export function allPages(): RegisteredPage[] {
   if (snapshot) return snapshot;
-  snapshot = [...byPlugin.values()].flat();
+  const rank = (id: string) => { const i = pluginOrder.indexOf(id); return i < 0 ? pluginOrder.length : i; };
+  snapshot = [...byPlugin.entries()]
+    .map(([id, pages], i) => ({ r: rank(id), i, pages }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .flatMap((x) => x.pages);
   return snapshot;
 }
 

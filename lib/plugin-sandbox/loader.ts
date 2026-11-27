@@ -31,7 +31,7 @@ import { clearPluginCheckers, setCheckerDispatcher } from './checkers';
 import { clearDayLabels } from './day-labels';
 import { clearPrintThemes } from './print-themes';
 import { clearPluginListFilters } from './list-filters';
-import { clearPluginPages } from './pages';
+import { clearPluginPages, setPluginPageOrder } from './pages';
 import { clearSectionTitle } from './section-titles';
 import { clearSidePanel } from './side-panels';
 import { closePluginFilesOf } from './file-viewer';
@@ -523,6 +523,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
 
 export async function activateAllSandboxed(plugins: InstalledPlugin[]): Promise<void> {
   const enabled = plugins.filter(p => p.enabled && p.status !== 'error');
+  setPluginPageOrder(enabled.map((p) => p.id));
   for (const p of enabled) await loadSandboxedPlugin(p);
 }
 
