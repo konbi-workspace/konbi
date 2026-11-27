@@ -59,6 +59,12 @@ def main():
         page.wait_for_timeout(1000)
         row = f.locator("[data-testid=task-row]", has_text=TASK).inner_text()
         ok["row shows due and priority"] = "Dec 4" in row and "!!" in row
+        # M2: comment, file
+        f.locator("[data-testid=comment-input]").fill("Please check the venue")
+        f.locator("[data-testid=comment-send]").click()
+        ok["comment"] = wait_for(f, "[data-testid=comment]:has-text('Please check the venue')")
+        f.locator("[data-testid=attach-input]").set_input_files(files=[{"name": "brief.txt", "mimeType": "text/plain", "buffer": b"launch brief"}])
+        ok["file attached"] = wait_for(f, "[data-testid=attachment]:has-text('brief.txt')")
         page.screenshot(path="/out/tasks-1-alice.png")
         project_url = page.url
         # bob
@@ -72,9 +78,24 @@ def main():
         page2.screenshot(path="/out/tasks-2-bob.png")
         g.locator("[data-testid=task-row]", has_text=TASK).locator("button[role=checkbox], input[type=checkbox]").first.click()
         ok["bob marks done"] = toast(page2, r"Done: ")
-        # Clean up as alice: archive the project (also checks Archive).
+        # alice: Assigned by me, then the board
         f.locator("[data-testid=panel-close]").click()
-        f.get_by_role("button", name="Archive", exact=True).click()
+        f.locator("[data-testid=nav-assigned]").click()
+        f.locator("[data-testid=more]").click(); f.locator("[data-testid=menu-done]").click()
+        ok["assigned by me"] = wait_for(f, f"[data-testid=assigned-group]:has-text('Bob') [data-testid=task-row]:has-text('{TASK}')")
+        f.locator("[data-testid=nav-project]", has_text=PROJECT).click()
+        f.locator("[data-testid=mode-board]").click()
+        ok["board"] = wait_for(f, "[data-testid=board-column]")
+        todo = f.locator("[data-testid=board-column]").first
+        todo.locator("[data-testid=card-add]").click()
+        todo.locator("[data-testid=card-add-input]").fill("Book the room"); todo.locator("[data-testid=card-add-input]").press("Enter")
+        ok["card added"] = wait_for(f, "[data-testid=board-card]:has-text('Book the room')")
+        f.locator("[data-testid=board-card]", has_text="Book the room").drag_to(f.locator("[data-testid=board-column]").nth(1))
+        page.wait_for_timeout(1500)
+        ok["card moved"] = f.locator("[data-testid=board-column]").nth(1).locator("[data-testid=board-card]", has_text="Book the room").count() == 1
+        page.screenshot(path="/out/tasks-3-board.png")
+        # Clean up as alice: archive the project (also checks Archive).
+        f.locator("[data-testid=more]").click(); f.locator("[data-testid=menu-archive]").click()
         ok["archived"] = toast(page, "archived") and f.locator("[data-testid=nav-project]", has_text=PROJECT).count() == 0
         print(ok)
         print("tasks ok:", all(ok.values()))
