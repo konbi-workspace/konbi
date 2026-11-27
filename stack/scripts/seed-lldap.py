@@ -32,6 +32,10 @@ ALIAS_SLOTS = [f"mailAlias{i}" for i in range(1, 6)]
 for name in ALIAS_SLOTS:
     if name.lower() not in {a.lower() for a in user_attrs}:
         gql("mutation($n: String!) { addUserAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
+# Projects (bulwark-projects SPEC, wiki decision 54): a project is a group with these.
+for name in ("konbiproject", "projectstatus", "tasksproject"):
+    if name not in {a.lower() for a in group_attrs}:
+        gql("mutation($n: String!) { addGroupAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
 if "mail" not in {a.lower() for a in group_attrs}:
     gql("mutation { addGroupAttribute(name: \"mail\", attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }")
 
@@ -64,6 +68,8 @@ SEED = [
     ("tasks-mail", f"tasks@{MAIL}", "konbi Tasks", [], ["mail"], "TASKS_MAIL_PASSWORD"),
     # Sorts incoming mail with the local AI (sftpgo-hooks mail_sorter.py): may act for
     # each user in Stalwart (impersonate, granted by scripts/setup-stalwart.sh).
+    # Creates and changes project groups (sftpgo-hooks projects.py): LLDAP admin.
+    ("konbi-projects", f"projects@service.{MAIL}", "konbi projects", [], ["lldap_admin"], "LLDAP_PROJECTS_PASSWORD"),
     ("mail-sorter", f"sorter@{MAIL}", "konbi mail sorting", [], ["mail"], "MAIL_SORTER_PASSWORD"),
 ]
 PEOPLE = {"lip"}

@@ -176,3 +176,7 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 ### Email → calendar event
 
 `ai_events.py` at `POST /ai/event-draft` (same service): the model names the event and quotes the words giving day and time; `ai_dates.py` resolves them; length and place are kept only if written in the email. The AI plugin's "Add to calendar" fills its draft with it. Wiki decision 53.
+
+## Projects
+
+A project is an LLDAP group with the `konbiproject` attribute (wiki decision 54, konbi/bulwark-projects). `sftpgo-hooks/projects.py` creates them (LLDAP admin account `konbi-projects`, `LLDAP_PROJECTS_PASSWORD`), shares a Tasks project with the members (synced every 2 min) and serves the Projects plugin (`/projects`, `/people` on port 8004, credential `projects/service`). The shared Drive folder and Photos album come from the existing group sync. Plugin service keys are now one per person per plugin (`caldav_tokens.issue_for`).

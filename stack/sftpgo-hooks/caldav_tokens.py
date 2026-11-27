@@ -11,6 +11,7 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   PUT    /mail-prefs           {email: bool}   also sets Vikunja's reminder/overdue mails
   GET    /sort-prefs           -> {sort: bool, labels: [...]}   automatic mail sorting (decision 52)
   PUT    /sort-prefs           {sort: bool}
+  /projects, /people   see projects.py
   POST   /ai/event-draft       {subject, from, text, today} -> a calendar event draft (ai_events.py)
   POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
@@ -36,13 +37,23 @@ def _save(d):
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(d, f)
     os.replace(tmp, KEYS)
 
-def issue(uid, info):
-    """provision.py: a fresh key for uid; the user's older keys stop working."""
-    key = secrets.token_urlsafe(32)
-    with _lock:
-        d = {k: u for k, u in _load().items() if u != uid}
-        d[key] = uid; _save(d)
-    return key
+def _owner(v):
+    """A stored key names "uid" (Tasks, before 2026-11-27) or "uid|purpose"."""
+    return str(v).split("|", 1)[0]
+
+def issue_for(purpose):
+    """provision.py: a fresh key for uid and this plugin credential; only that
+    credential's older key stops working (each plugin has its own)."""
+    def issue(uid, info):
+        key = secrets.token_urlsafe(32)
+        tag = f"{uid}|{purpose}"
+        with _lock:
+            d = {k: v for k, v in _load().items() if v != tag and not (purpose == "tasks" and v == uid)}
+            d[key] = tag; _save(d)
+        return key
+    return issue
+
+issue = issue_for("tasks")
 
 def ai_sort_categories():
     import ai_sort
@@ -51,7 +62,8 @@ def ai_sort_categories():
 def _uid(header):
     m = re.match(r"Bearer\s+(\S+)$", header or "")
     if not m: return None
-    with _lock: return _load().get(m.group(1))
+    with _lock: v = _load().get(m.group(1))
+    return _owner(v) if v else None
 
 def _mail(uid):
     """The person's address (LLDAP), the one their Vikunja account was registered with."""
@@ -64,6 +76,36 @@ def _jwt(uid):
     return vc.login(uid, st[uid])
 
 class Handler(BaseHTTPRequestHandler):
+    def _projects(self, method):
+        """Projects routes (projects.py): True when handled."""
+        path = self.path.split("?", 1)[0]
+        if not (path == "/projects" or path.startswith("/projects/") or path == "/people"): return False
+        uid = self._who()
+        if not uid: return True
+        import projects as pr
+        body = {}
+        if method in ("POST", "PUT"):
+            try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64 * 1024)) or b"{}")
+            except ValueError: self.send(400, {"error": "bad json"}); return True
+        parts = path.strip("/").split("/")
+        try:
+            if path == "/people" and method == "GET": return self.send(200, pr.people()) or True
+            if path == "/projects" and method == "GET": return self.send(200, [pr.public(p) for p in pr.mine(uid)]) or True
+            if path == "/projects" and method == "POST":
+                p = pr.create(uid, body.get("name"), body.get("ref"), body.get("members") or [])
+                self.log_message("project created by %s", uid)
+                return self.send(201, pr.public(p)) or True
+            if len(parts) >= 2:
+                p = pr.find(uid, parts[1])
+                if len(parts) == 2 and method == "GET": return self.send(200, pr.overview(uid, p)) or True
+                if parts[2:] == ["members"] and method == "PUT": return self.send(200, pr.public(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))) or True
+                if parts[2:] == ["status"] and method == "PUT": return self.send(200, pr.public(pr.set_status(p, body.get("status")))) or True
+            self.send(404, {"error": "not found"})
+        except pr.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e:
+            self.log_message("projects: %s", str(e)[:200]); self.send(502, {"error": "upstream"})
+        return True
+
     server_version = "konbi-caldav"
 
     def send(self, code, body=None):
@@ -79,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         return uid
 
     def do_GET(self):
+        if self._projects("GET"): return
         if self.path == "/healthz": return self.send(200, {"ok": True})
         if self.path == "/mail-prefs":
             uid = self._who()
@@ -99,6 +142,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, [{"id": t["id"], "created": t["created"]} for t in toks or []])
 
     def do_POST(self):
+        if self._projects("POST"): return
         if self.path == "/ai/event-draft":
             uid = self._who()
             return self._ai_draft(uid, "event") if uid else None
@@ -137,6 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, draft)
 
     def do_PUT(self):
+        if self._projects("PUT"): return
         if self.path == "/sort-prefs":
             uid = self._who()
             if not uid: return

@@ -63,7 +63,8 @@ def ensure_folders(groups):
     for g in groups:
         name = f"group-{g}"
         if name in _known_folders: continue
-        code, _ = connect.sftpgo("GET", f"/api/v2/folders/{name}")
+        import urllib.parse
+        code, _ = connect.sftpgo("GET", f"/api/v2/folders/{urllib.parse.quote(name)}")   # names may have spaces
         if code == 404:
             code, body = connect.sftpgo("POST", "/api/v2/folders", {"name": name, "mapped_path": f"{GROUPS_DIR}/{g}",
                                                                    "description": f"Shared folder of the LLDAP group {g}"})
@@ -149,6 +150,9 @@ if __name__ == "__main__":
         threading.Thread(target=vikunja_connect.loop, daemon=True).start() # Tasks: accounts, team "konbi"
         import caldav_tokens
         threading.Thread(target=caldav_tokens.serve, daemon=True).start()  # port 8004: phone passwords
+        if os.environ.get("LLDAP_PROJECTS_PASSWORD"):
+            import projects
+            threading.Thread(target=projects.loop, daemon=True).start()   # Projects: Tasks sharing (decision 54)
         if os.environ.get("TASKS_MAIL_PASSWORD"):
             import mail_relay
             threading.Thread(target=mail_relay.serve, daemon=True).start()  # port 2525: Tasks emails to Stalwart

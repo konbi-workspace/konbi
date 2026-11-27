@@ -32,7 +32,8 @@ def backends():
         out["tasks/vikunja"] = (vc.issue, lambda info: bool(info[1]), vc.ORIGIN)   # anyone with a mail address
         import caldav_tokens as ct
         out["tasks/caldav"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)    # phone passwords, see caldav_tokens.py
-        out["ai/service"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
+        out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
+        out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
     return out
 
 def uid_of(username):
