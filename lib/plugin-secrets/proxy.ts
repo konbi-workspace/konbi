@@ -413,9 +413,9 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
     return upstream;
     };
     let upstream = await run(credential);
-    // konbi: a provisioned key that stopped working (revoked, replaced) is
+    // konbi: a provisioned key the server refuses (revoked, replaced) is
     // dropped and asked for again, once, then the request is sent again.
-    if (upstream?.status === 401 && credential.scope === 'user' && canProvision(input.pluginId, input.credentialId)) {
+    if (upstream && credential.scope === 'user' && canProvision(input.pluginId, input.credentialId) && await keyRefused(upstream)) {
       await upstream.body?.cancel().catch(() => {});
       await deleteUserCredentials(input.user, input.pluginId, input.credentialId);
       const fresh = await resolveCredential(input.user, input.pluginId, input.credentialId);
@@ -487,6 +487,18 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
   } finally {
     if (input.capture) release();
   }
+}
+
+/**
+ * Whether the server refused the key itself: 401, or the 400 SFTPGo answers
+ * ("the provided api key is not valid"). Reads a clone, and only a short body.
+ */
+async function keyRefused(res: Response): Promise<boolean> {
+  if (res.status === 401) return true;
+  if (res.status !== 400) return false;
+  const length = Number(res.headers.get('content-length') ?? '0');
+  if (length > 2048) return false;
+  try { return /api[ _-]?key/i.test((await res.clone().text()).slice(0, 2048)); } catch { return false; }
 }
 
 async function readBody(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array> {
