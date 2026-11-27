@@ -1,0 +1,127 @@
+"""Where each person keeps the shared folders in their Drive (wiki decision 58).
+
+A shared folder (a group's) first appears at the top of Drive. SFTPGo shows it to each
+person at a path set on that person's SFTPGo user, so it can sit in one of their own
+folders instead, without any file moving or anyone's access changing: the others still see
+it where they keep it. SFTPGo itself refuses to move such a folder, or a folder of one's
+own that holds one; move() does both, for the Drive plugin (POST /drive/move, served by
+caldav_tokens.py). The choice is kept in PLACES_STATE, as the folder each one sits in."""
+import json, os, posixpath, threading, urllib.parse
+import hooks
+import project_folders as pf
+
+STATE = os.environ.get("PLACES_STATE", "/state/shared-places.json")
+lock = threading.RLock()      # held while someone's shared folders are rewritten
+
+class Error(Exception):
+    def __init__(self, status, code): super().__init__(code); self.status, self.code = status, code
+
+def load():
+    """{uid: {group: the folder it sits in}}; folders at the top aren't listed."""
+    try:
+        with open(STATE, encoding="utf-8") as f: return json.load(f)
+    except FileNotFoundError: return {}
+
+def _write(state):
+    with open(STATE + ".tmp", "w", encoding="utf-8") as f: json.dump(state, f, ensure_ascii=False)
+    os.replace(STATE + ".tmp", STATE)
+
+def save(uid, parents):
+    """Remember {group: folder it sits in} for uid ("/" is the top)."""
+    with lock:
+        state = load(); mine = state.get(uid, {})
+        for group, parent in parents.items():
+            if parent == "/": mine.pop(group, None)
+            else: mine[group] = parent
+        if mine: state[uid] = mine
+        else: state.pop(uid, None)
+        _write(state)
+
+def renamed(old, new):
+    """A group got a new name: everyone keeps its folder where it was."""
+    with lock:
+        state = load()
+        for mine in state.values():
+            if old in mine: mine[new] = mine.pop(old)
+        _write(state)
+
+def where(uid, group, state=None):
+    """The Drive path of a shared folder for this person."""
+    parent = (load() if state is None else state).get(uid, {}).get(group)
+    if parent:
+        path = f"{parent}/{group}"
+        # Something of their own made at that path meanwhile stays in sight: the shared
+        # folder goes back to the top.
+        if not os.path.lexists(f"{pf.HOME_ROOT}/{uid}{path}"): return path
+    return f"/{group}"
+
+def entries(uid, groups):
+    """SFTPGo's virtual_folders for these groups' shared folders."""
+    state = load()
+    return [{"name": f"group-{g}", "virtual_path": where(uid, g, state), "quota_size": -1, "quota_files": -1} for g in groups]
+
+def mounted(user):
+    """{Drive path: group} of the shared folders an SFTPGo user has now."""
+    return {f["virtual_path"]: f["name"][6:] for f in user.get("virtual_folders") or [] if f["name"].startswith("group-")}
+
+def apply(user, groups):
+    """Give this SFTPGo user the shared folders of these groups, each where they keep it.
+    `user` is the object as read from SFTPGo; its other settings stay. Returns the status."""
+    import connect
+    others = [f for f in user.get("virtual_folders") or [] if not f["name"].startswith("group-")]
+    new = entries(user["username"], groups)
+    gone = set(mounted(user))
+    perms = {k: v for k, v in (user.get("permissions") or {}).items() if k == "/" or k not in gone}
+    perms.update({f["virtual_path"]: ["*"] for f in new})
+    status, _ = connect.sftpgo("PUT", f"/api/v2/users/{urllib.parse.quote(user['username'])}",
+                               {**user, "virtual_folders": others + new, "permissions": perms})
+    return status
+
+def _user(uid):
+    import connect
+    status, user = connect.sftpgo("GET", f"/api/v2/users/{urllib.parse.quote(uid)}")
+    if status != 200: raise Error(404 if status == 404 else 502, "no drive" if status == 404 else "upstream")
+    return user
+
+def shared(uid):
+    """My shared folders and where they are: [{name, path}]."""
+    return sorted(({"name": g, "path": p} for p, g in mounted(_user(uid)).items()), key=lambda s: s["path"])
+
+def move(uid, src, dst):
+    """The moves SFTPGo refuses: a shared folder (into a folder of one's own, or back to the
+    top), or a folder of one's own that holds some. Any other move: Error "not shared"."""
+    import connect
+    src, dst = pf.normal(src), pf.normal(dst)
+    if not src or not dst or "/" in (src, dst) or pf.within(dst, src): raise Error(400, "bad path")
+    with lock:
+        user = _user(uid); have = mounted(user); groups = list(have.values())
+        held = {p: g for p, g in have.items() if pf.within(p, src)}
+        if not held: raise Error(409, "not shared")
+        # The destination: a free name, in a folder of one's own (in a shared folder only
+        # this person would see it, though the others see everything around it).
+        if dst in have: raise Error(409, "exists")
+        if any(pf.within(dst, p) and p != src for p in have): raise Error(409, "inside shared")
+        parent, name = posixpath.split(dst)
+        home = f"{pf.HOME_ROOT}/{uid}"
+        if os.path.lexists(home + dst) or any(pf.within(p, dst) for p in have): raise Error(409, "exists")
+        if not pf.to_disk([(home, "/")], parent): raise Error(404, "not found")
+        if src in have:
+            group = have[src]
+            if name != group: raise Error(409, "keeps name")
+            before = posixpath.dirname(src)
+            save(uid, {group: parent})
+            if apply(user, groups) != 200:
+                save(uid, {group: before}); raise Error(502, "upstream")
+            return
+        # A folder of mine holding shared folders: take them out, move it, put them back.
+        info = hooks.lookup(uid)
+        key = connect.issue_key(uid, info[1] if info else "", name="konbi drive")
+        new = {g: posixpath.dirname(dst + p[len(src):]) for p, g in held.items()}
+        try:
+            if apply(user, [g for g in groups if g not in new]) != 200: raise Error(502, "upstream")
+            query = urllib.parse.urlencode({"path": src, "target": dst})
+            status, _ = connect.sftpgo("POST", f"/api/v2/user/file-actions/move?{query}", key=key)
+            if status != 200: raise Error(502, "upstream")
+            save(uid, new)
+        finally:
+            apply(user, groups)          # where they are now saved: moved, or as before

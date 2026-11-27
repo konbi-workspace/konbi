@@ -12,11 +12,12 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   GET    /sort-prefs           -> {sort: bool, labels: [...]}   automatic mail sorting (decision 52)
   PUT    /sort-prefs           {sort: bool}
   /projects, /people   see projects.py
+  /drive/shared, /drive/move   see places.py
   GET, PUT /linking {on}        add my new emails to projects (mail_linker.py, decision 56)
   POST   /ai/event-draft       {subject, from, text, today} -> a calendar event draft (ai_events.py)
   POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
-import json, os, re, secrets, threading
+import json, os, re, secrets, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import vikunja_connect as vc
 import mail_relay
@@ -80,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
     def _projects(self, method):
         """Projects routes (projects.py): True when handled."""
         path = self.path.split("?", 1)[0]
-        if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking")): return False
+        if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking", "/project-folder", "/project-folders")): return False
         uid = self._who()
         if not uid: return True
         import projects as pr
@@ -95,6 +96,14 @@ class Handler(BaseHTTPRequestHandler):
                 import mail_linker
                 if method == "PUT": mail_linker.SWITCH.set(uid, bool(body.get("on")))
                 if method in ("GET", "PUT"): return self.send(200, {"on": mail_linker.SWITCH.enabled(uid)}) or True
+            if path == "/project-folder" and method == "GET":
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                return self.send(200, pr.folder_state(uid, (q.get("path") or [""])[0])) or True
+            if path == "/project-folder" and method == "POST":
+                p = pr.create_from_folder(uid, body.get("path"), body.get("name"), body.get("ref"), body.get("members") or [])
+                self.log_message("project made from a folder by %s", uid)
+                return self.send(201, pr.public(p)) or True
+            if path == "/project-folders" and method == "GET": return self.send(200, pr.my_folders(uid)) or True
             if path == "/projects" and method == "GET": return self.send(200, [pr.public(p) for p in pr.mine(uid)]) or True
             if path == "/projects/folders" and method == "GET": return self.send(200, pr.team_groups_of(uid)) or True
             if path == "/projects/adopt" and method == "POST": return self.send(201, pr.public(pr.adopt(uid, body.get("name"), body.get("ref")))) or True
@@ -117,6 +126,9 @@ class Handler(BaseHTTPRequestHandler):
 
     server_version = "konbi-caldav"
 
+    def log_request(self, code="-", size="-"):
+        self.log_message('"%s %s" %s', self.command, self.path.split("?", 1)[0], getattr(code, "value", code))
+
     def send(self, code, body=None):
         raw = json.dumps(body).encode() if body is not None else b""
         self.send_response(code)
@@ -129,7 +141,27 @@ class Handler(BaseHTTPRequestHandler):
         if not uid: self.send(401, {"error": "unknown key"})
         return uid
 
+    def _drive(self, method):
+        """Moving shared folders (places.py), for the Drive plugin: True when handled."""
+        route = (method, self.path.split("?", 1)[0])
+        if route not in (("GET", "/drive/shared"), ("POST", "/drive/move")): return False
+        uid = self._who()
+        if not uid: return True
+        import places
+        try:
+            if method == "GET": return self.send(200, places.shared(uid)) or True
+            try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 8 * 1024)) or b"{}")
+            except ValueError: return self.send(400, {"error": "bad json"}) or True
+            places.move(uid, body.get("from"), body.get("to"))
+            self.log_message("shared folder moved by %s", uid)
+            self.send(200, {"ok": True})
+        except places.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e:
+            self.log_message("drive: %s", type(e).__name__); self.send(502, {"error": "upstream"})
+        return True
+
     def do_GET(self):
+        if self._drive("GET"): return
         if self._projects("GET"): return
         if self.path == "/healthz": return self.send(200, {"ok": True})
         if self.path == "/mail-prefs":
@@ -151,6 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, [{"id": t["id"], "created": t["created"]} for t in toks or []])
 
     def do_POST(self):
+        if self._drive("POST"): return
         if self._projects("POST"): return
         if self.path == "/ai/event-draft":
             uid = self._who()

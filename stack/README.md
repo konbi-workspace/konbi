@@ -45,7 +45,7 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 - **SFTPGo** accounts are created on first login for members of `files`, by `sftpgo-hooks`
   (P1). Someone who leaves `files` is disabled on their next login.
 - **Group folders:** every LLDAP group a person belongs to (except `mail`, `files`, `lldap_*`)
-  is a shared folder at the top of their Drive (`/konbi`), one storage for all members
+  is a shared folder at the top of their Drive (`/konbi`; each person may move it into a folder of their own), one storage for all members
   (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hooks keep them in line
   with LLDAP at each login and every minute (Drive's API key skips the login hooks).
 
@@ -91,7 +91,7 @@ docker compose logs -f <service>
 8. **New document** and **Edit** (.docx, .odt) in the SFTPGo app open EdenText in place; Save writes the file back to SFTPGo. `tests/e2e_docs.py` checks it.
 9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
 10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
-11. Drag a file or folder onto a folder (in the tree or the list) to move it; `tests/e2e_move.py` checks both.
+11. Drag a file or folder onto a folder (in the tree or the list) to move it, shared folders too (into your own folders: only your view changes); `tests/e2e_move.py` checks it.
 App bar order (Contacts, Tasks, Drive, Photos): `scripts/order-plugins.sh` after installing a new plugin.
 
 **Tasks** (bulwark-vikunja 0.2.0, M1): Vikunja 2.8 (API only, no public site). `sftpgo-hooks/vikunja_connect.py` registers every LLDAP person with a mail address (random password kept in the `hooks-state` volume, needed to issue keys), keeps a team "konbi" with everyone so anyone can be assigned, and disables accounts of people who leave. Keys: provisioning `tasks/vikunja`. Test: `e2e_tasks.py` (alice makes a project and a task, assigns bob, bob sees it).
@@ -181,8 +181,12 @@ The box has about 12 GB of RAM: while coding or building images, `docker compose
 
 ## Projects
 
-A project is an LLDAP group with the `konbiproject` attribute (wiki decisions 54 and 55, konbi/bulwark-projects). Its other attributes (`projectstatus`, `tasksproject`, `projectslug`, `projectcontacts`) are added by `scripts/seed-lldap.py`: re-run it on an existing stack. `sftpgo-hooks/projects.py` creates and renames projects (LLDAP admin account `konbi-projects`, `LLDAP_PROJECTS_PASSWORD`), turns existing group folders into projects, keeps their contacts, shares a Tasks project with the members (synced every 2 min) and serves the Projects plugin (`/projects…`, `/people` on port 8004, credential `projects/service`; routes in the module's docstring). The shared Drive folder and Photos album come from the existing group sync. A rename keeps the folder's directory, so a new group with the old name gets `<name> (2)`. Plugin service keys are one per person per plugin (`caldav_tokens.issue_for`).
+A project is an LLDAP group with the `konbiproject` attribute (wiki decisions 54 and 55, konbi/bulwark-projects). Its other attributes (`projectstatus`, `tasksproject`, `projectslug`, `projectcontacts`, `projectfolder`) are added by `scripts/seed-lldap.py`: re-run it on an existing stack. `sftpgo-hooks/projects.py` creates and renames projects (LLDAP admin account `konbi-projects`, `LLDAP_PROJECTS_PASSWORD`), turns existing group folders into projects, keeps their contacts, shares a Tasks project with the members (synced every 2 min) and serves the Projects plugin (`/projects…`, `/people` on port 8004, credential `projects/service`; routes in the module's docstring). The shared Drive folder and Photos album come from the existing group sync. A rename keeps the folder's directory, so a new group with the old name gets `<name> (2)`. Plugin service keys are one per person per plugin (`caldav_tokens.issue_for`).
+
+A project can also be made from **any Drive folder** (decision 57): `sftpgo-hooks/project_folders.py` finds that folder again after a move by its inode and creation time, so `sftpgo-hooks` mounts `sftpgo-data` **read-only** at `/srv/sftpgo` (the paths SFTPGo uses). Such a project's group gets no shared folder (`hooks.drive_groups`). Drive asks about folders with its own provisioned credential `drive/projects` (`/project-folder`, `/project-folders`). After moving the data to another disk the stored paths are used again; a folder deleted, or restored on the same disk, shows as missing.
+
+**Where shared folders appear** (decision 58): at the top of Drive, or wherever each person moved them. `sftpgo-hooks/places.py` keeps that per person (`shared-places.json` in `hooks-state`) and sets it as the virtual path on their SFTPGo user; SFTPGo refuses those moves itself, so Drive asks `POST /drive/move` (and `GET /drive/shared`, credential `drive/projects`). No file moves and no permission changes. SFTPGo refuses to delete a folder that holds one.
 
 `sftpgo-hooks/mail_linker.py` adds new inbox and sent emails to projects by fixed rules (decision 56), reading mailboxes through the same `mail-sorter` account as mail sorting (`mail_access.py`); it needs no AI. State: `mail-link.json` in `hooks-state`.
 
-Tests: `tests/check_mail_linking.py` (live: the rules; command in the file), `tests/e2e_projects_screens.py` (browser: switch, folder, phone, languages; needs `LLDAP_PROJECTS_PASSWORD`), `tests/test_projects.py` (unit, command in the file), `tests/check_project_folders.py` (live: adopt and rename), `tests/e2e_projects.py` (browser).
+Tests: `tests/check_mail_linking.py` (live: the rules; command in the file), `tests/e2e_projects_screens.py` (browser: switch, folder, phone, languages; needs `LLDAP_PROJECTS_PASSWORD`), `tests/test_projects.py` (unit, command in the file), `tests/check_project_folders.py` (live: adopt and rename), `tests/check_linked_folders.py` (live: a project from a folder follows moves), `tests/check_shared_places.py` (live: a shared folder kept in one's own folder), `tests/e2e_projects.py` (browser), `tests/e2e_project_folders.py` (browser: from Drive, move, save an attachment, task and event from a project email; needs `LLDAP_PROJECTS_PASSWORD`).

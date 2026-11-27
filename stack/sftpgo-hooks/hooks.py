@@ -66,6 +66,14 @@ def free_path(group, used):
     while path in used: path, n = f"{GROUPS_DIR}/{group} ({n})", n + 1
     return path
 
+def drive_groups(groups):
+    """The team groups that get a shared folder: not those of projects made from a Drive
+    folder (projects.py), whose files stay where that folder is."""
+    if not groups or not os.environ.get("LLDAP_PROJECTS_PASSWORD"): return list(groups)
+    import projects
+    linked = projects.linked_groups()
+    return [g for g in groups if g not in linked]
+
 _known_folders = set()
 def ensure_folders(groups):
     """SFTPGo only mounts folders it already has: create missing ones (admin API)."""
@@ -85,12 +93,15 @@ def ensure_folders(groups):
         if code in (200, 201): _known_folders.add(name)
 
 def user_object(uid, mail, status=1, groups=()):
+    import places
+    groups = drive_groups(groups)
     ensure_folders(groups)
-    # Each team group is a shared folder at /<group>, the same storage for every member.
-    folders = [{"name": f"group-{g}", "virtual_path": f"/{g}", "quota_size": -1, "quota_files": -1}
-               for g in groups if f"group-{g}" in _known_folders]
+    # Each team group is a shared folder, the same storage for every member: at /<group>, or
+    # in one of the person's own folders where they moved it (places.py).
+    with places.lock:
+        folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders])
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
-            "permissions": {"/": ["*"], **{f"/{g}": ["*"] for g in groups}},
+            "permissions": {"/": ["*"], **{f["virtual_path"]: ["*"] for f in folders}},
             "virtual_folders": folders, "quota_size": QUOTA_MB * 1024 * 1024,
             "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
                         "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
@@ -125,28 +136,31 @@ class Handler(BaseHTTPRequestHandler):
 
 SYNC_SECONDS = int(os.environ.get("GROUP_SYNC_SECONDS", "60"))
 
+def sync_folders(only=None):
+    """Give SFTPGo users (all of them, or those named in `only`) the shared folders of their
+    LLDAP groups, each where they keep it."""
+    import connect, places
+    with places.lock:                     # not while someone is moving one
+        code, users = connect.sftpgo("GET", "/api/v2/users?limit=500")
+        for u in users or []:
+            if only is not None and u["username"] not in only: continue
+            info = lookup(u["username"])
+            groups = drive_groups(info[3]) if info and info[2] else []
+            ensure_folders(groups)
+            groups = [g for g in groups if f"group-{g}" in _known_folders]
+            want = {f["virtual_path"]: f["name"][6:] for f in places.entries(u["username"], groups)}
+            have = places.mounted(u)
+            if want == have: continue
+            c = places.apply(u, groups)
+            print(f"group folders {u['username']}: {sorted(have)} -> {sorted(want)} ({c})", flush=True)
+
 def sync_group_folders():
     """Drive signs in with an API key, which skips the login hooks: so also keep every
     SFTPGo user's group folders in line with LLDAP on a timer."""
-    import connect, time
+    import time
     while True:
-        try:
-            code, users = connect.sftpgo("GET", "/api/v2/users?limit=500")
-            for u in users or []:
-                info = lookup(u["username"])
-                groups = info[3] if info and info[2] else []
-                ensure_folders(groups)
-                want = sorted(f"group-{g}" for g in groups if f"group-{g}" in _known_folders)
-                have = sorted(f["name"] for f in u.get("virtual_folders") or [] if f["name"].startswith("group-"))
-                if want == have: continue
-                others = [f for f in u.get("virtual_folders") or [] if not f["name"].startswith("group-")]
-                perms = {k: v for k, v in (u.get("permissions") or {}).items() if k == "/" or f"group-{k.strip('/')}" not in have}
-                folders = others + [{"name": n, "virtual_path": "/" + n[6:], "quota_size": -1, "quota_files": -1} for n in want]
-                perms.update({"/" + n[6:]: ["*"] for n in want})
-                c, body = connect.sftpgo("PUT", f"/api/v2/users/{u['username']}", {**u, "virtual_folders": folders, "permissions": perms})
-                print(f"group folders {u['username']}: {have} -> {want} ({c})", flush=True)
-        except Exception as e:
-            print(f"group folder sync: {e}", flush=True)
+        try: sync_folders()
+        except Exception as e: print(f"group folder sync: {e}", flush=True)
         time.sleep(SYNC_SECONDS)
 
 if __name__ == "__main__":

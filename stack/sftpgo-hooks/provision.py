@@ -8,6 +8,8 @@ the signature and age, that the person may use the app (LLDAP), and answers
   drive/sftpgo   a user-scope SFTPGo API key (connect.issue_key)
   photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
   tasks/vikunja  a Vikunja token for the Tasks plugin (vikunja_connect)
+  tasks/caldav, ai/service, projects/service, drive/projects
+                 keys of the konbi service on port 8004 (caldav_tokens.py)
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,6 +36,7 @@ def backends():
         out["tasks/caldav"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)    # phone passwords, see caldav_tokens.py
         out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
         out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
+        out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
     return out
 
 def uid_of(username):
