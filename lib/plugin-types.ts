@@ -591,6 +591,11 @@ export interface CalendarEventInput {
   /** From `api.calendar.listCalendars()`. Defaults to the default calendar. */
   calendarId?: string;
   /**
+   * konbi: the event's keywords as a whole list, at most 10, e.g. a project's
+   * tag. An empty array removes them. See CalendarEventView.keywords.
+   */
+  keywords?: string[];
+  /**
    * Attendees, at most 50, stored with the user as organizer. No invitation
    * is sent; the user can send them from the event. An empty array removes
    * them.

@@ -43,3 +43,6 @@ repos/
 data/
 local-data/
 **/node_modules
+
+# konbi: crash dumps from local runs are gigabytes and never part of the image
+core.[0-9]*
