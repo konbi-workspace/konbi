@@ -650,6 +650,18 @@ function markServerManagedPlugins(plugins: InstalledPlugin[]): InstalledPlugin[]
  * Force-enabled plugins are auto-enabled.
  * Plugins removed from the server are cleaned up from the client.
  */
+/**
+ * Server-managed plugins in the server's order, then the rest as they were.
+ * Returns the same array when nothing moves, so the store doesn't change.
+ */
+export function orderLikeServer<T extends { id: string }>(plugins: T[], serverOrder: string[]): T[] {
+  const rank = new Map(serverOrder.map((id, i) => [id, i]));
+  const sorted = plugins.map((p, i) => ({ p, i }))
+    .sort((a, b) => (rank.get(a.p.id) ?? serverOrder.length + a.i) - (rank.get(b.p.id) ?? serverOrder.length + b.i))
+    .map(x => x.p);
+  return sorted.every((p, i) => p === plugins[i]) ? plugins : sorted;
+}
+
 async function syncServerPlugins(
   get: () => PluginStoreState,
   set: (partial: Partial<PluginStoreState> | ((state: PluginStoreState) => Partial<PluginStoreState>)) => void,
@@ -772,8 +784,10 @@ async function syncServerPlugins(
       }
     }
 
-    // Ensure no duplicate IDs remain after sync.
-    set(state => ({ plugins: dedupeInstalledPlugins(state.plugins) }));
+    // Ensure no duplicate IDs remain after sync, and follow the server's order (the
+    // admin's app bar order): a browser that saw the plugins before keeps its own
+    // order otherwise.
+    set(state => ({ plugins: orderLikeServer(dedupeInstalledPlugins(state.plugins), serverPlugins.map(p => p.id)) }));
 
     // Remove plugins that were previously server-managed but no longer on the server
     const staleIds = [...prevServerIds].filter(id => !serverPluginIds.has(id));
