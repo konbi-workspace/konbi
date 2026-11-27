@@ -11,12 +11,13 @@ MONTHS = {"jan": 1, "janv": 1, "janvier": 1, "january": 1, "feb": 2, "fev": 2, "
           "oct": 10, "octobre": 10, "october": 10, "nov": 11, "novembre": 11, "november": 11, "dec": 12, "déc": 12, "décembre": 12, "decembre": 12, "december": 12}
 
 def _time(s):
-    m = re.search(r"\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\b", s) or re.search(r"\b(\d{1,2})\s*(am|pm)\b", s)
-    if not m: return None
-    h = int(m.group(1)); mm = m.group(2)
-    if mm in ("am", "pm"):
-        h = h % 12 + (12 if mm == "pm" else 0); mm = "00"
-    mm = mm or "00"
+    half = re.search(r"\b(\d{1,2})(?:\s*[h:.]\s*(\d{2}))?\s*([ap])\.?m\b", s)          # 3pm, 3:15 p.m.
+    if half and 1 <= int(half.group(1)) <= 12:
+        h = int(half.group(1)) % 12 + (12 if half.group(3) == "p" else 0); mm = half.group(2) or "00"
+    else:
+        m = re.search(r"\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\b", s)
+        if not m: return None
+        h = int(m.group(1)); mm = m.group(2) or "00"
     return f"{h:02d}:{mm}" if 0 <= h < 24 and 0 <= int(mm) < 60 else None
 
 def resolve(phrase, today):

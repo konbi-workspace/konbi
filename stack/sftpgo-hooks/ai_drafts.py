@@ -38,6 +38,17 @@ EN = re.compile(r"\b(the|and|you|your|for|with|thanks|please|could|can|will|this
 def language(text):
     return "French" if len(FR.findall(text)) > len(EN.findall(text)) else "English"
 
+def clean_title(value):
+    """The model's title on one line; "" when it wrote that there is none."""
+    title = re.sub(r"\s+", " ", str(value or "")).strip()
+    return "" if title.lower() in ("null", "none") else title
+
+def without_added_haste(title, email_text):
+    """Drops an "immediately" the email never said (ministral-3 adds it to ordinary tasks)."""
+    for word in ("immediately", "immédiatement"):
+        if word not in email_text.lower(): title = re.sub(rf"\s*\b{word}\b", "", title, flags=re.I).strip()
+    return title
+
 def _project(projects, subject, text):
     hay = f"{subject}\n{text}".lower()
     hits = [p for p in projects if p and p.lower() not in ("inbox",) and re.search(rf"(?<!\w){re.escape(p.lower())}(?!\w)", hay)]
@@ -51,7 +62,7 @@ def task_draft(email, projects, today=None):
     day = today.strftime("%Y-%m-%d (%A)")
     lang = language(f"{subject} {text}")
     out = _chat(PROMPT + f"\nWrite the title in {lang}.", f"Today: {day}\nFrom: {email.get('from') or ''}\nSubject: {subject}\n\n{text}", SCHEMA)
-    title = re.sub(r"\s+", " ", str(out.get("title") or "")).strip()
+    title = without_added_haste(clean_title(out.get("title")), f"{subject} {text}")
     # The date goes in the due field, not the title: drop a trailing "by Dec 3" / "avant mardi".
     title = re.sub(rf"\s+\b{ai_dates.MARKERS}\b.*$", "", title, flags=re.I).strip(" .,;:")[:200] or title[:200]
     words = out.get("deadline_words")

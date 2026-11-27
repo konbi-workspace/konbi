@@ -186,7 +186,7 @@ services:
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
       VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
       OLLAMA_URL: http://ollama:11434
-      AI_MODEL: qwen3.5:2b
+      AI_MODEL: ministral-3:3b
       TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
       TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       MAIL_SORTER_PASSWORD: ${MAIL_SORTER_PASSWORD}
@@ -234,7 +234,7 @@ services:
     image: ollama/ollama:0.40.16
     restart: unless-stopped
     environment:
-      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_KEEP_ALIVE: 5m     # then the model leaves memory (3.5 GB); loading it again takes about 8 s
       OLLAMA_NUM_PARALLEL: "1"
     volumes:
       - ollama-models:/root/.ollama

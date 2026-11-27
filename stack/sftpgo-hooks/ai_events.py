@@ -23,7 +23,7 @@ PROMPT = ("You read one email and propose ONE calendar event for its reader. Ans
 def _norm(x): return re.sub(r"\s+", " ", str(x or "")).strip().lower()
 
 DAYWORDS = r"(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|\d{1,2}(?:er)?\s+[a-zéû]+|\d{1,2}/\d{1,2})"
-TIMEWORDS = r"\d{1,2}\s*(?:h|:)\s*\d{0,2}|\d{1,2}\s*(?:am|pm)"
+TIMEWORDS = r"\d{1,2}\s*(?:h|:)\s*\d{0,2}(?:\s*[ap]\.?m\b)?|\d{1,2}\s*[ap]\.?m\b"
 
 def _find_when(text, today):
     """No usable words from the model: the first "day ... time" phrase in the email."""
@@ -51,7 +51,7 @@ def event_draft(email, today=None):
     m = re.search(r"\b(\d{1,3})\s*(?:min|mins|minutes)\b|\b(\d)\s*(?:heures?|hours?|hrs?)\b", text, re.I)
     if m: dur = int(m.group(1)) if m.group(1) else int(m.group(2)) * 60   # what the email says wins
     if not isinstance(dur, int) or not 5 <= dur <= 600: dur = 60
-    title = re.sub(r"\s+", " ", str(out.get("title") or "")).strip()
+    title = ai_drafts.clean_title(out.get("title"))
     title = re.sub(rf"[\s,:-]+{DAYWORDS}\s*\??$", "", title, flags=re.I).strip()[:200] or subject   # the date is in its own fields
     return {"is_event": bool(out.get("is_event")) and bool(when), "title": title,
             "date": when[0].isoformat() if when else None, "time": when[1] if when else None,

@@ -169,7 +169,9 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 
 The box has about 12 GB of RAM: while coding or building images, `docker compose stop ollama immich-machine-learning`, and start them again to test AI features (until then mail waits unsorted and drafts get no AI suggestion). `docker compose up -d` without service names starts them too.
 
-`ollama` (ollama/ollama:0.40.16, internal only, 4 CPUs / 5 GB max) runs small models on the CPU; the model files are in the `ollama-models` volume (`docker compose exec ollama ollama pull qwen3.5:2b` after a fresh install). `sftpgo-hooks` uses it: `ai_drafts.py` (task from an email: title, deadline words, urgency) with `ai_dates.py` (French/English deadline words to a date, in code, never by the model), served at `POST /ai/task-draft` on port 8004 (the plugin's `caldav` credential). Nothing is logged but the user name. Wiki decisions 46 and 51.
+`ollama` (ollama/ollama:0.40.16, internal only, 4 CPUs / 5 GB max) runs small models on the CPU; the model files are in the `ollama-models` volume (`docker compose exec ollama ollama pull ministral-3:3b` after a fresh install). The model is `AI_MODEL` in `compose.yaml` (`ministral-3:3b`, wiki decision 59); it leaves memory after 5 idle minutes. `sftpgo-hooks` uses it: `ai_drafts.py` (task from an email: title, deadline words, urgency) with `ai_dates.py` (French/English deadline words to a date, in code, never by the model), served at `POST /ai/task-draft` on port 8004 (the plugin's `caldav` credential). Nothing is logged but the user name. Wiki decisions 46 and 51.
+
+To compare models, `tests/bench_ai.py` runs the three AI jobs on made-up French and English emails (command in the file); `tests/test_ai_dates.py` checks the date, time and title safeguards.
 
 ### Automatic mail sorting
 
