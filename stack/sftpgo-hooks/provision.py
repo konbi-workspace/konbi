@@ -7,8 +7,6 @@ the signature and age, that the person may use the app (LLDAP), and answers
 {secret, origin, username} with a key for that person only:
   drive/sftpgo   a user-scope SFTPGo API key (connect.issue_key)
   photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
-  photos/sftpgo  Photos' own SFTPGo key ("Add to Drive")
-  drive/immich   Drive's own Immich key, upload only ("Add to Photos")
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,16 +20,12 @@ def backends():
     import connect
     files = lambda info: bool(info[2])
     sftpgo_origin = os.environ.get("SFTPGO_PUBLIC_ORIGIN", connect.PUBLIC)
-    out = {"drive/sftpgo": (lambda uid, info: connect.issue_key(uid, info[1]), files, sftpgo_origin),
-           # Photos' "Add to Drive": its own SFTPGo key, so Drive's isn't replaced.
-           "photos/sftpgo": (lambda uid, info: connect.issue_key(uid, info[1], "Bulwark Photos"), files, sftpgo_origin)}
+    out = {"drive/sftpgo": (lambda uid, info: connect.issue_key(uid, info[1]), files, sftpgo_origin)}
     if os.environ.get("IMMICH_URL"):
-        from immich_connect import ImmichBackend, DRIVE_PERMISSIONS
+        from immich_connect import ImmichBackend
         im = ImmichBackend()
         photos = lambda info: bool(info[2] and info[1])
         out["photos/immich"] = (im.issue, photos, im.public)
-        # Drive's "Add to Photos": upload only.
-        out["drive/immich"] = (lambda uid, info: im.issue(uid, info, "Bulwark Drive (konbi)", DRIVE_PERMISSIONS), photos, im.public)
     return out
 
 def uid_of(username):

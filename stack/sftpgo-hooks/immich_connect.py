@@ -41,9 +41,6 @@ def immich(method, path, body=None, key=None, token=None):
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, None
 
-# Drive's key to Immich: only what "Add to Photos" needs (upload, check duplicates).
-DRIVE_PERMISSIONS = ["asset.upload", "asset.read", "album.read", "albumAsset.create", "user.read", "server.about"]
-
 def find_user(email):
     status, users = immich("GET", "/admin/users", key=ADMIN_KEY)
     if status != 200: raise RuntimeError(f"list users: {status}")
