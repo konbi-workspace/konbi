@@ -174,4 +174,7 @@ if __name__ == "__main__":
     if os.environ.get("MAIL_SORTER_PASSWORD"):
         import mail_sorter
         threading.Thread(target=mail_sorter.loop, daemon=True).start()   # AI labels on new mail (decision 52)
+    if os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
+        import mail_linker
+        threading.Thread(target=mail_linker.loop, daemon=True).start()   # new mail into projects (decision 56)
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

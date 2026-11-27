@@ -12,6 +12,7 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   GET    /sort-prefs           -> {sort: bool, labels: [...]}   automatic mail sorting (decision 52)
   PUT    /sort-prefs           {sort: bool}
   /projects, /people   see projects.py
+  GET, PUT /linking {on}        add my new emails to projects (mail_linker.py, decision 56)
   POST   /ai/event-draft       {subject, from, text, today} -> a calendar event draft (ai_events.py)
   POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
@@ -79,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
     def _projects(self, method):
         """Projects routes (projects.py): True when handled."""
         path = self.path.split("?", 1)[0]
-        if not (path == "/projects" or path.startswith("/projects/") or path == "/people"): return False
+        if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking")): return False
         uid = self._who()
         if not uid: return True
         import projects as pr
@@ -90,6 +91,10 @@ class Handler(BaseHTTPRequestHandler):
         parts = path.strip("/").split("/")
         try:
             if path == "/people" and method == "GET": return self.send(200, pr.people()) or True
+            if path == "/linking":                            # new mail into my projects (mail_linker.py)
+                import mail_linker
+                if method == "PUT": mail_linker.SWITCH.set(uid, bool(body.get("on")))
+                if method in ("GET", "PUT"): return self.send(200, {"on": mail_linker.SWITCH.enabled(uid)}) or True
             if path == "/projects" and method == "GET": return self.send(200, [pr.public(p) for p in pr.mine(uid)]) or True
             if path == "/projects/folders" and method == "GET": return self.send(200, pr.team_groups_of(uid)) or True
             if path == "/projects/adopt" and method == "POST": return self.send(201, pr.public(pr.adopt(uid, body.get("name"), body.get("ref")))) or True

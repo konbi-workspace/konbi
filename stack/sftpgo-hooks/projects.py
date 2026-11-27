@@ -14,7 +14,8 @@ the routes the Projects plugin uses (served by caldav_tokens.py, port 8004):
   PUT  /projects/<slug>/settings {name, ref} rename; folder, album and Tasks project follow
   PUT  /projects/<slug>/status {status}   active | archived
   GET  /people                            who can be added: [{uid, name, mail}]
-Only members see a project. Nothing here reads anyone's mail."""
+  GET, PUT /linking {on}                  add my new emails to projects (mail_linker.py)
+Only members see a project. This module reads no mail (mail_linker.py labels it)."""
 import json, os, re, threading, time, unicodedata, urllib.parse, urllib.request
 import hooks
 
