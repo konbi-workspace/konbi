@@ -42,4 +42,12 @@ for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice" "e2e_m2
   last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
   case "$rc:$last" in 0:*True) echo "ok   browser $1: $last";; *) echo "FAIL browser $1 (exit $rc): $last"; fail=1;; esac
 done
+# Tasks updates: alice gives bob a task first (through the API), then bob checks.
+docker compose cp tests/prepare_tasks_updates.py sftpgo-hooks:/tmp/prep.py >/dev/null 2>&1
+T=$(docker compose exec -T sftpgo-hooks python3 -I /tmp/prep.py | tail -1)
+docker run --rm --network konbi_default -e E2E_USER=bob -e TASK_TITLE="$T" -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
+  -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
+  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/e2e_tasks_updates.py" 2>/dev/null > /tmp/e2e.out
+rc=$?; last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
+case "$rc:$last" in 0:*True) echo "ok   browser e2e_tasks_updates.py: $last";; *) echo "FAIL browser e2e_tasks_updates.py (exit $rc): $last"; fail=1;; esac
 exit $fail
