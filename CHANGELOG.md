@@ -2,6 +2,10 @@
 
 
 
+
+## 0.22.0 (2026-11-27)
+
+- Removed **Add to Photos** (0.20.0) and its Photos credential: Drive and Photos stay separate.
 ## 0.21.0 (2026-11-27)
 
 - **Connect & apps** page (side menu): the WebDAV, SFTP and FTP addresses this server offers

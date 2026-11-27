@@ -27,7 +27,6 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview } from '../lib/preview.js';
-import { MAX_PHOTOS_UPLOAD, addToPhotos, isPhotoOrVideo, photosOrigin } from '../lib/photos.js';
 import { isToolImage } from '../lib/images.js';
 import { sizeChange } from './image-dialog.js';
 import { HelpView } from './help-view.js';
@@ -239,15 +238,6 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     });
     if (result?.path) { api.toast.success(t(`pdf.done.${result.tool}`)); onChanged?.(); await go(result.path); reload(); }
   });
-  // Add to Photos (konbi Photos): when Bulwark has a Photos key for this person.
-  const [photos, setPhotos] = useState(null);
-  useEffect(() => { photosOrigin(api).then(setPhotos, () => setPhotos(null)); }, []);
-  const toPhotos = (entry) => run('photos', async () => {
-    if (entry.size > MAX_PHOTOS_UPLOAD) { api.toast.error(t('photos.tooLarge')); return; }
-    const bytes = await client.download(entry);
-    const res = await addToPhotos(api, photos, entry, bytes);
-    api.toast.success(t(res === 'duplicate' ? 'photos.already' : 'photos.added', { name: entry.name }));
-  });
   // Image tools (F16): in the browser; the dialog saves the result.
   const imageTools = (entry) => run('image', async () => {
     const result = await api.ui.openDialog({
@@ -325,10 +315,9 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
       h(NewMenu, {
         label: t('files.fileActions'),
-        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'convert', 'delete', 'photos'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'convert', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
         items: [
           ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void run('attach', () => attachToNewMessage(api, client, file)) }] : []),
-          ...(photos && isPhotoOrVideo(file) ? [{ id: 'photos', icon: 'photo', label: t('photos.add'), onSelect: () => void toPhotos(file) }] : []),
           ...(pdf.available && canConvert(file) ? [{ id: 'convert', icon: 'file-type-pdf', label: t('pdf.convert'), onSelect: () => void convert(file) }] : []),
           { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
           ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
