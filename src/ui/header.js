@@ -22,8 +22,8 @@ export function Header({ api, title, sub, narrow, openMenu, children }) {
     narrow ? h('button', { type: 'button', onClick: openMenu, 'aria-label': api.i18n.t('nav.menu'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '☰') : null,
     h('h1', { style: { font: 'inherit', fontWeight: 600, fontSize: 16, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '50%' }, 'data-testid': 'view-title' }, title),
     sub ? h(Text, { tone: 'muted', size: 'sm' }, sub) : null,
-    h(Search, { api, narrow }),
     h('div', { style: { flex: 1 } }),
+    h(Search, { api, narrow }),
     children);
 }
 

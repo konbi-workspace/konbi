@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 (2026-11-27)
+
+- Search sits on the right of the view header, like Drive.
+
 ## 1.0.3 (2026-11-27)
 
 - **Search** moves from the menu to each view's header, like Drive's filter (an icon on phones);
