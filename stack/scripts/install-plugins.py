@@ -17,7 +17,9 @@ CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorU
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}",   # SFTP and FTP are off in dev
                      "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]},
           # Photos (bulwark-immich): each person connects their own Immich account.
-          "photos": {"serverUrl": f"https://photos.{env['BASE_DOMAIN']}"}}
+          "photos": {"serverUrl": f"https://photos.{env['BASE_DOMAIN']}"},
+          # Tasks (bulwark-vikunja): the public CalDAV address for phones.
+          "tasks": {"davUrl": f"https://tasks.{env['BASE_DOMAIN']}/dav/"}}
 
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

@@ -30,6 +30,8 @@ def backends():
     if os.environ.get("VIKUNJA_URL"):
         import vikunja_connect as vc
         out["tasks/vikunja"] = (vc.issue, lambda info: bool(info[1]), vc.ORIGIN)   # anyone with a mail address
+        import caldav_tokens as ct
+        out["tasks/caldav"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)    # phone passwords, see caldav_tokens.py
     return out
 
 def uid_of(username):

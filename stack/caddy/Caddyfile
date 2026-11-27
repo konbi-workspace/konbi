@@ -154,3 +154,15 @@ dav.{$BASE_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy sftpgo:10080
 }
+
+# Tasks: only CalDAV is public (phones, Thunderbird...); the app itself lives in Mail.
+tasks.{$BASE_DOMAIN} {
+	redir /.well-known/caldav /dav/ 301
+	@dav path /dav /dav/*
+	handle @dav {
+		reverse_proxy vikunja:3456
+	}
+	handle {
+		respond "Tasks live in konbi Mail." 404
+	}
+}

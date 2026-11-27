@@ -1,0 +1,94 @@
+"""Tasks: phone passwords (Vikunja CalDAV tokens), port 8004.
+
+Bulwark provisions a "tasks/caldav" credential per user (provision.py, issue below): a
+random key, sent by the plugin as "Authorization: Bearer <key>" through Bulwark's proxy,
+which only forwards it here. The key names the user; this service then uses the user's
+Vikunja login (vikunja_connect state) for what an API token can't do:
+  GET    /caldav/tokens        [{id, created}]
+  POST   /caldav/tokens        {id, created, token}   the password, shown once
+  DELETE /caldav/tokens/<id>
+"""
+import json, os, re, secrets, threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import vikunja_connect as vc
+
+ORIGIN = os.environ.get("CALDAV_TOKENS_ORIGIN", "http://sftpgo-hooks:8004")
+KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "caldav-keys.json")
+MAX_TOKENS = 10
+_lock = threading.Lock()
+
+def _load():
+    try:
+        with open(KEYS) as f: return json.load(f)
+    except (OSError, ValueError): return {}
+
+def _save(d):
+    tmp = KEYS + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(d, f)
+    os.replace(tmp, KEYS)
+
+def issue(uid, info):
+    """provision.py: a fresh key for uid; the user's older keys stop working."""
+    key = secrets.token_urlsafe(32)
+    with _lock:
+        d = {k: u for k, u in _load().items() if u != uid}
+        d[key] = uid; _save(d)
+    return key
+
+def _uid(header):
+    m = re.match(r"Bearer\s+(\S+)$", header or "")
+    if not m: return None
+    with _lock: return _load().get(m.group(1))
+
+def _jwt(uid):
+    st = vc.load()
+    if uid not in st: raise RuntimeError("no account")
+    return vc.login(uid, st[uid])
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "konbi-caldav"
+
+    def send(self, code, body=None):
+        raw = json.dumps(body).encode() if body is not None else b""
+        self.send_response(code)
+        if body is not None: self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
+        self.end_headers(); self.wfile.write(raw)
+
+    def _who(self):
+        uid = _uid(self.headers.get("Authorization"))
+        if not uid: self.send(401, {"error": "unknown key"})
+        return uid
+
+    def do_GET(self):
+        if self.path == "/healthz": return self.send(200, {"ok": True})
+        if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        s, toks = vc.vk("GET", "/user/settings/token/caldav", token=_jwt(uid))
+        if s != 200: return self.send(502, {"error": "upstream"})
+        self.send(200, [{"id": t["id"], "created": t["created"]} for t in toks or []])
+
+    def do_POST(self):
+        if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        jwt = _jwt(uid)
+        s, toks = vc.vk("GET", "/user/settings/token/caldav", token=jwt)
+        if s == 200 and len(toks or []) >= MAX_TOKENS: return self.send(409, {"error": "too many"})
+        s, t = vc.vk("PUT", "/user/settings/token/caldav", token=jwt)
+        if s not in (200, 201): return self.send(502, {"error": "upstream"})
+        self.log_message("caldav password created for %s", uid)
+        self.send(201, {"id": t["id"], "created": t["created"], "token": t["token"]})
+
+    def do_DELETE(self):
+        m = re.match(r"^/caldav/tokens/(\d+)$", self.path)
+        if not m: return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        s, _ = vc.vk("DELETE", f"/user/settings/token/caldav/{m.group(1)}", token=_jwt(uid))
+        self.log_message("caldav password %s revoked for %s: %s", m.group(1), uid, s)
+        self.send(204 if s in (200, 204) else 404 if s == 404 else 502)
+
+def serve():
+    ThreadingHTTPServer(("0.0.0.0", 8004), Handler).serve_forever()

@@ -156,3 +156,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   there: the old `team@` group is still listed.
 - **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
   tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
+
+## Tasks on phones (CalDAV)
+
+Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays internal. People sign in with a phone password made in Tasks › Phone & apps: `sftpgo-hooks` (`caldav_tokens.py`, port 8004) creates it in Vikunja for them, reached through Bulwark's proxy with the provisioned `tasks/caldav` credential. Test: `tests/e2e_tasks_caldav.py`.
