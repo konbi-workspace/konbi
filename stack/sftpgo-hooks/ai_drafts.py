@@ -6,7 +6,7 @@ import datetime as dt, json, os, re, threading, urllib.request
 import ai_dates
 
 OLLAMA = os.environ.get("OLLAMA_URL", "http://ollama:11434")
-MODEL = os.environ.get("AI_MODEL", "qwen2.5:3b")
+MODEL = os.environ.get("AI_MODEL", "qwen3.5:2b")
 MAX_TEXT = 3000
 _busy = threading.Semaphore(1)   # one generation at a time on this CPU
 
@@ -25,7 +25,7 @@ PROMPT = ("You read one email and propose ONE task for its reader. Answer in JSO
 PRIORITY = {"none": 0, "normal": 0, "high": 3, "urgent": 4}
 
 def _chat(system, user, schema, timeout=150):
-    body = {"model": MODEL, "stream": False, "format": schema, "options": {"temperature": 0, "num_ctx": 4096},
+    body = {"model": MODEL, "stream": False, "think": False, "format": schema,   # no long reasoning on CPU "options": {"temperature": 0, "num_ctx": 4096},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     req = urllib.request.Request(f"{OLLAMA}/api/chat", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     with _busy, urllib.request.urlopen(req, timeout=timeout) as r:

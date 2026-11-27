@@ -186,7 +186,7 @@ services:
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
       VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
       OLLAMA_URL: http://ollama:11434
-      AI_MODEL: qwen2.5:3b
+      AI_MODEL: qwen3.5:2b
       TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
       TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
@@ -228,7 +228,7 @@ services:
   # in v1. Accounts and keys come from sftpgo-hooks (vikunja_connect.py).
   # Local AI (wiki decisions 46, 51): internal only, no port published. Small models on CPU.
   ollama:
-    image: ollama/ollama:0.12.6
+    image: ollama/ollama:0.40.16
     restart: unless-stopped
     environment:
       OLLAMA_KEEP_ALIVE: 30m
