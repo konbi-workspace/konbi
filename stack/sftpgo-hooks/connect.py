@@ -60,8 +60,10 @@ def sftpgo(method, path, body=None, auth="admin", key=None):
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, None
 
-def issue_key(uid, mail):
-    """A fresh user-scope key for uid; the user is created or allowed API keys first."""
+def issue_key(uid, mail, name=KEY_NAME):
+    """A fresh user-scope key for uid named `name` (replacing that name's old keys);
+    the user is created or allowed API keys first. Each plugin has its own name, so
+    Drive's key and Photos' key to SFTPGo don't replace each other."""
     status, user = sftpgo("GET", f"/api/v2/users/{uid}")
     if status == 404:
         new = user_object(uid, mail)
@@ -75,9 +77,9 @@ def issue_key(uid, mail):
         raise RuntimeError(f"get user: {status}")
     _, keys = sftpgo("GET", "/api/v2/apikeys?limit=500")
     for k in keys or []:
-        if k.get("user") == uid and str(k.get("name", "")).startswith(KEY_NAME):
+        if k.get("user") == uid and str(k.get("name", "")) == name:
             sftpgo("DELETE", f"/api/v2/apikeys/{k['id']}")
-    status, res = sftpgo("POST", "/api/v2/apikeys", {"name": KEY_NAME, "scope": 2, "user": uid,
+    status, res = sftpgo("POST", "/api/v2/apikeys", {"name": name, "scope": 2, "user": uid,
                                                      "description": "bulwark-sftpgo, connected " + time.strftime("%Y-%m-%d")})
     if status not in (200, 201) or not res or not res.get("key"): raise RuntimeError(f"create key: {status}")
     return res["key"]

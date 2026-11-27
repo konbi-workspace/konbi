@@ -41,6 +41,9 @@ def immich(method, path, body=None, key=None, token=None):
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, None
 
+# Drive's key to Immich: only what "Add to Photos" needs (upload, check duplicates).
+DRIVE_PERMISSIONS = ["asset.upload", "asset.read", "album.read", "albumAsset.create", "user.read", "server.about"]
+
 def find_user(email):
     status, users = immich("GET", "/admin/users", key=ADMIN_KEY)
     if status != 200: raise RuntimeError(f"list users: {status}")
@@ -59,10 +62,10 @@ def as_user(user_id, email, act):
     finally:
         immich("POST", "/auth/logout", token=token)
 
-def drop_keys(token):
+def drop_keys(token, name=KEY_NAME):
     status, keys = immich("GET", "/api-keys", token=token)
     for k in keys or []:
-        if k.get("name") == KEY_NAME: immich("DELETE", f"/api-keys/{k['id']}", token=token)
+        if k.get("name") == name: immich("DELETE", f"/api-keys/{k['id']}", token=token)
 
 class ImmichBackend:
     name = "Photos"
@@ -77,7 +80,7 @@ class ImmichBackend:
     def what(self, uid):
         return (f"Bulwark Mail will be able to see, add, organise and share the photos and videos of "
                 f"<b>{html.escape(uid)}</b> in Photos (Immich).")
-    def issue(self, uid, info):
+    def issue(self, uid, info, name=KEY_NAME, permissions=None):
         email, name = info[1], (info[4] if len(info) > 4 else uid)
         user = find_user(email)
         if not user:
@@ -85,8 +88,8 @@ class ImmichBackend:
                                                          "shouldChangePassword": False, "storageLabel": uid}, key=ADMIN_KEY)
             if status not in (200, 201): raise RuntimeError(f"create user: {status} {user}")
         def make(token):
-            drop_keys(token)
-            status, made = immich("POST", "/api-keys", {"name": KEY_NAME, "permissions": PERMISSIONS}, token=token)
+            drop_keys(token, name)
+            status, made = immich("POST", "/api-keys", {"name": name, "permissions": permissions or PERMISSIONS}, token=token)
             if status not in (200, 201) or not made.get("secret"): raise RuntimeError(f"create key: {status}")
             return made["secret"]
         return as_user(user["id"], email, make)
@@ -95,5 +98,5 @@ class ImmichBackend:
         if not key: return 400, {"error": "no key"}
         status, me = immich("GET", "/users/me", key=key)           # proves the caller holds the key
         if status != 200 or not me: return 401, {"error": "key not valid"}
-        as_user(me["id"], me["email"], drop_keys)
+        as_user(me["id"], me["email"], lambda tok: drop_keys(tok, KEY_NAME))
         return 200, {"revoked": True}
