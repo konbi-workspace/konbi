@@ -81,7 +81,7 @@ try:
             page.goto(f"https://mail.{D}/en/apps/drive/files/" + urllib.parse.quote(path), wait_until="load")
             return page_frame(page, "My files", 40)
         def projects(needle, path):
-            page.goto(f"https://mail.{D}/en/apps/projects/projects{path}", wait_until="load")
+            page.goto(f"https://mail.{D}/en/apps/projects{path}", wait_until="load")
             return page_frame(page, needle, 40)
         def button(f, state): return f.locator(f"[data-testid=folder-project][data-state={state}]")
 

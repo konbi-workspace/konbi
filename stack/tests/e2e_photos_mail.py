@@ -30,7 +30,7 @@ def toast(page, text, t=40):
     return False
 
 def photos(page, sub=""):
-    page.goto(f"https://mail.{D}/en/apps/photos/photos{('/' + sub) if sub else ''}", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/photos{('/' + sub) if sub else ''}", wait_until="load")
     for _ in range(80):
         f = page_frame(page, "Photos", 2)
         if f and f.locator("[data-testid=view-title]").count(): return f

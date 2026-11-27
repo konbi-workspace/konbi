@@ -55,8 +55,8 @@ services:
 
   bulwark:
     # Our fork (konbi-bulwark, branch konbi/plugin-page-keep-frame): 1.21.2 plus a fix that
-    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi12 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.21.2-konbi12
+    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi14 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi14
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0

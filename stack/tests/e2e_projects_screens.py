@@ -47,7 +47,7 @@ try:
         context = b.new_context(viewport={"width": 1400, "height": 900})
         page = context.new_page(); sign_in(page); page.wait_for_timeout(1500)
         def projects(needle="My projects", lang="en", path=""):
-            page.goto(f"https://mail.{D}/{lang}/apps/projects/projects{path}", wait_until="load")
+            page.goto(f"https://mail.{D}/{lang}/apps/projects{path}", wait_until="load")
             return page_frame(page, needle, 40)
         # the switch is remembered by the server
         f = projects()

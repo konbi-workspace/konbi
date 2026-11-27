@@ -33,7 +33,7 @@ def main():
     with sync_playwright() as p:
         page = p.chromium.launch().new_context(viewport={"width": 1400, "height": 900}).new_page()
         sign_in(page); page.wait_for_timeout(1500)
-        page.goto(f"https://mail.{D}/en/apps/tasks/tasks/apps", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/tasks/apps", wait_until="load")
         f = page_frame(page, "Phone & apps", 40)
         ok["page"] = bool(f) and until(lambda: f.locator("[data-testid=dav-url]").count() == 1, page)
         ok["server shown"] = f.locator("[data-testid=dav-url]").inner_text() == DAV

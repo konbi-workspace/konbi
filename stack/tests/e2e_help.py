@@ -16,7 +16,7 @@ with sync_playwright() as p:
     ok["drive user"] = "alice" in txt
     ok["drive sftp/ftp not offered"] = txt.count("Not offered") == 2 and "sftp://" not in txt and "ftps://" not in txt
     page.screenshot(path="/out/help-drive.png")
-    page.goto(f"https://mail.{D}/en/apps/photos/photos/apps", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/photos/apps", wait_until="load")
     f = page_frame(page, "Back up your phone", 30); page.wait_for_timeout(1500)
     txt = f.locator("[data-testid=photos-apps]").inner_text() if f else ""
     ok["photos server"] = f"https://photos.{D}" in txt

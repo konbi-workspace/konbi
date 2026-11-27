@@ -20,7 +20,7 @@ def toast(page, text, t=30):
     return False
 
 def tasks_frame(page, sub="", needle="My tasks"):
-    page.goto(f"https://mail.{D}/en/apps/tasks/tasks{('/' + sub) if sub else ''}", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/tasks{('/' + sub) if sub else ''}", wait_until="load")
     f = page_frame(page, needle, 40)
     if not f: page.screenshot(path="/out/tasks-x.png"); sys.exit(f"tasks page didn't load ({needle})")
     return f

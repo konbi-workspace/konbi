@@ -44,7 +44,7 @@ def until(fn, t=30, page=None):
     return False
 
 def projects(page):
-    page.goto(f"https://mail.{D}/en/apps/projects/projects", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/projects", wait_until="load")
     return page_frame(page, "My projects", 40)
 
 with sync_playwright() as p:
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     ok["picker"] = bool(g)
     g.locator("[data-testid=pick-project]", has_text=NAME).get_by_role("checkbox").click()
     ok["tagged"] = until(lambda: f"Added to {NAME}" in page.locator("body").inner_text(), 15, page)   # the dialog closes
-    page.goto(f"https://mail.{D}/en/apps/projects/projects/p/{slug}", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/projects/p/{slug}", wait_until="load")
     f = page_frame(page, NAME, 40)
     ok["email in project"] = until(lambda: f.locator("[data-testid=project-mail]").count() >= 1, 30, page)
     page.screenshot(path="/out/projects-page-mail.png")
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     made = jmap([("CalendarEvent/set", {"create": {"e": {"@type": "Event", "calendarIds": {cal: True}, "title": EVENT, "start": when, "duration": "PT1H", "timeZone": "Europe/Paris"}}})])[0]
     event = made["created"]["e"]["id"]
     try:
-        page.goto(f"https://mail.{D}/en/apps/projects/projects/p/{slug}/events", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/projects/p/{slug}/events", wait_until="load")
         f = page_frame(page, "Find events", 40)   # headings are shown in capitals
         f.locator("[data-testid=find-events]").click()
         found = f.locator("[data-testid=found] [data-testid=project-event]", has_text=EVENT)
@@ -157,14 +157,14 @@ with sync_playwright() as p:
             row.get_by_role("checkbox").click()
             ok["contact switched on"] = until(lambda: row.get_attribute("data-on") == "1", 20, page)
             page.screenshot(path="/out/projects-contact.png")
-            page.goto(f"https://mail.{D}/en/apps/projects/projects/p/{slug}/people", wait_until="load")
+            page.goto(f"https://mail.{D}/en/apps/projects/p/{slug}/people", wait_until="load")
             f = page_frame(page, RENAMED, 40)
             ok["contact on project"] = until(lambda: f.locator("[data-testid=contact]", has_text="zed@supplier.test").count() == 1, 20, page)
         finally:
             jmap([("ContactCard/set", {"destroy": [card]})], "contacts")
     finally:
         jmap([("CalendarEvent/set", {"destroy": [event]})])
-    page.goto(f"https://mail.{D}/en/apps/projects/projects/p/{slug}", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/projects/p/{slug}", wait_until="load")
     f = page_frame(page, RENAMED, 40)
     # clean up: archive
     f.locator("[data-testid=archive]").click()

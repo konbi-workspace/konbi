@@ -20,7 +20,7 @@ def main():
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(1500)
         def goto(sub=""):
-            page.goto(f"https://mail.{D}/en/apps/photos/photos{('/' + sub) if sub else ''}", wait_until="load")
+            page.goto(f"https://mail.{D}/en/apps/photos{('/' + sub) if sub else ''}", wait_until="load")
             for _ in range(80):
                 f = page_frame(page, "Photos", 2)
                 if f and f.locator("[data-testid=view-title]").count(): return f
@@ -43,8 +43,8 @@ def main():
                 page.wait_for_timeout(250)
             return False
         rail = [a.get_attribute("href") for a in page.locator("a[href*='/apps/']").all()]
-        ok["drive before photos"] = rail.index("/apps/drive/files") < rail.index("/apps/photos/photos") if "/apps/photos/photos" in rail else False
-        ok["tasks before drive"] = rail.index("/apps/tasks/tasks") < rail.index("/apps/drive/files") if "/apps/tasks/tasks" in rail else False
+        ok["drive before photos"] = rail.index("/apps/drive/files") < rail.index("/apps/photos") if "/apps/photos" in rail else False
+        ok["tasks before drive"] = rail.index("/apps/tasks") < rail.index("/apps/drive/files") if "/apps/tasks" in rail else False
 
         f = goto()
         nav = f.locator("[data-testid=photos-nav]").inner_text()

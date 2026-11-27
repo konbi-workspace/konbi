@@ -14,6 +14,10 @@ the routes the Projects plugin uses (served by caldav_tokens.py, port 8004):
   POST /project-folder {path, name, ref, members}   a project from that folder
   GET  /project-folders                   my active projects and where I see their folders
   GET  /projects/<slug>                   one project + overview (files, tasks, album)
+  GET  /project-covers                    {slug: photo id}: my projects that have a photo
+  GET  /projects/<slug>/cover             that photo (an image, about 1440 px)
+  GET  /projects/<slug>/photos            its newest photos and videos
+  GET  /projects/<slug>/photos/<id>       a thumbnail of one of them
   PUT  /projects/<slug>/members {members} the team (only members may change it)
   PUT  /projects/<slug>/contacts {contacts} outside people: [{name, email, role}]
   PUT  /projects/<slug>/settings {name, ref} rename; folder, album and Tasks project follow
@@ -419,9 +423,52 @@ def album_of(p):
     """The group album Photos keeps for the project (group_albums.py): {id, count}."""
     if not os.environ.get("IMMICH_URL"): return None
     import group_albums as ga
-    s, albums = ga.immich("GET", "/albums", key=ga.service_key())
-    a = next((a for a in albums or [] if a.get("albumName") == p["name"] and ga.MARK in (a.get("description") or "")), None) if s == 200 else None
+    a = ga.albums().get(p["name"])
     return {"id": a["id"], "count": a.get("assetCount", 0)} if a else None
+
+def covers(uid):
+    """The photos behind my projects' cards: {slug: photo id}, the cover of each project's
+    album (chosen in Photos). Only for people who use Photos."""
+    if not os.environ.get("IMMICH_URL"): return {}
+    import group_albums as ga
+    if uid not in ga.files_members(): return {}
+    albums = ga.albums()
+    found = {p["slug"]: (albums.get(p["name"]) or {}).get("albumThumbnailAssetId") for p in mine(uid)}
+    return {slug: photo for slug, photo in found.items() if photo}
+
+def cover_image(uid, p):
+    """(bytes, content type) of one of my projects' cover photo."""
+    import group_albums as ga, immich_connect as ic
+    photo = covers(uid).get(p["slug"])
+    found = ic.image(photo, ga.service_key()) if photo else None
+    if not found: raise Error(404, "no cover")
+    return found
+
+PHOTOS_SHOWN = 24
+
+def _in_album(uid, p, **query):
+    """Photos and videos of my project's album, newest first (a search in that album only)."""
+    import group_albums as ga, immich_connect as ic
+    album = ga.albums().get(p["name"]) if os.environ.get("IMMICH_URL") and uid in ga.files_members() else None
+    if not album: raise Error(404, "no photos")
+    status, found = ic.immich("POST", "/search/metadata", {"albumIds": [album["id"]], "order": "desc", **query}, key=ga.service_key())
+    if status == 400: return []                       # not a photo id
+    if status != 200: raise Error(502, "upstream")
+    return found["assets"]["items"]
+
+def photos(uid, p):
+    """The newest photos and videos of my project: [{id, name, video, duration (ms)}]."""
+    return [{"id": a["id"], "name": a.get("originalFileName") or "", "video": a.get("type") == "VIDEO",
+             "duration": a.get("duration") if a.get("type") == "VIDEO" else None} for a in _in_album(uid, p, size=PHOTOS_SHOWN)]
+
+def photo_thumbnail(uid, p, photo):
+    """(bytes, content type) of a small picture of one photo or video of my project. The
+    service's key sees every group album, so the photo must be in this project's."""
+    import group_albums as ga, immich_connect as ic
+    if not any(a["id"] == photo for a in _in_album(uid, p, id=photo, size=1)): raise Error(404, "not found")
+    found = ic.image(photo, ga.service_key(), size="thumbnail")
+    if not found: raise Error(404, "not found")
+    return found
 
 def loop():
     """Keep each project's Tasks sharing in line with LLDAP (members changed in the admin)."""

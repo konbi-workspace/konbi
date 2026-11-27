@@ -17,7 +17,7 @@ def box(f):
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1400, "height": 900})
     sign_in(page); page.wait_for_timeout(1500)
-    page.goto(f"https://mail.{D}/en/apps/tasks/tasks/updates", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/tasks/updates", wait_until="load")
     f = page_frame(page, "Updates", 40)
     for _ in range(80):
         if f.locator("[data-testid=email-pref]").count(): break

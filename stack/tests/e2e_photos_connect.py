@@ -24,7 +24,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); ctx = b.new_context(viewport={"width": 1300, "height": 850}); page = ctx.new_page()
         sign_in(page); page.wait_for_timeout(1500)
-        page.goto(f"https://mail.{D}/en/apps/photos/photos", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/photos", wait_until="load")
         f = frame(page)
         if f.get_by_role("button", name="Disconnect").count():           # start clean
             f.get_by_role("button", name="Disconnect").click(); page.wait_for_timeout(3000); f = frame(page)

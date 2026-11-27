@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi7`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi14`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -142,8 +142,10 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
   authenticated), and replace a key the server refuses. Plugin pages follow the install
-  order in the app bar (Drive before Photos). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi7 ~/konbi/konbi-bulwark` (the Dockerfile
+  order in the app bar (Drive before Photos). Mail's folder menu is headed like the other apps':
+  the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
+  is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
+  `docker build -t konbi-bulwark:1.21.2-konbi14 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
@@ -160,6 +162,10 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 ## Tasks on phones (CalDAV)
 
 Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays internal. People sign in with a phone password made in Tasks › Phone & apps: `sftpgo-hooks` (`caldav_tokens.py`, port 8004) creates it in Vikunja for them, reached through Bulwark's proxy with the provisioned `tasks/caldav` credential. Test: `tests/e2e_tasks_caldav.py`.
+
+## Project photos
+
+All projects shows each project on its album's cover (bulwark-projects 0.5.0, wiki decision 61), and a project's page its newest photos and videos as thumbnails (0.6.0, decision 62). `sftpgo-hooks` serves `GET /project-covers`, `/projects/<slug>/cover`, `/projects/<slug>/photos` and `/photos/<id>` to members who use Photos, with the group-albums account's key (`group_albums.py`). Tests: `tests/check_project_photos.py` (access) and `tests/e2e_projects_grid.py`; both need the sample photos and video in the dev albums.
 
 ## Tasks emails
 

@@ -9,7 +9,7 @@ from e2e_photos_app import png
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1400, "height": 900})
     sign_in(page); page.wait_for_timeout(1500)
-    page.goto(f"https://mail.{D}/en/apps/photos/photos/people", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/photos/people", wait_until="load")
     f = page_frame(page, "People", 30); page.wait_for_timeout(1500)
     page.screenshot(path="/out/upload-menu.png")
     name = f"menu-{int(time.time())}.png"
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     for _ in range(120):
         if re.search(r"1 uploaded|already", page.locator("body").inner_text()): done = True; break
         page.wait_for_timeout(250)
-    on_timeline = "/apps/photos/photos" in page.url and "people" not in page.url
+    on_timeline = "/apps/photos" in page.url and "people" not in page.url
     print({"uploaded": done, "timeline opened": on_timeline})
     f = page_frame(page, "Photos", 10)
     first = f.locator("[data-testid=photo-tile]").first; first.hover(); first.locator("[data-testid=tile-check]").click()

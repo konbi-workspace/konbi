@@ -65,7 +65,7 @@ def main():
         page.screenshot(path="/out/tasks-from-email-dialog.png")
         f.get_by_role("button", name="Create the task").click()
         ok["created toast"] = until(lambda: f"Task created: Venue quote {STAMP}" in page.locator("body").inner_text(), 20, page)
-        page.goto(f"https://mail.{D}/en/apps/tasks/tasks", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/tasks", wait_until="load")
         g = page_frame(page, "My tasks", 40)
         ok["in my tasks"] = until(lambda: g.locator("[data-testid=task-row]", has_text=f"Venue quote {STAMP}").count() == 1, 20, page)
         g.locator("[data-testid=task-row]", has_text=f"Venue quote {STAMP}").click()
@@ -78,7 +78,7 @@ def main():
         g.get_by_role("button", name=re.compile("Open the email")).click()
         ok["email reopened"] = until(lambda: "/apps/tasks" not in page.url and f"Venue quote {STAMP}" in page.locator("body").inner_text(), 20, page)
         # Clean up: delete the task.
-        page.goto(f"https://mail.{D}/en/apps/tasks/tasks", wait_until="load"); g = page_frame(page, "My tasks", 40)
+        page.goto(f"https://mail.{D}/en/apps/tasks", wait_until="load"); g = page_frame(page, "My tasks", 40)
         until(lambda: g.locator("[data-testid=task-row]", has_text=f"Venue quote {STAMP}").count() == 1, 20, page)
         g.locator("[data-testid=task-row]", has_text=f"Venue quote {STAMP}").click()
         g.get_by_role("button", name="Delete task").click(); page.wait_for_timeout(500); g.get_by_role("button", name=re.compile("^Delete")).last.click()

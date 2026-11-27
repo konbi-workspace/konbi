@@ -13,7 +13,7 @@ def main():
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(1500)
         t0 = time.time()
-        page.goto(f"https://mail.{D}/en/apps/photos/photos", wait_until="load")
+        page.goto(f"https://mail.{D}/en/apps/photos", wait_until="load")
         f = None
         for _ in range(60):
             f = page_frame(page, "Photos")

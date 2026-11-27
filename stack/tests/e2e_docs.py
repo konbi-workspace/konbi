@@ -31,7 +31,7 @@ def main():
         sign_in(page); page.wait_for_timeout(2000)
         page.goto(f"https://mail.{D}/en/apps/drive/files", wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(1000)
-        f.get_by_role("button", name="New", exact=True).first.click(); f.get_by_role("menuitem", name="Document").click(); page.wait_for_timeout(800)
+        f.get_by_role("button", name="New", exact=True).first.click(); f.get_by_role("menuitem", name="Document", exact=True).click(); page.wait_for_timeout(800)
         page.get_by_role("dialog").locator("input").first.fill(NAME); page.keyboard.press("Enter")
         page.wait_for_url(re.compile(r"/~edit/docs%20check%20\d+\.docx$"), timeout=15000)
         path = "/" + urllib.parse.quote(NAME + ".docx")

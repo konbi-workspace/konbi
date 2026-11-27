@@ -29,7 +29,7 @@ with sync_playwright() as p:
     sign_in(page); page.wait_for_timeout(2000)
     ok["count on Tasks"] = until(lambda: badge(page) >= 2, page, 90)   # first poll at start, then every minute
     start = badge(page)
-    page.goto(f"https://mail.{D}/en/apps/tasks/tasks/updates", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/tasks/updates", wait_until="load")
     f = page_frame(page, "Updates", 40)
     ok["updates listed"] = bool(f) and until(lambda: f.locator("[data-testid=update][data-unread=true]", has_text="Alice Test gave you a task").count() >= 1, page)
     ok["comment listed"] = f.locator("[data-testid=update]", has_text=f"Alice Test commented on {TASK}").count() >= 1

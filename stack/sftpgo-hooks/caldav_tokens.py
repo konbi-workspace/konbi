@@ -81,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
     def _projects(self, method):
         """Projects routes (projects.py): True when handled."""
         path = self.path.split("?", 1)[0]
-        if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking", "/project-folder", "/project-folders")): return False
+        if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking", "/project-folder", "/project-folders", "/project-covers")): return False
         uid = self._who()
         if not uid: return True
         import projects as pr
@@ -104,6 +104,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.log_message("project made from a folder by %s", uid)
                 return self.send(201, pr.public(p)) or True
             if path == "/project-folders" and method == "GET": return self.send(200, pr.my_folders(uid)) or True
+            if path == "/project-covers" and method == "GET": return self.send(200, pr.covers(uid)) or True
             if path == "/projects" and method == "GET": return self.send(200, [pr.public(p) for p in pr.mine(uid)]) or True
             if path == "/projects/folders" and method == "GET": return self.send(200, pr.team_groups_of(uid)) or True
             if path == "/projects/adopt" and method == "POST": return self.send(201, pr.public(pr.adopt(uid, body.get("name"), body.get("ref")))) or True
@@ -114,6 +115,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(parts) >= 2:
                 p = pr.find(uid, parts[1])
                 if len(parts) == 2 and method == "GET": return self.send(200, pr.overview(uid, p)) or True
+                if parts[2:] == ["cover"] and method == "GET": return self.send_image(*pr.cover_image(uid, p)) or True
+                if parts[2:] == ["photos"] and method == "GET": return self.send(200, pr.photos(uid, p)) or True
+                if len(parts) == 4 and parts[2] == "photos" and method == "GET": return self.send_image(*pr.photo_thumbnail(uid, p, parts[3])) or True
                 if parts[2:] == ["members"] and method == "PUT": return self.send(200, pr.public(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))) or True
                 if parts[2:] == ["contacts"] and method == "PUT": return self.send(200, pr.public(pr.set_contacts(p, body.get("contacts") or []))) or True
                 if parts[2:] == ["settings"] and method == "PUT": return self.send(200, pr.public(pr.rename(p, body.get("name", p["name"]), body.get("ref")))) or True
@@ -134,6 +138,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         if body is not None: self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
+        self.end_headers(); self.wfile.write(raw)
+
+    def send_image(self, raw, kind):
+        self.send_response(200)
+        for name, value in (("Content-Type", kind), ("Content-Length", str(len(raw))), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff")):
+            self.send_header(name, value)
         self.end_headers(); self.wfile.write(raw)
 
     def _who(self):
