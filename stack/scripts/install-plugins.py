@@ -37,10 +37,20 @@ call("POST", "/api/admin/auth", {"password": env["BULWARK_ADMIN_PASSWORD"]})
 
 policy = call("GET", "/api/admin/policy")
 policy = policy.get("policy", policy)
+changed = []
 if not policy["features"].get("pluginsEnabled"):
-    policy["features"]["pluginsEnabled"] = True
+    policy["features"]["pluginsEnabled"] = True; changed.append("plugins turned on")
+# Tasks live in the Tasks plugin (Vikunja): the calendar's own task list is off for
+# everyone (wiki decision 48), so there is one place for tasks.
+if policy["features"].get("calendarTasksEnabled", True):
+    policy["features"]["calendarTasksEnabled"] = False; changed.append("calendar tasks off")
+off = {"locked": True, "value": False, "hidden": True}
+for key in ("enableCalendarTasks", "showTasksOnCalendar"):
+    if policy.setdefault("restrictions", {}).get(key) != off:
+        policy["restrictions"][key] = off; changed.append(f"{key} locked off")
+if changed:
     call("PUT", "/api/admin/policy", policy)
-    print("policy: plugins turned on")
+    print("policy:", ", ".join(changed))
 
 zips = sys.argv[1:] or [os.path.join(HERE, "..", "..", "..", "bulwark-sftpgo", "bulwark-sftpgo.zip")]
 for z in zips:
