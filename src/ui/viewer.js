@@ -102,7 +102,6 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
         actions?.share && !trash ? tool(t('sel.share'), '🔗', () => actions.share([asset.id])) : null,
         actions?.attach && !trash ? tool(t('sel.attach'), '✉', () => actions.attach([asset.id])) : null,
         actions?.download ? tool(t('sel.download'), '⤓', () => actions.download([asset.id])) : null,
-        actions?.addToDrive && !trash ? tool(t('sel.addToDrive'), '☁', () => actions.addToDrive([asset.id])) : null,
         trash ? tool(t('sel.restore'), '↺', restore, { 'data-testid': 'viewer-restore' }) : tool(t('sel.delete'), '🗑', del, { 'data-testid': 'viewer-delete' }),
         tool(t('viewer.close'), '×', onClose, { style: { ...btn, fontSize: 20 } })),
       nav(t('viewer.prev'), 'left', index - 1),

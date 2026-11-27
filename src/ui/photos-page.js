@@ -12,7 +12,6 @@ import { createThumbs } from '../lib/thumbs.js';
 import { openRoute, parseRoute } from '../lib/routes.js';
 import { fileName } from '../lib/format.js';
 import { uploadFiles } from '../lib/upload.js';
-import { addToDrive } from '../lib/drive.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
@@ -216,15 +215,6 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     addToAlbum: (assetIds) => setDialog({ type: 'album', ids: assetIds }),
     share: (assetIds) => setDialog({ type: 'link', ids: assetIds }),
     download,
-    addToDrive: async (assetIds) => {
-      try {
-        api.toast.success(t('drive.copying', { count: assetIds.length }));
-        const res = await addToDrive(api, immich, assetIds);
-        if (res.saved) api.toast.success(t('drive.saved', { count: res.saved, folder: res.folder.replace(/^\//, '') }));
-        if (res.tooLarge.length) api.toast.error(t('drive.tooLarge', { count: res.tooLarge.length }));
-        selection.clear();
-      } catch (err) { api.toast.error(err.code === 'no_drive' ? t('drive.none') : err.message); }
-    },
   };
 
   const bulk = async (fn, msg) => { try { await fn(); api.toast.success(t(msg, { count: ids.length })); } catch (err) { api.toast.error(err.message); } changed(); };
@@ -245,7 +235,6 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
           h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')),
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
-          h(Button, { key: 'drive', size: 'sm', variant: 'secondary', onClick: () => void actions.addToDrive(ids), 'data-testid': 'sel-drive' }, t('sel.addToDrive')),
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
           h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
         ]) : null;

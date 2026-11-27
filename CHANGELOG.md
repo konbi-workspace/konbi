@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 (2026-11-27)
+
+- Removed **Add to Drive** (0.6.0) and its Drive credential: Photos and Drive stay separate.
+
 ## 0.7.0 (2026-11-27)
 
 - **Phone & apps** page: Immich app store links (App Store, Google Play, F-Droid), setup steps

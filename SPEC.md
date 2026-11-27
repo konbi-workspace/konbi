@@ -240,7 +240,7 @@ duplicate.read user.read server.about` (exact list fixed in M1; never `admin*`,
 | M2 | **Done (0.4.0)** except big videos in place: F3 albums, F9 shared links; videos over 25 MB open in Immich (§7 player page not built) |
 | M3 | **Done (0.5.0).** F11 attach (preview-size JPEG or originals, or a link), F12 share an album, F13 save from mail |
 | M4 | **Done (0.4.0), basic:** F4 people (name; no merge/hide yet), F5 smart search (no filters/suggestions yet), F6 places |
-| M5 | **Done (0.6.0-0.7.0).** F10 Add to Drive / Add to Photos (Drive 0.20.0), F15 group albums (sftpgo-hooks/group_albums.py), F14 on this day (strip above the timeline) |
+| M5 | **Done (0.6.0-0.7.0).** F10 dropped (lip, 2026-11-27: Photos and Drive stay separate), F15 group albums (sftpgo-hooks/group_albums.py), F14 on this day (strip above the timeline) |
 
 ## 11. Testing
 
@@ -253,7 +253,7 @@ search by text in a picture (OCR), play a video.
 ## 12. Open questions
 
 1. ~~Who gets Photos~~: everyone in `files` (default taken 2026-11-27, can change).
-2. **Drive as a library** (default taken: copies only, F10; reopen to index a folder): index a folder of each Drive (`Photos`) as an Immich library,
+2. **Drive as a library**: no link between Drive and Photos (lip, 2026-11-27; F10 dropped): index a folder of each Drive (`Photos`) as an Immich library,
    the whole Drive, or nothing (copies only, F10)?
 3. ~~Group albums~~ (F15): yes, owned by a service account (`IMMICH_SERVICE_EMAIL`), members of the group who are in `files` as editors (default taken).
 4. **Quota:** a default per person (e.g. 50 GiB) and an LLDAP attribute to change it?

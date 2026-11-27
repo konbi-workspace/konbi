@@ -46,6 +46,5 @@ export function AppsView({ api, origin, narrow, openMenu, go }) {
           TOOLS.map((x) => h('div', { key: x.id, style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
             h('div', { style: { flex: 1, minWidth: 200 } }, h(Text, { weight: 'medium' }, t(`apps.tool.${x.id}`)), h(Text, { size: 'sm', tone: 'muted' }, t(`apps.tool.${x.id}.what`))),
             link(t('apps.more'), x.url))),
-          h(Text, { size: 'sm', tone: 'muted' }, t('apps.drive')),
           h('div', null, h(Button, { size: 'sm', variant: 'ghost', onClick: () => void api.ui.openPage('drive', '~help') }, t('apps.driveHelp')))))));
 }
