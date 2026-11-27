@@ -44,6 +44,7 @@ def main():
             return False
         rail = [a.get_attribute("href") for a in page.locator("a[href*='/apps/']").all()]
         ok["drive before photos"] = rail.index("/apps/drive/files") < rail.index("/apps/photos/photos") if "/apps/photos/photos" in rail else False
+        ok["tasks before drive"] = rail.index("/apps/tasks/tasks") < rail.index("/apps/drive/files") if "/apps/tasks/tasks" in rail else False
 
         f = goto()
         nav = f.locator("[data-testid=photos-nav]").inner_text()
