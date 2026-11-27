@@ -164,3 +164,7 @@ Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays 
 ## Tasks emails
 
 Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port 2525, internal only). It drops mail for people who turned Tasks emails off (`/state/mail-optout.json`, set from Tasks › Updates) and passes the rest to Stalwart, logged in as `tasks@<mail domain>` (LLDAP user `tasks-mail`, password `TASKS_MAIL_PASSWORD`; hidden from the directory). Unauthenticated mail from a local address lands in Spam, hence the login. Test: `scripts/test.sh` (opt-out block).
+
+## Local AI
+
+`ollama` (ollama/ollama:0.12.6, internal only, 4 CPUs / 5 GB max) runs small models on the CPU; the model files are in the `ollama-models` volume (`docker compose exec ollama ollama pull qwen2.5:3b` after a fresh install). `sftpgo-hooks` uses it: `ai_drafts.py` (task from an email: title, deadline words, urgency) with `ai_dates.py` (French/English deadline words to a date, in code, never by the model), served at `POST /ai/task-draft` on port 8004 (the plugin's `caldav` credential). Nothing is logged but the user name. Wiki decisions 46 and 51.

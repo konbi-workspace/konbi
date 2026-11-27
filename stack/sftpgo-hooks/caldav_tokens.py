@@ -9,12 +9,14 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   DELETE /caldav/tokens/<id>
   GET    /mail-prefs           {email: bool}   Tasks emails on (default) or off
   PUT    /mail-prefs           {email: bool}   also sets Vikunja's reminder/overdue mails
+  POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
 import json, os, re, secrets, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import vikunja_connect as vc
 import mail_relay
 import hooks
+import datetime as dt
 
 ORIGIN = os.environ.get("CALDAV_TOKENS_ORIGIN", "http://sftpgo-hooks:8004")
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "caldav-keys.json")
@@ -85,6 +87,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, [{"id": t["id"], "created": t["created"]} for t in toks or []])
 
     def do_POST(self):
+        if self.path == "/ai/task-draft":
+            uid = self._who()
+            return self._ai_draft(uid) if uid else None
         if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
@@ -95,6 +100,22 @@ class Handler(BaseHTTPRequestHandler):
         if s not in (200, 201): return self.send(502, {"error": "upstream"})
         self.log_message("caldav password created for %s", uid)
         self.send(201, {"id": t["id"], "created": t["created"], "token": t["token"]})
+
+    def _ai_draft(self, uid):
+        try: req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64 * 1024)) or b"{}")
+        except ValueError: return self.send(400, {"error": "bad json"})
+        try: today = dt.date.fromisoformat(str(req.get("today") or ""))
+        except ValueError: today = dt.date.today()
+        email = {k: str(req.get(k) or "") for k in ("subject", "from", "text")}
+        projects = [str(p)[:100] for p in (req.get("projects") or [])][:200]
+        try:
+            import ai_drafts
+            draft = ai_drafts.task_draft(email, projects, today)
+        except Exception as e:
+            self.log_message("ai draft for %s failed: %s", uid, e)
+            return self.send(503, {"error": "ai unavailable"})
+        self.log_message("ai draft for %s", uid)   # never the email itself
+        self.send(200, draft)
 
     def do_PUT(self):
         if self.path != "/mail-prefs": return self.send(404, {"error": "not found"})

@@ -185,6 +185,8 @@ services:
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
       VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
+      OLLAMA_URL: http://ollama:11434
+      AI_MODEL: qwen2.5:3b
       TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
       TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
@@ -224,6 +226,21 @@ services:
   # Immich 3.4.2 (photos), versions as in its release compose. Spike for the Photos plugin
   # Tasks (bulwark-vikunja SPEC): API only, reached through Bulwark's proxy; no public site
   # in v1. Accounts and keys come from sftpgo-hooks (vikunja_connect.py).
+  # Local AI (wiki decisions 46, 51): internal only, no port published. Small models on CPU.
+  ollama:
+    image: ollama/ollama:0.12.6
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 5g
+
   vikunja:
     image: vikunja/vikunja:2.8.0
     restart: unless-stopped
@@ -313,6 +330,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  ollama-models:
   vikunja-files:
   vikunja-db:
   hooks-state:

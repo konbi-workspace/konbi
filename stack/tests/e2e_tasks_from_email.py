@@ -1,4 +1,4 @@
-"""Tasks M3: a task from an email. alice mails herself (composer), opens the message, clicks
+"""Tasks M3: a task from an email. alice mails herself (composer); the AI suggests the draft, opens the message, clicks
 "Make a task", checks the draft (title without "Re:", notes from the body), creates it;
 the task is in My tasks with "Open the email", which opens the message again.
 Usage: python e2e_tasks_from_email.py"""
@@ -52,8 +52,16 @@ def main():
         btn.first.click()
         f = page_frame(page, "New task from this email", 30) or page_frame(page, "Create the task", 30)
         ok["dialog"] = bool(f) and until(lambda: f.locator("[data-testid=draft-title]").count() > 0, 30, page)
-        ok["title cleaned"] = f.locator("[data-testid=draft-title]").input_value() == f"Venue quote {STAMP}"
+        # Before the AI answers, the subject without "Re:"; the AI may already have replaced it.
+        ok["title cleaned"] = f.locator("[data-testid=draft-title]").input_value() == f"Venue quote {STAMP}" or f.locator("[data-testid=ai-status][data-state=done]").count() == 1
         ok["notes from body"] = "venue quote before Friday" in f.locator("[data-testid=draft-notes]").input_value()
+        # The local AI (wiki decision 51) fills in title, due date and priority within ~30 s.
+        ok["ai suggested"] = until(lambda: f.locator("[data-testid=ai-status]").get_attribute("data-state") in ("done", "notActionable"), 90, page)
+        ok["ai due date"] = f.locator("[data-testid=draft-due]").input_value() != ""
+        ai_title = f.locator("[data-testid=draft-title]").input_value()
+        print("AI draft:", ai_title, "|", f.locator("[data-testid=draft-due]").input_value(), "| priority", f.locator("[data-testid=draft-priority]").input_value())
+        ok["ai title"] = bool(ai_title.strip())
+        f.locator("[data-testid=draft-title]").fill(f"Venue quote {STAMP}")   # what the user types wins
         page.screenshot(path="/out/tasks-from-email-dialog.png")
         f.get_by_role("button", name="Create the task").click()
         ok["created toast"] = until(lambda: f"Task created: Venue quote {STAMP}" in page.locator("body").inner_text(), 20, page)
