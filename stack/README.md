@@ -172,3 +172,7 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 ### Automatic mail sorting
 
 `mail_sorter.py` (in sftpgo-hooks, every 60 s) puts one label on each new inbox email of every mail user who hasn't turned it off: `$label:action-needed`, `invoices`, `clients`, `newsletters`, `notifications` or `personal` (`ai_sort.py`; emails with a List-Unsubscribe header are Newsletters without asking the model), plus `$konbi-sorted` so it's looked at once. Nothing is moved or deleted, and nothing about the emails is logged. It signs in over IMAP as `<user>%sorter` with the `mail-sorter` LLDAP account (`MAIL_SORTER_PASSWORD`), which Stalwart lets act for users (permission `impersonate`, granted by `scripts/setup-stalwart.sh`; run it again after the first start, once the account is known to Stalwart). The switch and the tags are in the AI plugin (`bulwark-ai`). Opt-outs: `/state/mail-sort.json`. Wiki decision 52.
+
+### Email → calendar event
+
+`ai_events.py` at `POST /ai/event-draft` (same service): the model names the event and quotes the words giving day and time; `ai_dates.py` resolves them; length and place are kept only if written in the email. The AI plugin's "Add to calendar" fills its draft with it. Wiki decision 53.

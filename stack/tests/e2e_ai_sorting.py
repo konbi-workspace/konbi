@@ -21,9 +21,6 @@ def wait(fn, t=30, page=None):
 with sync_playwright() as p:
     page = p.chromium.launch().new_page(viewport={"width": 1400, "height": 900})
     sign_in(page); page.wait_for_timeout(1500)
-    page.goto(f"https://mail.{D}/en", wait_until="load")
-    ok["labels in tags"] = wait(lambda: "Action needed" in page.locator("body").inner_text() and "Newsletters" in page.locator("body").inner_text(), 40, page)
-    page.screenshot(path="/out/ai-tags.png")
     page.goto(f"https://mail.{D}/en/settings", wait_until="load"); page.wait_for_timeout(4000)
     page.get_by_text(re.compile(r"^Add-ons$")).first.click(); page.wait_for_timeout(1500)
     page.get_by_text("AI", exact=True).first.click(); page.wait_for_timeout(3000)
@@ -32,7 +29,9 @@ with sync_playwright() as p:
     ok["section"] = bool(f) and wait(lambda: f.locator("[data-testid=sort-state]").count() == 1, 20, page)
     if ok["section"]:
         st = lambda: f.locator("[data-testid=sort-state]").get_attribute("data-on")
-        ok["on by default"] = st() == "1"
+        if st() == "0":   # an earlier run stopped half-way: start from "on"
+            f.get_by_role("switch").first.click(); wait(lambda: st() == "1", 10, page)
+        ok["on"] = st() == "1"
         page.screenshot(path="/out/ai-settings.png")
         f.get_by_role("switch").first.click()
         ok["turned off"] = wait(lambda: st() == "0", 10, page)
@@ -43,5 +42,8 @@ with sync_playwright() as p:
         ok["off is kept"] = wait(lambda: f.locator("[data-testid=sort-state]").get_attribute("data-on") == "0", 20, page)
         f.get_by_role("switch").first.click()
         ok["back on"] = wait(lambda: f.locator("[data-testid=sort-state]").get_attribute("data-on") == "1", 10, page)
+    page.goto(f"https://mail.{D}/en", wait_until="load")
+    ok["labels in tags"] = wait(lambda: "Action needed" in page.locator("body").inner_text() and "Newsletters" in page.locator("body").inner_text(), 40, page)
+    page.screenshot(path="/out/ai-tags.png")
     print(ok); print("ai sorting ok:", all(ok.values()))
     sys.exit(0 if all(ok.values()) else 1)

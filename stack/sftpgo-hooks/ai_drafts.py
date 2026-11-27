@@ -33,7 +33,7 @@ def _chat(system, user, schema, timeout=150):
         return json.loads(json.load(r)["message"]["content"])
 
 FR = re.compile(r"\b(le|la|les|des|une|est|pour|vous|nous|avec|merci|bonjour|pouvez|avant|dans|sur|pas)\b", re.I)
-EN = re.compile(r"\b(the|and|you|your|for|with|thanks|please|could|can|will|this|that|before)\b", re.I)
+EN = re.compile(r"\b(the|and|you|your|for|with|thanks|please|could|can|will|this|that|before|we|on|at|is|are|next|week|hi|shall|would|let|of|to|it)\b", re.I)
 
 def language(text):
     return "French" if len(FR.findall(text)) > len(EN.findall(text)) else "English"

@@ -11,6 +11,7 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
   PUT    /mail-prefs           {email: bool}   also sets Vikunja's reminder/overdue mails
   GET    /sort-prefs           -> {sort: bool, labels: [...]}   automatic mail sorting (decision 52)
   PUT    /sort-prefs           {sort: bool}
+  POST   /ai/event-draft       {subject, from, text, today} -> a calendar event draft (ai_events.py)
   POST   /ai/task-draft        {subject, from, text, projects, today} -> a task draft (ai_drafts.py)
 """
 import json, os, re, secrets, threading
@@ -98,6 +99,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, [{"id": t["id"], "created": t["created"]} for t in toks or []])
 
     def do_POST(self):
+        if self.path == "/ai/event-draft":
+            uid = self._who()
+            return self._ai_draft(uid, "event") if uid else None
         if self.path == "/ai/task-draft":
             uid = self._who()
             return self._ai_draft(uid) if uid else None
@@ -112,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         self.log_message("caldav password created for %s", uid)
         self.send(201, {"id": t["id"], "created": t["created"], "token": t["token"]})
 
-    def _ai_draft(self, uid):
+    def _ai_draft(self, uid, kind="task"):
         try: req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64 * 1024)) or b"{}")
         except ValueError: return self.send(400, {"error": "bad json"})
         try: today = dt.date.fromisoformat(str(req.get("today") or ""))
@@ -120,8 +124,12 @@ class Handler(BaseHTTPRequestHandler):
         email = {k: str(req.get(k) or "") for k in ("subject", "from", "text")}
         projects = [str(p)[:100] for p in (req.get("projects") or [])][:200]
         try:
-            import ai_drafts
-            draft = ai_drafts.task_draft(email, projects, today)
+            if kind == "event":
+                import ai_events
+                draft = ai_events.event_draft(email, today)
+            else:
+                import ai_drafts
+                draft = ai_drafts.task_draft(email, projects, today)
         except Exception as e:
             self.log_message("ai draft for %s failed: %s", uid, e)
             return self.send(503, {"error": "ai unavailable"})
