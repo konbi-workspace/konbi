@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 (2026-11-27)
+
+- **Search** moves from the menu to each view's header, like Drive's filter (an icon on phones);
+  Enter runs the smart search.
+- The upload button in the menu header is Drive's (same component and icon).
+
 ## 1.0.2 (2026-11-27)
 
 - **Upload** moves to the menu header (icon, like Drive): into the open timeline or album you own,

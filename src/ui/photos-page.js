@@ -4,7 +4,7 @@
 // only shows where Bulwark has none.
 
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Icon, Loading, Page, Text } from '@plugin-host/ui';
+import { Alert, Button, Icon, Loading, Page, Text, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { createImmich, supportedVersion, toItem } from '../lib/immich.js';
 import { connect, getConnection, serverOf } from '../lib/connection.js';
@@ -16,7 +16,7 @@ import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
 import { AlbumsView, LinksView, PeopleView, PlacesView } from './collections.js';
-import { Header } from './header.js';
+import { Header, SearchContext } from './header.js';
 import { Memories } from './memories.js';
 import { AppsView } from './apps-view.js';
 
@@ -112,13 +112,9 @@ function App({ api, origin, user, path, onExpired }) {
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } },
       h('span', { style: { flex: 1 } }, t('app.title')),
-      h('button', { type: 'button', title: t('upload.button'), 'aria-label': t('upload.button'), 'data-testid': 'photos-upload', onClick: () => fileRef.current?.click(),
-        style: { border: 0, background: 'none', padding: 6, borderRadius: 6, cursor: 'pointer', color: 'inherit', display: 'flex' } }, h(Icon, { name: 'upload', size: 16 })),
+      h(ToolbarButton, { icon: 'upload', label: t('upload.button'), compact: true, onClick: () => fileRef.current?.click(), 'data-testid': 'photos-upload' }),
       h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
-    h('form', { style: { padding: '10px 12px 4px' }, onSubmit: (e) => { e.preventDefault(); if (query.trim()) go('search', query.trim()); } },
-      h('input', { type: 'search', value: query, onChange: (e) => setQuery(e.target.value), placeholder: t('search.placeholder'), 'aria-label': t('search.placeholder'), 'data-testid': 'photos-search',
-        style: { width: '100%', boxSizing: 'border-box', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--color-border)', background: 'var(--color-background)', color: 'inherit', font: 'inherit', fontSize: 14 } })),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
       ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
@@ -133,9 +129,11 @@ function App({ api, origin, user, path, onExpired }) {
   else if (route.kind === 'links') view = h(LinksView, common);
   else if (route.kind === 'apps') view = h(AppsView, common);
 
+  const searchCtx = { query, setQuery, submit: () => { if (query.trim()) go('search', query.trim()); } };
   return h('div', { style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
     !narrow || menu ? side : null,
-    h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } }, view));
+    h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } },
+      h(SearchContext.Provider, { value: searchCtx }, view)));
 }
 
 function NavRow({ icon, label, active, color, onClick }) {
