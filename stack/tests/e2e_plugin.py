@@ -17,6 +17,12 @@ def sign_in(page):
     if pw.count() == 0:
         page.keyboard.press("Enter"); page.wait_for_timeout(1500); pw = page.locator("input[type=password]:visible")
     pw.first.fill(PW); page.keyboard.press("Enter")
+    # First sign-in to Bulwark: Stalwart asks once to allow it.
+    for _ in range(60):
+        if re.search(r"/([a-z]{2}/)?mail/", page.url): break
+        allow = page.get_by_role("button", name="Allow", exact=True)
+        if allow.count() and allow.first.is_visible(): allow.first.click()
+        page.wait_for_timeout(500)
     page.wait_for_url(re.compile(r"/([a-z]{2}/)?mail/"), timeout=45000)
 
 def plugin_frame(page):

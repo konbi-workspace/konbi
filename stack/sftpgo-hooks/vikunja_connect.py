@@ -80,6 +80,7 @@ def issue(uid, info):
     with _lock:
         state = load()
         pw = ensure_account(uid, info[1], state)
+        set_profile(uid, info[4], state)
         if not pw: raise RuntimeError("no account")
         jwt = login(uid, pw)
         drop_tokens(jwt, KEY_NAME)
@@ -88,15 +89,27 @@ def issue(uid, info):
         return tok["token"]
 
 def people():
-    """{uid: mail} for every LLDAP person with a mail address."""
+    """{uid: (mail, display name)} for every LLDAP person with a mail address."""
     out = {}
     with Connection(Server(hooks.LDAP_URL), hooks.BIND_DN, hooks.BIND_PW, auto_bind=True) as c:
-        c.search(f"ou=people,{hooks.BASE_DN}", "(objectClass=person)", SUBTREE, attributes=["uid", "mail"])
+        c.search(f"ou=people,{hooks.BASE_DN}", "(objectClass=person)", SUBTREE, attributes=["uid", "mail", "cn"])
         for e in c.entries:
             uid = str(e.uid)
             if uid in SKIP or uid.startswith("lldap_") or "mail" not in e or not str(e.mail): continue
-            out[uid] = str(e.mail)
+            out[uid] = (str(e.mail), str(e.cn) if "cn" in e and str(e.cn) else uid)
     return out
+
+def set_profile(uid, name, state):
+    """Display name from LLDAP; findable by name and mail; reminder mails on."""
+    if state.get(f"{uid}:name") == name or uid not in state: return
+    jwt = login(uid, state[uid])
+    status, me = vk("GET", "/user", token=jwt)
+    settings = dict((me or {}).get("settings") or {})
+    settings.update({"name": name, "discoverable_by_name": True, "discoverable_by_email": True,
+                     "email_reminders_enabled": True, "overdue_tasks_reminders_enabled": True})
+    status, _ = vk("POST", "/user/settings/general", settings, token=jwt)
+    if status == 200: state[f"{uid}:name"] = name; save(state); print(f"tasks account {uid}: name set", flush=True)
+    else: print(f"tasks account {uid}: name not set ({status})", flush=True)
 
 def service_jwt(state):
     pw = ensure_account(SERVICE, f"{SERVICE}@konbi.local", state)
@@ -135,8 +148,9 @@ def sync_once():
         state = load()
         everyone = people()
         if not everyone: return                       # LDAP hiccup: change nothing
-        for uid, mail in everyone.items():
+        for uid, (mail, name) in everyone.items():
             ensure_account(uid, mail, state)
+            set_profile(uid, name, state)
             if state.pop(f"{uid}:disabled", None): save(state); print(f"tasks account {uid}: enabled again", flush=True)
         ensure_team(service_jwt(state), [u for u in everyone if u in state])
         for uid in [k for k in state if ":" not in k and k != SERVICE and k not in everyone]:

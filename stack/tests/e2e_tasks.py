@@ -1,16 +1,85 @@
-"""Tasks (bulwark-vikunja M0): the page loads with the person's automatic key and lists the
-tasks assigned to them. Usage: E2E_USER=alice python e2e_tasks.py"""
-import sys
+"""Tasks (bulwark-vikunja M1): alice makes a project and a task, edits it in the panel
+(due date, priority, label), assigns bob (who can't see the project yet: it's shared
+automatically), and bob finds it in My tasks. Cleans up (archives the project).
+Usage: python e2e_tasks.py (as alice, then bob)"""
+import re, sys, time
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
+import e2e_plugin
 from e2e_plugin import sign_in, D
 from e2e_page import page_frame
-with sync_playwright() as p:
-    page = p.chromium.launch().new_page(viewport={"width": 1400, "height": 900})
-    sign_in(page); page.wait_for_timeout(1500)
-    page.goto(f"https://mail.{D}/en/apps/tasks/tasks", wait_until="load")
-    f = page_frame(page, "My tasks", 40); page.wait_for_timeout(2500)
-    txt = f.locator("[data-testid=tasks-page]").inner_text() if f else ""
-    page.screenshot(path="/out/tasks.png")
-    ok = {"page": bool(f), "assigned task listed": "M0 check for alice" in txt, "project shown": "Launch" in txt}
-    print(ok); print("tasks ok:", all(ok.values())); sys.exit(0 if all(ok.values()) else 1)
+
+ok = {}
+PROJECT = f"E2E project {int(time.time())}"
+TASK = f"Prepare the launch {int(time.time())}"
+
+def toast(page, text, t=30):
+    for _ in range(t * 4):
+        if re.search(text, page.locator("body").inner_text(), re.I): return True
+        page.wait_for_timeout(250)
+    return False
+
+def tasks_frame(page, sub="", needle="My tasks"):
+    page.goto(f"https://mail.{D}/en/apps/tasks/tasks{('/' + sub) if sub else ''}", wait_until="load")
+    f = page_frame(page, needle, 40)
+    if not f: page.screenshot(path="/out/tasks-x.png"); sys.exit(f"tasks page didn't load ({needle})")
+    return f
+
+def wait_for(f, sel, t=20):
+    for _ in range(t * 4):
+        if f.locator(sel).count(): return True
+        f.page.wait_for_timeout(250)
+    return False
+
+def main():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        # alice
+        e2e_plugin.USER = "alice"
+        page = b.new_context(viewport={"width": 1400, "height": 900}).new_page()
+        sign_in(page); page.wait_for_timeout(1500)
+        f = tasks_frame(page)
+        ok["my tasks"] = wait_for(f, "[data-testid=tasks-page]")
+        f.get_by_role("button", name="New project").click()
+        f.locator("[data-testid=new-project-name]").fill(PROJECT); f.locator("[data-testid=new-project-name]").press("Enter")
+        ok["project created"] = wait_for(f, f"[data-testid=view-title]:has-text('{PROJECT}')")
+        f.locator("[data-testid=quick-add]").fill(TASK); f.locator("[data-testid=quick-add]").press("Enter")
+        ok["task added"] = wait_for(f, f"[data-testid=task-row]:has-text('{TASK}')")
+        f.locator("[data-testid=task-row]", has_text=TASK).click()
+        ok["panel"] = wait_for(f, "[data-testid=panel-title]")
+        f.locator("[data-testid=panel-due]").fill("2026-12-04T15:00"); page.wait_for_timeout(1200)
+        f.locator("[data-testid=panel-priority]").select_option("4"); page.wait_for_timeout(1200)
+        f.locator("[data-testid=label-input]").fill("launch"); f.locator("[data-testid=label-input]").press("Enter"); page.wait_for_timeout(1500)
+        ok["label"] = "launch" in f.locator("[data-testid=task-row]", has_text=TASK).inner_text()
+        f.locator("[data-testid=assign-search]").fill("bob")
+        ok["bob found"] = wait_for(f, "[data-testid=assign-choice]")
+        f.locator("[data-testid=assign-choice]").first.click()
+        ok["assigned"] = toast(page, r"Assigned to Bob")
+        ok["assignee chip"] = wait_for(f, "[data-testid=assignee]:has-text('Bob')")
+        page.wait_for_timeout(1000)
+        row = f.locator("[data-testid=task-row]", has_text=TASK).inner_text()
+        ok["row shows due and priority"] = "Dec 4" in row and "!!" in row
+        page.screenshot(path="/out/tasks-1-alice.png")
+        project_url = page.url
+        # bob
+        e2e_plugin.USER = "bob"
+        page2 = b.new_context(viewport={"width": 1400, "height": 900}).new_page()
+        sign_in(page2); page2.wait_for_timeout(1500)
+        g = tasks_frame(page2)
+        wait_for(g, "[data-testid=task-row]", 15)
+        ok["bob sees it"] = g.locator("[data-testid=task-row]", has_text=TASK).count() == 1
+        ok["in upcoming"] = g.locator("[data-testid=group-upcoming] [data-testid=task-row]", has_text=TASK).count() == 1
+        page2.screenshot(path="/out/tasks-2-bob.png")
+        g.locator("[data-testid=task-row]", has_text=TASK).locator("button[role=checkbox], input[type=checkbox]").first.click()
+        ok["bob marks done"] = toast(page2, r"Done: ")
+        # Clean up as alice: archive the project (also checks Archive).
+        f.locator("[data-testid=panel-close]").click()
+        f.get_by_role("button", name="Archive", exact=True).click()
+        ok["archived"] = toast(page, "archived") and f.locator("[data-testid=nav-project]", has_text=PROJECT).count() == 0
+        print(ok)
+        print("tasks ok:", all(ok.values()))
+        return PROJECT, all(ok.values())
+
+if __name__ == "__main__":
+    name, good = main()
+    sys.exit(0 if good else 1)
