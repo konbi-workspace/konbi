@@ -23,8 +23,15 @@ export const MAX_PROXY_REQUEST_BYTES = 100 * 1024 * 1024;
 export const MAX_PROXY_RESPONSE_BYTES = 2 * 1024 * 1024 * 1024;
 /** Largest response it reads to capture a secret from. */
 export const MAX_CAPTURE_BYTES = 1024 * 1024;
-/** Requests per user and plugin per minute. */
-export const PROXY_RATE_LIMIT = 300;
+/**
+ * Requests per user and plugin per minute. PLUGIN_PROXY_RATE_LIMIT raises or lowers it
+ * (a photo grid fetches a thumbnail per picture); out-of-range values keep 300.
+ */
+export function proxyRateLimit(raw: string | undefined = process.env.PLUGIN_PROXY_RATE_LIMIT): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 10 && n <= 100000 ? n : 300;
+}
+export const PROXY_RATE_LIMIT = proxyRateLimit();
 /** Requests one user may have running at once. */
 export const PROXY_MAX_CONCURRENT = 8;
 const PROXY_TIMEOUT_MS = 10 * 60 * 1000;

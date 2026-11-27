@@ -31,7 +31,7 @@ import { checkCredentials, authHeaderFor } from '../plugin-secrets/credentials';
 import {
   deleteUserCredentials, getUserCredential, listUserCredentials, putUserCredential,
 } from '../plugin-secrets/vault';
-import { adminCredentialStatus, proxyRequest, ProxyError, PROXY_RATE_LIMIT, resetProxyLimits } from '../plugin-secrets/proxy';
+import { adminCredentialStatus, proxyRequest, ProxyError, PROXY_RATE_LIMIT, proxyRateLimit, resetProxyLimits } from '../plugin-secrets/proxy';
 
 const USER = { username: 'alice@example.org', serverUrl: 'https://mail.example.org' };
 const OTHER = { username: 'bob@example.org', serverUrl: 'https://mail.example.org' };
@@ -299,5 +299,15 @@ describe('proxy', () => {
     await res.text();
 
     expect(seen[0].headers.authorization).toBe('Bearer sk-admin');
+  });
+});
+
+describe('proxyRateLimit', () => {
+  it('reads PLUGIN_PROXY_RATE_LIMIT, keeping 300 for missing or odd values', () => {
+    expect(proxyRateLimit(undefined)).toBe(300);
+    expect(proxyRateLimit('1500')).toBe(1500);
+    expect(proxyRateLimit('5')).toBe(300);
+    expect(proxyRateLimit('lots')).toBe(300);
+    expect(proxyRateLimit('12.5')).toBe(300);
   });
 });
