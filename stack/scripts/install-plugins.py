@@ -14,6 +14,7 @@ BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
+                     "davUrl": f"https://dav.{env['BASE_DOMAIN']}",   # SFTP and FTP are off in dev
                      "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]},
           # Photos (bulwark-immich): each person connects their own Immich account.
           "photos": {"serverUrl": f"https://photos.{env['BASE_DOMAIN']}"}}

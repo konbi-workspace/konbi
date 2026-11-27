@@ -40,7 +40,7 @@ def main():
             if f.evaluate("() => { const s = document.querySelector('[data-testid=photos-scroll]'); return s.scrollTop + s.clientHeight >= s.scrollHeight - 2 }") and tiles > 150: break
         total = int(f.get_by_text(re.compile(r"^\d+ items$")).inner_text().split()[0])
         ok["all months"] = tiles == total
-        print(f"after scrolling {time.time()-t1:.1f}s: {tiles} tiles; stats: {f.locator('[data-testid=photos-stats]').inner_text()}")
+        print(f"after scrolling {time.time()-t1:.1f}s: {tiles} tiles")
         f.evaluate("() => { document.querySelector('[data-testid=photos-scroll]').scrollTop = 0; }"); page.wait_for_timeout(500)
         # The video (newest, Nov 20) and a picture.
         f.locator("[data-testid=photo-tile]", has_text="▶").first.click()

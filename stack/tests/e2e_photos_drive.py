@@ -20,6 +20,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(1500)
+        print("reset Photos folder", dav("/Photos/", "DELETE"))
         page.goto(f"https://mail.{D}/en/apps/photos/photos", wait_until="load")
         f = None
         for _ in range(80):

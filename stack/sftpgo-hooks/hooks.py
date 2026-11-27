@@ -141,4 +141,7 @@ if __name__ == "__main__":
     threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
     import provision
     threading.Thread(target=provision.serve, daemon=True).start() # port 8003: automatic keys for Bulwark
+    if os.environ.get("IMMICH_URL"):
+        import group_albums
+        threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
