@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -412,7 +412,11 @@
       "img.done": "{name} saved ({change})",
       "img.error.image_decode": "This picture can't be read by the browser.",
       "img.error.image_too_big": "This picture is too large to edit here.",
-      "img.error.image_encode": "The browser couldn't save the result."
+      "img.error.image_encode": "The browser couldn't save the result.",
+      "photos.add": "Add to Photos",
+      "photos.added": "{name} added to Photos",
+      "photos.already": "{name} is already in Photos",
+      "photos.tooLarge": "Files over 100 MB go to Photos through the Immich app."
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -803,7 +807,11 @@
       "img.done": "{name} gespeichert ({change})",
       "img.error.image_decode": "Der Browser kann dieses Bild nicht lesen.",
       "img.error.image_too_big": "Dieses Bild ist zu groß zum Bearbeiten.",
-      "img.error.image_encode": "Der Browser konnte das Ergebnis nicht speichern."
+      "img.error.image_encode": "Der Browser konnte das Ergebnis nicht speichern.",
+      "photos.add": "Zu Fotos hinzufügen",
+      "photos.added": "{name} zu Fotos hinzugefügt",
+      "photos.already": "{name} ist schon in Fotos",
+      "photos.tooLarge": "Dateien über 100 MB kommen über die Immich-App in Fotos."
     }
   },
   "credentials": {
@@ -826,6 +834,15 @@
       },
       "secretKey": "pdfApiKey",
       "originKey": "pdfUrl"
+    },
+    "immich": {
+      "label": "Photos (for Add to Photos)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "x-api-key",
+        "prefix": ""
+      }
     }
   },
   "configSchema": {

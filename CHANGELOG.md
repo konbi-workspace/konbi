@@ -1,5 +1,11 @@
 # Changelog
 
+
+## 0.20.0 (2026-11-27)
+
+- **Add to Photos** (file actions menu) on pictures and videos: copies the file into the
+  person's Photos (konbi's Immich), skipping it when it's already there. Drive has its own
+  upload-only Photos key, given automatically like its Drive key.
 ## 0.19.0
 
 - **Image tools**: resize, rotate or flip, crop, convert, compress, remove metadata; in the browser. SPEC F16.
