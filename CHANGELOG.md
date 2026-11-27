@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2026-11-27)
+
+- **Mail**: Attach > **From Photos** in the composer (smaller pictures by default, or the
+  originals; or insert a link instead); Options > **Share a Photos album…** puts a link
+  card in the message (30 days, no account needed); **Save to Photos** on a picture or
+  video attachment; **Save pictures to Photos** on a message (duplicates are skipped).
+- Command palette: Photos, albums, shared links.
+
 ## 0.4.0 (2026-11-27)
 
 - **The app**: a left menu like Drive's (Photos, Albums, People, Places, Favorites,
