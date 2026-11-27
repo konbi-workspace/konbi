@@ -1,6 +1,12 @@
 # Changelog
 
 
+
+## 0.21.0 (2026-11-27)
+
+- **Connect & apps** page (side menu): the WebDAV, SFTP and FTP addresses this server offers
+  (new admin settings davUrl, sftpAddress, ftpAddress; empty = not offered), your user name,
+  how to map the drive on Windows, macOS and Linux, and apps (Cyberduck, WinSCP, FileZilla, rclone).
 ## 0.20.0 (2026-11-27)
 
 - **Add to Photos** (file actions menu) on pictures and videos: copies the file into the

@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -416,7 +416,32 @@
       "photos.add": "Add to Photos",
       "photos.added": "{name} added to Photos",
       "photos.already": "{name} is already in Photos",
-      "photos.tooLarge": "Files over 100 MB go to Photos through the Immich app."
+      "photos.tooLarge": "Files over 100 MB go to Photos through the Immich app.",
+      "help.title": "Connect & apps",
+      "help.intro": "Reach your Drive from other programs: map it as a drive on your computer, sync it, or use a file transfer app. Group folders show up next to your own files.",
+      "help.account": "Your account",
+      "help.user": "User name",
+      "help.password": "Password: your konbi password (the one you sign in to mail with).",
+      "help.webdav.title": "WebDAV",
+      "help.webdav.what": "Works in Windows Explorer, macOS Finder, Linux file managers and most file apps. Recommended.",
+      "help.sftp.title": "SFTP",
+      "help.sftp.what": "Secure file transfer, for FileZilla, WinSCP, Cyberduck, rclone and scripts.",
+      "help.ftp.title": "FTP (FTPS)",
+      "help.ftp.what": "For older devices and programs that only speak FTP; always encrypted.",
+      "help.notOffered": "Not offered on this server.",
+      "help.copy": "Copy",
+      "help.copied": "Copied",
+      "help.systems": "On your computer and phone",
+      "help.windows": "Windows: File Explorer → This PC → Map network drive → Connect to a Web site… and enter {url}.",
+      "help.mac": "macOS: Finder → Go → Connect to Server (⌘K), enter {url}.",
+      "help.linux": "Linux: in Files, Other Locations → Connect to Server, enter {url}.",
+      "help.phones": "Phones: use the Drive page here in the browser, or an app that speaks WebDAV.",
+      "help.tools": "Apps",
+      "help.download": "Get it",
+      "help.tool.cyberduck": "macOS and Windows: browse, upload and edit files.",
+      "help.tool.winscp": "Windows: transfer and sync folders.",
+      "help.tool.filezilla": "Windows, macOS, Linux: transfer files over SFTP or FTP.",
+      "help.tool.rclone": "Command line: sync, back up, or mount your Drive."
     },
     "de": {
       "settings.title": "Drive-Konto",
@@ -811,7 +836,32 @@
       "photos.add": "Zu Fotos hinzufügen",
       "photos.added": "{name} zu Fotos hinzugefügt",
       "photos.already": "{name} ist schon in Fotos",
-      "photos.tooLarge": "Dateien über 100 MB kommen über die Immich-App in Fotos."
+      "photos.tooLarge": "Dateien über 100 MB kommen über die Immich-App in Fotos.",
+      "help.title": "Verbinden & Apps",
+      "help.intro": "Greife aus anderen Programmen auf dein Drive zu: als Laufwerk einbinden, synchronisieren oder mit einer Übertragungs-App. Gruppenordner erscheinen neben deinen Dateien.",
+      "help.account": "Dein Konto",
+      "help.user": "Benutzername",
+      "help.password": "Passwort: dein konbi-Passwort (dasselbe wie für Mail).",
+      "help.webdav.title": "WebDAV",
+      "help.webdav.what": "Funktioniert im Windows-Explorer, macOS-Finder, Linux-Dateimanagern und den meisten Datei-Apps. Empfohlen.",
+      "help.sftp.title": "SFTP",
+      "help.sftp.what": "Sichere Dateiübertragung für FileZilla, WinSCP, Cyberduck, rclone und Skripte.",
+      "help.ftp.title": "FTP (FTPS)",
+      "help.ftp.what": "Für ältere Geräte und Programme, die nur FTP können; immer verschlüsselt.",
+      "help.notOffered": "Auf diesem Server nicht angeboten.",
+      "help.copy": "Kopieren",
+      "help.copied": "Kopiert",
+      "help.systems": "Auf Computer und Handy",
+      "help.windows": "Windows: Explorer → Dieser PC → Netzlaufwerk verbinden → Verbindung mit einer Website herstellen… und {url} eingeben.",
+      "help.mac": "macOS: Finder → Gehe zu → Mit Server verbinden (⌘K), {url} eingeben.",
+      "help.linux": "Linux: in Dateien, Andere Orte → Mit Server verbinden, {url} eingeben.",
+      "help.phones": "Handys: nutze die Drive-Seite hier im Browser oder eine App mit WebDAV.",
+      "help.tools": "Apps",
+      "help.download": "Herunterladen",
+      "help.tool.cyberduck": "macOS und Windows: Dateien durchsuchen, hochladen, bearbeiten.",
+      "help.tool.winscp": "Windows: Dateien übertragen und Ordner synchronisieren.",
+      "help.tool.filezilla": "Windows, macOS, Linux: Dateien per SFTP oder FTP übertragen.",
+      "help.tool.rclone": "Kommandozeile: synchronisieren, sichern oder Drive einbinden."
     }
   },
   "credentials": {
@@ -884,6 +934,27 @@
       "type": "secret",
       "label": "PDF service API key",
       "description": "Stirling-PDF's API key (SECURITY_CUSTOMGLOBALAPIKEY). Stays on the webmail server."
+    },
+    "davUrl": {
+      "type": "string",
+      "label": "WebDAV address",
+      "description": "Shown on Drive's Connect & apps page, e.g. https://dav.example.com. Empty: not offered.",
+      "placeholder": "https://dav.example.com",
+      "default": ""
+    },
+    "sftpAddress": {
+      "type": "string",
+      "label": "SFTP address",
+      "description": "host:port shown on Connect & apps. Empty: not offered.",
+      "placeholder": "files.example.com:2022",
+      "default": ""
+    },
+    "ftpAddress": {
+      "type": "string",
+      "label": "FTP address",
+      "description": "host:port (FTPS) shown on Connect & apps. Empty: not offered.",
+      "placeholder": "files.example.com:2121",
+      "default": ""
     }
   },
   "settingsSchema": {

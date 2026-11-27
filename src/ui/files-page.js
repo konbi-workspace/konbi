@@ -30,6 +30,7 @@ import { canPreview } from '../lib/preview.js';
 import { MAX_PHOTOS_UPLOAD, addToPhotos, isPhotoOrVideo, photosOrigin } from '../lib/photos.js';
 import { isToolImage } from '../lib/images.js';
 import { sizeChange } from './image-dialog.js';
+import { HelpView } from './help-view.js';
 import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
@@ -108,6 +109,8 @@ function App({ api, client, connection, path }) {
     ? (config === null ? null : h(ViewerView, { key: route.target, api, client, connection, path: route.target, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
     : route.kind === 'edit'
     ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
+    : route.kind === 'help'
+    ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, pdfUrl: config?.pdfUrl || '' })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });

@@ -233,7 +233,9 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove })),
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
-        h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }))),
+        h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
+      h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
+      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h('div', { style: styles.footer, title: account },
       h(Text, { tone: 'muted', size: 'xs', truncate: true }, t('app.signedIn', { account }))));
 
