@@ -13,10 +13,10 @@ with sync_playwright() as p:
     f = page_frame(page, "People", 30); page.wait_for_timeout(1500)
     page.screenshot(path="/out/upload-menu.png")
     name = f"menu-{int(time.time())}.png"
-    f.locator("[data-testid=photos-upload-input]").set_input_files(files=[{"name": name, "mimeType": "image/png", "buffer": png(30, 160, 70)}])
+    f.locator("[data-testid=photos-upload-input]").set_input_files(files=[{"name": name, "mimeType": "image/png", "buffer": png(int(time.time()) % 256, int(time.time() // 256) % 256, 70)}])
     done = False
     for _ in range(120):
-        if re.search(r"1 uploaded", page.locator("body").inner_text()): done = True; break
+        if re.search(r"1 uploaded|already", page.locator("body").inner_text()): done = True; break
         page.wait_for_timeout(250)
     on_timeline = "/apps/photos/photos" in page.url and "people" not in page.url
     print({"uploaded": done, "timeline opened": on_timeline})

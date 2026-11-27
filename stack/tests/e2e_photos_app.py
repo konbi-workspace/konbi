@@ -152,7 +152,7 @@ def main():
         ok["delete for good"] = toast("deleted for good")
 
         # Search (smart search runs on Immich's machine learning).
-        f = goto(); f.locator("[data-testid=photos-search]").fill("red"); f.locator("[data-testid=photos-search]").press("Enter")
+        f = goto(); s = f.locator("[data-testid=photos-search-form] input"); s.fill("red"); s.press("Enter")
         for _ in range(80):
             txt = f.locator("main").inner_text()
             if "Search: red" in txt and (f.locator("[data-testid=photo-tile]").count() or "Nothing found" in txt): break
