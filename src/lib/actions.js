@@ -31,6 +31,7 @@ export function roomRules(entry) {
     membership: room?.showMembershipEvents !== false,
     invite: !!room?.canInvite,
     editNotice: !!room?.canManageNotice,
+    configure: !!entry?.viewerState?.permissions?.some((p) => p.permission === 'room.manage' && p.granted),
   };
 }
 

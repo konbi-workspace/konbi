@@ -16,8 +16,9 @@ export function direct(room, viewerId) {
 }
 
 /**
- * { groups: [{ id, name, rows }], direct: [rows], hidden: [rows] } for the rooms the
- * person is in: rooms by group in the server's order, then those in no group; direct
+ * { groups: [{ id, name, rows, entries }], direct: [rows], hidden: [rows] } for the
+ * rooms the person is in: rooms by group in the server's order (`entries`: the same rows
+ * with the group's links among them), then those in no group; direct
  * messages, newest first; and the ones nobody has written in yet, which aren't listed.
  * `unread(roomId)` says whether a room has unread messages, `counts` how many
  * notifications are unread, `important` how many of those ask for attention. `query`
@@ -39,16 +40,20 @@ export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () 
   const mine = rooms.filter((r) => r.viewerIsMember || (r.viewerInvitation && r.type !== DM));
   const channels = new Map(mine.filter((r) => r.type !== DM).map((r) => [r.id, r]));
   const placed = new Set();
-  const out = groups.map((g) => ({
-    id: g.id,
-    name: g.name,
-    rows: g.roomIds.filter((id) => channels.has(id) && !placed.has(id)).map((id) => { placed.add(id); return row(channels.get(id)); }).filter(matches),
-  }));
+  const out = groups.map((g) => {
+    const entries = (g.items ?? g.roomIds.map((roomId) => ({ type: 'room', roomId }))).flatMap((item) => {
+      if (item.type === 'link') return [{ id: item.link.id, kind: 'link', name: item.link.label, url: item.link.url }];
+      if (!channels.has(item.roomId) || placed.has(item.roomId)) return [];
+      placed.add(item.roomId);
+      return [row(channels.get(item.roomId))];
+    }).filter(matches);
+    return { id: g.id, name: g.name, rows: entries.filter((e) => e.kind !== 'link'), entries };
+  });
   const loose = [...channels.values()].filter((r) => !placed.has(r.id)).sort((a, b) => a.name.localeCompare(b.name)).map(row).filter(matches);
-  if (loose.length) out.push({ id: 'other', name: 'Rooms', rows: loose });
+  if (loose.length) out.push({ id: 'other', name: 'Rooms', rows: loose, entries: loose });
   const dms = mine.filter((r) => r.type === DM)
     .sort((a, b) => String(b.lastMessageAt ?? '').localeCompare(String(a.lastMessageAt ?? '')) || a.id.localeCompare(b.id));
-  return { groups: out.filter((g) => g.rows.length), direct: dms.filter((r) => r.hasMessageHistory !== false).map(row).filter(matches),
+  return { groups: out.filter((g) => g.entries.length), direct: dms.filter((r) => r.hasMessageHistory !== false).map(row).filter(matches),
     hidden: dms.filter((r) => r.hasMessageHistory === false).map(row) };
 }
 

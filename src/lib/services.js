@@ -16,6 +16,7 @@ import { createMessageSearchAPI } from '@chatto/client/api/messageSearch';
 import { createPresenceAPI } from '@chatto/client/api/presence';
 import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { createDrafts } from './drafts.js';
+import { createLayoutAPI, layoutStore } from './admin.js';
 import { createAssets, createFileDrafts } from './files.js';
 import { dismissals } from './notice.js';
 import { createOutbox } from './outbox.js';
@@ -82,7 +83,11 @@ export function conversationServices(server, { storage, loadPeople, origin, read
   server.onEvent((event) => { if (event?.event?.case === 'viewerPresencePreferenceChanged') presence.refresh(); });
   const search = server.connection.getAPI(createMessageSearchAPI);
 
+  const layout = server.connection.getAPI(createLayoutAPI);
+
   const services = {
+    layout,
+    adminRooms: layoutStore(layout),
     presence,
     pinsSeen: pinsSeen(storage, { viewerId: server.viewerId }),
     notices: dismissals(storage, server.viewerId),

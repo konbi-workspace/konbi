@@ -2,7 +2,7 @@
 // rest in a menu.
 import { createElement as h, useState } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
-import { panelPath, pathFor } from '../lib/route.js';
+import { adminPath, panelPath, pathFor } from '../lib/route.js';
 import { PinsButton } from './pins.js';
 import { Menu as Popup } from './popover.js';
 import { useRoom } from './room.js';
@@ -18,6 +18,7 @@ export function RoomActions({ server, services, row, route, show, onLeave, onCal
     channel ? { icon: 'speakerphone', label: 'Room notice', onClick: () => show(panelPath(row, 'notice')) } : null,
     channel && rules?.invite ? { icon: 'user-plus', label: 'Invite people', onClick: () => show(panelPath(row, 'invite')) } : null,
     { icon: 'bell', label: 'Notification rules', onClick: () => show(`notifications/settings/room/${encodeURIComponent(row.id)}`) },
+    channel && rules?.configure ? { icon: 'settings', label: 'Room settings', onClick: () => show(adminPath('room', row.id)) } : null,
     onLeave ? { icon: 'logout', label: 'Leave room', danger: true, onClick: onLeave } : null,
   ].filter(Boolean);
   return [

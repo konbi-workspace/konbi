@@ -40,3 +40,17 @@ export function chatLink(address, web) {
   if (rest.length !== 2 || rest[0] !== 'm' || !EVENT.test(rest[1]) || (threadId && !EVENT.test(threadId))) return null;
   return { kind: 'message', ...place, messageId: rest[1], ...(threadId ? { threadId } : {}) };
 }
+
+/** Where a sidebar link leads: a place in the app, or an address to open. `web` is Chat's
+ * public address, which a path starts from. Null when it can't be told. */
+export function sidebarTarget(url, web) {
+  const place = chatLink(url, web);
+  if (place?.roomId) {
+    const thread = place.threadId ? `/t/${place.threadId}` : '';
+    return { app: `r/${place.roomId}${thread}${place.messageId ? `/m/${place.messageId}` : ''}` };
+  }
+  try {
+    const to = new URL(url, web || undefined);
+    return ['http:', 'https:'].includes(to.protocol) ? { external: to.href } : null;
+  } catch { return null; }
+}

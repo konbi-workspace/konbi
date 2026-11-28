@@ -4,7 +4,7 @@ A Bulwark plugin for team chat: every feature of [Chatto](https://chatto.run) (r
 threads, direct messages, files, search, calls, bots, moderation) inside Bulwark, in
 the same design as konbi's other apps. Part of konbi's stack (see `infra`).
 
-Status: **M4 Calls** built (0.4.0); the call ports are open on the dev server, and a call
+Status: **M5 Management** in progress (rooms and groups done); **M4 Calls** built (0.4.0); the call ports are open on the dev server, and a call
 from another network on real devices is still to try; M2 and M3 await a real day of use. The app "Chat"
 signs you in by itself, lists your rooms and direct messages with live unread marks, and
 lets you read and write in them: Chatto's formatting and emoji, replies, threads,

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### M5 Management (in progress)
+
+- **Administration** (the shield beside your settings) for those who manage the server's
+  rooms: turn administrator powers on for 15 minutes, then create, order, edit and delete
+  room groups and sidebar links, and create, move, archive and restore rooms.
+- A room's settings: name, description, group, "Everyone is in it", threads, slow mode,
+  who joins and leaves; add and remove members. Also from the room's menu.
+- Sidebar links show in the menu among their group's rooms.
+- Chatto offers no way to delete a room: rooms are archived.
+
 ### 0.4.0 (M4 Calls)
 
 - **Call** a room or a person from the conversation's header, or **Join** a running call

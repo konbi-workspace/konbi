@@ -4,10 +4,17 @@
 // (rooms), new (a direct message), notifications[/unread][/<type>],
 // notifications/settings[/group/<id> or /room/<id>], threads[/mine][/unread],
 // search[/in/<room>] (what is searched for stays out of the address) and
-// settings[/<tab>] (the notifications tab goes by notifications/settings).
+// settings[/<tab>] (the notifications tab goes by notifications/settings) and
+// admin[/rooms[/room/<id>, /group/<id>, /link/<id>, /new-room[/<group>], /new-group,
+// /new-link[/<group>]]].
 const TYPES = ['reactions', 'replies', 'mentions'];
 const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
 export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time', 'voice'];
+
+const ADMIN_PANELS = { room: true, group: true, link: true, 'new-room': false, 'new-group': false, 'new-link': false };   // true: names one
+
+/** The administration, or what is edited beside it. */
+export const adminPath = (what, id) => ['admin/rooms', what, id ? encodeURIComponent(id) : null].filter(Boolean).join('/');
 
 export const settingsPath = (tab = 'profile') => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
 
@@ -30,6 +37,11 @@ export function parsePath(path = '') {
   if (kind === 'settings') {
     const tab = SETTINGS.includes(id) ? id : 'profile';
     return { page: 'chat', view: 'settings', tab, ...(tab === 'notifications' ? { scope: { kind: 'server' } } : {}) };
+  }
+  if (kind === 'admin') {
+    const [what, which] = rest;
+    const named = Object.hasOwn(ADMIN_PANELS, what ?? '') && (which || !ADMIN_PANELS[what]);
+    return { page: 'chat', view: kind, section: 'rooms', ...(id === 'rooms' && named ? { edit: { what, id: which ? decodeURIComponent(which) : '' } } : {}) };
   }
   if (kind === 'notifications') {
     return { page: 'chat', view: kind, status: words.includes('unread') ? 'unread' : 'all', type: TYPES.find((t) => words.includes(t)) ?? 'all' };

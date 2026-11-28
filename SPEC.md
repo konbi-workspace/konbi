@@ -411,6 +411,11 @@ milestones; Call appears only where calls are set up (M4).
 | Voice and video | A dialog of the webmail's: devices, level, camera test, "Join with the microphone off". Kept in this browser |
 | Phone | The row keeps microphone, camera, show and Leave; screen sharing and devices are left out of it |
 
+| Screen (M5) | Design |
+|---|---|
+| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; then each group as a titled list of its rooms and links, as Drive's lists, with a menu per group and per row, and badges (Everyone, Slow, Archived) |
+| Editing | Beside the list, in the column a thread uses (on a phone in its place): a form with Save; switches and choices as setting rows; members with search to add |
+
 Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
 Alt+Shift+↓ the next unread.
 
@@ -770,6 +775,27 @@ and a phone; also that nothing offers a call without `CHAT_CALLS_URL`) and
 `infra/stack/tests/run_calls_public.sh` (the public side, and what TURN refuses). In
 konbi-bulwark: the tests in `lib/calls`, `components/calls` and
 `lib/__tests__/plugin-host-calls.test.ts`.
+
+### 15.6 M5 results (in progress)
+
+Rooms and groups (2026-11-28, `/apps/chat/admin/rooms`):
+
+| Part | Result |
+|---|---|
+| Groups | create, rename, order, delete when empty |
+| Rooms | create, move between groups, order, name, description, "Everyone is in it", threads, slow mode (also in threads), join and leave rows, archive, restore; add and remove members; also from a room's menu |
+| Sidebar links | create, edit, order, delete; shown in everyone's menu |
+| Deleting a room | **not possible**: Chatto 0.6.0 offers no call for it, only archiving |
+| Powers | off until turned on, after a question, for 15 minutes; also reach the live connection |
+
+Who gets the list: those with the server-wide right to manage rooms. A manager of only
+one room reaches that room's settings from its menu; managers of only one group get no
+group tools.
+
+Checks: `npm test` (210) and `infra/stack/tests/run_chat_talk.sh e2e_chat_admin`.
+
+*(to prove)*: powers running out on screen after 15 minutes; many rooms and members
+(the first 50 members are listed); French and German.
 
 ## 16. Testing
 

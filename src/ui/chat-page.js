@@ -8,15 +8,19 @@ import { conversationServices } from '../lib/services.js';
 import { person as toPerson } from '../lib/view.js';
 import { roomRules } from '../lib/actions.js';
 import { allRows, sidebar } from '../lib/rooms.js';
-import { notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, settingsPath, threadsPath } from '../lib/route.js';
+import { adminPath, notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, settingsPath, threadsPath } from '../lib/route.js';
 import { timePreference } from '../lib/preferences.js';
 import { setTimePreference } from '../lib/timeline.js';
 import { pinPath } from '../lib/pins.js';
 import { setBadge } from '../lib/background.js';
+import { adminAccess, privilege } from '../lib/admin.js';
+import { sidebarTarget } from '../lib/links.js';
 import { activeCalls, roomCall } from '../lib/calls.js';
 import { CallBanner, callActions, useHostCall } from './calls.js';
 import { customStatus, presenceOf } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
+import { Administration } from './admin.js';
+import { AdminPanel } from './admin-panels.js';
 import { BrowseRooms, NewMessage } from './browse.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
@@ -118,13 +122,24 @@ export function ChatPage({ path }) {
       status: server.connection.status,
       version: server.serverInfo.version,
       admin: !!server.permissions.canManageServer,
+      mode: privilege(server.projection.viewer),
+      access: adminAccess(server.permissions, privilege(server.projection.viewer)),
+      layout: route.view === 'admin' ? JSON.stringify(server.roomList.roomGroups) : '',
     };
-  }, [server, query, addresses, pictures, route.panel, route.id]);
+  }, [server, query, addresses, pictures, route.panel, route.id, route.view]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
   const { host, refresh } = useHostCall(data ? [...data.calls].map(([id, c]) => `${id}:${c.people.length}`).join(' ') : '');
   // The app bar's count follows what is read here at once.
   useEffect(() => { if (data?.attention != null) setBadge(getApi(), data.attention).catch(() => {}); }, [data?.attention]);
+  // Administrator powers end by themselves; the server ends them too.
+  const until = data?.mode.active ? data.mode.until : null;
+  useEffect(() => {
+    if (!until) return undefined;
+    const timer = setTimeout(() => { void server.expirePrivilegedMode(); }, Math.max(0, until - Date.now()) + 1000);
+    return () => clearTimeout(timer);
+  }, [server, until]);
+  const web = useSubscription(services?.people ?? NOBODY, () => services?.people.web);
   const [mineAt, setMineAt] = useState(null);             // one's status: the button it opens at
   const [coming, setComing] = useState(null);             // a room just joined or started
   const [switching, setSwitching] = useState(false);      // the quick switcher is open
@@ -174,7 +189,13 @@ export function ChatPage({ path }) {
   });
   // A room one isn't in, reached by its address: it can be joined there.
   const outside = !open && route.kind === 'r' ? data.rooms.find((r) => r.id === route.id && !r.viewerIsMember && r.viewerCanJoinRoom) : null;
-  const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, rows: g.rows.map(toRow) }));
+  const toLink = (link) => ({ key: link.id, label: link.name, icon: 'external-link', onClick: () => {
+    const to = sidebarTarget(link.url, web);
+    if (to?.app) show(to.app);
+    else if (to) Promise.resolve(getApi().ui.openExternalUrl(to.external)).catch(() => getApi().toast.error('The link couldn’t be opened.'));
+    else getApi().toast.error('The link couldn’t be opened.');
+  } });
+  const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, rows: g.entries.map((e) => (e.kind === 'link' ? toLink(e) : toRow(e))) }));
   // An open direct message is listed before anything is written in it.
   const fresh = !query && open && data.all.hidden.some((r) => r.id === open.id) ? [open] : [];
   const directs = [...fresh, ...data.found.direct];
@@ -198,7 +219,10 @@ export function ChatPage({ path }) {
       status: away ? 'Reconnecting…' : [data.chosen.ready ? presenceOf(data.chosen.status)?.label : 'Connected', data.mine?.text].filter(Boolean).join(' · '),
       mark: data.mine, onClick: (e) => setMineAt(e.currentTarget),
     } : null,
-    meActions: h(ToolbarButton, { icon: 'settings', label: 'Settings', compact: true, active: route.view === 'settings', onClick: () => show(settingsPath()) }),
+    meActions: [
+      data.access.offered ? h(ToolbarButton, { key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: 'Administration', compact: true, active: route.view === 'admin', onClick: () => show(adminPath()) }) : null,
+      h(ToolbarButton, { key: 'settings', icon: 'settings', label: 'Settings', compact: true, active: route.view === 'settings', onClick: () => show(settingsPath()) }),
+    ],
   });
 
   const calls = services ? callActions(services, refresh) : null;
@@ -239,6 +263,7 @@ export function ChatPage({ path }) {
     : route.view === 'threads' ? h(Threads, list)
     : route.view === 'settings' ? h(Settings, { ...list, all: data.all, onDevices: host.available ? calls.settings : undefined })
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
+    : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
           open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onCall: call?.join ? join : undefined }))
@@ -275,7 +300,9 @@ export function ChatPage({ path }) {
     if (route.panel === 'notice') return h(NoticePanel, beside);
     return h(InvitePanel, { ...beside, name: member.name });
   };
-  const aside = thread ?? panel();
+  const editing = route.view === 'admin' && route.edit
+    ? h(AdminPanel, { key: `${route.edit.what} ${route.edit.id}`, server, services, route, access: data.access, mode: data.mode, narrow, show }) : null;
+  const aside = editing ?? thread ?? panel();
 
   // A file dropped beside a conversation must not replace the app with itself.
   const keep = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); };
