@@ -12,7 +12,10 @@
   people_off     those permissions and the notice gone, the room archived
   no_camera      alice may not use camera or screen in calls in general
   no_join        alice may not join calls in general
-  permissions_back  alice's call permissions there as before"""
+  permissions_back  alice's call permissions there as before
+  admin_on       bob is an admin, administrator powers off; leftovers of earlier runs of
+                 e2e_chat_admin gone
+  admin_off      what that check made is gone or archived, bob is no admin"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -112,6 +115,25 @@ elif sys.argv[1] in ("no_camera", "no_join", "permissions_back"):
                   "decision": "PERMISSION_DECISION_DENY" if permission in denied else "PERMISSION_DECISION_NONE",
                   "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": room}}, bob)
     as_admin(a.record("bob")["id"], change)
+elif sys.argv[1] in ("admin_on", "admin_off"):
+    bob_id, alice_id = a.record("bob")["id"], a.record("alice")["id"]
+    def layout(method, body): return admin(f"AdminRoomLayoutService/{method}", body, bob)
+    def change():
+        groups = layout("ListRoomGroups", {}).get("groups", [])
+        home = next(g["id"] for g in groups if not g["name"].startswith("Admin check"))
+        for group in (g for g in groups if g["name"].startswith("Admin check")):
+            for item in group.get("items", []):
+                if "room" in item: layout("MoveRoomToGroup", {"roomId": item["room"]["id"], "groupId": home})
+                else: layout("DeleteSidebarLink", {"linkId": item["sidebarLink"]["id"]})
+            layout("DeleteRoomGroup", {"groupId": group["id"]})
+        for room in operator_rooms("ListRooms", {}).get("rooms", []):
+            if room.get("name") != "admin-check": continue
+            if room.get("archived"): call("RoomService/UnarchiveRoom", {"roomId": room["id"]}, bob)
+            call("RoomService/UpdateRoom", {"roomId": room["id"], "universal": False, "slowModeSeconds": 0, "updateMask": "universal,slowModeSeconds"}, bob)
+            chatto.api("/api/connect/chatto.api.v1.RoomService/RemoveMember", {"roomId": room["id"], "userId": alice_id}, bob)   # refused when she isn't in it
+            call("RoomService/ArchiveRoom", {"roomId": room["id"]}, bob)
+    as_admin(bob_id, change)
+    if sys.argv[1] == "admin_on": chatto.operator("AssignRole", {"userId": bob_id, "roleName": "admin"})
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:

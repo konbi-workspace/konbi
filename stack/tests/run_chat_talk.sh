@@ -4,10 +4,12 @@
 # (notifications, status, My threads; deletes alice's notifications first),
 # e2e_chat_people.py (members, profiles, pins, a room notice, invitations; uses the room
 # "people-check"), e2e_chat_find.py (search, the quick switcher, next unread),
-# e2e_chat_settings.py (personal settings; changes alice's and puts them back) or
+# e2e_chat_settings.py (personal settings; changes alice's and puts them back),
+# e2e_chat_admin.py (rooms and groups; bob is an admin for it; leaves the room
+# "admin-check" archived) or
 # e2e_chat_files.py (also fetches Chrome for the video). They post messages in "general" and
 # in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings | e2e_chat_admin]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
@@ -18,7 +20,11 @@ server() { docker compose exec -T chat-service python - "$@" < tests/chat_help.p
 ids=$(server prepare | tail -1); CHAT_ALICE_ID=${ids% *}; CHAT_BOB_ID=${ids#* }
 CHAT_MARK=m$(date +%s)
 export CHAT_ALICE_ID CHAT_BOB_ID CHAT_MARK BASE_DOMAIN TEST_USER_PASSWORD
-trap 'docker compose start chatto >/dev/null 2>&1' EXIT
+finish() {
+  docker compose start chatto >/dev/null 2>&1
+  if [ "$check" = e2e_chat_admin ]; then server admin_off >/dev/null || echo "runner: bob's admin check not tidied up"; fi
+}
+trap finish EXIT
 setup="pip -q install playwright==1.55.0 >/dev/null 2>&1"
 if [ "$check" = e2e_chat_files ]; then
   setup="$setup; playwright install chrome >/dev/null 2>&1"
@@ -46,6 +52,7 @@ while kill -0 $browser 2>/dev/null; do
   step slow_off server slow_off
   step people server people
   step people_off server people_off
+  step admin_on server admin_on
   sleep 1
 done
 echo "screenshots: $run"
