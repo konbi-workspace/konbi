@@ -6,7 +6,10 @@
   history <room> <n> <mark>   bob writes n numbered messages there ("dm": to alice)
   slow           a room "slow-check" with both in it and 10 seconds of slow mode
   slow_off       that room without slow mode, archived (bob is an admin for these two
-                 steps only)"""
+                 steps only)
+  people         a room "people-check" with alice in it, who may pin, write its notice and
+                 invite there; bob is not in it
+  people_off     those permissions and the notice gone, the room archived"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -32,6 +35,11 @@ def operator_rooms(method, body):
         answer = connection.getresponse(); data = chatto.parse(answer.read())
     finally: connection.close()
     if answer.status != 200: sys.exit(f"operator {method}: {answer.status} {data.get('code')} {data.get('message')}")
+    return data
+
+def admin(method, body, token):
+    status, data = chatto.api(f"/api/connect/chatto.admin.v1.{method}", body, token)
+    if status != 200: sys.exit(f"{method}: {status} {data.get('code')} {data.get('message')}")
     return data
 
 def as_admin(user_id, work):
@@ -73,6 +81,25 @@ elif sys.argv[1] in ("slow", "slow_off"):
     as_admin(bob_id, change)
     if on:
         for token in (alice, bob): call("RoomService/JoinRoom", {"roomId": room}, token)
+elif sys.argv[1] in ("people", "people_off"):
+    on = sys.argv[1] == "people"
+    bob_id, alice_id = a.record("bob")["id"], a.record("alice")["id"]
+    found = next((r for r in operator_rooms("ListRooms", {}).get("rooms", []) if r.get("name") == "people-check"), None)
+    room = (found or operator_rooms("CreateRoom", {"name": "people-check", "description": "For checks of members, pins and notices"})["room"])["id"]
+    def change():
+        if found and found.get("archived"): call("RoomService/UnarchiveRoom", {"roomId": room}, bob)
+        for permission in ("message.pin", "room.manage-notice", "room.invite"):
+            admin("AdminPermissionService/SetUserPermission", {"userId": alice_id, "permission": permission,
+                  "decision": "PERMISSION_DECISION_ALLOW" if on else "PERMISSION_DECISION_NONE",
+                  "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": room}}, bob)
+        call("RoomService/JoinRoom", {"roomId": room}, alice)
+        notice = call("RoomService/GetNotice", {"roomId": room}, alice).get("notice", {}) if on else {}
+        if notice.get("body"): call("RoomService/ClearNotice", {"roomId": room, "expectedVersion": notice.get("version", "")}, alice)
+        chatto.api("/api/connect/chatto.api.v1.RoomService/LeaveRoom", {"roomId": room}, bob)    # refused when he isn't in it
+        if not on:
+            chatto.api("/api/connect/chatto.api.v1.RoomService/LeaveRoom", {"roomId": room}, alice)
+            call("RoomService/ArchiveRoom", {"roomId": room}, bob)
+    as_admin(bob_id, change)
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:

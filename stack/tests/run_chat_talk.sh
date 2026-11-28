@@ -1,10 +1,12 @@
 #!/bin/sh
 # Browser checks of conversations in Chat: e2e_chat_talk.py (default; stops Chatto for a
 # moment), e2e_chat_threads.py, e2e_chat_rooms.py, e2e_chat_format.py, e2e_chat_daily.py
-# (notifications, status, My threads; deletes alice's notifications first) or
+# (notifications, status, My threads; deletes alice's notifications first),
+# e2e_chat_people.py (members, profiles, pins, a room notice, invitations; uses the room
+# "people-check"), e2e_chat_find.py (search, the quick switcher, next unread) or
 # e2e_chat_files.py (also fetches Chrome for the video). They post messages in "general" and
 # in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
@@ -41,6 +43,8 @@ while kill -0 $browser 2>/dev/null; do
   step start docker compose start chatto
   step slow server slow
   step slow_off server slow_off
+  step people server people
+  step people_off server people_off
   sleep 1
 done
 echo "screenshots: $run"

@@ -40,6 +40,8 @@ echo "account state restored"
 
 # 3. Chatto's data, into NATS, with Chatto stopped.
 $COMPOSE up -d chat-init >/dev/null 2>&1
+# The search index is of the messages being replaced: Chatto makes it again.
+$COMPOSE run --rm --no-deps -T --entrypoint find chat-init /var/chat-search -mindepth 1 -delete
 $COMPOSE up -d --no-deps chat-nats >/dev/null 2>&1
 cp "$from/chat.tar.gz.age" "$work/"; chmod 755 "$work"; chmod 644 "$work/chat.tar.gz.age"    # already encrypted
 printf '%s\n' "$CHAT_BACKUP_PASSPHRASE" | $COMPOSE run --rm --no-deps -T -v "$work/chat.tar.gz.age:/backup/chat.tar.gz.age:ro" \

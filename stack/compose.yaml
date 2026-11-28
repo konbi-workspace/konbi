@@ -356,10 +356,11 @@ services:
   chat-init:
     image: ghcr.io/chattocorp/chatto:0.6.0
     # chat-subjects: written by chat-service (user 65534) and chat-subjects (root, group 0).
-    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:0 /run/chat-subjects && chmod 770 /run/chat-subjects"]
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:0 /run/chat-subjects && chmod 770 /run/chat-subjects && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
     volumes:
       - chat-operator:/run/chat-op
       - chat-subjects:/run/chat-subjects
+      - chat-search:/var/chat-search
 
   chatto:
     image: ghcr.io/chattocorp/chatto:0.6.0
@@ -397,6 +398,12 @@ services:
       CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
       CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
       CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
+      # Message search (bulwark-chatto SPEC 4). The index holds message text in the clear:
+      # it is rebuilt from the messages when empty, and is not backed up.
+      CHATTO_SEARCH_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_DIRECTORY: /var/chat-search
+      CHATTO_SEARCH_PROVIDER_LANGUAGES: ${CHAT_SEARCH_LANGUAGES:-en,fr,de}
       CHATTO_NATS_EMBEDDED_ENABLED: "false"
       CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
       CHATTO_NATS_CLIENT_AUTH_METHOD: token
@@ -405,6 +412,7 @@ services:
       CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
     volumes:
       - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4000/healthz"]
       interval: 10s
@@ -501,6 +509,7 @@ volumes:
   chat-operator:
   chat-subjects:
   chat-service-state:
+  chat-search:
   ollama-models:
   vikunja-files:
   vikunja-db:
