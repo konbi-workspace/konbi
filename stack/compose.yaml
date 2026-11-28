@@ -59,9 +59,9 @@ services:
     depends_on: [lldap]
 
   bulwark:
-    # Our fork (konbi-bulwark, branch konbi/plugin-page-keep-frame): 1.21.2 plus a fix that
-    # keeps a plugin page's frame while its path changes. Build: docker build -t konbi-bulwark:1.21.2-konbi16 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.21.2-konbi16
+    # Our fork (konbi-bulwark, branch konbi/chat-calls): 1.21.2 plus what konbi's plugins
+    # need (frames kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.21.2-konbi17 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi17
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
@@ -71,6 +71,10 @@ services:
       OAUTH_ENABLED: "true"
       OAUTH_ISSUER_URL: https://stalwart.${BASE_DOMAIN}
       OAUTH_CLIENT_ID: bulwark
+      # Chat's calls (our fork): the LiveKit server, as wss://calls.<domain>[:port]. Empty:
+      # no calls. Set it once the call ports are open (konbi/bulwark-chatto#28); until
+      # then only tests/run_chat_calls.sh sets it, inside the Docker network.
+      CHAT_CALLS_URL: ${CHAT_CALLS_URL:-}
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed

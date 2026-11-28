@@ -43,7 +43,8 @@ chat.{$BASE_DOMAIN}{$CHAT_PORT_SUFFIX} {
 	reverse_proxy chatto:4000
 }
 
-# Call signalling (LiveKit): inside the Docker network only until calls are built (M4).
+# Call signalling (LiveKit): inside the Docker network only until the call ports are open
+# (konbi/bulwark-chatto#28).
 calls.{$BASE_DOMAIN}:8443 {
 	reverse_proxy chat-livekit:7880
 }

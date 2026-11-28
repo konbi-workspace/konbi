@@ -165,8 +165,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): Chatto 0.6.0 inside Bulwark
 as **Chat**, for members of `konbi`. People read and write in rooms and direct messages there
 (since 0.2.0), with notifications, presence, followed threads, search, members, pins,
-invitations and personal settings (since 0.3.0); calls and management aren't there yet. The plugin needs the Bulwark image from
-`compose.yaml` (UI kit 4) or newer.
+invitations and personal settings (since 0.3.0), and calls (since 0.4.0, once `CHAT_CALLS_URL`
+is set, see Calls below); management isn't there yet. The plugin needs the Bulwark image from
+`compose.yaml` (konbi17: UI kit 4 and the call panel) or newer.
 
 | Service | What |
 |---|---|
@@ -174,7 +175,7 @@ invitations and personal settings (since 0.3.0); calls and management aren't the
 | `chat-service/` | Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
 | `chat-relay/` | Live updates: `/chat-relay` on the mail host |
 | `chat/subjects.sh` (`chat-subjects`) | Authelia identifiers for signing in to Chatto's own clients. **No network**; it holds Authelia's storage key and database |
-| `chat-livekit` | Calls (M4) |
+| `chat-livekit` | The call server (LiveKit); `calls.<domain>` leads to its signalling |
 
 Message search is on. Its index (volume `chat-search`) **holds message text unencrypted**;
 it is made again from the messages when empty, isn't backed up, and a restore empties it.
@@ -194,6 +195,16 @@ decision. Caddy refuses every password route there (Authelia sign-in only); chec
 `CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use. Plugin:
 `cd ~/konbi/bulwark-chatto && npm run package`, then
 `python3 -I scripts/install-plugins.py ~/konbi/bulwark-chatto/bulwark-chatto.zip`.
+
+### Calls
+
+Off as the stack comes: `CHAT_CALLS_URL` is empty, so the webmail offers no call. **No call
+media port is published** (7881/TCP, 7882/UDP, 3478/UDP and TURN are
+[lip's decision](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/28)). Going public needs
+those ports, LiveKit announcing the server's public address, `calls.<domain>` answering from
+outside under the address in `CHATTO_LIVEKIT_URL`, and the same address as
+`CHAT_CALLS_URL=wss://…` in `.env`, then `docker compose up -d`. Calls were checked inside the
+Docker network only (`tests/run_chat_calls.sh`).
 
 ### Backup and restore
 
@@ -224,14 +235,16 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_find` | Search, the quick switcher, next unread (posts about 6 messages) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_settings` | Personal settings (changes alice's name, picture and time settings and puts them back) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_files` | Files, pictures large, downloads, PDF preview, video, link previews (fetches Chrome for the video; the Chat server reads `https://example.com`; posts about 5 messages with some 4 MB of files) |
+| `OUT=<dir> sh tests/run_chat_calls.sh` | Calls between the app and Chatto's web app: sound, camera, screen, encryption, muting, the bar across apps, permissions, dark and phone (turns the webmail's calls on for the check and off again, restarting Bulwark; takes alice's call permissions in `general` away and back) |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
 | `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |
 | `tests/e2e_chat_design.py`, `tests/e2e_chat_proof.py` | The design screen and the test page, in a browser |
 | `sh tests/run_chat_load.sh` | Memory: a throwaway Chat with 50 connections and 5,000 messages |
 
-The call and push proofs (M4, M6) need Bulwark's proof image: see `compose.chat-proof.yaml`, then
-`tests/run_chat_call_proof.sh` or `tests/run_chat_push_proof.sh` (Firefox; test messages go
-through Mozilla's push service, encrypted).
+The M0 call proof and the push proof (M6) need Bulwark's proof image: see
+`compose.chat-proof.yaml`, then `tests/run_chat_call_proof.sh` (replaced by `run_chat_calls.sh`)
+or `tests/run_chat_push_proof.sh` (Firefox; test messages go through Mozilla's push service,
+encrypted).
 
 ## Tasks on phones (CalDAV)
 

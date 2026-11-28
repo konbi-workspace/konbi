@@ -9,7 +9,10 @@
                  steps only)
   people         a room "people-check" with alice in it, who may pin, write its notice and
                  invite there; bob is not in it
-  people_off     those permissions and the notice gone, the room archived"""
+  people_off     those permissions and the notice gone, the room archived
+  no_camera      alice may not use camera or screen in calls in general
+  no_join        alice may not join calls in general
+  permissions_back  alice's call permissions there as before"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -100,6 +103,15 @@ elif sys.argv[1] in ("people", "people_off"):
             chatto.api("/api/connect/chatto.api.v1.RoomService/LeaveRoom", {"roomId": room}, alice)
             call("RoomService/ArchiveRoom", {"roomId": room}, bob)
     as_admin(bob_id, change)
+elif sys.argv[1] in ("no_camera", "no_join", "permissions_back"):
+    alice_id, room = a.record("alice")["id"], by_name["general"]
+    denied = {"no_camera": ("call.camera", "call.screenshare"), "no_join": ("call.join",)}.get(sys.argv[1], ())
+    def change():
+        for permission in ("call.join", "call.camera", "call.screenshare"):
+            admin("AdminPermissionService/SetUserPermission", {"userId": alice_id, "permission": permission,
+                  "decision": "PERMISSION_DECISION_DENY" if permission in denied else "PERMISSION_DECISION_NONE",
+                  "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": room}}, bob)
+    as_admin(a.record("bob")["id"], change)
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:
