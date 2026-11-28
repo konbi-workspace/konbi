@@ -59,10 +59,18 @@ export function privilege(viewer) {
   return { available: !!mode?.available, active: !!mode?.active, until, roles: [...(mode?.roleSelection?.availableRoles ?? [])] };
 }
 
-/** Whether Administration is offered, and what of it works now. */
+/** Whether Administration is offered, and which of its sections work now. */
 export function adminAccess(permissions, mode) {
-  const rooms = !!permissions?.canManageRooms;
-  return { offered: rooms || !!permissions?.canManageServer || !!mode?.available, rooms };
+  const may = (...flags) => flags.some((f) => !!permissions?.[f]);
+  const open = {
+    rooms: may('canManageRooms'),
+    roles: may('canAdminManageRoles', 'canAssignRoles'),
+    members: may('canAdminViewUsers'),
+    moderation: may('canModerateRooms'),
+  };
+  const sections = Object.keys(open).filter((s) => open[s]);
+  return { offered: sections.length > 0 || may('canManageServer') || !!mode?.available, sections, ...open,
+    manageRoles: may('canAdminManageRoles'), assignRoles: may('canAssignRoles'), permit: may('canManageUserPermissions') };
 }
 
 const ROLE_NAMES = { owner: 'Owner', admin: 'Administrator', moderator: 'Moderator' };
@@ -74,20 +82,21 @@ export function privilegedPrompt(roles) {
   return { title: 'Turn on administrator powers?', message: `For 15 minutes, ${which} work in your webmail. Then they turn off by themselves.` };
 }
 
-// ---- the layout, as one list for the page and its panel ----
-/** `run(change)` makes a change through the API and reads again, also after a refusal. */
-export function layoutStore(api) {
-  let value = { groups: null, error: false };
+// ---- a list, as one for the page and its panel ----
+/** The list `read` gives, under `key`; `run(change)` makes a change through the API and
+ * reads again, also after a refusal. */
+export function listStore(api, key, read) {
+  let value = { [key]: null, error: false };
   const listeners = new Set();
   const set = (next) => { value = next; listeners.forEach((l) => l()); };
   let asked = 0;
   const refresh = async () => {
     const mine = (asked += 1);
     try {
-      const groups = await api.groups();
-      if (mine === asked) set({ groups, error: false });
+      const found = await read();
+      if (mine === asked) set({ [key]: found, error: false });
     } catch {
-      if (mine === asked) set({ groups: value.groups, error: true });
+      if (mine === asked) set({ [key]: value[key], error: true });
     }
   };
   return {
@@ -99,6 +108,8 @@ export function layoutStore(api) {
     },
   };
 }
+
+export const layoutStore = (api) => listStore(api, 'groups', () => api.groups());
 
 // ---- forms ----
 export const MAX_ROOM_NAME = 30;                          // code points

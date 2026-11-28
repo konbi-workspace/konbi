@@ -413,8 +413,8 @@ milestones; Call appears only where calls are set up (M4).
 
 | Screen (M5) | Design |
 |---|---|
-| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; then each group as a titled list of its rooms and links, as Drive's lists, with a menu per group and per row, and badges (Everyone, Slow, Archived) |
-| Editing | Beside the list, in the column a thread uses (on a phone in its place): a form with Save; switches and choices as setting rows; members with search to add |
+| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; the webmail's tabs for Rooms, Roles, Members, Moderation; each a list as Drive's lists, with a row of controls above it, menus per row, and badges. Rooms stand in their groups |
+| Editing | Beside the list, in the column a thread uses (on a phone in its place), with its own tabs where there is more than one view: a form with Save; switches and choices as setting rows; people with search to add |
 
 Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
 Alt+Shift+↓ the next unread.
@@ -792,10 +792,31 @@ Who gets the list: those with the server-wide right to manage rooms. A manager o
 one room reaches that room's settings from its menu; managers of only one group get no
 group tools.
 
-Checks: `npm test` (210) and `infra/stack/tests/run_chat_talk.sh e2e_chat_admin`.
+Roles, members and moderation (2026-11-28; `/apps/chat/admin/roles`, `…/members`,
+`…/moderation`):
 
-*(to prove)*: powers running out on screen after 15 minutes; many rooms and members
-(the first 50 members are listed); French and German.
+| Part | Result |
+|---|---|
+| Roles | create, name, description, mentionable, "only with administrator powers", order among own roles, delete; members given and taken |
+| Permission matrix | shown **one place at a time** (server, direct messages, group, room), each Not set, Allow or Deny, saved as chosen; for roles and for one person. Owners' are fixed |
+| Inspector | "Why": every permission across the server or in a room, allowed, denied or not given, who decided, and every rule looked at |
+| Members | search, oldest first, 50 at a time; roles, e-mail, deactivate and reactivate, own permissions |
+| Moderation | remove from a room with a reason: may rejoin, a day, a week, 30 days, until lifted; list and lift. A room's moderator reaches it from a profile there |
+| Who gets which tab | Rooms: manage all rooms; Roles: manage or give roles; Members: see the member list; Moderation: remove members server-wide |
+
+Not offered, though Chatto's admin pages have it: changing a password (`chat-service`
+sets them), deleting an account (18: not decided), changing a username (the
+directory's). The role Admin follows the directory group `lldap_admin`: changed here, it
+stays until the person's membership of that group changes. The account `konbi service`
+(the stack's own) is listed like anyone: **deactivating it stops leavers being
+deactivated**.
+
+Checks: `npm test` (224) and `infra/stack/tests/run_chat_talk.sh e2e_chat_admin`,
+`e2e_chat_roles`.
+
+*(to prove)*: powers running out on screen after 15 minutes; many rooms, roles and
+members (a room's and a role's first 50 members are listed, 100 suspensions); a moderator
+of one room only; suspensions "until lifted" in a browser; French and German.
 
 ## 16. Testing
 

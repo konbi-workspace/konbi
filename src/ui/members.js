@@ -56,7 +56,7 @@ export function MembersPanel({ server, services, roomId, narrow, onClose, onPers
 }
 
 /** One person: who they are, what they say about themselves, and writing to them. */
-export function ProfilePanel({ server, services, userId, narrow, onClose, onBack, onOpen, maySend }) {
+export function ProfilePanel({ server, services, userId, narrow, onClose, onBack, onOpen, onRemove, maySend }) {
   const [read, setRead] = useState({ id: null, member: null });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -107,6 +107,7 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
     status ? h('div', { style: { fontSize: 14, textAlign: 'center' } }, `${status.emoji} ${status.text}`) : null,
     h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, margin: '12px 0' } },
       maySend || self ? h(Button, { icon: 'message', busy, disabled: busy, onClick: write }, self ? 'Notes to self' : 'Message') : null,
+      onRemove && !self ? h(Button, { variant: 'secondary', icon: 'user-minus', onClick: onRemove }, 'Remove from room') : null,
       h(Button, { variant: 'ghost', icon: 'copy', onClick: copy }, 'Copy user ID')),
     h('div', { style: { alignSelf: 'stretch' } },
       time || member.createdAt ? h(DetailList, null,

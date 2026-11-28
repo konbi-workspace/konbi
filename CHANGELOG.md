@@ -10,6 +10,14 @@
 - A room's settings: name, description, group, "Everyone is in it", threads, slow mode,
   who joins and leaves; add and remove members. Also from the room's menu.
 - Sidebar links show in the menu among their group's rooms.
+- **Roles**: create, change, order and delete them; give and take them; their permissions,
+  one place at a time (the whole server, direct messages, a group, a room).
+- **Members**: search everyone with an account; their roles, own permissions, and **why**
+  they may or may not do something, with every rule looked at; deactivate and reactivate.
+- **Moderation**: remove someone from a room with a reason, for a while or until lifted;
+  the suspensions and lifting them. Also from a person's profile in a room.
+- Not offered: changing passwords (the stack sets them), deleting accounts (not decided),
+  changing usernames (they come from the directory).
 - Chatto offers no way to delete a room: rooms are archived.
 
 ### 0.4.0 (M4 Calls)

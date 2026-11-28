@@ -7,14 +7,19 @@ import { adminPath, parsePath } from '../src/lib/route.js';
 
 describe('addresses', () => {
   it('names the list and what is edited beside it', () => {
-    expect(parsePath(adminPath())).toEqual({ page: 'chat', view: 'admin', section: 'rooms' });
-    expect(parsePath('admin')).toMatchObject({ view: 'admin' });
+    expect(parsePath(adminPath())).toEqual({ page: 'chat', view: 'admin', section: '' });
+    expect(parsePath(adminPath('rooms'))).toEqual({ page: 'chat', view: 'admin', section: 'rooms' });
     expect(parsePath(adminPath('room', 'R1')).edit).toEqual({ what: 'room', id: 'R1' });
     expect(parsePath(adminPath('new-room', 'G1')).edit).toEqual({ what: 'new-room', id: 'G1' });
     expect(parsePath(adminPath('new-group')).edit).toEqual({ what: 'new-group', id: '' });
+    expect(parsePath(adminPath('role', 'site-leads'))).toMatchObject({ section: 'roles', edit: { what: 'role', id: 'site-leads' } });
+    expect(parsePath(adminPath('member', 'U1'))).toMatchObject({ section: 'members', edit: { what: 'member', id: 'U1' } });
+    expect(parsePath(adminPath('removal'))).toMatchObject({ section: 'moderation', edit: { what: 'removal', id: '' } });
+    expect(parsePath(adminPath('removal', 'U1', 'R1')).edit).toEqual({ what: 'removal', id: 'U1', room: 'R1' });
+    expect(parsePath(adminPath('removal', undefined, 'R1')).edit).toEqual({ what: 'removal', id: '' });
   });
   it('shows the list for a panel that names nothing, or is unknown', () => {
-    for (const path of ['admin/rooms/room', 'admin/rooms/other/1', 'admin/rooms/constructor', 'admin/other/room/R']) expect(parsePath(path).edit).toBeUndefined();
+    for (const path of ['admin/rooms/room', 'admin/rooms/other/1', 'admin/rooms/constructor', 'admin/other/room/R', 'admin/rooms/role/x', 'admin/roles/room/R']) expect(parsePath(path).edit).toBeUndefined();
   });
 });
 
@@ -25,10 +30,14 @@ describe('administrator powers', () => {
     expect(privilege(undefined)).toEqual({ available: false, active: false, until: null, roles: [] });
   });
   it('offers Administration to who has the right, or can turn it on', () => {
-    expect(adminAccess({}, privilege(undefined))).toEqual({ offered: false, rooms: false });
-    expect(adminAccess({}, { available: true })).toEqual({ offered: true, rooms: false });
-    expect(adminAccess({ canManageRooms: true }, {})).toEqual({ offered: true, rooms: true });
-    expect(adminAccess({ canManageServer: true }, {})).toEqual({ offered: true, rooms: false });
+    expect(adminAccess({}, privilege(undefined))).toMatchObject({ offered: false, sections: [] });
+    expect(adminAccess({}, { available: true })).toMatchObject({ offered: true, sections: [] });
+    expect(adminAccess({ canManageServer: true }, {})).toMatchObject({ offered: true, sections: [] });
+  });
+  it('opens the sections the rights allow', () => {
+    expect(adminAccess({ canManageRooms: true }, {})).toMatchObject({ sections: ['rooms'], rooms: true, roles: false });
+    expect(adminAccess({ canAssignRoles: true }, {})).toMatchObject({ sections: ['roles'], assignRoles: true, manageRoles: false });
+    expect(adminAccess({ canAdminViewUsers: true, canModerateRooms: true, canAdminManageRoles: true }, {}).sections).toEqual(['roles', 'members', 'moderation']);
   });
   it('asks in the roles’ names', () => {
     expect(privilegedPrompt(['admin', 'moderator']).message).toContain('Administrator and Moderator');

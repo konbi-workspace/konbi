@@ -19,8 +19,7 @@ import { activeCalls, roomCall } from '../lib/calls.js';
 import { CallBanner, callActions, useHostCall } from './calls.js';
 import { customStatus, presenceOf } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
-import { Administration } from './admin.js';
-import { AdminPanel } from './admin-panels.js';
+import { AdminPanel, Administration } from './admin.js';
 import { BrowseRooms, NewMessage } from './browse.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
@@ -116,6 +115,7 @@ export function ChatPage({ path }) {
       attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
       maySend: !!server.permissions.canStartDMs,
       invites: route.panel === 'members' && !!roomRules(server.projection.rooms.get(route.id))?.invite,
+      removes: route.panel === 'who' && !!roomRules(server.projection.rooms.get(route.id))?.remove,
       calls: activeCalls(server.projection.activeCalls),
       callRights: Object.fromEntries(rooms.map((r) => { const may = roomRules(server.projection.rooms.get(r.id)).may; return [r.id, `${may.callJoin ? 'j' : ''}${may.callStart ? 's' : ''}`]; })),
       me: me ? person(me) : null,
@@ -263,7 +263,7 @@ export function ChatPage({ path }) {
     : route.view === 'threads' ? h(Threads, list)
     : route.view === 'settings' ? h(Settings, { ...list, all: data.all, onDevices: host.available ? calls.settings : undefined })
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
-    : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout })
+    : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout, rooms: data.rooms })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
           open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onCall: call?.join ? join : undefined }))
@@ -294,14 +294,15 @@ export function ChatPage({ path }) {
     if (route.panel === 'members') return h(MembersPanel, { ...beside, onPerson: (id) => show(panelPath(member, 'who', id)), onInvite: member.kind !== 'dm' && data.invites ? () => show(panelPath(member, 'invite')) : undefined });
     if (route.panel === 'who') {
       return h(ProfilePanel, { ...beside, key: `who ${route.who}`, userId: route.who, maySend: data.maySend, onOpen: screen.onOpen,
-        onBack: member.kind === 'dm' && member.members.length === 1 ? undefined : () => show(panelPath(member, 'members')) });
+        onBack: member.kind === 'dm' && member.members.length === 1 ? undefined : () => show(panelPath(member, 'members')),
+        onRemove: member.kind !== 'dm' && data.removes ? () => show(adminPath('removal', route.who, member.id)) : undefined });
     }
     if (member.kind === 'dm') return null;
     if (route.panel === 'notice') return h(NoticePanel, beside);
     return h(InvitePanel, { ...beside, name: member.name });
   };
   const editing = route.view === 'admin' && route.edit
-    ? h(AdminPanel, { key: `${route.edit.what} ${route.edit.id}`, server, services, route, access: data.access, mode: data.mode, narrow, show }) : null;
+    ? h(AdminPanel, { key: `${route.edit.what} ${route.edit.id}`, server, services, route, access: data.access, mode: data.mode, rooms: data.rooms, narrow, show }) : null;
   const aside = editing ?? thread ?? panel();
 
   // A file dropped beside a conversation must not replace the app with itself.

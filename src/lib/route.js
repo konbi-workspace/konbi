@@ -5,16 +5,30 @@
 // notifications/settings[/group/<id> or /room/<id>], threads[/mine][/unread],
 // search[/in/<room>] (what is searched for stays out of the address) and
 // settings[/<tab>] (the notifications tab goes by notifications/settings) and
-// admin[/rooms[/room/<id>, /group/<id>, /link/<id>, /new-room[/<group>], /new-group,
-// /new-link[/<group>]]].
+// admin[/<section>[/<panel>]]: rooms with room/<id>, group/<id>, link/<id>,
+// new-room[/<group>], new-group or new-link[/<group>]; roles with role/<name> or
+// new-role; members with member/<id>; moderation with removal[/<person>[/<room>]].
 const TYPES = ['reactions', 'replies', 'mentions'];
 const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
 export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time', 'voice'];
 
-const ADMIN_PANELS = { room: true, group: true, link: true, 'new-room': false, 'new-group': false, 'new-link': false };   // true: names one
+export const ADMIN_SECTIONS = ['rooms', 'roles', 'members', 'moderation'];
+// What is edited beside a section's list; `named`: the address names which one.
+const ADMIN_PANELS = {
+  room: { section: 'rooms', named: true }, group: { section: 'rooms', named: true }, link: { section: 'rooms', named: true },
+  'new-room': { section: 'rooms' }, 'new-group': { section: 'rooms' }, 'new-link': { section: 'rooms' },
+  role: { section: 'roles', named: true }, 'new-role': { section: 'roles' },
+  member: { section: 'members', named: true },
+  removal: { section: 'moderation' },
+};
 
-/** The administration, or what is edited beside it. */
-export const adminPath = (what, id) => ['admin/rooms', what, id ? encodeURIComponent(id) : null].filter(Boolean).join('/');
+/** The administration, one of its sections, or what is edited beside one: `id` names it;
+ * `room` is a removal's room. */
+export function adminPath(what, id, room) {
+  if (!what) return 'admin';
+  if (ADMIN_SECTIONS.includes(what)) return `admin/${what}`;
+  return ['admin', ADMIN_PANELS[what].section, what, ...(id ? [id, room].filter(Boolean).map(encodeURIComponent) : [])].join('/');
+}
 
 export const settingsPath = (tab = 'profile') => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
 
@@ -39,9 +53,12 @@ export function parsePath(path = '') {
     return { page: 'chat', view: 'settings', tab, ...(tab === 'notifications' ? { scope: { kind: 'server' } } : {}) };
   }
   if (kind === 'admin') {
-    const [what, which] = rest;
-    const named = Object.hasOwn(ADMIN_PANELS, what ?? '') && (which || !ADMIN_PANELS[what]);
-    return { page: 'chat', view: kind, section: 'rooms', ...(id === 'rooms' && named ? { edit: { what, id: which ? decodeURIComponent(which) : '' } } : {}) };
+    const [what, which, room] = rest;
+    const section = ADMIN_SECTIONS.includes(id) ? id : '';           // '': the first one offered
+    const known = Object.hasOwn(ADMIN_PANELS, what ?? '') ? ADMIN_PANELS[what] : null;
+    const edit = known && known.section === section && (which || !known.named)
+      ? { what, id: which ? decodeURIComponent(which) : '', ...(what === 'removal' && room ? { room: decodeURIComponent(room) } : {}) } : null;
+    return { page: 'chat', view: kind, section, ...(edit ? { edit } : {}) };
   }
   if (kind === 'notifications') {
     return { page: 'chat', view: kind, status: words.includes('unread') ? 'unread' : 'all', type: TYPES.find((t) => words.includes(t)) ?? 'all' };

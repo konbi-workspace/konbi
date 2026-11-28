@@ -13,10 +13,13 @@ import { createReactionAPI } from '@chatto/client/api/reactions';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createThreadAPI } from '@chatto/client/api/threads';
 import { createMessageSearchAPI } from '@chatto/client/api/messageSearch';
+import { createPermissionAPI } from '@chatto/client/api/permissions';
+import { createRoleAPI } from '@chatto/client/api/roles';
 import { createPresenceAPI } from '@chatto/client/api/presence';
 import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { createDrafts } from './drafts.js';
-import { createLayoutAPI, layoutStore } from './admin.js';
+import { createLayoutAPI, layoutStore, listStore } from './admin.js';
+import { createPeopleAPI, memberStore } from './admin-people.js';
 import { createAssets, createFileDrafts } from './files.js';
 import { dismissals } from './notice.js';
 import { createOutbox } from './outbox.js';
@@ -84,10 +87,19 @@ export function conversationServices(server, { storage, loadPeople, origin, read
   const search = server.connection.getAPI(createMessageSearchAPI);
 
   const layout = server.connection.getAPI(createLayoutAPI);
+  const members = server.connection.getAPI(createPeopleAPI);
+  const roles = server.connection.getAPI(createRoleAPI);
+  const commands = server.connection.getAPI(createRoomCommandAPI);
 
   const services = {
     layout,
     adminRooms: layoutStore(layout),
+    members,
+    adminMembers: memberStore(members),
+    roles,
+    adminRoles: listStore(roles, 'catalog', () => roles.listAdminRoles()),
+    permissions: server.connection.getAPI(createPermissionAPI),
+    adminSuspensions: listStore(commands, 'found', () => commands.listSuspensions()),
     presence,
     pinsSeen: pinsSeen(storage, { viewerId: server.viewerId }),
     notices: dismissals(storage, server.viewerId),
@@ -119,7 +131,7 @@ export function conversationServices(server, { storage, loadPeople, origin, read
     readState: server.connection.getAPI(createReadStateAPI),
     reactions: server.connection.getAPI(createReactionAPI),
     threads: server.connection.getAPI(createThreadAPI),
-    rooms: server.connection.getAPI(createRoomCommandAPI),
+    rooms: commands,
     directory: server.connection.getAPI(createMemberDirectoryAPI),
     drafts: createDrafts(storage, server.viewerId),
     // The conversation open last, to open it again.

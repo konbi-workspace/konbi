@@ -1,49 +1,94 @@
-// What is edited beside the administration's list: a room with its members, a group, a
-// sidebar link.
+// Rooms and groups (SPEC 8, M5): the list as the menu orders it, and what is edited
+// beside it: a room with its members, a group, a sidebar link.
 import { createElement as h, useEffect, useState } from 'react';
-import { Button, EmptyState, Field, Input, Loading, RowAction, SearchInput, Section, Select, SettingRow, Switch, Textarea } from '@plugin-host/ui';
-import { DEFAULT_THREADING, THREADING, changes, groupProblem, linkProblem, roomProblem, slowOptions } from '../lib/admin.js';
+import { Badge, Button, EmptyState, Field, Icon, Input, List, ListRow, Loading, RowAction, Section, Select, SettingRow, Switch, Textarea } from '@plugin-host/ui';
+import { DEFAULT_THREADING, THREADING, changes, groupProblem, interval, linkProblem, roomProblem, slowOptions, step } from '../lib/admin.js';
 import { getApi } from '../lib/host.js';
 import { adminPath } from '../lib/route.js';
-import { isPerson } from '../lib/suggest.js';
-import { failed } from './admin.js';
+import { Finder, Person, bar, barText, body, clip, failed, fields, note, problemLine, useDraft, useRead } from './admin-form.js';
 import { useSubscription } from './hooks.js';
 import { Panel } from './panel.js';
+import { Menu as Popup } from './popover.js';
 import { useWho } from './room.js';
-import { Face, line, muted } from './parts.js';
+import { line, muted } from './parts.js';
 
-const SEARCH_MS = 250;
 const MOST_MEMBERS = 50;
-const MOST_FOUND = 8;
 
-const body = (...children) => h('div', { style: { padding: '16px 14px 28px', display: 'flex', flexDirection: 'column', gap: 22 } }, children);
-const note = (text) => h('p', { style: { margin: 0, fontSize: 12, color: muted } }, text);
-const problemLine = (text) => (text ? h('p', { role: 'alert', style: { margin: 0, fontSize: 13, color: 'var(--color-destructive)' } }, text) : null);
+// ---- the list ----
+const tags = (item) => (item.kind === 'link' ? [] : [
+  item.archived ? { tone: 'neutral', text: 'Archived' } : null,
+  item.universal ? { tone: 'info', text: 'Everyone' } : null,
+  item.slow ? { tone: 'warning', text: `Slow: ${interval(item.slow)}` } : null,
+].filter(Boolean));
 
-/** `item.read()` once, and again after each `reload()`: undefined, null (gone) or the value. */
-function useRead(read, key) {
-  const [state, setState] = useState({ key: null });
-  const [again, setAgain] = useState(0);
-  useEffect(() => {
-    let live = true;
-    read().then((value) => { if (live) setState({ key, value }); }).catch((error) => { if (live) setState({ key, error }); });
-    return () => { live = false; };
-  }, [key, again]);
-  return { ...(state.key === key ? state : {}), reload: () => setAgain((n) => n + 1) };
-}
+function Group({ group, groups, index, store, route, narrow, show }) {
+  const [menu, setMenu] = useState(null);                 // { anchor, label, items }
+  const change = (work, wrong) => store.run(work).catch((error) => failed(wrong, error));
+  const open = (what, id) => show(adminPath(what, id));
 
-/** A form's fields, and one save at a time. */
-function useDraft(saved) {
-  const [draft, setDraft] = useState(saved);
-  const [busy, setBusy] = useState(false);
-  const set = (field) => (value) => setDraft((d) => ({ ...d, [field]: value?.target ? value.target.value : value }));
-  const run = (work, wrong) => {
-    setBusy(true);
-    return work().catch((error) => failed(wrong, error)).finally(() => setBusy(false));
+  const groupItems = () => {
+    const up = step(groups, index, -1);
+    const down = step(groups, index, 1);
+    const move = (to) => change((api) => api.moveGroup(group.id, to.before?.id), 'The group couldn’t be moved.');
+    return [
+      group.mayCreate ? { icon: 'hash', label: 'New room', onClick: () => open('new-room', group.id) } : null,
+      { icon: 'link', label: 'New link', onClick: () => open('new-link', group.id) },
+      up ? { icon: 'arrow-up', label: 'Move up', onClick: () => move(up) } : null,
+      down ? { icon: 'arrow-down', label: 'Move down', onClick: () => move(down) } : null,
+      { icon: 'pencil', label: 'Edit group', onClick: () => open('group', group.id) },
+    ].filter(Boolean);
   };
-  return { draft, set, busy, run };
+  const rowItems = (item, at) => {
+    const up = step(group.items, at, -1);
+    const down = step(group.items, at, 1);
+    const move = (to) => change((api) => api.moveItem(item, group.id, to.before), `${item.kind === 'room' ? 'The room' : 'The link'} couldn’t be moved.`);
+    return [
+      { icon: 'pencil', label: item.kind === 'room' ? 'Room settings' : 'Edit link', onClick: () => open(item.kind, item.id) },
+      up ? { icon: 'arrow-up', label: 'Move up', onClick: () => move(up) } : null,
+      down ? { icon: 'arrow-down', label: 'Move down', onClick: () => move(down) } : null,
+    ].filter(Boolean);
+  };
+  const more = (label, items) => (e) => setMenu({ anchor: e.currentTarget, label, items: items() });
+
+  return h('section', { 'aria-label': group.name, 'data-group': group.name },
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '14px 12px 6px 16px', borderBottom: line } },
+      h('div', { style: { flex: 1, minWidth: 0 } },
+        h('h2', { style: { margin: 0, fontSize: 14, fontWeight: 600, ...clip } }, group.name),
+        group.description ? h('p', { style: { margin: '2px 0 0', fontSize: 12, color: muted, ...clip } }, group.description) : null),
+      group.mayCreate ? h(RowAction, { icon: 'plus', label: `New room in ${group.name}`, onClick: () => open('new-room', group.id) }) : null,
+      h(RowAction, { icon: 'dots', label: `Group ${group.name}`, onClick: more(`Group ${group.name}`, groupItems) })),
+    group.items.length ? h(List, { label: `Rooms in ${group.name}` }, group.items.map((item, at) => {
+      const name = item.kind === 'room' ? item.name : item.label;
+      return h(ListRow, {
+        key: item.id, icon: h(Icon, { name: item.kind === 'link' ? 'external-link' : item.archived ? 'archive' : 'hash' }),
+        title: name, subtitle: (item.kind === 'link' ? item.url : item.description) || undefined,
+        selected: route.edit?.id === item.id, onClick: () => open(item.kind, item.id),
+        actions: [
+          // A narrow window keeps the names: the badges are in each room's settings.
+          ...(narrow ? [] : tags(item).map((t) => h(Badge, { key: t.text, tone: t.tone }, t.text))),
+          h(RowAction, { key: 'more', icon: 'dots', label: `Actions for ${name}`, onClick: more(name, () => rowItems(item, at)) }),
+        ],
+      });
+    })) : h('p', { style: { margin: 0, padding: '10px 16px', fontSize: 13, color: muted, borderBottom: line } }, 'No rooms yet.'),
+    menu ? h(Popup, { ...menu, onClose: () => setMenu(null) }) : null);
 }
 
+/** `layout`: what the menu shows, as a text that changes when it does. */
+export function RoomList({ services, route, layout, narrow, show }) {
+  const store = services.adminRooms;
+  const { groups, error } = useSubscription(store, store.get);
+  useEffect(() => { void store.refresh(); }, [store, layout]);
+  const top = bar(barText('Rooms and groups, in the order of everyone’s menu.'),
+    h(Button, { key: 'new', size: 'sm', variant: 'secondary', icon: 'folder-plus', onClick: () => show(adminPath('new-group')) }, 'New group'));
+  if (!groups) {
+    return error ? h(EmptyState, { icon: 'alert-triangle', title: 'The rooms couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => store.refresh() }, 'Retry') })
+      : h(Loading, { label: 'Reading the rooms' });
+  }
+  if (!groups.length) return h(EmptyState, { icon: 'folder', title: 'No room groups yet', description: 'Every room belongs to a group.', actions: h(Button, { onClick: () => show(adminPath('new-group')) }, 'New group') });
+  return h('div', { style: { paddingBottom: 24 } }, top, groups.map((group, index) => h(Group, { key: group.id, group, groups, index, store, route, narrow, show })));
+}
+
+// ---- a room's panel and the others ----
 const groupField = (groups, draft, set) => h(Field, { label: 'Group' },
   h(Select, { block: true, 'aria-label': 'Group', value: draft.group, options: groups.map((g) => ({ value: g.id, label: g.name })), onChange: set('group') }));
 
@@ -78,7 +123,7 @@ function NewRoom({ services, groups, groupId, show }) {
       show(adminPath('room', room.id));
     }, 'The room couldn’t be created.');
   };
-  return body(h('form', { key: 'form', onSubmit: create, style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+  return body(h('form', { key: 'form', onSubmit: create, style: fields },
     h(Field, { label: 'Name', hint: 'At most 30 characters, different from every other room’s.' }, h(Input, { value: draft.name, onChange: set('name'), 'aria-label': 'Name', autoComplete: 'off', autoFocus: true })),
     h(Field, { label: 'Description' }, h(Textarea, { value: draft.description, onChange: set('description'), rows: 3, 'aria-label': 'Description' })),
     groupField(groups, draft, set),
@@ -87,50 +132,25 @@ function NewRoom({ services, groups, groupId, show }) {
     h('div', null, h(Button, { type: 'submit', busy, disabled: busy || !!problem || !draft.group }, 'Create room'))));
 }
 
-function Person({ person, children }) {
-  return h('div', { 'data-member': person.login, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '5px 0' } },
-    h(Face, { person, size: 'sm' }),
-    h('span', { style: { flex: 1, minWidth: 0 } },
-      h('span', { style: { display: 'block', fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, person.name),
-      h('span', { style: { display: 'block', fontSize: 12, color: muted } }, `@${person.login}`)),
-    children);
-}
-
 function Members({ server, services, room }) {
   const who = useWho(server, services);
   const members = useRead(() => services.directory.listRoomMembers(room.id, '', MOST_MEMBERS, 0), `${room.id} ${room.universal}`);
-  const [query, setQuery] = useState('');
-  const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(null);
-  useEffect(() => {
-    if (!query.trim()) { setFound(null); return undefined; }
-    let live = true;
-    const timer = setTimeout(() => services.directory.listUsers(query.trim(), 30)
-      .then((r) => { if (live) setFound(r.members.filter(isPerson)); }).catch(() => { if (live) setFound(false); }), SEARCH_MS);
-    return () => { live = false; clearTimeout(timer); };
-  }, [query]);
-
   const change = (id, work, wrong) => {
     setBusy(id);
-    work().then(() => { members.reload(); }).catch((error) => failed(wrong, error)).finally(() => setBusy(null));
+    return work().then(() => { members.reload(); }).catch((error) => { failed(wrong, error); return false; }).finally(() => setBusy(null));
   };
-  const add = (m) => change(m.id, async () => { await services.rooms.addMember({ roomId: room.id, userId: m.id }); setQuery(''); }, `${m.displayName} couldn’t be added.`);
+  const add = (m) => change(m.id, () => services.rooms.addMember({ roomId: room.id, userId: m.id }), `${m.displayName} couldn’t be added.`);
   const remove = async (m) => {
     const sure = await getApi().ui.confirm({ title: `Remove ${m.displayName} from #${room.name}?`, message: 'They can join again if the room lets them.', confirmLabel: 'Remove', danger: true });
-    if (sure) change(m.id, () => services.rooms.removeMember({ roomId: room.id, userId: m.id }), `${m.displayName} couldn’t be removed.`);
+    if (sure) await change(m.id, () => services.rooms.removeMember({ roomId: room.id, userId: m.id }), `${m.displayName} couldn’t be removed.`);
   };
 
   const list = members.value?.members;
-  const inside = new Set((list ?? []).map((m) => m.id));
-  const others = (found || []).filter((m) => !inside.has(m.id)).slice(0, MOST_FOUND);
   const total = members.value?.totalCount ?? list?.length;
   return h(Section, { title: total === undefined ? 'Members' : `Members (${total})` },
-    room.universal ? note('Everyone who may join is a member.') : h('div', null,
-      h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Add someone…', label: 'Add someone', className: 'w-full' }),
-      found === false ? problemLine('People couldn’t be searched.') : null,
-      query.trim() && found ? h('div', { 'data-testid': 'found', style: { borderBottom: line, padding: '4px 0' } },
-        others.length ? others.map((m) => h(Person, { key: m.id, person: who(m.id, m) },
-          h(Button, { size: 'sm', variant: 'secondary', busy: busy === m.id, disabled: !!busy, onClick: () => add(m) }, 'Add'))) : note('Nobody else by that name.')) : null),
+    room.universal ? note('Everyone who may join is a member.')
+      : h(Finder, { server, services, label: 'Add someone', button: 'Add', except: new Set((list ?? []).map((m) => m.id)), busy, onPick: add }),
     members.error ? problemLine('The members couldn’t be read.') : !list ? h(Loading, { label: 'Reading members' })
       : h('div', { 'data-testid': 'members' }, list.map((m) => h(Person, { key: m.id, person: who(m.id, m) },
         room.universal ? null : h(RowAction, { icon: 'user-minus', label: `Remove ${m.displayName}`, danger: true, onClick: () => remove(m) }))),
@@ -168,7 +188,7 @@ function RoomForm({ server, services, room, groups, groupId, reload }) {
     }, room.archived ? 'The room couldn’t be restored.' : 'The room couldn’t be archived.');
   };
   return body(
-    h('form', { key: 'form', onSubmit: save, style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+    h('form', { key: 'form', onSubmit: save, style: fields },
       h(Field, { label: 'Name' }, h(Input, { value: draft.name, onChange: set('name'), 'aria-label': 'Name', autoComplete: 'off' })),
       h(Field, { label: 'Description' }, h(Textarea, { value: draft.description, onChange: set('description'), rows: 3, 'aria-label': 'Description' })),
       groups.length && groupId ? groupField(groups, draft, set) : null,
@@ -213,15 +233,15 @@ function GroupForm({ services, group, show }) {
     if (problem || busy || (group && !changed)) return;
     run(async () => {
       await services.adminRooms.run((api) => (group ? api.updateGroup(group.id, change) : api.createGroup({ name: draft.name.trim(), description: draft.description.trim() })));
-      if (group) getApi().toast.success('Group saved.'); else show(adminPath());
+      if (group) getApi().toast.success('Group saved.'); else show(adminPath('rooms'));
     }, group ? 'The group couldn’t be saved.' : 'The group couldn’t be created.');
   };
   const remove = async () => {
     const sure = await getApi().ui.confirm({ title: `Delete the group “${group.name}”?`, message: 'It is empty. This can’t be undone.', confirmLabel: 'Delete', danger: true });
-    if (sure) run(async () => { await services.adminRooms.run((api) => api.deleteGroup(group.id)); show(adminPath()); }, 'The group couldn’t be deleted.');
+    if (sure) run(async () => { await services.adminRooms.run((api) => api.deleteGroup(group.id)); show(adminPath('rooms')); }, 'The group couldn’t be deleted.');
   };
   return body(
-    h('form', { key: 'form', onSubmit: save, style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+    h('form', { key: 'form', onSubmit: save, style: fields },
       h(Field, { label: 'Name' }, h(Input, { value: draft.name, onChange: set('name'), 'aria-label': 'Name', autoComplete: 'off', autoFocus: !group })),
       h(Field, { label: 'Description' }, h(Textarea, { value: draft.description, onChange: set('description'), rows: 3, 'aria-label': 'Description' })),
       draft.name.trim() ? problemLine(problem) : null,
@@ -247,15 +267,15 @@ function LinkForm({ services, link, groups, groupId, show }) {
         if (Object.keys(fields).length) await api.updateLink(link.id, fields);
         return group ? api.moveItem({ kind: 'link', id: link.id }, group) : null;
       });
-      if (link) getApi().toast.success('Link saved.'); else show(adminPath());
+      if (link) getApi().toast.success('Link saved.'); else show(adminPath('rooms'));
     }, link ? 'The link couldn’t be saved.' : 'The link couldn’t be created.');
   };
   const remove = async () => {
     const sure = await getApi().ui.confirm({ title: `Delete the link “${link.label}”?`, message: 'It leaves everyone’s menu.', confirmLabel: 'Delete', danger: true });
-    if (sure) run(async () => { await services.adminRooms.run((api) => api.deleteLink(link.id)); show(adminPath()); }, 'The link couldn’t be deleted.');
+    if (sure) run(async () => { await services.adminRooms.run((api) => api.deleteLink(link.id)); show(adminPath('rooms')); }, 'The link couldn’t be deleted.');
   };
   return body(
-    h('form', { key: 'form', onSubmit: save, style: { display: 'flex', flexDirection: 'column', gap: 14 } },
+    h('form', { key: 'form', onSubmit: save, style: fields },
       h(Field, { label: 'Name' }, h(Input, { value: draft.label, onChange: set('label'), 'aria-label': 'Name', autoComplete: 'off', autoFocus: !link })),
       h(Field, { label: 'Address', hint: 'https://…, or a path on the Chat server starting with /.' }, h(Input, { value: draft.url, onChange: set('url'), 'aria-label': 'Address', autoComplete: 'off', inputMode: 'url' })),
       groupField(groups, draft, set),
@@ -267,13 +287,13 @@ function LinkForm({ services, link, groups, groupId, show }) {
 const TITLES = { room: 'Room settings', 'new-room': 'New room', group: 'Group', 'new-group': 'New group', link: 'Link', 'new-link': 'New link' };
 
 /** The panel `route.edit` names: { what, id }. */
-export function AdminPanel({ server, services, route, access, mode, narrow, show }) {
+export function RoomsPanel({ server, services, route, access, mode, narrow, show }) {
   const store = services.adminRooms;
   const { groups } = useSubscription(store, store.get);
   // The page beside it reads the list; a phone shows the panel alone.
   useEffect(() => { if (narrow && !groups && access.rooms) void store.refresh(); }, [store, access.rooms, narrow]);
   const { what, id } = route.edit;
-  const panel = (children) => h(Panel, { title: TITLES[what], narrow, onClose: () => show(adminPath()) }, children);
+  const panel = (children) => h(Panel, { title: TITLES[what], narrow, onClose: () => show(adminPath('rooms')) }, children);
   const gone = (title) => h(EmptyState, { icon: 'alert-triangle', title });
   // A manager of one room alone has no list: the room is all there is.
   if (what === 'room') return panel(h(RoomPanel, { key: id, server, services, roomId: id, groups: groups ?? [], powers: mode.active }));

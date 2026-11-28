@@ -18,6 +18,8 @@ export function permissions(viewerState) {
   };
 }
 
+const grants = (entry, permission) => !!entry?.viewerState?.permissions?.some((p) => p.permission === permission && p.granted);
+
 /**
  * A room's permissions and rules, from the library's retained room (its room list leaves
  * the rules out).
@@ -31,7 +33,8 @@ export function roomRules(entry) {
     membership: room?.showMembershipEvents !== false,
     invite: !!room?.canInvite,
     editNotice: !!room?.canManageNotice,
-    configure: !!entry?.viewerState?.permissions?.some((p) => p.permission === 'room.manage' && p.granted),
+    configure: grants(entry, 'room.manage'),
+    remove: grants(entry, 'room.remove-member'),
   };
 }
 
