@@ -1,9 +1,11 @@
 #!/bin/sh
-# Browser check of conversations in Chat (e2e_chat_talk.py). Posts messages in "general" and
-# in alice's and bob's direct message, and stops Chatto for a moment. Screenshots go to a
-# new folder (below $OUT if set).
+# Browser checks of conversations in Chat: e2e_chat_talk.py (default; stops Chatto for a
+# moment) or e2e_chat_threads.py. They post messages in "general" and in alice's and bob's
+# direct message. Screenshots go to a new folder (below $OUT if set).
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads]
 set -eu
 cd "$(dirname "$0")/.."
+check=${1:-e2e_chat_talk}
 . ./.env
 base=${OUT:-/tmp}; mkdir -p "$base"
 run=$(mktemp -d "$base/chat-talk.XXXXXX"); chmod 777 "$run"
@@ -14,7 +16,7 @@ export CHAT_ALICE_ID CHAT_BOB_ID CHAT_MARK BASE_DOMAIN TEST_USER_PASSWORD
 trap 'docker compose start chatto >/dev/null 2>&1' EXIT
 docker run --rm --network konbi_default -e BASE_DOMAIN -e TEST_USER_PASSWORD -e CHAT_ALICE_ID -e CHAT_BOB_ID -e CHAT_MARK \
   -v "$PWD/tests:/tests:ro" -v "$run:/out" mcr.microsoft.com/playwright/python:v1.55.0-noble \
-  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python -u /tests/e2e_chat_talk.py" &
+  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python -u /tests/$check.py" &
 browser=$!
 # Does a step the browser asks for, once. A step that fails is said; the browser's check then fails.
 step() {

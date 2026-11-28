@@ -3,64 +3,10 @@ reading and writing live, typing, the "New" rule, drafts, older messages, a mess
 while the server is away, a read-only room and a phone. tests/run_chat_talk.sh prepares
 the rooms and does the server's steps through files in /out.
 Needs BASE_DOMAIN, TEST_USER_PASSWORD, CHAT_BOB_ID, CHAT_ALICE_ID, CHAT_MARK (new each run)."""
-import os, re, sys, time
+import re, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
-import e2e_plugin
-from e2e_plugin import sign_in, D
-
-BOB, ALICE, MARK = os.environ["CHAT_BOB_ID"], os.environ["CHAT_ALICE_ID"], os.environ["CHAT_MARK"]
-class Results(dict):
-    """Says each result as it is known, so a check that stops early still tells."""
-    def __setitem__(self, name, value):
-        print("PASS" if value else "FAIL", name, flush=True)
-        super().__setitem__(name, value)
-
-ok, errors = Results(), []
-
-def until(page, check, seconds=20):
-    for _ in range(seconds * 4):
-        try:
-            if check(): return True
-        except Exception: pass
-        page.wait_for_timeout(250)
-    return False
-
-def ask(page, step):
-    """Has the runner do `step` on the server, and waits for it."""
-    open(f"/out/{step}.ask", "w").close()
-    return until(page, lambda: os.path.exists(f"/out/{step}.done"), 90)
-
-class Person:
-    def __init__(self, browser, user, size=(1440, 900), phone=False, scheme="light", path=""):
-        e2e_plugin.USER = user
-        context = browser.new_context(viewport={"width": size[0], "height": size[1]}, has_touch=phone, is_mobile=phone, color_scheme=scheme)
-        self.page = context.new_page()
-        self.page.on("pageerror", lambda e: errors.append(f"{user}: {str(e)[:300]}"))
-        sign_in(self.page); self.page.wait_for_timeout(1500)
-        self.page.goto(f"https://mail.{D}/en/apps/chat{path}", wait_until="load")
-        until(self.page, self.find, 60)
-        self.wait(lambda: self.f.locator("[data-testid=chat]").count() == 1, 30)
-
-    def find(self):
-        for f in self.page.frames:
-            if "frame=slot" in f.url and f.locator("[data-testid=chat]").count(): self.f = f; return True
-        return False
-
-    def wait(self, check, seconds=20): return until(self.page, check, seconds)
-    def row(self, name): return self.f.locator("nav button[type=button]", has_text=name).first
-    def open(self, name):
-        self.row(name).click()
-        return self.wait(lambda: self.f.locator("h1", has_text=name).count() == 1 and self.f.locator("[data-testid=timeline], [data-testid=chat] textarea, [data-testid=read-only]").count() > 0)
-    def box(self): return self.f.locator("section textarea")
-    def messages(self, text): return self.f.locator("[data-message]", has_text=text)
-    def send(self, text): self.box().fill(text); self.box().press("Enter")
-    def sees(self, text, seconds=20): return self.wait(lambda: self.messages(text).count() >= 1, seconds)
-    def at_bottom(self):
-        return self.f.locator("[data-testid=timeline]").evaluate("e => e.scrollHeight - e.scrollTop - e.clientHeight < 40")
-    def in_view(self, locator):
-        a, b = locator.bounding_box(), self.f.locator("[data-testid=timeline]").bounding_box()
-        return bool(a and b and a["y"] >= b["y"] - 2 and a["y"] + a["height"] <= b["y"] + b["height"] + 2)
+from chat_browser import MARK, Person, ask, finish, ok
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -161,7 +107,4 @@ with sync_playwright() as p:
     phone.page.screenshot(path="/out/talk-phone.png")
     browser.close()
 
-ok["no script errors"] = not errors
-for e in errors[:10]: print("ERROR", e)
-print("ok:", all(ok.values()))
-sys.exit(not all(ok.values()))
+finish()
