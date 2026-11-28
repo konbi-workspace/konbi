@@ -4,6 +4,7 @@ import { effect } from '@chatto/client/reactivity';
 import { RoomService } from '@chatto/client/types';
 import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
+import { renderMessage } from '../lib/markdown.js';
 
 /** The library's reactive value as React state. */
 function useReactive(read, deps) {
@@ -47,6 +48,7 @@ export function ProofPage() {
     try { await server.postMessage({ roomId: room }, text.trim()); setText(''); } catch (e) { note(`send: ${e.message}`); }
   }
 
+  const openLink = (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch((e) => note(`link: ${e.message}`));
   const box = { border: '1px solid var(--color-border)', borderRadius: 8, padding: 12, overflow: 'auto' };
   if (problem) return h('div', { 'data-testid': 'problem', style: { padding: 24 } }, problem);
   return h('div', { style: { display: 'flex', gap: 12, padding: 12, height: '100%', boxSizing: 'border-box', color: 'var(--color-foreground)', fontSize: 14 } },
@@ -54,10 +56,10 @@ export function ProofPage() {
       h('div', { 'data-testid': 'status' }, `${state?.me || '…'} · ${state?.status ?? 'starting'}`),
       (state?.rooms ?? []).map((r) => h('button', { key: r.id, 'data-testid': 'room', onClick: () => setRoom(r.id), style: { display: 'block', padding: 6, fontWeight: room === r.id ? 700 : 400 } }, `# ${r.name}`))),
     h('div', { style: { ...box, flex: 1, display: 'flex', flexDirection: 'column', gap: 6 } },
-      h('div', { style: { flex: 1, overflow: 'auto' } }, (messages ?? []).map((m) => h('p', { key: m.id, 'data-testid': 'message' }, h('b', null, `${m.who}: `), m.body))),
+      h('div', { style: { flex: 1, overflow: 'auto' } }, (messages ?? []).map((m) => h('div', { key: m.id, 'data-testid': 'message', style: { marginBottom: 8 } }, h('b', null, `${m.who}: `), h('div', null, renderMessage(m.body, { openLink }))))),
       room && member === false && h('button', { 'data-testid': 'join', type: 'button', onClick: join }, 'Join this room'),
       h('form', { onSubmit: send, style: { display: 'flex', gap: 6 } },
-        h('input', { 'data-testid': 'compose', value: text, onChange: (e) => setText(e.target.value), placeholder: 'Message', style: { flex: 1, padding: 6, border: '1px solid var(--color-border)', borderRadius: 6, background: 'transparent' } }),
+        h('textarea', { 'data-testid': 'compose', value: text, rows: 2, onChange: (e) => setText(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }, placeholder: 'Message', style: { flex: 1, padding: 6, border: '1px solid var(--color-border)', borderRadius: 6, background: 'transparent' } }),
         h('button', { 'data-testid': 'send', type: 'submit', disabled: !room }, 'Send'))),
     h('pre', { 'data-testid': 'log', style: { ...box, width: 320, fontSize: 11, whiteSpace: 'pre-wrap', margin: 0 } }, log.join('\n')));
 }

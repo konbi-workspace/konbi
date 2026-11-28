@@ -5,19 +5,21 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P5 have
-been run on the dev stack, and P6 only in part (section 15.1). Statements marked
-*(to prove)* are still open.
+Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P6 have
+been run on the dev stack (section 15.1), and a proposed screen is ready to judge
+(7.1). Statements marked *(to prove)* are still open.
 
 ## 1. Goal and rules
 
 Team chat (rooms, threads, direct messages, files, search, calls, bots,
 moderation) next to Mail, Drive, Tasks and the other apps.
 
+- **Bulwark's design comes first** (lip, 2026-11-28): the most important requirement.
+  Chat's web screens look and behave like the rest of the app: its UI kit, colours,
+  spacing, layouts, light and dark themes, phone layout.
 - **Full parity** with Chatto's web client. A feature is dropped only if section 9
   says so and lip has agreed (open question 2).
-- **konbi's design**: Bulwark's UI kit and layouts, like Drive and Tasks. Chatto's
-  interface is not framed or linked to (decision 4).
+- **No Chatto screens**: its interface is not framed or linked to (decision 4).
 - **Rebuild what is needed**, including changes to `konbi-bulwark`, kept small and
   isolated.
 - **Reuse what is reusable**: the server, and the `@chatto/client` library.
@@ -34,7 +36,7 @@ moderation) next to Mail, Drive, Tasks and the other apps.
 | Chatto's screens and components: about 63,000 lines of Svelte and TypeScript | Rebuilt in React (konbi's plugins together: about 9,100 lines) |
 | Chatto sends `X-Frame-Options: DENY` and `frame-ancestors 'none'` | Left as is |
 | Plugin frames: opaque origin, `connect-src 'self'`, only `clipboard-write` | No camera or microphone: calls live in Bulwark itself (K2) |
-| Plugin size limit 5 MB; proxy: 25 MB buffered, 100 MB upload, shared rate limit | Section 6; limit may need raising (K4) |
+| Plugin size limit 5 MB; proxy: 25 MB buffered, 100 MB upload, shared rate limit | Section 6; the size limit is far enough (15.1) |
 | Access tokens last 15 minutes; Bulwark's proxy renews a rejected provisioned key once | Tokens fit the existing provisioning |
 | Between 0.5.0 and 0.6.0 (17 days): interface 636 files, +30,962 / −8,132 lines (tests included); client library +2,489 / −897; API definitions +254 / −31, 5 calls added, none removed | Parity is continuing work (section 14) |
 | Before 1.0, Chatto warns of unannounced API breaks | Versions are pinned |
@@ -76,15 +78,16 @@ Chatto itself is **not forked**.
   the service only, 5.2); `CHATTO_OPERATOR_API_ENABLED=true`;
   `CHATTO_WEBSERVER_TRUSTED_PROXIES` (Caddy); search
   (`CHATTO_SEARCH_ENABLED`, `CHATTO_SEARCH_PROVIDER_ENABLED`); media processing
-  (`CHATTO_VIDEO_ENABLED`, `CHATTO_ASSET_PROCESSING_ENABLED`); push (M6,
-  `CHATTO_PUSH_*`).
+  (`CHATTO_VIDEO_ENABLED`, `CHATTO_ASSET_PROCESSING_ENABLED`); push
+  (`CHATTO_PUSH_*`, with Chat's own key and a contact address the push services see:
+  set `CHAT_VAPID_SUBJECT`).
 - Attachments in NATS to start with; S3 later if needed.
 - Secrets generated like the rest of the stack, never in Git.
 - Backups: `chatto backup --encrypt --include-keys`, plus `.env` and the LiveKit
   configuration, kept off the server. Without the keys, messages can't be read.
   A restore is tried once in M1.
-- Memory use is not measured; M1 records it on the dev server, and CPU use of
-  video processing.
+- Memory is small (15.1): under 100 MB for each of Chatto and NATS, and about 110 MB
+  for LiveKit in a two-person call. M1 measures video processing, memory and CPU.
 
 ## 5. Accounts and access
 
@@ -156,6 +159,10 @@ checked at every upgrade; ask upstream for supported interfaces before M2.
 | `setRealtimeSocketFactoryForTests` supplies the relay socket | the only way found to replace the socket | `src/lib/session.js` |
 | Placeholder session; `/oauth/token` answered by the plugin | with a key it can't renew, the library stops for good when a token expires. A renewal is granted while the service still gives the person a ticket | `src/lib/transport.js` |
 | The first read of who is signed in is retried | the library drops a read under way when the live snapshot arrives | `src/lib/session.js` |
+| One line of the highlighter removed at build time | it assigns `innerHTML`, which Bulwark's upload check refuses; the plugin never calls it | `scripts/build.mjs` |
+
+Packaging fails if the bundle holds anything Bulwark's upload refuses, or if the zip
+passes its limit (`scripts/checks.mjs`).
 
 ### 6.2 Files, images, video
 - Images and avatars: fetched through the proxy, shown as blob URLs, cached in
@@ -198,6 +205,51 @@ Tested in headless Chromium with its fake devices, inside the Docker network.
 devices.)* Not built yet: the panel itself, and the host call that hands it the token
 and key (the test typed them in).
 
+### 6.5 Message formatting
+Messages are plain text; the plugin shows Chatto's Markdown subset (feature record
+032) as React elements, using Chatto's own libraries: `markdown-it`, footnotes,
+`lowlight`, the client library's emoji names, and Pele for diagrams.
+
+- Nothing is built as an HTML string. Source HTML, images, horizontal rules and
+  unknown constructs show as text. Links: web and mail addresses only, opened by
+  Bulwark (`ui.openExternalUrl`), since the frame can't open windows.
+- Diagrams: Pele draws `mermaid` blocks to SVG without a page, with Chatto's limits
+  (4 a message, 10,000 characters, no author configuration). The SVG is shown as an
+  image, which runs no script and loads nothing, so **no separate frame and no
+  Mermaid library are needed**.
+- A message standing for more than 8,192 table cells shows as typed.
+
+Proven (P6): in the sandboxed frame, a message from bob showed alice bold text,
+emoji, highlighted code, a drawn diagram and a working link, with an `<img>` tag
+kept as text; unit tests run hostile messages through the renderer
+(`test/markdown.test.js`).
+
+Left for M2: mentions, timestamps, entity pills, link previews, `svg` and `ansi`
+blocks (`svg` as an image, like diagrams), table scrolling and Chatto's finer
+emphasis rules. Diagrams are drawn on the plugin's main thread; move them to a
+worker if a large one stalls the page *(to prove)*.
+
+### 6.6 Push
+Chat signs its pushes with its own key, and a service worker registration holds one
+subscription for one key. Mail's key belongs to the push relay Bulwark uses (an
+outside service by default), so it can't be shared. Chat therefore gets **its own
+service worker** beside mail's: `chat-push-sw.js`, registered under `/chat-push/`,
+a path with no pages. Chatto sends straight to the browser's push service.
+
+Proven (P6), in Firefox on the dev stack: mail's registration refused a second key;
+both subscriptions existed side by side; Chatto accepted Chat's; with every page
+closed, a mention arrived as a notification of Chat's worker, and so did Chatto's
+test push; mail's subscription was unchanged. Mail's side was a stand-in
+subscription with a throwaway key: the outside mail relay wasn't contacted.
+
+Built for the proof: the worker file (`konbi-bulwark`) and Chat's key in the stack.
+For M6 (K3): a page of Bulwark's own registers and subscribes (a plugin frame can't),
+saves the subscription again daily, removes it at sign-out; a click opens the
+message; one setting beside mail's.
+
+*(to prove: Chrome, Edge, Safari and iOS home-screen apps; Chatto's "dismiss"
+pushes under browsers that expect every push to show something.)*
+
 ## 7. Where it shows up
 
 | Surface | Used for |
@@ -211,6 +263,29 @@ and key (the test typed them in).
 
 Phone layout is part of each milestone's "done when", finished in M6.
 
+### 7.1 The screen *(proposed, for lip to judge)*
+The plugin's second page, **Chat design** (`/apps/chat/design`), shows the proposed
+screen on made-up content; nothing is read or sent (`src/ui/design/`).
+
+| Part | Design |
+|---|---|
+| Menu (256 px) | As Mail's: app name and New message, a jump field, Notifications, Threads, folding groups with bold headings for rooms and direct messages; the open row with a blue edge; unread rows bold with a count; your own status at the bottom |
+| Room header (56 px) | Name and topic; Call, Search, Pinned, Members, More as the app's toolbar buttons |
+| Running call | The app's information bar with Join |
+| Conversation | Mail's avatar colours and initials; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone) |
+| Thread | A third column; takes the conversation's place below 1100 px |
+| Message box | One bordered field: attach, share from Drive, emoji, mention, formatting, Send |
+| Phone (below 760 px) | One column at a time: menu, conversation or thread |
+
+Controls and icons come from the app's UI kit, colours only from the theme, so light
+and dark follow the app. What the kit lacks is drawn by the plugin: menu rows,
+avatars, reaction pills and the message box. Before M2, an avatar goes into the kit
+(K6) so that it has one source, with people's photos.
+
+Checked in a browser: light, dark, a medium window and a phone
+(`infra/stack/tests/e2e_chat_design.py`). Not shown yet: settings, search, member
+and admin pages, the call panel; French and German; keyboard and screen reader use.
+
 ## 8. Features by milestone
 
 Behaviour follows Chatto's feature records (`docs/fdr`, numbers in section 9).
@@ -220,8 +295,7 @@ Behaviour follows Chatto's feature records (`docs/fdr`, numbers in section 9).
   timestamps, emoji, drafts, retries); replies, threads, echo to the room; edit and
   delete; reactions; typing; direct messages and notes to self; attachments (up to
   10, drag, paste, picker, descriptions, viewer, video); link previews; slow mode
-  respected. Markdown is rendered as React elements; diagrams in a separate frame
-  on the draw host, like Drive's editors.
+  respected. Formatting as in 6.5.
 - **M3 Daily use:** notifications list and policies, unread marks; presence and
   status; My threads; search (page, filters, jump to message); quick switcher;
   member directory and profiles; pinned messages; room notices; room invitations;
@@ -310,9 +384,10 @@ Chatto's own (not rebuilt, see open question 2).
 |---|---|---|
 | K1 | Host WebSocket for a plugin (`api.realtime`, declared in the manifest) | only if 6.3 can't be proven |
 | K2 | Call panel: LiveKit client, encryption worker, devices, screen sharing, a bar that stays across apps; a host call to join; camera, microphone and screen allowed for the mail origin; call host allowed in the page's `connect-src` | yes |
-| K3 | Push for Chat with the tab closed (Chatto signs push with its own key, so mail's subscription can't simply be shared) *(to prove)* | yes, M6 |
-| K4 | Larger plugin size limit | if the build passes 5 MB |
+| K3 | Push for Chat (6.6): Chat's service worker, and a page of Bulwark's own that subscribes, renews and removes it | yes, M6 |
+| K4 | Larger plugin size limit | not needed (15.1) |
 | K5 | Whatever proofs show to be missing (clipboard images, downloads, shortcuts) | as found |
+| K6 | Avatar in the plugin UI kit (initials, colour, photo, status dot) | M2 |
 
 Bulwark's **privileged plugin mode is not used**: it would give the plugin the
 whole webmail.
@@ -331,6 +406,11 @@ both internal addresses in `PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and
   fresh snapshot if it expired; no message shown as sent before the server has it.
 - Chatto or the service unreachable: a clear message and Retry.
 - No access: "Chat isn't available for your account."
+- Many people writing to one room at once: Chatto may answer `aborted`; the plugin
+  sends again with the same idempotency key, so nothing appears twice.
+- Many people connecting at once (after a restart): Chatto catches up 8 at a time and
+  asks the others to retry after a second; the library does, with a new ticket each
+  time *(to prove through the plugin)*.
 - Server version other than the one the plugin was built for: a notice to the
   admin; newer features are hidden, not broken.
 - Deleting asks first.
@@ -340,8 +420,10 @@ both internal addresses in `PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and
 - Tokens stay on the server side (proxy, service, relay).
 - Relay tickets are single use and expire quickly; the relay accepts nothing else.
 - The operator socket gives full control of accounts: shared with the service only.
-- No `innerHTML`; message content is never executed; HTML attachments open only
+- No `innerHTML`; message content is never executed (6.5); HTML attachments open only
   after the person agrees, without permissions.
+- Push messages pass through the browser maker's push service, encrypted for the
+  browser.
 - Message content is never logged by konbi's parts.
 - Calls stay end-to-end encrypted.
 
@@ -377,15 +459,49 @@ and chose to continue with the rebuilt plugin. The go / no-go is still open.
 
 | Proof | Result | Still open |
 |---|---|---|
-| P1 library in a plugin | passes (6.1); build 1.41 MB, 235 KB zipped, limit 5 MB | - |
+| P1 library in a plugin | passes (6.1) | - |
 | P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
 | P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
 | P4 Authelia link | passes in Chatto's web app, inside the dev network (5.3) | mobile and desktop apps: need the public address |
 | P5 encrypted call | passes (6.4): call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit 1.13.11 in the stack | public network paths, other browsers, real devices: M4 |
-| P6 size, Markdown, push, memory | build size above; memory just after a two-person call: Chatto 58 MB, LiveKit 79 MB, NATS 26 MB, relay 20 MB | Markdown, push; memory under real use |
+| P6 size, Markdown, push, memory | passes: sizes and memory below; formatting in the sandbox, diagrams as images (6.5); Chat push beside mail's, in Firefox (6.6) | push in other browsers and on phones (M6) |
+| Design (added by lip) | the proposed screen is built on made-up content (7.1), checked in light, dark, medium and phone layouts | **lip's judgement** |
 
-Checks: unit tests (`npm test`, 14), `infra/stack/tests/e2e_chat_proof.py` in a
-browser (18 checks, alice and bob), `infra/stack/tests/check_chat_accounts.py`
+**Size** against Bulwark's limit of 5 MB zipped (`scripts/size.mjs`; "all libraries" is
+every part of `@chatto/client`, every highlighted language and the video player,
+without the screens still to write):
+
+| Build | Code | Zipped |
+|---|---|---|
+| Proof plugin with formatting (without the design screen) | 3.2 MB | 0.70 MB |
+| The same, minified | 1.8 MB | 0.52 MB |
+| All libraries | 6.0 MB | 1.31 MB |
+| All libraries, minified | 3.3 MB | 0.96 MB |
+
+For comparison, Drive's own code is 0.2 MB (0.06 MB zipped). No larger limit is
+needed (K4). Calls add nothing to the plugin: their library is in Bulwark.
+
+**Memory** on the dev server, peak per service in MB. Load: a throwaway Chat
+(`infra/stack/tests/run_chat_load.sh`) with 50 people connected through the relay and
+5,000 messages in one room. Call: two people, camera and screen, on the dev stack.
+
+| Service | Idle | 50 connected | 5,000 messages | Two minutes later | In a call |
+|---|---|---|---|---|---|
+| Chatto | 39 | 67 | 77 | 77 | 67 |
+| NATS | 15 | 28 | 69 | 93 | 36 |
+| Relay | 17 | 31 | 33 | 34 | 23 |
+| LiveKit | - | - | - | - | 112 |
+
+The 5,000 messages took 37 seconds (135 a second) and reached all 50 connections,
+which stayed open; 885 sends collided and were sent again. All 50 connections had
+their state about 2 seconds after opening at once, about 40 of them after being asked
+to retry. The messages took 7 MB on disk. Not measured: video processing, search,
+attachments, larger calls, days of use.
+
+Checks: unit tests (`npm test`, 41), `infra/stack/tests/e2e_chat_proof.py` in a
+browser (17 checks, alice and bob; 8 more with the expiry steps),
+`tests/run_chat_push_proof.sh` for push (9 checks), `tests/e2e_chat_design.py` for
+the screen (19 checks), `infra/stack/tests/check_chat_accounts.py`
 for the account service (17 checks), `tests/run_chat_call_proof.sh` for the call
 (17 checks), `tests/run_chat_signin_proof.sh` for Authelia sign-in (8 checks) and
 `tests/test_chat.py` (4 unit tests).

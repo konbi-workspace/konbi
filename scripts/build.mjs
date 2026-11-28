@@ -1,5 +1,6 @@
 // Builds dist/index.js, the plugin's one file.
 import { build } from 'esbuild';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const REPLACED = { 'auth/csrf.js': fileURLToPath(new URL('../src/stubs/csrf.js', import.meta.url)) };
@@ -23,8 +24,27 @@ const replace = {
   },
 };
 
+// The highlighter can also write into a page element, which this plugin never asks of it.
+// Bulwark refuses an upload containing that assignment, so the line is taken out.
+const noPageWrites = {
+  name: 'konbi-no-page-writes',
+  setup(b) {
+    let found = false;
+    b.onLoad({ filter: /highlight\.js[\\/]lib[\\/]core\.js$/ }, (args) => {
+      const line = 'element.innerHTML = result.value;';
+      const parts = readFileSync(args.path, 'utf8').split(line);
+      if (parts.length !== 2) throw new Error('highlight.js changed: check scripts/build.mjs');
+      found = true;
+      return { contents: parts.join("throw new Error('highlightElement is not available');"), loader: 'js' };
+    });
+    b.onEnd(() => { if (!found) throw new Error('highlight.js core was not loaded: check scripts/build.mjs'); });
+  },
+};
+
+export const plugins = [replace, noPageWrites];
+
 await build({
   entryPoints: ['src/index.js'], bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', charset: 'utf8',
-  outfile: 'dist/index.js', logLevel: 'info', plugins: [replace],
+  outfile: 'dist/index.js', logLevel: 'info', plugins,
   external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@plugin-host', '@plugin-host/ui'],
 });
