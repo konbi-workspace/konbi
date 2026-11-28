@@ -164,8 +164,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 
 [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): Chatto 0.6.0 inside Bulwark
 as **Chat**, for members of `konbi`. People read and write in rooms and direct messages there
-(conversations are there since 0.2.0; search, notifications, calls and management aren't
-yet). The plugin needs the Bulwark image from `compose.yaml` (UI kit 4) or newer.
+(since 0.2.0), with notifications, presence and followed threads (M3, under way); search,
+profiles, calls and management aren't there yet. The plugin needs the Bulwark image from
+`compose.yaml` (UI kit 4) or newer.
 
 | Service | What |
 |---|---|
@@ -213,6 +214,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_rooms` | Browsing, joining and leaving rooms, new direct messages, notes to self, the room open last (the test user leaves `general` and joins again) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_format` | Emphasis, wide tables, `svg` and `ansi` blocks, links to rooms, people and messages (posts about 8 messages) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_interop` | The app beside Chatto's own web app, signed in through Authelia (posts 3 messages) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_daily` | Notifications and their rules, app bar count, pop-ups, presence, custom status, My threads (**deletes alice's notifications** first; posts about 8 messages; about 5 minutes) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_files` | Files, pictures large, downloads, PDF preview, video, link previews (fetches Chrome for the video; the Chat server reads `https://example.com`; posts about 5 messages with some 4 MB of files) |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
 | `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |

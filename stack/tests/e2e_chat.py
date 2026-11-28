@@ -64,7 +64,7 @@ def chat(browser, name, scheme="light", size=(1440, 900), phone=False, path="", 
     page.wait_for_timeout(2000)
     return page, f
 
-def row(f, name): return f.locator("nav button[type=button]", has_text=name).first
+def row(f, name): return f.locator("nav button[type=button]:not([data-testid=me])", has_text=name).first
 def unread(f, name): return lambda: row(f, name).get_attribute("data-unread") == "true"
 def title(f, name): return lambda: f.locator("h1", has_text=name).count() == 1
 def status(f): return f.locator("[data-testid=status]").inner_text()
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     if f:
         ok["her rooms are listed"] = until(page, lambda: row(f, "general").count() == 1 and row(f, "announcements").count() == 1)
         ok["the direct message goes by the other's name"] = until(page, lambda: row(f, "Bob Test").count() == 1)
-        ok["connected"] = until(page, lambda: status(f) == "Connected")
+        ok["connected"] = until(page, lambda: status(f) == "Online")
         ok["asks to choose a room"] = f.get_by_text("Choose a room").count() == 1
         row(f, "general").click()
         ok["a room opens with its name"] = until(page, title(f, "general"))
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         ok["a lost connection is shown"] = until(page, lambda: f.get_by_text("Reconnecting to Chat").count() == 1 and status(f) == "Reconnecting…", 20)
         page.screenshot(path="/out/chat-reconnecting.png")
         ask(page, "post-gap")                              # written while the relay is away; then it is back
-        ok["it reconnects by itself"] = until(page, lambda: f.get_by_text("Reconnecting to Chat").count() == 0 and status(f) == "Connected", 60)
+        ok["it reconnects by itself"] = until(page, lambda: f.get_by_text("Reconnecting to Chat").count() == 0 and status(f) == "Online", 60)
         ok["what was written meanwhile arrives"] = until(page, unread(f, "general"), 30)
         resumed = [fields(sent[0]) for sent in subscribed[before:] if sent]
         ok["the new connection resumes from the cursor"] = any(3 in found for found in resumed)

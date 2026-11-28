@@ -44,7 +44,7 @@ class Person:
         return False
 
     def wait(self, check, seconds=20): return until(self.page, check, seconds)
-    def row(self, name): return self.f.locator("nav button[type=button]", has_text=name).first
+    def row(self, name): return self.f.locator("nav button[type=button]:not([data-testid=me])", has_text=name).first
     def open(self, name):
         self.row(name).click()
         return self.wait(lambda: self.f.locator("h1", has_text=name).count() == 1 and self.f.locator("[data-testid=timeline], [data-testid=chat] textarea, [data-testid=read-only]").count() > 0)

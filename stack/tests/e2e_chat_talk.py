@@ -89,7 +89,7 @@ with sync_playwright() as p:
     ok["then said not to be sent"] = alice.wait(lambda: alice.messages(f"offline {MARK}").get_by_text("Not sent").count() == 1, 90)
     alice.page.screenshot(path="/out/talk-failed.png")
     ask(alice.page, "start")
-    ok["the connection returns"] = alice.wait(lambda: alice.f.locator("[data-testid=status]").inner_text() == "Connected", 90)
+    ok["the connection returns"] = alice.wait(lambda: alice.f.locator("[data-testid=status]").inner_text() == "Online", 90)
     ok["with the messages, and the unsent one under its writer"] = alice.sees(f"later {MARK}", 60) and alice.messages(f"offline {MARK}").count() == 1 and "Someone" not in alice.f.locator("[data-testid=timeline]").inner_text()
     alice.page.screenshot(path="/out/talk-back.png")
     alice.messages(f"offline {MARK}").get_by_role("button", name="Retry").click()

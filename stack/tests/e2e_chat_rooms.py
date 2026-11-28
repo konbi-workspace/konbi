@@ -20,9 +20,15 @@ with sync_playwright() as p:
     alice.open("general"); bob.open("general")
     address = alice.page.url.split("/apps/chat")[1]
 
-    ok["a room that can be left has a menu"] = alice.wait(lambda: button(alice, "Room").count() == 1, 10)
+    def offered():
+        button(alice, "Room").click()
+        alice.wait(lambda: alice.f.get_by_role("menuitem", name="Notification rules").count() == 1, 5)
+        found = alice.f.get_by_role("menuitem", name="Leave room").count()
+        alice.page.keyboard.press("Escape")
+        return found
+    ok["a room that can be left offers it"] = alice.wait(lambda: button(alice, "Room").count() == 1, 10) and offered() == 1
     alice.open("announcements")
-    ok["one everybody is in has none"] = alice.wait(lambda: title(alice, "announcements").count() == 1 and button(alice, "Room").count() == 0, 5)
+    ok["one everybody is in does not"] = alice.wait(lambda: title(alice, "announcements").count() == 1 and button(alice, "Room").count() == 1, 5) and offered() == 0
     alice.open("general")
     leave(alice)
     ok["leaving takes the room off the menu"] = alice.wait(lambda: listed(alice, "general").count() == 0 and title(alice, "general").count() == 0, 20)
