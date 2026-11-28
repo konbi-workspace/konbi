@@ -389,6 +389,10 @@ services:
       CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET: ${CHAT_OIDC_SECRET}
       CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION: "false"
       # Browser push, with Chat's own key. The subject is a contact the push services can see.
+      CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
+      CHATTO_ASSET_PROCESSING_ENABLED: "true"
+      CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS: "1"
+      CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE: "25MiB"            # the most Bulwark's plugin proxy passes back in one piece
       CHATTO_PUSH_ENABLED: "true"
       CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
       CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}

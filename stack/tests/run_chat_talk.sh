@@ -1,8 +1,8 @@
 #!/bin/sh
 # Browser checks of conversations in Chat: e2e_chat_talk.py (default; stops Chatto for a
-# moment), e2e_chat_threads.py or e2e_chat_rooms.py. They post messages in "general" and in alice's and bob's
-# direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms]
+# moment), e2e_chat_threads.py, e2e_chat_rooms.py or e2e_chat_files.py (also fetches Chrome
+# for the video). They post messages in "general" and in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
@@ -14,9 +14,16 @@ ids=$(server prepare | tail -1); CHAT_ALICE_ID=${ids% *}; CHAT_BOB_ID=${ids#* }
 CHAT_MARK=m$(date +%s)
 export CHAT_ALICE_ID CHAT_BOB_ID CHAT_MARK BASE_DOMAIN TEST_USER_PASSWORD
 trap 'docker compose start chatto >/dev/null 2>&1' EXIT
+setup="pip -q install playwright==1.55.0 >/dev/null 2>&1"
+if [ "$check" = e2e_chat_files ]; then
+  setup="$setup; playwright install chrome >/dev/null 2>&1"
+  # Eight seconds of test picture and tone, made by the Chat server's own ffmpeg.
+  docker compose exec -T chatto ffmpeg -v error -f lavfi -i testsrc=duration=8:size=640x360:rate=15 -f lavfi -i sine=duration=8 \
+    -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -movflags frag_keyframe+empty_moov -f mp4 pipe:1 > "$run/clip.mp4"
+fi
 docker run --rm --network konbi_default -e BASE_DOMAIN -e TEST_USER_PASSWORD -e CHAT_ALICE_ID -e CHAT_BOB_ID -e CHAT_MARK \
   -v "$PWD/tests:/tests:ro" -v "$run:/out" mcr.microsoft.com/playwright/python:v1.55.0-noble \
-  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python -u /tests/$check.py" &
+  sh -c "$setup; python -u /tests/$check.py" &
 browser=$!
 # Does a step the browser asks for, once. A step that fails is said; the browser's check then fails.
 step() {
