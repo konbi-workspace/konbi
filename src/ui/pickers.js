@@ -16,12 +16,16 @@ const grid = { display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 2 };
 
 /** onPick({ name, emoji }) */
 export function EmojiPicker({ anchor, onClose, onPick, narrow }) {
+  return h(Popover, { anchor, onClose, label: 'Emoji', width: 320 }, h(EmojiGrid, { narrow, onPick: (item) => { onClose(); onPick(item); } }));
+}
+
+/** The emoji to choose from, with their search: in the picker, and in the status editor. */
+export function EmojiGrid({ onPick: pick, narrow }) {
   const [query, setQuery] = useState('');
   const field = useRef(null);
   const found = useMemo(() => searchEmoji(query), [query]);
   useEffect(() => { if (!narrow) field.current?.querySelector('input')?.focus({ preventScroll: true }); }, []);
-  const pick = (item) => { onClose(); onPick(item); };
-  return h(Popover, { anchor, onClose, label: 'Emoji', width: 320 },
+  return h('div', null,
     h('div', { ref: field, style: { padding: 8, borderBottom: line }, onKeyDown: (e) => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); pick(found[0]); } } },
       h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Search emoji…', label: 'Search emoji', className: 'w-full' })),
     query ? null : h('div', { style: { ...grid, padding: 8, borderBottom: line } }, quick().map((item) => h(Glyph, { key: item.name, item, onPick: pick }))),
@@ -30,7 +34,8 @@ export function EmojiPicker({ anchor, onClose, onPick, narrow }) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
-const local = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+/** A date as the value of a datetime-local field. */
+export const local = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 /** A moment everyone reads in their own time. onPick(token) */
 export function TimePicker({ anchor, onClose, onPick }) {

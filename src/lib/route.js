@@ -1,10 +1,29 @@
 // The addresses below /apps/chat (SPEC 7): r/<room>, dm/<person>, each also with
 // t/<message> for an open thread and then m/<message> for a message to show; browse
-// (rooms) and new (a direct message).
+// (rooms), new (a direct message), notifications[/unread][/<type>],
+// notifications/settings[/group/<id> or /room/<id>] and threads[/mine][/unread].
+const TYPES = ['reactions', 'replies', 'mentions'];
+
+export const notificationsPath = ({ status = 'all', type = 'all' } = {}) =>
+  ['notifications', status === 'unread' ? 'unread' : null, TYPES.includes(type) ? type : null].filter(Boolean).join('/');
+
+export const threadsPath = ({ tab = 'followed', status = 'all' } = {}) =>
+  ['threads', tab === 'mine' ? 'mine' : null, status === 'unread' ? 'unread' : null].filter(Boolean).join('/');
+
 export function parsePath(path = '') {
   const [kind, id, ...rest] = String(path).replace(/^\/+/, '').split('/');
   if (kind === 'design' || kind === 'proof') return { page: kind };
   if (kind === 'browse' || kind === 'new') return { page: 'chat', view: kind };
+  const words = [id, ...rest];
+  if (kind === 'notifications' && id === 'settings') {
+    const [what, which] = rest;
+    const at = (what === 'room' || what === 'group') && which ? { kind: what === 'room' ? 'room' : 'roomGroup', id: decodeURIComponent(which) } : { kind: 'server' };
+    return { page: 'chat', view: 'rules', scope: at };
+  }
+  if (kind === 'notifications') {
+    return { page: 'chat', view: kind, status: words.includes('unread') ? 'unread' : 'all', type: TYPES.find((t) => words.includes(t)) ?? 'all' };
+  }
+  if (kind === 'threads') return { page: 'chat', view: kind, tab: words.includes('mine') ? 'mine' : 'followed', status: words.includes('unread') ? 'unread' : 'all' };
   if ((kind === 'r' || kind === 'dm') && id) {
     const part = (letter) => (rest[0] === letter && rest[1] ? decodeURIComponent(rest.splice(0, 2)[1]) : undefined);
     const thread = part('t');

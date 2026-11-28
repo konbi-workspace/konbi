@@ -5,17 +5,11 @@ import { getApi } from '../lib/host.js';
 import { matching } from '../lib/rooms.js';
 import { isPerson } from '../lib/suggest.js';
 import { useWho } from './room.js';
-import { header } from './menu.js';
+import { Screen } from './screen.js';
 import { Face, line, muted } from './parts.js';
 
-function Screen({ title, narrow, onMenu, query, onQuery, placeholder, footer, children }) {
-  return h('section', { 'aria-label': title, style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h('header', { style: { ...header, paddingInlineStart: narrow ? 8 : 16 } },
-      narrow ? h(ToolbarButton, { icon: 'menu-2', label: 'Menu', compact: true, onClick: onMenu }) : null,
-      h('h1', { style: { margin: 0, fontSize: 16, fontWeight: 600 } }, title)),
-    h('div', { style: { flex: 'none', padding: '10px 16px', borderBottom: line } }, h(SearchInput, { value: query, onChange: onQuery, placeholder, label: placeholder, className: 'w-full' })),
-    h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, children),
-    footer);
+function Searched({ query, onQuery, placeholder, children, ...screen }) {
+  return h(Screen, { ...screen, toolbar: h('div', { style: { flex: 'none', padding: '10px 16px', borderBottom: line } }, h(SearchInput, { value: query, onChange: onQuery, placeholder, label: placeholder, className: 'w-full' })) }, children);
 }
 
 /** Every room one may see: open the ones joined, join the others. */
@@ -28,7 +22,7 @@ export function BrowseRooms({ services, rooms, narrow, onMenu, onOpen }) {
     services.rooms.joinRoom(room.id).then(() => onOpen(room.id))
       .catch(() => { setJoining(null); getApi().toast.error(`#${room.name} couldn’t be joined.`); });
   };
-  return h(Screen, { title: 'Browse rooms', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search rooms…' },
+  return h(Searched, { title: 'Browse rooms', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search rooms…' },
     found.length ? h(List, { label: 'Rooms' }, found.map((room) => h(ListRow, {
       key: room.id, icon: h(Icon, { name: 'hash' }), title: room.name, subtitle: room.description || undefined,
       onClick: room.viewerIsMember ? () => onOpen(room.id) : undefined,
@@ -72,7 +66,7 @@ export function NewMessage({ server, services, narrow, onMenu, onOpen }) {
     h('span', { 'data-testid': 'chosen', style: { flex: 1, minWidth: 0, fontSize: 13, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, names ? `To ${names}` : 'Choose one person or several.'),
     h(Button, { icon: 'send', busy, disabled: !chosen.length, onClick: () => start(chosen.map((m) => m.id)) }, 'Start'));
 
-  return h(Screen, { title: 'New message', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search people…', footer },
+  return h(Searched, { title: 'New message', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search people…', footer },
     h(List, { label: 'People' },
       // Its sign stands where the others' faces do, past the room their boxes take.
       query ? null : h(ListRow, { key: 'self', icon: h('span', { style: { display: 'flex', justifyContent: 'flex-end', width: 56, color: muted } },

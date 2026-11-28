@@ -18,9 +18,26 @@ export function Face({ person, size = 'md', presence = false, ring }) {
 }
 
 const PRESENCE = { online: 'Online', away: 'Away', busy: 'Do not disturb', offline: 'Offline' };
+const DOT = { online: 'var(--color-success)', away: 'var(--color-warning)', busy: 'var(--color-destructive)', offline: 'var(--color-muted-foreground)' };
 
-/** A menu row like Mail's folders: a blue edge on the open one. Unread rows are bold with a count. */
-export function NavRow({ icon, lead, label, active, unread, count, onClick }) {
+/** A presence choice's dot, in the colours of the faces' dots. */
+export const Dot = ({ presence }) => h('span', { 'aria-hidden': true, style: { width: 10, height: 10, borderRadius: 5, flex: 'none', background: DOT[presence] } });
+
+/** A custom status beside a name: the emoji, its words on pointing. */
+export function StatusMark({ status }) {
+  return status?.emoji ? h('span', { 'data-testid': 'status-mark', role: 'img', 'aria-label': status.text || status.emoji, title: status.text, style: { flex: 'none', fontSize: 13, fontWeight: 400 } }, status.emoji) : null;
+}
+
+function Count({ value, label, quiet }) {
+  return h('span', { title: label, 'aria-label': `${value} ${label}`, 'data-count': quiet ? 'others' : 'important', style: { minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9,
+    background: quiet ? 'var(--color-muted)' : 'var(--color-primary)', color: quiet ? 'var(--color-muted-foreground)' : 'var(--color-primary-foreground)', fontSize: 11, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } }, value);
+}
+
+/**
+ * A menu row like Mail's folders: a blue edge on the open one. Unread rows are bold.
+ * `count`: notifications that ask for attention; `others`: the other unread ones.
+ */
+export function NavRow({ icon, lead, label, mark, active, unread, count, others, onClick }) {
   const [over, setOver] = useState(false);
   return h('button', {
     type: 'button', onClick, 'aria-current': active ? 'page' : undefined, 'data-unread': unread || undefined, onMouseEnter: () => setOver(true), onMouseLeave: () => setOver(false),
@@ -30,8 +47,9 @@ export function NavRow({ icon, lead, label, active, unread, count, onClick }) {
       fontWeight: unread ? 600 : active ? 500 : 400 },
   },
   lead ?? h('span', { style: { display: 'flex', width: 20, justifyContent: 'center', color: active ? 'var(--color-primary)' : muted } }, h(Icon, { name: icon })),
-  h('span', { style: { ...ellipsis, flex: 1 } }, label),
-  count ? h('span', { style: { minWidth: 18, height: 18, padding: '0 5px', boxSizing: 'border-box', borderRadius: 9, background: 'var(--color-primary)', color: 'var(--color-primary-foreground)', fontSize: 11, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' } }, count) : null);
+  h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 } }, h('span', { style: ellipsis }, label), mark),
+  count ? h(Count, { value: count, label: 'need attention' }) : null,
+  others ? h(Count, { value: others, label: 'unread', quiet: true }) : null);
 }
 
 export function Group({ label, children, action }) {

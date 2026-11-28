@@ -2,13 +2,15 @@
 // values out.
 import { resolveEmoji } from '@chatto/client/messaging/emojiShortcodes';
 import { presenceName } from './rooms.js';
+import { customStatus } from './status.js';
 import { clockLabel, timeLabel } from './timeline.js';
 
 /** A person to draw. `user` is any of the library's user views; `addresses` { login: mail }. */
 export function person(id, user, { addresses = {}, presence } = {}) {
   const login = user?.login ?? '';
   if (user?.deleted) return { id, name: 'Deleted user', email: id, login: '' };
-  return { id, login, name: user?.displayName || login || 'Someone', email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus) };
+  const status = customStatus(user);
+  return { id, login, name: user?.displayName || login || 'Someone', email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus), ...(status ? { status } : {}) };
 }
 
 export function reaction(r) {

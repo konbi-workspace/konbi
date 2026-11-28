@@ -1,5 +1,6 @@
 // One Chatto client per frame.
 import { createClient } from '@chatto/client';
+import { NOTIFICATION_RECONCILIATION_INTERVAL_MS } from '@chatto/client/server/notifications';
 import { setRealtimeSocketFactoryForTests } from '@chatto/client/server/realtimeTransport';
 import { emptyServerSession } from '@chatto/client/server/sessions';
 import { API, SERVICE, RelaySocket, people, placeholderSession, proxyFetch, relayUrl, renewal, ticket } from './transport.js';
@@ -52,6 +53,8 @@ export async function openSession(api, log = () => {}) {
   server.onSessionEnded(() => log('signed out: Chat is no longer available for this account'));
   client.start();
   client.setActiveServer(SERVER_ID);
+  // A change whose live notice was lost is read again.
+  setInterval(() => { void server.reconcileNotifications()?.catch?.(() => {}); }, NOTIFICATION_RECONCILIATION_INTERVAL_MS);
   // Chat's files, as bytes: the frame has no address of its own for them.
   const read = async (url) => {
     const res = await api.proxy.fetch(API, url, { responseType: 'arraybuffer' });

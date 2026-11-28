@@ -7,14 +7,20 @@ import { openSession, signedIn } from '../lib/session.js';
 import { conversationServices } from '../lib/services.js';
 import { person as toPerson } from '../lib/view.js';
 import { allRows, sidebar } from '../lib/rooms.js';
-import { parsePath, pathFor, rowFor } from '../lib/route.js';
+import { notificationsPath, parsePath, pathFor, rowFor, threadsPath } from '../lib/route.js';
+import { setBadge } from '../lib/background.js';
+import { customStatus, presenceOf } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
 import { BrowseRooms, NewMessage } from './browse.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
 import { Menu, RoomHeader } from './menu.js';
-import { Face } from './parts.js';
+import { Face, StatusMark } from './parts.js';
+import { Notifications } from './notifications.js';
+import { Rules } from './rules.js';
+import { StatusPopover } from './status.js';
+import { Threads } from './threads.js';
 import { MessageStyles } from './styles.js';
 import { Menu as Popup } from './popover.js';
 
@@ -25,6 +31,8 @@ const PROBLEMS = {
 };
 
 const NOBODY = { subscribe: () => () => {} };
+
+const statusLine = (status) => (status ? `${status.emoji} ${status.text}` : undefined);
 
 const middle = (child) => h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 } }, child);
 
@@ -63,15 +71,26 @@ export function ChatPage({ path }) {
     const me = server.viewerUser;
     const rooms = server.roomList.rooms;
     const unread = (id) => server.projection.rooms.get(id)?.viewerState?.hasUnread === true;
-    const common = { rooms, groups: server.roomList.roomGroups, viewerId: server.viewerId, unread, counts: server.notifications.roomUnreadCounts };
+    const common = { rooms, groups: server.roomList.roomGroups, viewerId: server.viewerId, unread, counts: server.notifications.roomUnreadCounts, important: server.notifications.roomImportantUnreadCounts };
     const person = (m) => toPerson(m.id, m, { addresses, presence: server.presence.get(m.id) });
-    const faces = new Map(rooms.flatMap((r) => r.members ?? []).map((m) => [m.id, person(m)]));
+    const members = rooms.flatMap((r) => r.members ?? []);
+    const faces = new Map(members.map((m) => [m.id, person(m)]));
+    // The live user carries the status; a member of the room list may lag behind.
+    const statusOf = (id, known) => customStatus(server.projection.users.get(id)?.user ?? known);
+    const statuses = new Map(members.map((m) => [m.id, statusOf(m.id, m)]));
+    const mine = me ? statusOf(me.id, me) : null;
+    const stored = (server.projection.users.get(server.viewerId)?.user ?? me)?.customStatus?.text;
+    const { preference } = services.presence;
     return {
       loading: server.roomList.isLoading,
       all: sidebar(common),
       found: sidebar({ ...common, query }),
       rooms,
       faces,
+      statuses,
+      mine: mine && { ...mine, raw: stored },
+      chosen: { ready: preference.ready, status: preference.status },
+      attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
       maySend: !!server.permissions.canStartDMs,
       me: me ? person(me) : null,
       status: server.connection.status,
@@ -81,7 +100,10 @@ export function ChatPage({ path }) {
   }, [server, query, addresses]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
+  // The app bar's count follows what is read here at once.
+  useEffect(() => { if (data?.attention != null) setBadge(getApi(), data.attention).catch(() => {}); }, [data?.attention]);
   const [more, setMore] = useState(null);                 // the room's menu: its button
+  const [mineAt, setMineAt] = useState(null);             // one's status: the button it opens at
   const [coming, setComing] = useState(null);             // a room just joined or started
 
   // Opened without an address, a computer shows the conversation open last. A phone shows
@@ -119,8 +141,8 @@ export function ChatPage({ path }) {
     return h(Face, { person: first, size, presence: row.members.length === 1, ring });
   };
   const toRow = (row) => ({
-    key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.count || undefined, onClick: () => go(row),
-    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary') } : { icon: 'hash' }),
+    key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.important || undefined, others: row.others || undefined, onClick: () => go(row),
+    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary'), mark: row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null } : { icon: 'hash' }),
   });
   // A room one isn't in, reached by its address: it can be joined there.
   const outside = !open && route.kind === 'r' ? data.rooms.find((r) => r.id === route.id && !r.viewerIsMember && r.viewerCanJoinRoom) : null;
@@ -137,8 +159,16 @@ export function ChatPage({ path }) {
       data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: 'New message', compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
     ],
     empty: sections.length ? null : query ? 'Nothing by that name.' : 'You aren’t in any room yet.',
-    // No dot on your own face: setting and showing your presence comes with M3.
-    me: data.me ? { person: { ...data.me, presence: undefined }, status: away ? 'Reconnecting…' : 'Connected' } : null,
+    top: query ? [] : [
+      { key: 'notifications', icon: 'bell', label: 'Notifications', active: route.view === 'notifications' || route.view === 'rules', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
+      { key: 'threads', icon: 'messages', label: 'Threads', active: route.view === 'threads', onClick: () => show(threadsPath()) },
+    ],
+    // Your face shows what others see of you; the words, what you chose.
+    me: data.me ? {
+      person: { ...data.me, presence: data.chosen.ready ? presenceOf(data.chosen.status)?.dot : undefined },
+      status: away ? 'Reconnecting…' : [data.chosen.ready ? presenceOf(data.chosen.status)?.label : 'Connected', data.mine?.text].filter(Boolean).join(' · '),
+      mark: data.mine, onClick: (e) => setMineAt(e.currentTarget),
+    } : null,
   });
 
   const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
@@ -146,17 +176,24 @@ export function ChatPage({ path }) {
   const empty = outside && !opening
     ? { icon: 'hash', title: `You aren’t in #${outside.name}`, description: outside.description || undefined, actions: h(Button, { onClick: () => services.rooms.joinRoom(outside.id).catch(() => getApi().toast.error(`#${outside.name} couldn’t be joined.`)) }, 'Join') }
     : { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' };
+  const list = { ...screen, route, show };
   const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms })
     : route.view === 'new' ? h(NewMessage, screen)
+    : route.view === 'notifications' ? h(Notifications, list)
+    : route.view === 'threads' ? h(Threads, list)
+    : route.view === 'rules' ? h(Rules, { ...list, all: data.all })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
-        open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
-          open.leave ? h(ToolbarButton, { icon: 'dots', label: 'Room', compact: true, onClick: (e) => setMore(e.currentTarget) }) : null)
+        open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
+          h(ToolbarButton, { icon: 'dots', label: 'Room', compact: true, onClick: (e) => setMore(e.currentTarget) }))
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
         open
           ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id) })
           : middle(opening ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)),
-        more && open ? h(Popup, { anchor: more, label: 'Room', onClose: () => setMore(null), items: [{ icon: 'logout', label: 'Leave room', danger: true, onClick: () => leave(open) }] }) : null);
+        more && open ? h(Popup, { anchor: more, label: 'Room', onClose: () => setMore(null), items: [
+          { icon: 'bell', label: 'Notification rules', onClick: () => show(`notifications/settings/room/${encodeURIComponent(open.id)}`) },
+          open.leave ? { icon: 'logout', label: 'Leave room', danger: true, onClick: () => leave(open) } : null,
+        ].filter(Boolean) }) : null);
 
   const thread = open && route.thread
     ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, at: route.message, narrow, onClose: () => go(open) }) : null;
@@ -169,5 +206,6 @@ export function ChatPage({ path }) {
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
       narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : thread ?? main)
-        : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), thread]));
+        : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), thread]),
+    mineAt ? h(StatusPopover, { anchor: mineAt, narrow, services, presence: services.presence, chosen: data.chosen, current: data.mine, onClose: () => setMineAt(null) }) : null);
 }

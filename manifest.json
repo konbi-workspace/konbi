@@ -8,7 +8,8 @@
   "permissions": [
     "http:proxy",
     "ui:app-page",
-    "ui:download-file"
+    "ui:download-file",
+    "ui:notifications"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",

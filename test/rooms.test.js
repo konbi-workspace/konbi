@@ -25,7 +25,7 @@ describe('rooms to browse', () => {
 });
 
 describe('the menu', () => {
-  const side = sidebar({ rooms, groups, viewerId: 'U1', unread: (id) => id === 'R1', counts: { D1: 2 } });
+  const side = sidebar({ rooms, groups, viewerId: 'U1', unread: (id) => id === 'R1', counts: { D1: 5 }, important: { D1: 2 } });
 
   it('lists the rooms the person is in, by group in the server’s order, then the rest', () => {
     expect(side.groups.map((g) => [g.name, names(g.rows)])).toEqual([['Lobby', ['announcements', 'general']], ['Rooms', ['zeta']]]);
@@ -33,9 +33,9 @@ describe('the menu', () => {
   it('names direct messages after the others, newest first, and leaves unwritten ones out', () => {
     expect(names(side.direct)).toEqual(['Bruno, chloe', 'Bruno Keller', 'Notes to self']);
   });
-  it('marks unread rooms and counts what asks for attention', () => {
+  it('marks unread rooms and counts what asks for attention apart from the rest', () => {
     const row = (id) => allRows(side).find((r) => r.id === id);
-    expect([row('R1').unread, row('R1').count, row('R2').unread, row('D1').unread, row('D1').count]).toEqual([true, 0, false, true, 2]);
+    expect([row('R1').unread, row('R1').important, row('R2').unread, row('D1').unread, row('D1').important, row('D1').others]).toEqual([true, 0, false, true, 2, 3]);
   });
   it('narrows to a name, whatever its case', () => {
     const found = sidebar({ rooms, groups, viewerId: 'U1', query: ' GEN ' });

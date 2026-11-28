@@ -300,13 +300,28 @@ message; one setting beside mail's.
 *(to prove: Chrome, Edge, Safari and iOS home-screen apps; Chatto's "dismiss"
 pushes under browsers that expect every push to show something.)*
 
+### 6.7 While the webmail is open
+Chat runs a small part of itself on every page of the webmail (the plugin's background
+frame), without the live connection:
+
+| It does | How |
+|---|---|
+| Keeps you present | A heartbeat every 30 s. It never changes your choice (Online, Away, Do not disturb, Look offline), which is the server's and follows you between devices |
+| Counts on the app bar | Reads the notifications every 15 s: unread ones that ask for attention. Chat's own page sets the count at once when you read |
+| Pops up what's new | Bulwark's notification (a toast, or the browser's if allowed): who did what and the room, never the message's text. Nothing for what was there already, for reactions, for what an open conversation read within 3 s, or during Do not disturb. At most 3 and a count |
+
+So **you show as online whenever your webmail is open**, on any page; "Look offline"
+hides it. Someone Chat refuses is never reported. After failures it asks less often (at
+most every 5 minutes). A browser may slow the timers of a hidden tab: whether presence
+then holds is still to check.
+
 ## 7. Where it shows up
 
 | Surface | Used for |
 |---|---|
 | `app-page` (`fill`) "Chat" in the app bar, with an unread count | The app. Left menu like Drive: Notifications, Threads, room groups, rooms, direct messages |
 | Clean addresses | `/apps/chat/r/<room>`, `…/t/<thread>`, `…/m/<message>`, `/apps/chat/dm/<person>`, `/apps/chat/search`, `/apps/chat/settings/…`, `/apps/chat/admin/…` |
-| Notifications | Bulwark notifications while open; push when closed (M6) |
+| Notifications | Bulwark notifications while open (6.7); push when closed (M6) |
 | Call panel (K2) | Stays visible while moving between apps |
 | Settings section | Per person: notifications, composer, voice, time, language |
 | Command palette | Open a room, start a direct message, search messages |
@@ -334,9 +349,19 @@ initials and colours.
 
 Version 0.2.0 (M2) is the conversation part of that screen on real data: the menu,
 rooms to browse, join and leave, new direct messages, the timeline, threads, the message
-box with files, and the picture viewer. Nothing is drawn that does nothing yet: Call,
-Search, Pinned, Members, Notifications, Threads, presence and status, Drive and
-formatting buttons come with their milestones.
+box with files, and the picture viewer. M3 adds Notifications and Threads in the menu
+and your status at its foot. Nothing is drawn that does nothing yet: Call, Search,
+Pinned, Members, Drive and formatting buttons come with their milestones.
+
+| Screen (M3) | Design |
+|---|---|
+| Notifications | Takes the conversation's place: All / Unread and kind (kept in the address), rows under day headings as Drive's lists, the writer's face with the reason on it, unread bold, delete on each row, "Dismiss read", rules |
+| Notification rules | As the app's settings: a place (everywhere, a group, a room, a direct message) and one choice per cause. Also from a room's menu |
+| Threads | Followed / Mine, All / Unread, order; the first message on one line, room and time; mark read and stop following on the row |
+| Your status | A menu at your name: the four presence choices; a status with an emoji, ready-made ones and a time to clear it |
+
+Counts: what asks for attention in the app's blue (Chatto uses orange), other unread
+notifications in grey.
 
 Checked in a browser: light, dark, a medium window and a phone
 (`infra/stack/tests/e2e_chat_design.py`). Not shown yet: settings, search, member
@@ -613,6 +638,25 @@ Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
 `run_chat_talk.sh`: conversations, `e2e_chat_threads`, `e2e_chat_rooms`,
 `e2e_chat_files`, `e2e_chat_format`, `e2e_chat_interop`; with `run_chat.sh`,
 `e2e_chat_design.py` and `test_chat.py` (17).
+
+### 15.4 M3 results so far (2026-11-28)
+
+| Part | Result |
+|---|---|
+| Notifications, rules, app bar count, pop-ups | built (6.7, 7.1) |
+| Presence and custom status | built; others' statuses show on messages, in the menu and in a direct message's header |
+| My threads | built; its search shows only where the server's search is on (not yet on dev) |
+| Search, switcher, directory and profiles, pins, notices, invitations | not yet |
+| Personal settings | not yet, but for the notification rules |
+
+Not built: a count on a menu row doesn't open the notification it counts (the row opens
+the room); Chat has no sound of its own; the "next unread" shortcut (with the quick
+switcher). Not checked: the browser's own notification and a press on it; presence from
+a hidden tab; any of this beside Chatto's client. Known in Bulwark: a plugin screen's
+less common icons appear a few seconds late after the page loads.
+
+Checks: `npm test` (138) and `run_chat_talk.sh e2e_chat_daily` (two people, a phone,
+dark).
 
 ## 16. Testing
 

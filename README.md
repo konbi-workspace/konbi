@@ -9,8 +9,10 @@ signs you in by itself, lists your rooms and direct messages with live unread ma
 lets you read and write in them: Chatto's formatting and emoji, replies, threads,
 reactions, editing and deleting, suggestions, typing, drafts, retries, older messages,
 browsing, joining and leaving rooms, direct messages and notes to self, files, video and
-link previews, in light, dark and phone layouts. Search, notifications, calls and
-management come later. Plan, design and results: [SPEC.md](SPEC.md).
+link previews, in light, dark and phone layouts. **M3 Daily use** is under way:
+notifications with their rules, the app bar count and pop-ups, your presence and status,
+and the threads you follow. Search, profiles, personal settings, calls and management
+come later. Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on

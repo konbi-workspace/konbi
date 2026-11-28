@@ -19,14 +19,17 @@ export function direct(room, viewerId) {
  * { groups: [{ id, name, rows }], direct: [rows], hidden: [rows] } for the rooms the
  * person is in: rooms by group in the server's order, then those in no group; direct
  * messages, newest first; and the ones nobody has written in yet, which aren't listed.
- * `unread(roomId)` says whether a room has unread messages, `counts` how many ask for
- * attention. `query` keeps the rows whose name holds it.
+ * `unread(roomId)` says whether a room has unread messages, `counts` how many
+ * notifications are unread, `important` how many of those ask for attention. `query`
+ * keeps the rows whose name holds it.
  */
-export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () => false, counts = {}, query = '' }) {
+export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () => false, counts = {}, important = {}, query = '' }) {
   const wanted = query.trim().toLocaleLowerCase();
   const matches = (row) => row.name.toLocaleLowerCase().includes(wanted);
   const row = (room) => {
-    const base = { id: room.id, unread: !!unread(room.id) || (counts[room.id] ?? 0) > 0, count: counts[room.id] ?? 0 };
+    const total = counts[room.id] ?? 0;
+    const asking = Math.min(important[room.id] ?? 0, total);
+    const base = { id: room.id, unread: !!unread(room.id) || total > 0, important: asking, others: total - asking };
     if (room.type !== DM) return { ...base, kind: 'room', name: room.name, description: room.description ?? '', members: [], leave: !room.isUniversal };
     const { people, name } = direct(room, viewerId);
     return { ...base, kind: 'dm', name, description: '', members: people };

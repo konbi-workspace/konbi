@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### 0.3.0 (M3 Daily use, in progress)
+
+- **Notifications** in the menu: what asks for your attention by day, filtered by unread
+  and kind, opening the exact message, with delete and "Dismiss read".
+- **Notification rules** for everywhere, a group of rooms, a room or a direct message,
+  also from a room's menu.
+- The app bar counts what asks for attention on every page of the webmail, and new
+  notifications pop up (without the message's text). Rooms show that count and, in grey,
+  other unread notifications.
+- **Your status** at the foot of the menu: Online, Away, Do not disturb (no pop-ups) or
+  Look offline, and a status of your own with an emoji and a time to clear it. You show
+  as online while your webmail is open.
+- **Threads**: the threads you follow or started, unread ones marked, with mark as read
+  and stop following.
+- Needs the new permission to show notifications.
+
 ### 0.2.0 (M2 Conversations)
 
 - Read and write in rooms and direct messages: formatted text with emoji, live arrival,

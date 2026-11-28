@@ -3,7 +3,7 @@
 import { createElement as h, useMemo, useState } from 'react';
 import { FileIcon, Icon, LinkButton, ToolbarButton } from '@plugin-host/ui';
 import { renderMessage } from '../lib/markdown.js';
-import { Face, gutter, line, mix, muted, plainButton } from './parts.js';
+import { Face, gutter, line, mix, muted, plainButton, StatusMark } from './parts.js';
 
 // A mouse shows a message's actions by pointing at it; a finger by tapping it.
 const canHover = () => window.matchMedia?.('(hover: hover)').matches ?? true;
@@ -56,7 +56,7 @@ export function Message({ message, grouped = false, actions, onToggleReaction, o
     reply && !message.deleted ? h(reply.onClick ? 'button' : 'div', { ...(reply.onClick ? { type: 'button', onClick: reply.onClick } : {}), style: { ...plainButton, cursor: reply.onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 12, color: muted } },
       h(Icon, { name: 'arrow-back-up', size: 'xs' }), h('span', { style: { fontWeight: 600 } }, reply.name), h('span', { style: clip }, reply.text)) : null,
     grouped ? null : h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 } },
-      h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
+      h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h(StatusMark, { status: message.person.status }), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
       message.note ? h('span', { style: { ...clip, fontSize: 12, color: muted } }, message.note) : null),
     editor ? editor : message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
       : h('div', { className: message.edited ? 'chat-body is-edited' : 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },

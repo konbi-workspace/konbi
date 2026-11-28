@@ -8,9 +8,14 @@ import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createReactionAPI } from '@chatto/client/api/reactions';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createThreadAPI } from '@chatto/client/api/threads';
+import { createMessageSearchAPI, MessageSearchState } from '@chatto/client/api/messageSearch';
+import { createPresenceAPI } from '@chatto/client/api/presence';
+import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { createDrafts } from './drafts.js';
 import { createAssets, createFileDrafts } from './files.js';
 import { createOutbox } from './outbox.js';
+import { createSeen } from './seen.js';
+import { trackPresence } from './status.js';
 import { createTyping } from './typing.js';
 
 const made = new WeakMap();
@@ -22,6 +27,8 @@ function signal() {
 
 const CONTAIN = 1;                                        // Chatto's ImageFitMode
 const SMALL = { width: 720, height: 560, fit: CONTAIN };
+/** The writes of one's own custom status, as a factory the library's connection takes. */
+const statusAPI = (config) => ({ set: (input) => setCustomStatus(config, input), clear: () => deleteCustomStatus(config) });
 
 /** `loadPeople()`: lib/transport.js `people`; `origin` and `read`: lib/files.js. */
 export function conversationServices(server, { storage, loadPeople, origin, read }) {
@@ -60,7 +67,17 @@ export function conversationServices(server, { storage, loadPeople, origin, read
   Promise.resolve(loadPeople()).then((read) => { people.addresses = read?.people ?? {}; people.web = read?.web ?? null; people.emit(); })
     .catch(() => {});                                     // initials and colours follow the login then
 
+  const presence = trackPresence(server.connection.getAPI(createPresenceAPI), server.viewerId);
+  // Another device changed the choice.
+  server.onEvent((event) => { if (event?.event?.case === 'viewerPresencePreferenceChanged') presence.refresh(); });
+  const search = server.connection.getAPI(createMessageSearchAPI);
+
   const services = {
+    presence,
+    customStatus: server.connection.getAPI(statusAPI),
+    seen: createSeen((id) => server.notifications.markRead(id)),
+    /** Whether the server can search messages. */
+    canSearch: () => search.getStatus().then((s) => s.state === MessageSearchState.READY, () => false),
     outbox, typing, typed, people, messages, attachments, assets, freshUrl,
     fetchPreview: (url) => previews.fetchLinkPreview(url),
     fileDrafts: createFileDrafts({ limits: () => ({ maxUploadSize: server.serverInfo.maxUploadSize, videoProcessingEnabled: server.serverInfo.videoProcessingEnabled }) }),

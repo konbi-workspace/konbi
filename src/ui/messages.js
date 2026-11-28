@@ -138,6 +138,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     }
     setTarget({ id, n: Date.now() });
     setFlash(id);
+    services.seen.shown(id);                              // a notification about it is read now
   };
   const entity = usePlaces({ server, services, who, roomId, threadId, jump, find });
   // The message the address names, once the timeline has been read.
