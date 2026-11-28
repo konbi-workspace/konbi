@@ -3,7 +3,7 @@
 // konbi's relay on the mail host, opened with a one-time ticket.
 
 export const API = 'api';
-export const SERVICE = 'service';
+export const SERVICE = 'tickets';
 const NO_BODY = new Set([101, 204, 205, 304]);
 // Set by the proxy (or meaningless to it): the browser never holds a Chatto token.
 const DROPPED = new Set(['authorization', 'cookie', 'host', 'content-length', 'user-agent']);

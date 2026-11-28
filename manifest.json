@@ -1,15 +1,34 @@
 {
   "id": "chat",
-  "name": "Chat (proof)",
-  "version": "0.0.1",
+  "name": "Chat",
+  "version": "0.1.0",
   "author": "konbi",
-  "description": "Milestone M0 proof of the Chat plugin: not for use.",
+  "description": "Rooms and direct messages (Chatto) in the webmail. Early version: lists your rooms.",
   "type": "ui-extension",
-  "permissions": ["http:proxy", "ui:app-page"],
+  "permissions": [
+    "http:proxy",
+    "ui:app-page"
+  ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
   "credentials": {
-    "api": { "label": "Chat", "scope": "user", "inject": { "type": "header", "name": "Authorization", "prefix": "Bearer " } },
-    "service": { "label": "Chat: live updates", "scope": "user", "inject": { "type": "header", "name": "Authorization", "prefix": "Bearer " } }
+    "api": {
+      "label": "Chat",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "tickets": {
+      "label": "Chat: live updates",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    }
   }
 }

@@ -1,50 +1,34 @@
-// The Chat screen as proposed, on made-up content (sample.js): menu, conversation,
-// thread and message box in Bulwark's design (SPEC 7.1). Nothing is read or sent.
+// The accepted Chat screen on made-up content (sample.js): menu, conversation, thread and
+// message box in Bulwark's design (SPEC 7.1), the reference for the app. Nothing is read or sent.
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { BarButton, Button, EmptyState, FileIcon, Icon, InfoBar, SearchInput, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { BarButton, Button, EmptyState, FileIcon, Icon, InfoBar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { getApi } from '../../lib/host.js';
 import { renderMessage } from '../../lib/markdown.js';
 import { DIRECT, MESSAGES, PEOPLE, ROOMS } from './sample.js';
-import { Avatar, Group, NavRow, Rule, line, mix, muted, plainButton } from './parts.js';
-
-const NARROW = 760;
-const side = 'var(--color-secondary, var(--color-background))';
-const header = { display: 'flex', alignItems: 'center', gap: 6, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 10px 0 16px', borderBottom: line };
-
-function useWidth() {
-  const [width, setWidth] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const on = () => setWidth(window.innerWidth);
-    window.addEventListener('resize', on); on();
-    return () => window.removeEventListener('resize', on);
-  }, []);
-  return width;
-}
+import { Avatar, Rule, line, mix, muted, plainButton } from '../parts.js';
+import { Menu, RoomHeader, header, side } from '../menu.js';
+import { NARROW, useWidth } from '../hooks.js';
 
 const names = (people) => people.map((p) => (p === 'you' ? 'Notes to self' : PEOPLE[p].name.split(' ')[0])).join(', ');
 const directName = (d) => (d.people.length === 1 && d.people[0] !== 'you' ? PEOPLE[d.people[0]].name : names(d.people));
 
-function Menu({ narrow, current, unread, open, close }) {
+function SampleMenu({ narrow, current, unread, open, close }) {
   const [query, setQuery] = useState('');
   const match = (text) => text.toLowerCase().includes(query.trim().toLowerCase());
-  return h('nav', { 'aria-label': 'Chat', style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', background: side, borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
-    h('div', { style: { ...header, padding: '0 8px 0 14px', fontWeight: 600, fontSize: 15 } },
-      narrow ? h(ToolbarButton, { icon: 'x', label: 'Close', compact: true, onClick: close }) : null,
-      h('span', { style: { flex: 1 } }, 'Chat'),
-      h(ToolbarButton, { icon: 'edit', label: 'New message', compact: true })),
-    h('div', { style: { padding: '10px 10px 0' } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Jump to…', label: 'Jump to a room or person', className: 'w-full' })),
-    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } },
-      h(NavRow, { icon: 'bell', label: 'Notifications', count: 1 }),
-      h(NavRow, { icon: 'messages', label: 'Threads' }),
-      h(Group, { label: 'Rooms', action: h(ToolbarButton, { icon: 'plus', label: 'Add a room', compact: true }) },
-        ROOMS.filter((r) => match(r.name)).map((r) => h(NavRow, { key: r.id, icon: r.private ? 'lock' : 'hash', label: r.name, active: current === r.id, unread: unread[r.id] > 0, count: unread[r.id], onClick: () => open(r.id) }))),
-      h(Group, { label: 'Direct messages', action: h(ToolbarButton, { icon: 'plus', label: 'New direct message', compact: true }) },
-        DIRECT.filter((d) => match(directName(d))).map((d) => h(NavRow, { key: d.id, label: directName(d), active: current === d.id, unread: unread[d.id] > 0, count: unread[d.id], onClick: () => open(d.id),
-          lead: h(Avatar, { person: PEOPLE[d.people[0]], size: 20, presence: d.people.length === 1, ring: side }) })))),
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: line, fontSize: 13 } },
-      h(Avatar, { person: { ...PEOPLE.you, presence: 'online' }, size: 28, presence: true, ring: side }),
-      h('span', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 500 } }, 'You'), h('div', { style: { color: muted, fontSize: 12 } }, 'Sample content')),
-      h(ToolbarButton, { icon: 'settings', label: 'Chat settings', compact: true })));
+  const row = (id, rest) => ({ key: id, active: current === id, unread: unread[id] > 0, count: unread[id], onClick: () => open(id), ...rest });
+  const add = (label) => h(ToolbarButton, { icon: 'plus', label, compact: true });
+  return h(Menu, {
+    narrow, query, onQuery: setQuery, onClose: close,
+    actions: h(ToolbarButton, { icon: 'edit', label: 'New message', compact: true }),
+    top: [{ key: 'notifications', icon: 'bell', label: 'Notifications', count: 1 }, { key: 'threads', icon: 'messages', label: 'Threads' }],
+    sections: [
+      { id: 'rooms', label: 'Rooms', action: add('Add a room'), rows: ROOMS.filter((r) => match(r.name)).map((r) => row(r.id, { icon: r.private ? 'lock' : 'hash', label: r.name })) },
+      { id: 'direct', label: 'Direct messages', action: add('New direct message'), rows: DIRECT.filter((d) => match(directName(d))).map((d) => row(d.id, { label: directName(d),
+        lead: h(Avatar, { person: PEOPLE[d.people[0]], size: 20, presence: d.people.length === 1, ring: side }) })) },
+    ],
+    me: { person: { ...PEOPLE.you, presence: 'online' }, status: 'Sample content' },
+    meActions: h(ToolbarButton, { icon: 'settings', label: 'Chat settings', compact: true }),
+  });
 }
 
 function Reactions({ reactions, toggle }) {
@@ -181,17 +165,13 @@ export function ChatDesign() {
 
   const title = room ? room.name : directName(direct);
   const conversation = h('section', { 'aria-label': title, style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
-    h('header', { style: { ...header, paddingInlineStart: narrow ? 8 : 16 } },
-      narrow ? h(ToolbarButton, { icon: 'menu-2', label: 'Menu', compact: true, onClick: () => setMenu(true) }) : null,
-      room ? h('span', { style: { display: 'flex', color: muted } }, h(Icon, { name: room.private ? 'lock' : 'hash' })) : h(Avatar, { person: PEOPLE[direct.people[0]], size: 28, presence: direct.people.length === 1 }),
-      h('h1', { style: { margin: 0, fontSize: 16, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, title),
-      room?.topic && !narrow ? h('span', { style: { color: muted, fontSize: 13, paddingInlineStart: 10, marginInlineStart: 4, borderInlineStart: line, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } }, room.topic) : null,
-      h(ToolbarSpacer),
-      h(ToolbarButton, { icon: 'phone', label: 'Call', compact: true }),
-      narrow ? null : h(ToolbarButton, { icon: 'search', label: 'Search', compact: true }),
-      narrow ? null : h(ToolbarButton, { icon: 'pin', label: 'Pinned messages', compact: true }),
-      room && !narrow ? h(ToolbarButton, { icon: 'users', label: String(room.members) }) : null,
-      h(ToolbarButton, { icon: 'dots', label: 'More', compact: true })),
+    h(RoomHeader, { narrow, onMenu: () => setMenu(true), title, topic: room?.topic, icon: room?.private ? 'lock' : 'hash',
+      lead: room ? undefined : h(Avatar, { person: PEOPLE[direct.people[0]], size: 28, presence: direct.people.length === 1 }) },
+    h(ToolbarButton, { icon: 'phone', label: 'Call', compact: true }),
+    narrow ? null : h(ToolbarButton, { icon: 'search', label: 'Search', compact: true }),
+    narrow ? null : h(ToolbarButton, { icon: 'pin', label: 'Pinned messages', compact: true }),
+    room && !narrow ? h(ToolbarButton, { icon: 'users', label: String(room.members) }) : null,
+    h(ToolbarButton, { icon: 'dots', label: 'More', compact: true })),
     room?.call ? h(InfoBar, { tone: 'success', icon: 'phone-call', compact: true, title: joined ? 'You are in the call' : `Call in progress · ${names(room.call)}` },
       h(BarButton, { icon: joined ? 'phone-off' : 'phone', onClick: () => setJoined(!joined) }, joined ? 'Leave' : 'Join')) : null,
     items.length ? h(Timeline, { key: current, items, narrow, onReact: react, onThread: setThread, openLink })
@@ -199,7 +179,7 @@ export function ChatDesign() {
     h(Composer, { key: `box-${current}`, placeholder: `Message ${room ? `#${title}` : title}`, onSend: send, narrow }));
 
   const panel = root ? h(Thread, { root, narrow: width < 1100, close: () => setThread(null), onReact: react, onSend: reply, openLink }) : null;
-  const onMenu = h(Menu, { narrow, current, unread, open, close: () => setMenu(false) });
+  const onMenu = h(SampleMenu, { narrow, current, unread, open, close: () => setMenu(false) });
   return h('div', { 'data-testid': 'chat-design', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     h('style', null, `.chat-body p{margin:0!important}.chat-body ol,.chat-body ul{margin:4px 0;padding-inline-start:22px}
 .chat-body pre{margin:6px 0;padding:10px 12px;border-radius:8px;background:${mix('--color-muted', 70)};overflow-x:auto;font-size:13px}

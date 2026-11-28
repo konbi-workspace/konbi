@@ -1,18 +1,11 @@
-// M0 proof: rooms, one room's messages and a send box, driven by @chatto/client.
-import { createElement as h, useEffect, useRef, useState } from 'react';
-import { effect } from '@chatto/client/reactivity';
+// M0 proof (/apps/chat/proof): rooms, one room's messages and a send box, driven by
+// @chatto/client. Goes when the app shows conversations (M2).
+import { createElement as h, useEffect, useState } from 'react';
 import { RoomService } from '@chatto/client/types';
 import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
 import { renderMessage } from '../lib/markdown.js';
-
-/** The library's reactive value as React state. */
-function useReactive(read, deps) {
-  const [, setVersion] = useState(0);
-  const value = useRef(undefined);
-  useEffect(() => effect(() => { value.current = read(); setVersion((v) => v + 1); }), deps);
-  return value.current;
-}
+import { useReactive } from './hooks.js';
 
 export function ProofPage() {
   const [server, setServer] = useState(null);

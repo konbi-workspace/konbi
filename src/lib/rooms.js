@@ -1,0 +1,50 @@
+// The menu's rows from the library's room list (plain values in, plain values out).
+export const DM = 2;                                      // RoomKind.DM
+const PRESENCE = { 1: 'online', 2: 'away', 3: 'busy', 4: 'offline' };
+export const presenceName = (status) => PRESENCE[status];
+
+const firstName = (name) => String(name).trim().split(/\s+/)[0];
+
+/** A direct message's other people, and the name it goes by. */
+export function direct(room, viewerId) {
+  const others = (room.members ?? []).filter((m) => m.id !== viewerId);
+  const people = others.length ? others : (room.members ?? []);
+  if (!others.length) return { people, name: 'Notes to self' };
+  const name = others.length === 1 ? others[0].displayName || others[0].login
+    : others.map((m) => firstName(m.displayName || m.login)).join(', ');
+  return { people, name };
+}
+
+/**
+ * { groups: [{ id, name, rows }], direct: [rows] } for the rooms the person is in: rooms
+ * by group in the server's order, then those in no group; direct messages, newest first.
+ * `unread(roomId)` says whether a room has unread messages, `counts` how many ask for
+ * attention. `query` keeps the rows whose name holds it.
+ */
+export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () => false, counts = {}, query = '' }) {
+  const wanted = query.trim().toLocaleLowerCase();
+  const matches = (row) => row.name.toLocaleLowerCase().includes(wanted);
+  const row = (room) => {
+    const base = { id: room.id, unread: !!unread(room.id) || (counts[room.id] ?? 0) > 0, count: counts[room.id] ?? 0 };
+    if (room.type !== DM) return { ...base, kind: 'room', name: room.name, description: room.description ?? '', members: [] };
+    const { people, name } = direct(room, viewerId);
+    return { ...base, kind: 'dm', name, description: '', members: people };
+  };
+  const mine = rooms.filter((r) => r.viewerIsMember);
+  const channels = new Map(mine.filter((r) => r.type !== DM).map((r) => [r.id, r]));
+  const placed = new Set();
+  const out = groups.map((g) => ({
+    id: g.id,
+    name: g.name,
+    rows: g.roomIds.filter((id) => channels.has(id) && !placed.has(id)).map((id) => { placed.add(id); return row(channels.get(id)); }).filter(matches),
+  }));
+  const loose = [...channels.values()].filter((r) => !placed.has(r.id)).sort((a, b) => a.name.localeCompare(b.name)).map(row).filter(matches);
+  if (loose.length) out.push({ id: 'other', name: 'Rooms', rows: loose });
+  // A direct message nobody has written in yet isn't listed.
+  const directs = mine.filter((r) => r.type === DM && r.hasMessageHistory !== false)
+    .sort((a, b) => String(b.lastMessageAt ?? '').localeCompare(String(a.lastMessageAt ?? '')) || a.id.localeCompare(b.id))
+    .map(row).filter(matches);
+  return { groups: out.filter((g) => g.rows.length), direct: directs };
+}
+
+export const allRows = (side) => [...side.groups.flatMap((g) => g.rows), ...side.direct];

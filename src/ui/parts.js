@@ -36,7 +36,7 @@ export function Avatar({ person, size = 32, presence = false, ring = 'var(--colo
 export function NavRow({ icon, lead, label, active, unread, count, onClick }) {
   const [over, setOver] = useState(false);
   return h('button', {
-    type: 'button', onClick, 'aria-current': active ? 'page' : undefined, onMouseEnter: () => setOver(true), onMouseLeave: () => setOver(false),
+    type: 'button', onClick, 'aria-current': active ? 'page' : undefined, 'data-unread': unread || undefined, onMouseEnter: () => setOver(true), onMouseLeave: () => setOver(false),
     style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', padding: '6px 12px', fontSize: 14,
       borderInlineStart: `2px solid ${active ? 'var(--color-primary)' : 'transparent'}`,
       color: active ? 'var(--color-primary)' : 'var(--color-foreground)', background: active ? mix('--color-primary', 12) : over ? mix('--color-muted', 60) : 'transparent',

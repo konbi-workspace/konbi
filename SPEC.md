@@ -5,8 +5,9 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1); **M1 Base is under
-way**. Statements marked *(to prove)* are still open.
+Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1). **M1 Base is built
+and passed its checks** the same day (section 15.2); M2 is next. Statements marked
+*(to prove)* are still open.
 
 ## 1. Goal and rules
 
@@ -49,15 +50,15 @@ Browser: Bulwark (mail.<domain>)
   │        └─ live updates (WebSocket) ──► chat-relay ──► chatto:4000
   └─ call panel (Bulwark itself, K2) ──► LiveKit
 
-sftpgo-hooks / chat_connect.py (port 8005): accounts, tokens, tickets, offboarding
-   ├─ operator socket ─► chatto      └─ LLDAP
+chat-service: accounts, tokens (port 8003), tickets (8005), offboarding
+   ├─ operator socket ─► chatto      └─ LLDAP (read only)
 chatto ─► nats (JetStream data)      chatto ◄─ webhooks ─ livekit
 ```
 
 | Part | Repo | New or changed |
 |---|---|---|
 | Plugin `chat` | `bulwark-chatto` | new |
-| Account and token service | `infra`, `stack/sftpgo-hooks/chat_connect.py` | new |
+| Account and token service `chat-service` | `infra`, `stack/chat-service` | new |
 | Authelia identifiers (5.3) | `infra`, `stack/chat/subjects.sh`; Authelia client | new |
 | Realtime relay | `infra`, `stack/chat-relay` | new |
 | Chatto, NATS, LiveKit | `infra`, `stack/compose.yaml`, Caddy | new services, published images |
@@ -67,10 +68,14 @@ Chatto itself is **not forked**.
 
 ## 4. Deployment
 
-- Images, each pinned to an exact version: `ghcr.io/chattocorp/chatto:0.6.0`, NATS
-  and LiveKit (versions chosen in M1; upstream's example uses `latest`).
+- Part of the stack (`stack/compose.yaml`, started by `up.sh`). Images, each pinned to
+  an exact version: `ghcr.io/chattocorp/chatto:0.6.0`, NATS 2.14.10, LiveKit 1.13.11
+  (upstream's example uses `latest`).
 - Hosts: `chat.<domain>` (Chatto: API, files, and its own web and mobile clients),
   `calls.<domain>` (LiveKit signalling, port 7880). `*.dev.konbi.cc` already resolves.
+  **Neither is public yet**: both answer inside the Docker network (port 8443). An empty
+  `CHAT_PORT_SUFFIX` in `.env` puts `chat.<domain>` on the public port; that is lip's
+  decision (open question 7). Bulwark's plugin does not need it.
 - Public ports for calls (M4): 7881/TCP, 7882/UDP, 3478/UDP.
 - Settings: external NATS with a token; `CHATTO_CORE_SKIP_SETUP_WIZARD=true`;
   `CHATTO_AUTH_DIRECT_REGISTRATION=false`; `CHATTO_AUTH_DIRECT_LOGIN=true` (used by
@@ -82,30 +87,46 @@ Chatto itself is **not forked**.
   set `CHAT_VAPID_SUBJECT`).
 - Attachments in NATS to start with; S3 later if needed.
 - Secrets generated like the rest of the stack, never in Git.
-- Backups: `chatto backup --encrypt --include-keys`, plus `.env` and the LiveKit
-  configuration, kept off the server. Without the keys, messages can't be read.
-  A restore is tried once in M1.
+- Backups: `scripts/backup-chat.sh`, while Chat runs, makes two encrypted files: Chatto's
+  own backup with the message keys, and Chat's lines of `.env` (LiveKit's keys among
+  them) with the account service's state. Both need `CHAT_BACKUP_PASSPHRASE`; **keep the
+  backups and a copy of the passphrase off the server**. Without the keys, messages
+  can't be read. `scripts/restore-chat.sh` puts one back; tried into a throwaway stack
+  (`tests/run_chat_restore.sh`): a person signs in with the restored password and reads
+  the restored message.
 - Memory is small (15.1): under 100 MB for each of Chatto and NATS, and about 110 MB
-  for LiveKit in a two-person call. M1 measures video processing, memory and CPU.
+  for LiveKit in a two-person call. Video processing and CPU are not measured yet
+  (M2, with attachments).
 
 ## 5. Accounts and access
 
 ### 5.1 Accounts
-LLDAP stays the only place people are managed (decision 5). The service creates a
-Chatto account for each person with access **in advance** (operator `CreateUser`:
-login = uid, display name, verified email, random password), so colleagues are
-listed before they first open Chat. Passwords are kept in `STATE_DIR/chatto.json`
-(0600), as for Vikunja.
+LLDAP stays the only place people are managed (decision 5). `chat-service` reads it with
+its own read-only user (`konbi-chat`) and creates a Chatto account for each person with
+access **in advance** (operator `CreateUser`: login = uid, display name, verified email,
+random password), so colleagues are listed before they first open Chat. Passwords are
+kept in the service's `chat.json` (0600).
+
+An account belongs to a directory entry (LLDAP's `entryUUID`), not to a username. When
+a username is given to someone else, the earlier account is deactivated, unlinked from
+Authelia and renamed `<uid>-left-<random>`, and the new person gets a new account. Its
+data stays under the old account. Chatto can't take a verified email address away from
+an account, so a new account for the same address is created without one; nothing konbi
+uses needs it.
 
 ### 5.2 Tokens
-The service signs in as the person (`POST /auth/login`, internal), keeps the
-refresh token and renews with it. A password is set **once**: changing it ends the
-person's sessions. Bulwark gets access tokens through `provision.py`
+The service signs in as the person (`POST /auth/login`, internal), keeps the refresh
+token and renews with it. A password is set **once**: changing it ends the person's
+sessions. Bulwark gets access tokens from the service's provisioning address
 (`chat/api`); the plugin never sees them.
 
-Caddy refuses `/auth/login`, `/auth/register`, `/auth/forgot-password` and
-`/auth/reset-password` from outside. Self-service password change is not offered.
-*(to prove: no other public route accepts a password.)*
+**No password works from outside.** On `chat.<domain>`, Caddy passes on only what
+Authelia sign-in and a running session need under `/auth`, so a new route there starts
+refused. It also refuses the calls that change a password or link a sign-in
+(`ChangePassword`, `StartExternalIdentityLink`, `DisconnectExternalIdentity`, the
+admin's `ChangeUserPassword`), the setup service, `/debug` and `/metrics`. The list comes
+from Chatto 0.6.0's routes: check it at every upgrade. Self-service password change is
+not offered. Chatto's own sign-in page still shows a password choice, which is refused.
 
 ### 5.3 Chatto's own clients
 Its web, mobile and desktop clients sign in with Authelia (a new client there; OIDC provider
@@ -125,19 +146,21 @@ refused by Authelia, a deactivated person by Chatto.
   as Authelia itself (accepted by lip, 2026-11-28).
 - A new member can sign in this way only after both have run (up to two sync intervals,
   10 minutes by default).
-- Accounts and identifiers follow the username: a username given to another person
-  would open the earlier account.
+- Authelia keeps one identifier per username. When a username is given to someone else,
+  it moves to the new person's account (5.1).
 - *(to prove: Chatto's mobile and desktop apps, which need the public address.)*
 
 ### 5.4 Access, roles, leaving
 - Access: members of the group `konbi` (decided, 18.1).
-- `lldap_admin` gets Chatto's admin role; LLDAP groups are also mapped for OIDC
-  sign-in (`group_roles`).
-- Leaving the group or LLDAP: the service deactivates the account (admin
-  `SetUserDeactivated`, which ends sessions within a minute) and drops its keys.
-  Data stays. Coming back reactivates it.
-- Deactivation needs a service account with admin permissions, which Chatto may
-  keep off until activated for 15 minutes ("privileged mode"). *(to prove.)*
+- `lldap_admin` gets Chatto's admin role, given and taken by the service. Nothing else
+  gives roles: mapping LLDAP groups at OIDC sign-in is not set up.
+- Leaving the group or LLDAP: within one sync (5 minutes by default, 1 on dev) the service deactivates the
+  account (admin `SetUserDeactivated`, which ends sessions within a minute) and drops
+  its keys. Data stays. Coming back reactivates it. An unreadable or empty directory
+  changes nothing.
+- Deactivation is done by a Chatto-only account, `konbi-service`, made the first time it
+  is needed. Chatto keeps admin permissions off until asked ("privileged mode", 15
+  minutes); the service asks each time.
 
 ## 6. How data moves
 
@@ -173,7 +196,7 @@ passes its limit (`scripts/checks.mjs`).
 
 ### 6.3 Live updates
 The plugin asks the service for a **ticket** (single use, short-lived, through the
-proxy, key `chat/service`), then opens `wss://mail.<domain>/chat-relay?t=…` (Caddy
+proxy, key `chat/tickets`), then opens `wss://mail.<domain>/chat-relay?t=…` (Caddy
 route to `chat-relay`). The relay checks the ticket, adds the person's token to the
 first `RealtimeSubscribe` message, connects to Chatto without an `Origin` header and
 passes frames both ways. It stores and logs no content.
@@ -183,8 +206,10 @@ K1 isn't needed. After a token expired, the page reconnected, showed a message s
 during the gap, could still write, and did so again at the next expiry (tested with
 2-minute tokens). The library reconnected in `live` mode.
 
-*(to prove: reconnects use Chatto's resume cursor, or recover a gap of any length
-another way.)*
+A reconnect resumes from Chatto's cursor, and a message written during the gap arrives
+(`tests/run_chat.sh`: the relay is stopped, the new connection's first message carries a
+cursor, the first one's didn't). *(to prove: a gap longer than Chatto keeps the cursor
+for.)*
 
 ### 6.4 Calls
 The plugin shows rooms' calls and asks Bulwark to join one. Bulwark's call panel
@@ -263,8 +288,8 @@ pushes under browsers that expect every push to show something.)*
 Phone layout is part of each milestone's "done when", finished in M6.
 
 ### 7.1 The screen (accepted by lip, 2026-11-28)
-The plugin's second page, **Chat design** (`/apps/chat/design`), shows the accepted
-screen on made-up content; nothing is read or sent (`src/ui/design/`).
+`/apps/chat/design` shows the accepted screen on made-up content; nothing is read or
+sent (`src/ui/design/`). It has no entry in the app bar.
 
 | Part | Design |
 |---|---|
@@ -280,6 +305,12 @@ Controls and icons come from the app's UI kit, colours only from the theme, so l
 and dark follow the app. What the kit lacks is drawn by the plugin: menu rows,
 avatars, reaction pills and the message box. Before M2, an avatar goes into the kit
 (K6) so that it has one source, with people's photos.
+
+Version 0.1.0 (M1) is the first part of that screen on real data: the menu with the
+person's rooms by group and direct messages, unread marks and counts, the jump field, the
+person's name and connection state at the bottom, and a room's header. Opening a room
+says that messages come next. Nothing is drawn that does nothing yet. Rooms are joined
+in M2.
 
 Checked in a browser: light, dark, a medium window and a phone
 (`infra/stack/tests/e2e_chat_design.py`). Not shown yet: settings, search, member
@@ -394,10 +425,10 @@ whole webmail.
 ## 11. Configuration
 
 Admin (plugin settings): Chatto address (`http://chatto:4000`), public address
-(`https://chat.<domain>`), service address (`http://sftpgo-hooks:8005`). Bulwark:
-both internal addresses in `PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and
-`chat/service` in `PLUGIN_PROVISION`. Manifest credentials, per person: `api`,
-`service`.
+(`https://chat.<domain>`), service address (`http://chat-service:8005`). Version 0.1.0
+has no settings page and uses the internal addresses. Bulwark: both in
+`PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and `chat/tickets` in `PLUGIN_PROVISION`.
+Manifest credentials, per person: `api`, `tickets`.
 
 ## 12. Behaviour and errors
 
@@ -461,8 +492,8 @@ screen's design, lip decided **go**: Chat for everyone in `konbi`, and
 | Proof | Result | Still open |
 |---|---|---|
 | P1 library in a plugin | passes (6.1) | - |
-| P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
-| P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
+| P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor: shown in M1 |
+| P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | password routes refused: M1 (5.2) |
 | P4 Authelia link | passes in Chatto's web app, inside the dev network (5.3) | mobile and desktop apps: need the public address |
 | P5 encrypted call | passes (6.4): call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit 1.13.11 in the stack | public network paths, other browsers, real devices: M4 |
 | P6 size, Markdown, push, memory | passes: sizes and memory below; formatting in the sandbox, diagrams as images (6.5); Chat push beside mail's, in Firefox (6.6) | push in other browsers and on phones (M6) |
@@ -507,9 +538,29 @@ for the account service (17 checks), `tests/run_chat_call_proof.sh` for the call
 (17 checks), `tests/run_chat_signin_proof.sh` for Authelia sign-in (8 checks) and
 `tests/test_chat.py` (4 unit tests).
 
-Known weaknesses to settle in M1: the account service holds one lock while it calls
-Chatto, so one slow request delays everyone's; it lives in `sftpgo-hooks`, which
-already holds admin access to several apps.
+The weaknesses M0 left (one lock for everybody; the service living in `sftpgo-hooks`,
+which holds admin access to several apps) are gone with `chat-service`: one lock per
+person, a container of its own.
+
+### 15.2 M1 results (2026-11-28)
+
+| Part | Result |
+|---|---|
+| Stack | Chat's services in `compose.yaml` and `up.sh`, each with a memory limit |
+| Account service | `stack/chat-service`: accounts, tokens, tickets, leaving, coming back, a reused username |
+| Plugin shell | 0.1.0, "Chat" in the app bar (7.1); version notice for admins |
+| Done when | alice and bob see their rooms and their direct message in the app; the restore works (4) |
+| Not done | `chat.<domain>` public (open question 7); unread count on the app bar's icon, settings page, French and German (M2, M3) |
+
+Memory with the app in use on the dev server, in MB: Chatto 72, LiveKit (idle) 89, NATS
+37, account service 22, relay 19, identifiers 1.
+
+Checks: `npm test` (50, also in CI) and, in `infra/stack/tests`: `test_chat.py` (16,
+service), `test_chat_relay.py` (2), `check_chat_accounts.py` (accounts and password
+routes on the running stack), `run_chat.sh` (28, the app in a browser),
+`e2e_chat_design.py` (19), `e2e_chat_proof.py` (17), `run_chat_signin_proof.sh` (8),
+`run_chat_restore.sh` (backup and restore). The call and push proofs need
+`compose.chat-proof.yaml` and weren't run again.
 
 ## 16. Testing
 
@@ -526,7 +577,7 @@ conversation feature is also checked against Chatto's own client.
 | Upstream moves fast | pinned versions, upgrade routine (14) |
 | A proof fails | each has a fallback or stops the project early |
 | Calls open new public ports | only in M4, after lip agrees (open question 5) |
-| One more store of private data | backups with keys from M1 |
+| One more store of private data | encrypted backups with keys (4) |
 
 **Not in 1.0** (after parity): sharing Drive files in chat, a room per project,
 tasks and events from a message, AI summaries of a thread.
@@ -541,3 +592,4 @@ tasks and events from a message, AI summaries of a thread.
 4. **Upgrade pace**: monthly (proposed) or every release?
 5. **Public ports** 7881/TCP, 7882/UDP, 3478/UDP on the server for calls?
 6. **Name** in the app bar: "Chat"?
+7. **Public address** `chat.<domain>`, for Chatto's own web, mobile and desktop apps?
