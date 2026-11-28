@@ -1,8 +1,8 @@
 #!/bin/sh
 # Browser checks of conversations in Chat: e2e_chat_talk.py (default; stops Chatto for a
-# moment) or e2e_chat_threads.py. They post messages in "general" and in alice's and bob's
+# moment), e2e_chat_threads.py or e2e_chat_rooms.py. They post messages in "general" and in alice's and bob's
 # direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}

@@ -207,6 +207,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat.sh` | The app in a browser: rooms, live unread, reconnect, dark, phone (posts as bob, stops the relay for a moment) |
 | `OUT=<dir> sh tests/run_chat_talk.sh` | Conversations in two browsers: writing, typing, drafts, "New" line, older messages, a failed send (posts about 80 test messages, stops Chatto for a moment) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_threads` | Replies, threads, reactions, edit, delete, suggestions (posts about 30 test messages) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_rooms` | Browsing, joining and leaving rooms, new direct messages, notes to self, the room open last (the test user leaves `general` and joins again) |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
 | `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |
 | `tests/e2e_chat_design.py`, `tests/e2e_chat_proof.py` | The design screen and the test page, in a browser |
