@@ -928,6 +928,9 @@ function buildCoreApi(manifest: PluginManifest) {
       // konbi: another plugin's page (the united app: a project page opens its folder in Drive).
       openAppPage: (pluginId: string, pageId: string, path?: string) =>
         callApi('ui.openAppPage', [pluginId, pageId, path]) as Promise<boolean>,
+      // konbi: another plugin's message action (a project's summary adds an email's event).
+      runAppAction: (pluginId: string, actionId: string, message: { emailId: string; accountId?: string }) =>
+        callApi('ui.runAppAction', [pluginId, actionId, message]) as Promise<boolean>,
       /**
        * Moves this tab to a view of the calendar: 'month', 'week', 'day',
        * 'agenda' (needs ui:calendar-action or calendar:read) or 'tasks', the

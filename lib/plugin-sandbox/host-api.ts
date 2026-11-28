@@ -14,7 +14,7 @@ import { doAppGetSettings, doAppSearchSettings } from './host-api-app';
 import { mayOfferSlot, pluginHasPermission } from './permissions';
 import { doGetCheckText, doRecheck, doRegisterChecker, doSetAnnotations, doUnregisterChecker, doUpdateChecker } from './host-api-checker';
 import { proxyAccounts, proxyCancel, proxyConnect, proxyDisconnect, proxyFetch, type StreamSink } from './proxy-client';
-import { checkActions, isActionSurface, setPluginActions } from './actions';
+import { checkActions, isActionSurface, requestAppAction, setPluginActions } from './actions';
 import { checkDayLabels, setDayLabels } from './day-labels';
 import { registerPrintTheme, unregisterPrintTheme } from './print-themes';
 import { refreshRowBadges } from './row-badges';
@@ -285,6 +285,8 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
   'ui.openAppPage': 'ui:app-page',
+  // konbi: another plugin's action on a message; naming a message needs reading mail.
+  'ui.runAppAction': 'email:read',
   // A view of the calendar; the view's own permission is checked per call
   // (the task view: ui:tasks or tasks:read; the others: ui:calendar-action
   // or calendar:read).
@@ -2124,6 +2126,7 @@ export async function dispatchApiCall(
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
     case 'ui.openAppPage': return requestAppPageNavigation(args[0], args[1], args[2]);
+    case 'ui.runAppAction': return requestAppAction(args[0], args[1], args[2]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
     case 'ui.openEmail': return requestOpenEmail(plugin, args[0]);

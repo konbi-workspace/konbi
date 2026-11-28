@@ -311,3 +311,21 @@ export async function runPluginAction(pluginId: string, surface: string, actionI
   if (!dispatcher) return;
   await dispatcher(pluginId, surface, actionId, context);
 }
+
+/**
+ * konbi: a message action another plugin offers on the open message, run for a message
+ * the calling plugin names (api.ui.runAppAction: the united app, e.g. a project's summary
+ * offers "add to calendar" next to what an email says). Only an action that plugin put in
+ * the reader itself, so this opens nothing the person couldn't open from the message.
+ * False when it isn't offered. Doesn't wait for the other plugin's dialog.
+ */
+export function requestAppAction(pluginId: unknown, actionId: unknown, message: unknown): boolean {
+  const { emailId, accountId } = (message ?? {}) as { emailId?: unknown; accountId?: unknown };
+  if (typeof pluginId !== 'string' || typeof actionId !== 'string') throw new Error('ui.runAppAction: give a plugin id and an action id');
+  if (typeof emailId !== 'string' || !emailId || emailId.length > 512 || (accountId !== undefined && (typeof accountId !== 'string' || accountId.length > 512))) {
+    throw new Error('ui.runAppAction: give the message as { emailId, accountId? }');
+  }
+  if (!actionsFor('reader-actions').some((a) => a.pluginId === pluginId && a.id === actionId)) return false;
+  void runPluginAction(pluginId, 'reader-actions', actionId, { emailId, ...(accountId ? { accountId } : {}) });
+  return true;
+}
