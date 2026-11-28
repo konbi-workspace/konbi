@@ -7,12 +7,14 @@
 // settings[/<tab>] (the notifications tab goes by notifications/settings) and
 // admin[/<section>[/<panel>]]: rooms with room/<id>, group/<id>, link/<id>,
 // new-room[/<group>], new-group or new-link[/<group>]; roles with role/<name> or
-// new-role; members with member/<id>; moderation with removal[/<person>[/<room>]].
+// new-role; members with member/<id>; moderation with removal[/<person>[/<room>]]; bots
+// with bot/<id> or new-bot; invites with new-code; server; system; events with
+// event/<number>; jobs with job/<id>.
 const TYPES = ['reactions', 'replies', 'mentions'];
 const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
 export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time', 'voice'];
 
-export const ADMIN_SECTIONS = ['rooms', 'roles', 'members', 'moderation'];
+export const ADMIN_SECTIONS = ['rooms', 'roles', 'members', 'moderation', 'bots', 'invites', 'server', 'system', 'events', 'jobs'];
 // What is edited beside a section's list; `named`: the address names which one.
 const ADMIN_PANELS = {
   room: { section: 'rooms', named: true }, group: { section: 'rooms', named: true }, link: { section: 'rooms', named: true },
@@ -20,6 +22,9 @@ const ADMIN_PANELS = {
   role: { section: 'roles', named: true }, 'new-role': { section: 'roles' },
   member: { section: 'members', named: true },
   removal: { section: 'moderation' },
+  bot: { section: 'bots', named: true }, 'new-bot': { section: 'bots' },
+  'new-code': { section: 'invites' },
+  event: { section: 'events', named: true }, job: { section: 'jobs', named: true },
 };
 
 /** The administration, one of its sections, or what is edited beside one: `id` names it;

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### M5 Management (in progress)
+### 0.5.0 (M5 Management)
 
 - **Administration** (the shield beside your settings) for those who manage the server's
   rooms: turn administrator powers on for 15 minutes, then create, order, edit and delete
@@ -16,8 +16,18 @@
   they may or may not do something, with every rule looked at; deactivate and reactivate.
 - **Moderation**: remove someone from a room with a reason, for a while or until lifted;
   the suspensions and lifting them. Also from a person's profile in a room.
+- **Bots**: create, rename, hand over and delete them; their API keys and incoming and
+  outgoing webhooks, each secret shown once; their permissions.
+- **Invites**: create, copy and revoke invite codes.
+- **Server**: name, description, message of the day, welcome message, who may sign up,
+  logo and banner, blocked usernames, neighbours, connected apps.
+- **System** (owners): the health of the message store, data views, background work, limits
+  and call server, with counts and the details behind them.
+- **Events** and **Jobs**: the event log, filtered by kind and person, with each entry's
+  content; background jobs, retry and delete of failed ones.
 - Not offered: changing passwords (the stack sets them), deleting accounts (not decided),
-  changing usernames (they come from the directory).
+  changing usernames (they come from the directory), changing another person's profile.
+- The account `konbi service`, which the stack needs, can't be changed here.
 - Chatto offers no way to delete a room: rooms are archived.
 
 ### 0.4.0 (M4 Calls)

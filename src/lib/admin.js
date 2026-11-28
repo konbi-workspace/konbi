@@ -67,10 +67,18 @@ export function adminAccess(permissions, mode) {
     roles: may('canAdminManageRoles', 'canAssignRoles'),
     members: may('canAdminViewUsers'),
     moderation: may('canModerateRooms'),
+    bots: may('canCreateBots', 'canManageBots'),
+    invites: may('canInviteUsers', 'canManageInvites'),
+    server: may('canManageServer', 'canManageNeighbors'),
+    system: may('canAdminViewSystem'),                    // Chatto: owners
+    events: may('canAdminViewAudit'),
+    jobs: may('canManageServer'),
   };
   const sections = Object.keys(open).filter((s) => open[s]);
-  return { offered: sections.length > 0 || may('canManageServer') || !!mode?.available, sections, ...open,
-    manageRoles: may('canAdminManageRoles'), assignRoles: may('canAssignRoles'), permit: may('canManageUserPermissions') };
+  return { offered: sections.length > 0 || !!mode?.available, sections, ...open,
+    manageRoles: may('canAdminManageRoles'), assignRoles: may('canAssignRoles'), permit: may('canManageUserPermissions'),
+    manageServer: may('canManageServer'), manageNeighbours: may('canManageServer', 'canManageNeighbors'),
+    createBots: may('canCreateBots'), manageBots: may('canManageBots') };
 }
 
 const ROLE_NAMES = { owner: 'Owner', admin: 'Administrator', moderator: 'Moderator' };
@@ -110,6 +118,49 @@ export function listStore(api, key, read) {
 }
 
 export const layoutStore = (api) => listStore(api, 'groups', () => api.groups());
+
+/**
+ * A list read page by page, with its filter, kept while something else is shown.
+ * `fetch(filter, cursor)`: { items, cursor ('' at the end), limited }.
+ */
+export function pageStore(fetch, first = {}) {
+  let value = { filter: first, items: null, cursor: '', limited: false, error: false };
+  const listeners = new Set();
+  const set = (next) => { value = { ...value, ...next }; listeners.forEach((l) => l()); };
+  let asked = 0;
+  /** From the start, until `least` items are there or there are no more. */
+  const read = async (least) => {
+    const mine = (asked += 1);
+    const { filter } = value;
+    try {
+      let page = await fetch(filter, '');
+      const items = [...page.items];
+      while (page.cursor && items.length < least && mine === asked) {
+        page = await fetch(filter, page.cursor);
+        items.push(...page.items);
+      }
+      if (mine === asked) set({ items, cursor: page.cursor, limited: !!page.limited, error: false });
+    } catch {
+      if (mine === asked) set({ error: true });
+    }
+  };
+  return {
+    subscribe(l) { listeners.add(l); return () => listeners.delete(l); },
+    get: () => value,
+    refresh: () => read(value.items?.length ?? 0),
+    filter(filter) { set({ filter, items: null, cursor: '', error: false }); return read(0); },
+    async more() {
+      if (!value.cursor) return;
+      const mine = (asked += 1);
+      try {
+        const page = await fetch(value.filter, value.cursor);
+        if (mine === asked) set({ items: [...(value.items ?? []), ...page.items], cursor: page.cursor, limited: !!page.limited, error: false });
+      } catch {
+        if (mine === asked) set({ error: true });
+      }
+    },
+  };
+}
 
 // ---- forms ----
 export const MAX_ROOM_NAME = 30;                          // code points

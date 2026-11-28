@@ -7,6 +7,7 @@ import { subject, verdict } from '../lib/admin-people.js';
 import { getApi } from '../lib/host.js';
 import { permissionLabel } from '../lib/permissions.js';
 import { DM } from '../lib/rooms.js';
+import { SERVICE_LOGIN } from '../lib/suggest.js';
 import { adminPath } from '../lib/route.js';
 import { Person, bar, barText, body, failed, note, panelTabs, problemLine, useRead } from './admin-form.js';
 import { Permissions } from './admin-permissions.js';
@@ -77,7 +78,10 @@ function Account({ services, member, access, show, reload }) {
     return member.mayAssign && (!member.limits || (on ? member.limits.revoke : member.limits.assign).includes(role.name));
   };
   const roles = member.allRoles.filter((r) => r.name !== 'everyone');
+  // The server's own helper: without it, people who leave keep their access.
+  const own = member.login === SERVICE_LOGIN;
   return body(
+    own ? h('div', { key: 'own' }, note('This account belongs to the server itself, which uses it to deactivate people who leave. It can’t be changed here.')) : null,
     h(DetailList, { key: 'details' },
       h(DetailRow, { label: 'Username' }, `@${member.login}`),
       member.emails.length ? h(DetailRow, { label: member.emails.length > 1 ? 'E-mail addresses' : 'E-mail' }, member.emails.join(', ')) : null,
@@ -85,14 +89,14 @@ function Account({ services, member, access, show, reload }) {
     h(Section, { key: 'roles', title: 'Roles', description: 'A role that your directory gives may be set again by it.' },
       h('div', { 'data-testid': 'roles' }, roles.map((role) => h('div', { key: role.name, 'data-role': role.name },
         h(SettingRow, { label: role.displayName || roleName(role.name), htmlFor: `member-role-${role.name}` },
-          h(Switch, { id: `member-role-${role.name}`, label: role.displayName || roleName(role.name), checked: member.roles.includes(role.name), disabled: busy !== null || !may(role), onChange: (on) => toggle(role, on) })))))),
-    access.moderation ? h(Section, { key: 'rooms', title: 'Rooms' },
+          h(Switch, { id: `member-role-${role.name}`, label: role.displayName || roleName(role.name), checked: member.roles.includes(role.name), disabled: own || busy !== null || !may(role), onChange: (on) => toggle(role, on) })))))),
+    access.moderation && !own ? h(Section, { key: 'rooms', title: 'Rooms' },
       h('div', null, h(Button, { variant: 'secondary', icon: 'user-minus', onClick: () => show(adminPath('removal', member.id)) }, 'Remove from a room'))) : null,
-    member.mayDeactivate ? h(Section, { key: 'access', title: 'Access', description: member.deactivated ? 'Deactivated: they can’t use Chat.' : 'Deactivating stops their use of Chat and keeps what they wrote. Accounts come and go with the directory.' },
+    member.mayDeactivate && !own ? h(Section, { key: 'access', title: 'Access', description: member.deactivated ? 'Deactivated: they can’t use Chat.' : 'Deactivating stops their use of Chat and keeps what they wrote. Accounts come and go with the directory.' },
       h('div', null, h(Button, { variant: member.deactivated ? 'secondary' : 'destructive', icon: member.deactivated ? 'user-check' : 'user-off', busy: busy === 'activation', disabled: busy !== null, onClick: activation }, member.deactivated ? 'Reactivate' : 'Deactivate'))) : null);
 }
 
-const VERDICTS = { allow: { tone: 'success', text: 'Allowed' }, deny: { tone: 'destructive', text: 'Denied' }, none: { tone: 'neutral', text: 'No' } };
+const VERDICTS = { allow: { tone: 'success', text: 'Allowed' }, deny: { tone: 'danger', text: 'Denied' }, none: { tone: 'neutral', text: 'No' } };
 
 function Explanation({ row, roles, userId }) {
   const [open, setOpen] = useState(false);
@@ -146,7 +150,7 @@ function Member({ server, services, access, rooms, userId, narrow, close, show }
         : h('div', null,
           h('div', { style: { padding: '12px 14px 0' } }, h(Person, { person: who(member.id, member) }, member.deactivated ? h(Badge, { tone: 'warning' }, 'Deactivated') : null)),
           tab === 'permissions' ? h(Permissions, {
-            subjectKey: member.id, who: 'person',
+            subjectKey: member.id, who: 'person', locked: member.login === SERVICE_LOGIN ? 'This account belongs to the server itself.' : undefined,
             read: () => services.permissions.getUserPermissionMatrix(member.id),
             write: (scope, permission, state) => services.permissions.setUserPermission({ userId: member.id, scope, permission, state }),
           }) : tab === 'why' ? h(Why, { services, member, rooms }) : h(Account, { services, member, access, show, reload: read.reload }));

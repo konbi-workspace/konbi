@@ -4,6 +4,7 @@ import { createAccountAPI } from '@chatto/client/api/account';
 import { createUserAPI } from '@chatto/client/api/users';
 import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { createAttachmentAPI } from '@chatto/client/api/attachments';
+import { createBotAPI } from '@chatto/client/api/bots';
 import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import { createMessageAPI } from '@chatto/client/api/messages';
 import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
@@ -18,7 +19,8 @@ import { createRoleAPI } from '@chatto/client/api/roles';
 import { createPresenceAPI } from '@chatto/client/api/presence';
 import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { createDrafts } from './drafts.js';
-import { createLayoutAPI, layoutStore, listStore } from './admin.js';
+import { createLayoutAPI, layoutStore, listStore, pageStore } from './admin.js';
+import { createServerAdminAPI } from './admin-server.js';
 import { createPeopleAPI, memberStore } from './admin-people.js';
 import { createAssets, createFileDrafts } from './files.js';
 import { dismissals } from './notice.js';
@@ -90,6 +92,8 @@ export function conversationServices(server, { storage, loadPeople, origin, read
   const members = server.connection.getAPI(createPeopleAPI);
   const roles = server.connection.getAPI(createRoleAPI);
   const commands = server.connection.getAPI(createRoomCommandAPI);
+  const bots = server.connection.getAPI(createBotAPI);
+  const admin = server.connection.getAPI(createServerAdminAPI);
 
   const services = {
     layout,
@@ -100,6 +104,13 @@ export function conversationServices(server, { storage, loadPeople, origin, read
     adminRoles: listStore(roles, 'catalog', () => roles.listAdminRoles()),
     permissions: server.connection.getAPI(createPermissionAPI),
     adminSuspensions: listStore(commands, 'found', () => commands.listSuspensions()),
+    bots,
+    adminBots: listStore(bots, 'found', () => bots.listBots({ limit: 100, offset: 0 })),
+    admin,
+    adminCodes: listStore(admin, 'found', () => admin.codes()),
+    adminEvents: pageStore((filter, before) => admin.events({ ...filter, actor: filter.actor?.id, before })
+      .then((r) => ({ items: r.entries, cursor: r.older ? r.cursor : '', limited: r.limited }))),
+    adminJobs: pageStore((filter, cursor) => admin.jobs(filter.status, cursor).then((r) => ({ items: r.jobs, cursor: r.cursor })), { status: '0' }),
     presence,
     pinsSeen: pinsSeen(storage, { viewerId: server.viewerId }),
     notices: dismissals(storage, server.viewerId),

@@ -6,14 +6,11 @@ import { MAX_REASON, SUSPENSIONS, removalProblem, suspension } from '../lib/admi
 import { getApi } from '../lib/host.js';
 import { DM } from '../lib/rooms.js';
 import { adminPath } from '../lib/route.js';
-import { timeLabel } from '../lib/timeline.js';
-import { Finder, Person, bar, barText, body, failed, fields, note, problemLine, useDraft, useRead } from './admin-form.js';
+import { Finder, Person, bar, barText, body, failed, fields, note, problemLine, useDraft, useRead, when } from './admin-form.js';
 import { useSubscription } from './hooks.js';
 import { Panel } from './panel.js';
 import { useWho } from './room.js';
 import { Face } from './parts.js';
-
-const day = (iso) => `${new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })}, ${timeLabel(new Date(iso))}`;
 
 export function SuspensionList({ server, services, narrow, show }) {
   const store = services.adminSuspensions;
@@ -41,7 +38,7 @@ export function SuspensionList({ server, services, narrow, show }) {
     return h(List, { label: 'Suspensions' }, found.suspensions.map((s) => {
       const person = who(s.userId, s.user);
       const name = person.name;
-      const until = s.expiresAt ? `Until ${day(s.expiresAt)}` : 'Until lifted';
+      const until = s.expiresAt ? `Until ${when(s.expiresAt)}` : 'Until lifted';
       return h(ListRow, {
         key: s.id, icon: h(Face, { person, size: 'sm' }), title: `${name} · #${s.room?.name ?? '?'}`,
         subtitle: [narrow ? until : null, s.reason, s.moderator ? `by ${s.moderator.displayName}` : null].filter(Boolean).join(' · '),
@@ -82,7 +79,7 @@ function Removal({ server, services, rooms, userId, roomId, done }) {
   return body(h('form', { key: 'form', onSubmit: remove, style: fields },
     person ? h(Person, { person: who(person.id, person) }, userId ? null : h(Button, { size: 'sm', variant: 'ghost', onClick: () => setPicked(null) }, 'Change'))
       : userId ? (known.error ? problemLine('The person couldn’t be read.') : h(Loading, { label: 'Reading the person' }))
-        : h(Finder, { server, services, label: 'Who', button: 'Choose', except: new Set([server.viewerId]), onPick: setPicked }),
+        : h(Finder, { server, services, label: 'Who', button: 'Choose', bots: true, except: new Set([server.viewerId]), onPick: setPicked }),
     h(Field, { label: 'Room' }, h(Select, { block: true, 'aria-label': 'Room', value: draft.room, options: [{ value: '', label: 'Choose a room…' }, ...channels.map((r) => ({ value: r.id, label: `#${r.name}` }))], onChange: set('room') })),
     h(Field, { label: 'Reason', hint: 'Kept with the suspension, for moderators.' }, h(Textarea, { value: draft.reason, onChange: set('reason'), rows: 3, maxLength: MAX_REASON, 'aria-label': 'Reason' })),
     h(Field, { label: 'Keep them out' }, h(Select, { block: true, 'aria-label': 'Keep them out', value: draft.length, options: SUSPENSIONS, onChange: set('length') })),

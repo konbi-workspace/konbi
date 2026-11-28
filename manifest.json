@@ -1,7 +1,7 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "konbi",
   "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads, files and calls.",
   "type": "ui-extension",

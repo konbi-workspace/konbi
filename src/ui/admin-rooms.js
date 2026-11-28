@@ -150,7 +150,7 @@ function Members({ server, services, room }) {
   const total = members.value?.totalCount ?? list?.length;
   return h(Section, { title: total === undefined ? 'Members' : `Members (${total})` },
     room.universal ? note('Everyone who may join is a member.')
-      : h(Finder, { server, services, label: 'Add someone', button: 'Add', except: new Set((list ?? []).map((m) => m.id)), busy, onPick: add }),
+      : h(Finder, { server, services, label: 'Add someone', button: 'Add', bots: true, except: new Set((list ?? []).map((m) => m.id)), busy, onPick: add }),
     members.error ? problemLine('The members couldn’t be read.') : !list ? h(Loading, { label: 'Reading members' })
       : h('div', { 'data-testid': 'members' }, list.map((m) => h(Person, { key: m.id, person: who(m.id, m) },
         room.universal ? null : h(RowAction, { icon: 'user-minus', label: `Remove ${m.displayName}`, danger: true, onClick: () => remove(m) }))),

@@ -413,8 +413,10 @@ milestones; Call appears only where calls are set up (M4).
 
 | Screen (M5) | Design |
 |---|---|
-| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; the webmail's tabs for Rooms, Roles, Members, Moderation; each a list as Drive's lists, with a row of controls above it, menus per row, and badges. Rooms stand in their groups |
+| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; the webmail's tabs for Rooms, Roles, Members, Moderation, Bots, Invites, Server, System, Events, Jobs (those one may use; they scroll on a narrow window); each list as Drive's lists, with a row of controls above it, menus per row, and badges. Rooms stand in their groups |
 | Editing | Beside the list, in the column a thread uses (on a phone in its place), with its own tabs where there is more than one view: a form with Save; switches and choices as setting rows; people with search to add |
+| Server and System | One page each, no side column: Server as the app's settings (titled sections, forms with their own Save, rows with a remove button); System a list of checks with a green or red sign, then counts and plain lists |
+| Keys and secrets | A bordered box with the value, "Copy", and that it isn't shown again |
 
 Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
 Alt+Shift+↓ the next unread.
@@ -776,7 +778,7 @@ and a phone; also that nothing offers a call without `CHAT_CALLS_URL`) and
 konbi-bulwark: the tests in `lib/calls`, `components/calls` and
 `lib/__tests__/plugin-host-calls.test.ts`.
 
-### 15.6 M5 results (in progress)
+### 15.6 M5 results (2026-11-28)
 
 Rooms and groups (2026-11-28, `/apps/chat/admin/rooms`):
 
@@ -804,19 +806,40 @@ Roles, members and moderation (2026-11-28; `/apps/chat/admin/roles`, `…/member
 | Moderation | remove from a room with a reason: may rejoin, a day, a week, 30 days, until lifted; list and lift. A room's moderator reaches it from a profile there |
 | Who gets which tab | Rooms: manage all rooms; Roles: manage or give roles; Members: see the member list; Moderation: remove members server-wide |
 
+Bots, invites and the server (2026-11-28; `…/bots`, `…/invites`, `…/server`,
+`…/system`, `…/events`, `…/jobs`):
+
+| Part | Result |
+|---|---|
+| Bots | create, rename, new owner, delete; API keys and incoming webhooks made and revoked; outgoing webhooks added, switched, removed, with their last failures; permissions. A bot is added to a room in the room's settings |
+| Secrets | a key, webhook address or signing secret is shown once, in the panel that made it, and kept nowhere |
+| Invite codes | create with a note, copy, revoke; state, maker and expiry. Signing up by e-mail is off in this stack (accounts come from the directory), which the page says |
+| Server | name, description, message of the day, welcome message, who may sign up; logo and banner; blocked usernames; neighbours (add, remove); connected apps (ask, trusted, blocked) |
+| System (dashboard) | checks (message store, data views, background work, file removal, limits, call server), counts and limits, workers, views, streams; read when opened and on request |
+| Event log | newest first, 50 more at a time; by kind and by person; one entry with its content |
+| Jobs | all, failed or queued, read again every 5 seconds; one job; retry and delete a failed one |
+| Who gets which tab | Bots: create or manage bots; Invites: invite or manage invites; Server: manage the server (neighbours alone: that part); System: owners; Events: see the audit log; Jobs: manage the server |
+
 Not offered, though Chatto's admin pages have it: changing a password (`chat-service`
 sets them), deleting an account (18: not decided), changing a username (the
-directory's). The role Admin follows the directory group `lldap_admin`: changed here, it
-stays until the person's membership of that group changes. The account `konbi service`
-(the stack's own) is listed like anyone: **deactivating it stops leavers being
-deactivated**.
+directory's), changing another person's name, picture or bio, and deleting a room
+(Chatto has no call for it). The role Admin follows the directory group `lldap_admin`:
+changed here, it stays until the person's membership of that group changes. The account
+`konbi service` (the stack's own: deactivating it would stop leavers being deactivated)
+is read-only in the app; Chatto's own admin pages don't protect it.
 
-Checks: `npm test` (224) and `infra/stack/tests/run_chat_talk.sh e2e_chat_admin`,
-`e2e_chat_roles`.
+Checks: `npm test` (235) and `infra/stack/tests/run_chat_talk.sh e2e_chat_admin`,
+`e2e_chat_roles`, `e2e_chat_server`.
 
-*(to prove)*: powers running out on screen after 15 minutes; many rooms, roles and
-members (a room's and a role's first 50 members are listed, 100 suspensions); a moderator
-of one room only; suspensions "until lifted" in a browser; French and German.
+Done when ("an admin never needs Chatto's admin pages"): built, apart from what is not
+offered above; an administrator's own use of it is still to come.
+
+*(to prove)*: powers running out on screen after 15 minutes; many rooms, roles, members
+and bots (a room's and a role's first 50 members are listed; 100 suspensions, bots, codes
+and apps); a moderator of one room only; suspensions "until lifted" in a browser; a
+failed job (retry, delete) and more than one page of jobs; a webhook's failures; a new
+owner for a bot; the copy buttons; the banner; changing who may sign up; a connected app;
+a neighbour that is a real server; French and German.
 
 ## 16. Testing
 

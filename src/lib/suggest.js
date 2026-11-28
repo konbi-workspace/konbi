@@ -22,7 +22,7 @@ export function insertAt(text, insert, from, to = from) {
 }
 
 // The account the Chat service works with (konbi/infra); nobody to write to.
-const SERVICE_LOGIN = 'konbi-service';
+export const SERVICE_LOGIN = 'konbi-service';
 
 /** Whether a member of the directory is somebody to offer. */
 export const isPerson = (m) => !m.deleted && !!m.login && m.login !== SERVICE_LOGIN;

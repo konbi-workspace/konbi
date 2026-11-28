@@ -1,17 +1,22 @@
 // Administration (SPEC 7.1, 8 M5), in the conversation's place: the administrator
 // powers' switch, then a tab for each section one may manage: its list here, and what is
 // edited beside it (admin-<section>.js).
-import { createElement as h, useState } from 'react';
+import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, EmptyState, InfoBar, Tabs } from '@plugin-host/ui';
 import { privilegedPrompt, roleName } from '../lib/admin.js';
 import { getApi } from '../lib/host.js';
 import { adminPath } from '../lib/route.js';
 import { timeLabel } from '../lib/timeline.js';
+import { BotList, BotsPanel } from './admin-bots.js';
 import { failed } from './admin-form.js';
+import { InviteList, InvitesPanel } from './admin-invites.js';
+import { EventList, EventsPanel, JobList, JobsPanel } from './admin-log.js';
 import { MemberList, MembersPanel } from './admin-members.js';
 import { ModerationPanel, SuspensionList } from './admin-moderation.js';
 import { RoleList, RolesPanel } from './admin-roles.js';
 import { RoomList, RoomsPanel } from './admin-rooms.js';
+import { ServerPage } from './admin-server.js';
+import { SystemPage } from './admin-system.js';
 import { Screen } from './screen.js';
 
 const SECTIONS = {
@@ -19,6 +24,12 @@ const SECTIONS = {
   roles: { label: 'Roles', List: RoleList, Panel: RolesPanel },
   members: { label: 'Members', List: MemberList, Panel: MembersPanel },
   moderation: { label: 'Moderation', List: SuspensionList, Panel: ModerationPanel },
+  bots: { label: 'Bots', List: BotList, Panel: BotsPanel },
+  invites: { label: 'Invites', List: InviteList, Panel: InvitesPanel },
+  server: { label: 'Server', List: ServerPage },
+  system: { label: 'System', List: SystemPage },
+  events: { label: 'Events', List: EventList, Panel: EventsPanel },
+  jobs: { label: 'Jobs', List: JobList, Panel: JobsPanel },
 };
 
 /** `mode`: lib/admin.js privilege(). */
@@ -53,9 +64,14 @@ export function PrivilegeBar({ server, mode }) {
 export function Administration(props) {
   const { server, route, access, mode, narrow, onMenu, show } = props;
   const section = access.sections.includes(route.section) ? route.section : access.sections[0];
+  // A narrow window shows part of the tabs: the chosen one among them.
+  const tabs = useRef(null);
+  useEffect(() => {
+    tabs.current?.querySelector('[role=tab][aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [section, access.sections.length]);
   const toolbar = h('div', { style: { flex: 'none' } },
     h(PrivilegeBar, { server, mode }),
-    access.sections.length > 1 ? h('div', { style: { padding: '0 8px' } },
+    access.sections.length > 1 ? h('div', { ref: tabs, style: { padding: '0 8px' } },
       h(Tabs, { label: 'Administration', value: section, tabs: access.sections.map((id) => ({ id, label: SECTIONS[id].label })), onChange: (to) => show(adminPath(to)) })) : null);
   return h(Screen, { title: 'Administration', narrow, onMenu, toolbar },
     section ? h(SECTIONS[section].List, { key: section, ...props })

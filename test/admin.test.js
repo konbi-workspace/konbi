@@ -32,11 +32,12 @@ describe('administrator powers', () => {
   it('offers Administration to who has the right, or can turn it on', () => {
     expect(adminAccess({}, privilege(undefined))).toMatchObject({ offered: false, sections: [] });
     expect(adminAccess({}, { available: true })).toMatchObject({ offered: true, sections: [] });
-    expect(adminAccess({ canManageServer: true }, {})).toMatchObject({ offered: true, sections: [] });
+    expect(adminAccess({ canManageServer: true }, {})).toMatchObject({ offered: true, sections: ['server', 'jobs'] });
   });
   it('opens the sections the rights allow', () => {
     expect(adminAccess({ canManageRooms: true }, {})).toMatchObject({ sections: ['rooms'], rooms: true, roles: false });
     expect(adminAccess({ canAssignRoles: true }, {})).toMatchObject({ sections: ['roles'], assignRoles: true, manageRoles: false });
+    expect(adminAccess({ canManageNeighbors: true, canAdminViewSystem: true, canAdminViewAudit: true, canInviteUsers: true, canCreateBots: true }, {}).sections).toEqual(['bots', 'invites', 'server', 'system', 'events']);
     expect(adminAccess({ canAdminViewUsers: true, canModerateRooms: true, canAdminManageRoles: true }, {}).sections).toEqual(['roles', 'members', 'moderation']);
   });
   it('asks in the roles’ names', () => {
