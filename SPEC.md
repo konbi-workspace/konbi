@@ -120,6 +120,15 @@ data stays under the old account. Chatto can't take a verified email address awa
 an account, so a new account for the same address is created without one; nothing konbi
 uses needs it.
 
+**Usernames are the directory's.** The service signs in and finds accounts by username,
+and Chatto lets people rename themselves: a renamed account would be lost to the service,
+and a name could be taken before its owner had an account (found 2026-11-28, before any
+production use). Two guards: Chatto refuses a person's own change once their Authelia
+sign-in is linked, and refuses unlinking (`manage_usernames`, `allow_unlinking`); and the
+service gives a changed username back at the next sync, and never hands a person an
+account that is someone else's. Display names stay theirs to change; the directory's
+replaces one only when it changes in the directory.
+
 ### 5.2 Tokens
 The service signs in as the person (`POST /auth/login`, internal), keeps the refresh
 token and renews with it. A password is set **once**: changing it ends the person's
