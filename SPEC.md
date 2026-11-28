@@ -6,7 +6,7 @@ its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
 Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P3 have
-been run on the dev stack (section 15.1), P4 to P6 haven't. Statements marked
+been run on the dev stack, and so has P5 (section 15.1); P4 hasn't, and P6 only in part. Statements marked
 *(to prove)* are still open.
 
 ## 1. Goal and rules
@@ -169,6 +169,18 @@ The plugin shows rooms' calls and asks Bulwark to join one. Bulwark's call panel
 (K2) gets the call token and key through the same service path, connects to
 LiveKit and **keeps Chatto's end-to-end encryption**, so people on Chatto's own
 clients can join the same call.
+
+Proven (P5): a Bulwark page with `livekit-client` 2.23.0 (the version Chatto 0.6.0
+uses) and its encryption worker joined a call started in Chatto's web app. Each side
+decoded the other's sound and camera, Chatto's app also the shared screen; with a wrong
+key, media arrived and neither side could decode it. Bulwark needed only
+`CHAT_CALLS_URL`: the call server in `connect-src`, camera and microphone allowed for
+its own pages (all of them, never a plugin frame).
+
+Tested in headless Chromium with its fake devices, inside the Docker network.
+*(to prove: through public ports and TURN, in other browsers and on phones, with real
+devices.)* Not built yet: the panel itself, and the host call that hands it the token
+and key (the test typed them in).
 
 ## 7. Where it shows up
 
@@ -353,12 +365,13 @@ and chose to continue with the rebuilt plugin. The go / no-go is still open.
 | P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
 | P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
 | P4 Authelia link | not started | |
-| P5 encrypted call | code written, not yet run: call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit in the stack | the call test |
-| P6 size, Markdown, push, memory | only the build size above | the rest |
+| P5 encrypted call | passes (6.4): call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit 1.13.11 in the stack | public network paths, other browsers, real devices: M4 |
+| P6 size, Markdown, push, memory | build size above; memory just after a two-person call: Chatto 58 MB, LiveKit 79 MB, NATS 26 MB, relay 20 MB | Markdown, push; memory under real use |
 
 Checks: unit tests (`npm test`, 14), `infra/stack/tests/e2e_chat_proof.py` in a
-browser (18 checks, alice and bob), and `infra/stack/tests/check_chat_accounts.py`
-for the account service (17 checks).
+browser (18 checks, alice and bob), `infra/stack/tests/check_chat_accounts.py`
+for the account service (17 checks) and `tests/run_chat_call_proof.sh` for the call
+(17 checks).
 
 Known weaknesses to settle in M1: the account service holds one lock while it calls
 Chatto, so one slow request delays everyone's; it lives in `sftpgo-hooks`, which
