@@ -1,0 +1,56 @@
+# A throwaway Chat for measuring memory (tests/run_chat_load.sh): its own NATS, Chatto and
+# relay, with the same images and limits as compose.chat.yaml, and nothing kept afterwards.
+name: chatload
+services:
+  nats:
+    image: nats:2.14.10-alpine
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    environment: {CHAT_NATS_TOKEN: "${LOAD_SECRET}"}
+    volumes: ["../chat/nats-server.conf:/etc/nats/nats-server.conf:ro", "data:/data"]
+    mem_limit: 512m
+  init:
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op"]
+    volumes: ["operator:/run/chat-op"]
+  chatto:
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    environment:
+      PUID: "65534"
+      PGID: "65534"
+      CHATTO_WEBSERVER_URL: http://chatto:4000
+      CHATTO_WEBSERVER_PORT: "4000"
+      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${LOAD_SECRET}
+      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${LOAD_SECRET}
+      CHATTO_CORE_SECRET_KEY: ${LOAD_SECRET}
+      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${LOAD_SECRET}
+      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
+      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
+      CHATTO_AUTH_DIRECT_LOGIN: "true"
+      CHATTO_NATS_EMBEDDED_ENABLED: "false"
+      CHATTO_NATS_CLIENT_URL: nats://nats:4222
+      CHATTO_NATS_CLIENT_AUTH_METHOD: token
+      CHATTO_NATS_CLIENT_TOKEN: ${LOAD_SECRET}
+      CHATTO_OPERATOR_API_ENABLED: "true"
+      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
+    volumes: ["operator:/run/chat-op"]
+    depends_on:
+      nats: {condition: service_started}
+      init: {condition: service_completed_successfully}
+    mem_limit: 1g
+  relay:
+    image: konbi-chat-relay:0.1.0
+    environment:
+      CHAT_RELAY_SECRET: ${LOAD_SECRET}
+      CHAT_REALTIME_URL: ws://chatto:4000/api/realtime
+      CHAT_SERVICE_URL: http://load:8005
+    mem_limit: 256m
+  load:
+    image: konbi-chat-relay:0.1.0      # Python with websockets
+    user: "65534"
+    entrypoint: ["python", "-u", "/load.py"]
+    environment: {PEOPLE: "${PEOPLE:-50}", MESSAGES: "${MESSAGES:-5000}"}
+    volumes: ["./chat_load.py:/load.py:ro", "operator:/run/chat-op"]
+    depends_on: [chatto, relay]
+volumes:
+  data:
+  operator:

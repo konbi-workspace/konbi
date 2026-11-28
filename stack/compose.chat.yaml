@@ -3,7 +3,7 @@
 # (mail host, one-time ticket) is reachable from outside.
 # Calls (proof 5): chat.<domain>:8443 and calls.<domain>:8443 exist inside the Docker
 # network only (neither 8443 nor a media port is published), for the browser test.
-# bulwark needs the call proof image, from konbi-bulwark's branch konbi/chat-call-proof:
+# bulwark needs the proof image (call page, Chat's push worker), from konbi-bulwark's branch konbi/chat-call-proof:
 #   docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark
 #   sh scripts/gen-chat-secrets.sh
 #   docker compose -f compose.yaml -f compose.chat.yaml up -d --build
@@ -57,6 +57,11 @@ services:
       CHATTO_AUTH_PROVIDERS_0_CLIENT_ID: chat
       CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET: ${CHAT_OIDC_SECRET}
       CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION: "false"
+      # Browser push, with Chat's own key. The subject is a contact the push services can see.
+      CHATTO_PUSH_ENABLED: "true"
+      CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
+      CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
+      CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
       CHATTO_NATS_EMBEDDED_ENABLED: "false"
       CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
       CHATTO_NATS_CLIENT_AUTH_METHOD: token

@@ -168,7 +168,8 @@ stack** until its go / no-go, and left out of `up.sh`. It adds `chatto` 0.6.0, `
 public address: `chat.` and `calls.<domain>:8443` answer inside the Docker network only, and no call
 media port is published.
 
-Bulwark runs from a proof image with a bare call page (`/call-proof`), built first:
+Bulwark runs from a proof image with a bare call page (`/call-proof`) and Chat's push worker
+(`/chat-push-sw.js`), built first:
 `docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark` on its branch
 `konbi/chat-call-proof`.
 
@@ -185,6 +186,13 @@ waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
 - Accounts and offboarding (changes alice's and bob's Chat sessions):
   `docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python - < tests/check_chat_accounts.py`
 - Calls (proof 5): `sh tests/run_chat_call_proof.sh`.
+- Proposed screen (`/apps/chat/design`, made-up content): `tests/e2e_chat_design.py` checks light,
+  dark, medium and phone layouts and saves screenshots to `/out`.
+- Push beside mail's (proof 6): `sh tests/run_chat_push_proof.sh`. Firefox; test messages go through
+  Mozilla's push service, encrypted. `gen-chat-secrets.sh` makes Chat's push key; set
+  `CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use.
+- Memory under load (proof 6): `sh tests/run_chat_load.sh` starts a throwaway Chat, runs 50 live
+  connections and 5,000 messages (`PEOPLE`, `MESSAGES`), prints each service's peak and removes it.
 - Authelia sign-in to Chatto's web app (proof 4): `sh tests/run_chat_signin_proof.sh` (pauses
   `sftpgo-hooks` for a few seconds and deactivates bob for its last step). Unit tests: `tests/test_chat.py`.
 

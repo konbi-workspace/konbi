@@ -72,6 +72,26 @@ with sync_playwright() as p:
         ok["alice sees bob's message live"] = until(a_page, sees(a, f"from bob {stamp}"), 15)
         say(a, f"from alice {stamp}")
         ok["bob sees alice's message live"] = until(b_page, sees(b, f"from alice {stamp}"), 15)
+        # Proof 6: Markdown as elements, a diagram as an image, links through Bulwark.
+        a.page.context.route("https://example.com/**", lambda r: r.fulfill(body="ok", content_type="text/plain"))
+        say(b, f"**bold {stamp}** :wave: [a link](https://example.com/{stamp}) <img src=x onerror=alert(1)>\n\n"
+               "```js\nconst n = 1;\n```\n\n```mermaid\ngraph TD\n  A[Start] --> B[End]\n```")
+        shown = a.locator("[data-testid=message]", has_text=f"bold {stamp}")
+        ok["formatted message arrives"] = until(a_page, lambda: shown.count() == 1, 15)
+        if ok["formatted message arrives"]:
+            ok["bold and emoji"] = shown.locator("strong", has_text=f"bold {stamp}").count() == 1 and "\U0001F44B" in shown.inner_text()
+            ok["source HTML stays text"] = shown.locator("img[src=x]").count() == 0 and "<img src=x" in shown.inner_text()
+            ok["code is highlighted"] = shown.locator("pre .hljs-keyword", has_text="const").count() == 1
+            image = shown.locator("img[data-testid=diagram]")
+            ok["diagram drawn in the sandbox"] = until(a_page, lambda: image.evaluate("i => i.complete && i.naturalWidth > 0"), 10)
+            shown.screenshot(path="/out/chat-formatting.png")
+            try:
+                with a_page.context.expect_page(timeout=10000) as popup: shown.locator("a", has_text="a link").click()
+                ok["link opens outside the frame"] = popup.value.url.startswith("https://example.com/") or until(a_page, lambda: popup.value.url.startswith("https://example.com/"), 5)
+                popup.value.close()
+            except Exception as e:
+                print("link:", str(e)[:200]); ok["link opens outside the frame"] = False
+            ok["frame stays on the plugin"] = shown.count() == 1
         wait = int(os.environ.get("REVOKE_WAIT", "0"))
         if wait:
             closes = lambda: a.locator("[data-testid=log]").inner_text().count("live: close")
