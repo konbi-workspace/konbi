@@ -7,10 +7,11 @@
 # e2e_chat_settings.py (personal settings; changes alice's and puts them back),
 # e2e_chat_admin.py (rooms and groups; bob is an admin for it; leaves the room
 # "admin-check" archived), e2e_chat_roles.py (roles, members, permissions and
-# suspensions, likewise; deactivates alice for a moment) or
+# suspensions, likewise; deactivates alice for a moment), e2e_chat_server.py (bots, invite
+# codes, server settings, system, events and jobs; bob is an owner for it) or
 # e2e_chat_files.py (also fetches Chrome for the video). They post messages in "general" and
 # in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings | e2e_chat_admin | e2e_chat_roles]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings | e2e_chat_admin | e2e_chat_roles | e2e_chat_server]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
@@ -26,6 +27,7 @@ finish() {
   case "$check" in
     e2e_chat_admin) server admin_off >/dev/null || echo "runner: the admin check isn't tidied up";;
     e2e_chat_roles) server roles_off >/dev/null || echo "runner: the roles check isn't tidied up";;
+    e2e_chat_server) server server_off >/dev/null || echo "runner: the server check isn't tidied up";;
   esac
 }
 trap finish EXIT
@@ -58,6 +60,7 @@ while kill -0 $browser 2>/dev/null; do
   step people_off server people_off
   step admin_on server admin_on
   step roles_on server roles_on
+  step server_on server server_on
   sleep 1
 done
 echo "screenshots: $run"

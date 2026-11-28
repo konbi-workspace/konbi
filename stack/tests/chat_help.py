@@ -18,7 +18,11 @@
   admin_off      what that check made is gone or archived, bob is no admin
   roles_on       as admin_on, then the room "admin-check" is open with alice in it
   roles_off      e2e_chat_roles' roles, suspensions and settings of alice are gone, her
-                 account works, the room is archived, bob is no admin"""
+                 account works, the room is archived, bob is no admin
+  server_on      bob is an owner, powers off; the room "admin-check" is open with alice in
+                 it; leftovers of earlier runs of e2e_chat_server gone
+  server_off     that check's bots, codes, neighbours, blocked names, message and logo are
+                 gone, the room is archived, bob is no owner"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -160,6 +164,41 @@ elif sys.argv[1] in ("roles_on", "roles_off"):
             call("RoomService/ArchiveRoom", {"roomId": room}, bob)
     as_admin(bob_id, change)
     if on: chatto.operator("AssignRole", {"userId": bob_id, "roleName": "admin"})
+elif sys.argv[1] in ("server_on", "server_off"):
+    on = sys.argv[1] == "server_on"
+    bob_id, alice_id = a.record("bob")["id"], a.record("alice")["id"]
+    pictures = "/tmp/chat-server-check.json"                # whether there was a logo before
+    found = next((r for r in operator_rooms("ListRooms", {}).get("rooms", []) if r.get("name") == "admin-check"), None)
+    room = (found or operator_rooms("CreateRoom", {"name": "admin-check", "description": "For checks of administration"})["room"])["id"]
+    def change():
+        if found and found.get("archived"): call("RoomService/UnarchiveRoom", {"roomId": room}, bob)
+        for bot in call("BotService/ListBots", {"page": {"limit": 100}}, bob).get("bots", []):
+            if bot["user"].get("login", "").startswith("check-bot-"): call("BotService/DeleteBot", {"botUserId": bot["user"]["id"]}, bob)
+        for code in admin("AdminInvitationCodeService/ListInvitationCodes", {"page": {"limit": 100}}, bob).get("invitationCodes", []):
+            if code.get("note", "").startswith("check ") and code.get("status") == "INVITATION_CODE_STATUS_ACTIVE":
+                admin("AdminInvitationCodeService/RevokeInvitationCode", {"id": code["id"]}, bob)
+        for n in admin("AdminServerService/ListNeighbors", {}, bob).get("neighbors", []):
+            if "check-neighbour-" in n["origin"]: admin("AdminServerService/DeleteNeighbor", {"neighborId": n["id"], "revision": n["revision"]}, bob)
+        blocked = admin("AdminServerService/GetServerSecurityConfig", {}, bob).get("blockedUsernames", [])
+        kept = [name for name in blocked if not name.startswith("check-blocked-")]
+        if kept != blocked: admin("AdminServerService/UpdateBlockedUsernames", {"blockedUsernames": kept, "updateMask": "blockedUsernames"}, bob)
+        server = admin("AdminServerService/GetServerConfig", {}, bob)
+        if server.get("config", {}).get("motd", "").startswith("check "):
+            admin("AdminServerService/UpdateServerConfig", {"motd": "", "updateMask": "motd"}, bob)
+        logo = bool(server.get("publicProfile", {}).get("logoUrl"))
+        if on:
+            with open(pictures, "w") as f: json.dump({"logo": logo}, f)
+        else:
+            try:
+                with open(pictures) as f: before = json.load(f)
+            except OSError: before = {"logo": True}                    # unknown: leave it
+            if logo and not before["logo"]: admin("AdminServerService/DeleteServerLogo", {}, bob)
+            chatto.api("/api/connect/chatto.api.v1.RoomService/RemoveMember", {"roomId": room, "userId": alice_id}, bob)   # refused when she isn't in it
+            call("RoomService/ArchiveRoom", {"roomId": room}, bob)
+        if on: call("RoomService/AddMember", {"roomId": room, "userId": alice_id}, bob)
+    as_admin(bob_id, change)
+    # The system page is the owners'.
+    chatto.operator("AssignRole" if on else "RevokeRole", {"userId": bob_id, "roleName": "owner"})
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:

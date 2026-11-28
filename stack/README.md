@@ -165,8 +165,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): Chatto 0.6.0 inside Bulwark
 as **Chat**, for members of `konbi`. People read and write in rooms and direct messages there
 (since 0.2.0), with notifications, presence, followed threads, search, members, pins,
-invitations and personal settings (since 0.3.0), and calls (since 0.4.0, once `CHAT_CALLS_URL`
-is set, see Calls below); management isn't there yet. The plugin needs the Bulwark image from
+invitations and personal settings (since 0.3.0), calls (since 0.4.0, once `CHAT_CALLS_URL`
+is set, see Calls below) and management (since 0.5.0: rooms, roles, members, moderation, bots,
+invite codes, server settings, system pages, event log and jobs). The plugin needs the Bulwark image from
 `compose.yaml` (konbi17: UI kit 4 and the call panel) or newer.
 
 | Service | What |
@@ -258,6 +259,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_settings` | Personal settings (changes alice's name, picture and time settings and puts them back) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_admin` | Administration of rooms and groups in two browsers, dark and phone (makes bob an admin for the run; creates a group and a link and removes them; leaves the room `admin-check` archived) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_roles` | Administration of roles, members, permissions and suspensions in two browsers, dark and phone (makes bob an admin for the run, deactivates alice for a moment; removes its roles and suspensions) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_server` | Administration of bots (their keys and webhooks used from outside the app), invite codes, server settings, system, event log and jobs, dark and phone (makes bob an owner for the run; removes what it made) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_files` | Files, pictures large, downloads, PDF preview, video, link previews (fetches Chrome for the video; the Chat server reads `https://example.com`; posts about 5 messages with some 4 MB of files) |
 | `OUT=<dir> sh tests/run_chat_calls.sh` | Calls between the app and Chatto's web app: sound, camera, screen, encryption, muting, the bar across apps, permissions, dark and phone (restarts Bulwark to turn the webmail's calls on and off, and leaves it as the stack is set up; takes alice's call permissions in `general` away and back; `CALLS_URL=wss://calls.<domain>` to go by the public signalling address) |
 | `LIVEKIT_CLIENT_DIR=<livekit-client/dist> sh tests/run_calls_public.sh` | Calls by their public name and address, with `compose.calls.yaml` on: what answers, sound and picture over UDP, over TCP only and through TURN only, and where TURN won't relay. Run on the server itself, so a firewall in front of it isn't tested |

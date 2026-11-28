@@ -46,7 +46,9 @@ with sync_playwright() as p:
         bob = Person(browser, "bob", path="/admin")
         ok["no tabs while powers are off"] = bob.wait(lambda: "powers are off" in powers(bob).inner_text(), 30) and bob.f.get_by_role("tablist", name="Administration").count() == 0
         ok["powers on"] = powers_on(bob)
-        ok["the four sections"] = bob.wait(lambda: [t.strip() for t in bob.f.get_by_role("tablist", name="Administration").get_by_role("tab").all_inner_texts()] == ["Rooms", "Roles", "Members", "Moderation"], 30)
+        # System is the owners'.
+        admins = ["Rooms", "Roles", "Members", "Moderation", "Bots", "Invites", "Server", "Events", "Jobs"]
+        ok["an admin's sections"] = bob.wait(lambda: [t.strip() for t in bob.f.get_by_role("tablist", name="Administration").get_by_role("tab").all_inner_texts()] == admins, 30)
 
         # ---- a role ----
         page_tab(bob, "Roles").click()
