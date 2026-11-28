@@ -1,20 +1,12 @@
 // What a conversation and its thread share about a room.
 import { useMemo } from 'react';
-import { permissions, Threading } from '../lib/actions.js';
+import { roomRules } from '../lib/actions.js';
 import * as view from '../lib/view.js';
 import { useReactive, useSubscription } from './hooks.js';
 
 /** The viewer's permissions and the room's rules, live. Undefined until first read. */
 export function useRoom(server, roomId) {
-  return useReactive(() => {
-    const summary = server.roomList.rooms.find((r) => r.id === roomId);
-    return {
-      may: permissions(server.projection.rooms.get(roomId)?.viewerState),
-      threading: summary?.threadingMode ?? Threading.ENABLED,
-      slowUntil: summary?.slowModeNextPostAt ?? null,
-      membership: summary?.showMembershipEvents !== false,
-    };
-  }, [server, roomId]);
+  return useReactive(() => roomRules(server.projection.rooms.get(roomId)), [server, roomId]);
 }
 
 /** who(id, actor, known): a person to draw, as they are now. */

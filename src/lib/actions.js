@@ -1,5 +1,6 @@
 // What may be done with a message, and to which message it is done. The rules follow
 // Chatto 0.6.0's client; the server checks every one of them again. No React.
+import { mapDirectoryRoom } from '@chatto/client/api/roomDirectory';
 import { RoomThreadingMode as Threading } from '@chatto/client/util/roomThreading';
 
 export { Threading };
@@ -12,6 +13,20 @@ export function permissions(viewerState) {
     post: !viewerState || granted.has('message.post'), thread: granted.has('message.post-in-thread'),
     attach: granted.has('message.attach'), react: granted.has('message.react'), manage: granted.has('message.manage'), echo: granted.has('message.echo'),
     unhurried: granted.has('message.manage') || granted.has('room.manage'),
+  };
+}
+
+/**
+ * A room's permissions and rules, from the library's retained room (its room list leaves
+ * the rules out).
+ */
+export function roomRules(entry) {
+  const room = entry?.room ? mapDirectoryRoom(entry) : null;
+  return {
+    may: permissions(entry?.viewerState),
+    threading: room?.threadingMode ?? Threading.ENABLED,
+    slowUntil: room?.slowModeNextPostAt ?? null,
+    membership: room?.showMembershipEvents !== false,
   };
 }
 
