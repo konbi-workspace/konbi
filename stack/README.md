@@ -209,7 +209,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, a reused username, refused password routes (ends alice's and bob's Chat sessions) |
 | `OUT=<dir> sh tests/run_chat.sh` | The app in a browser: rooms, live unread, reconnect, dark, phone (posts as bob, stops the relay for a moment) |
 | `OUT=<dir> sh tests/run_chat_talk.sh` | Conversations in two browsers: writing, typing, drafts, "New" line, older messages, a failed send (posts about 80 test messages, stops Chatto for a moment) |
-| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_threads` | Replies, threads, reactions, edit, delete, suggestions (posts about 30 test messages) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_threads` | Replies, threads, reactions, edit, delete, suggestions, slow mode (posts about 30 test messages; makes bob an admin for a moment to set up the room `slow-check`, archived afterwards) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_rooms` | Browsing, joining and leaving rooms, new direct messages, notes to self, the room open last (the test user leaves `general` and joins again) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_files` | Files, pictures large, downloads, PDF preview, video, link previews (fetches Chrome for the video; the Chat server reads `https://example.com`; posts about 5 messages with some 4 MB of files) |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |

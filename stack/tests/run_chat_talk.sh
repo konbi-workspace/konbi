@@ -37,6 +37,8 @@ while kill -0 $browser 2>/dev/null; do
   step history server history dm 70 "$CHAT_MARK"
   step stop docker compose stop chatto
   step start docker compose start chatto
+  step slow server slow
+  step slow_off server slow_off
   sleep 1
 done
 echo "screenshots: $run"

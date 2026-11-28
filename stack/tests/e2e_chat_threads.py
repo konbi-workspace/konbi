@@ -3,7 +3,7 @@ and bob in two browsers and alice on a phone. Run: sh tests/run_chat_talk.sh e2e
 import re, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
-from chat_browser import MARK, Person, finish, ok
+from chat_browser import MARK, Person, ask, finish, ok
 
 def room(who, text): return who.f.locator("section [data-message]", has_text=text)
 def pane(who): return who.f.locator("aside[aria-label=Thread]")
@@ -151,6 +151,22 @@ with sync_playwright() as p:
     message = room(phone, f"filler 24 {MARK}"); message.tap()
     ok["phone: a tap shows a message's buttons"] = phone.wait(lambda: message.get_by_role("button", name="React").count() == 1, 5)
     phone.page.screenshot(path="/out/threads-phone-actions.png")
+
+    ok["a room with slow mode"] = ask(alice.page, "slow") and alice.wait(lambda: alice.row("slow-check").count() == 1, 30)
+    alice.open("slow-check")
+    alice.send(f"slow one {MARK}")
+    waits = alice.f.locator("section [data-testid=composer] [role=status]", has_text=re.compile(r"Slow mode: \d+ s"))
+    ok["slow mode says how long to wait"] = alice.wait(lambda: alice.messages(f"slow one {MARK}").count() == 1 and waits.count() == 1, 15)
+    left = lambda: int(re.search(r"(\d+) s", waits.inner_text())[1])
+    first = left()
+    alice.box().fill(f"slow two {MARK}"); alice.box().press("Enter")
+    ok["nothing is sent meanwhile, and the text stays"] = alice.f.locator("section").get_by_role("button", name="Send", exact=True).is_disabled() and alice.box().input_value() == f"slow two {MARK}"
+    alice.page.screenshot(path="/out/threads-slow.png")
+    ok["the wait counts down"] = alice.wait(lambda: waits.count() == 1 and left() < first, 5)
+    ok["then it can be sent"] = alice.wait(lambda: waits.count() == 0, 20)
+    alice.box().press("Enter")
+    ok["and is"] = alice.sees(f"slow two {MARK}")
+    ok["slow mode is taken off again"] = ask(alice.page, "slow_off")
     browser.close()
 
 finish()

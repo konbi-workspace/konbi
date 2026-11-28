@@ -3,7 +3,10 @@
                  everything read for alice; prints the two account identifiers
   post <room> <mark>   bob writes in that room
   read <room>          alice has read that room
-  history <room> <n> <mark>   bob writes n numbered messages there ("dm": to alice)"""
+  history <room> <n> <mark>   bob writes n numbered messages there ("dm": to alice)
+  slow           a room "slow-check" with both in it and 10 seconds of slow mode
+  slow_off       that room without slow mode, archived (bob is an admin for these two
+                 steps only)"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -20,6 +23,25 @@ def rooms(node, out):
     return out
 def say(room, body, token):
     call("MessageService/CreateMessage", {"roomId": room, "body": body, "idempotencyKey": str(uuid.uuid4())}, token)
+
+def operator_rooms(method, body):
+    connection = chatto._Unix("localhost", timeout=chatto.TIMEOUT)
+    try:
+        connection.request("POST", f"/api/connect/chatto.operator.v1.OperatorRoomService/{method}", json.dumps(body),
+                           {"Content-Type": "application/json", "Connect-Protocol-Version": "1"})
+        answer = connection.getresponse(); data = chatto.parse(answer.read())
+    finally: connection.close()
+    if answer.status != 200: sys.exit(f"operator {method}: {answer.status} {data.get('code')} {data.get('message')}")
+    return data
+
+def as_admin(user_id, work):
+    chatto.operator("AssignRole", {"userId": user_id, "roleName": "admin"})
+    try:
+        # An admin's powers are off until switched on (privileged mode), for this session.
+        call("ViewerService/ActivatePrivilegedMode", {}, bob)
+        try: work()
+        finally: call("ViewerService/DeactivatePrivilegedMode", {}, bob)
+    finally: chatto.operator("RevokeRole", {"userId": user_id, "roleName": "admin"})
 
 alice, bob = a.issue_api("alice"), a.issue_api("bob")
 by_name = rooms(call("RoomDirectoryService/ListRooms", {}, bob), {})
@@ -39,6 +61,18 @@ elif sys.argv[1] == "history":
     else: room = by_name[sys.argv[2]]
     for i in range(1, int(sys.argv[3]) + 1):
         say(room, f"history {i:02d} {sys.argv[4]}", bob)
+elif sys.argv[1] in ("slow", "slow_off"):
+    on = sys.argv[1] == "slow"
+    bob_id = a.record("bob")["id"]
+    found = next((r for r in operator_rooms("ListRooms", {}).get("rooms", []) if r.get("name") == "slow-check"), None)
+    room = (found or operator_rooms("CreateRoom", {"name": "slow-check", "description": "For checks of slow mode"})["room"])["id"]
+    def change():
+        if on and found and found.get("archived"): call("RoomService/UnarchiveRoom", {"roomId": room}, bob)
+        call("RoomService/UpdateRoom", {"roomId": room, "slowModeSeconds": 10 if on else 0, "updateMask": "slowModeSeconds"}, bob)
+        if not on: call("RoomService/ArchiveRoom", {"roomId": room}, bob)
+    as_admin(bob_id, change)
+    if on:
+        for token in (alice, bob): call("RoomService/JoinRoom", {"roomId": room}, token)
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:
