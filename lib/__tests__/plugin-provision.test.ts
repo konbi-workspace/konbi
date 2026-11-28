@@ -28,8 +28,9 @@ beforeEach(() => {
 
 describe('provisioning', () => {
   it('needs a long secret and a JSON map', () => {
-    expect(provisionConfig({ PLUGIN_PROVISION_SECRET: 'short', PLUGIN_PROVISION: '{}' })).toBeNull();
-    expect(provisionConfig({ PLUGIN_PROVISION_SECRET: SECRET, PLUGIN_PROVISION: 'nope' })).toBeNull();
+    const env = (secret: string, map: string): NodeJS.ProcessEnv => ({ NODE_ENV: 'test', PLUGIN_PROVISION_SECRET: secret, PLUGIN_PROVISION: map });
+    expect(provisionConfig(env('short', '{}'))).toBeNull();
+    expect(provisionConfig(env(SECRET, 'nope'))).toBeNull();
   });
 
   it('signs the request with the session user and stores the key', async () => {
