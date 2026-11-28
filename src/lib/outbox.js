@@ -47,6 +47,21 @@ export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Pr
     }
   }
 
+  // A conversation's messages go one after the other, so that they arrive in the order
+  // written. A failed one doesn't hold the next, nor does an upload hold what is written
+  // after it.
+  const turns = new Map();                                // a conversation -> its last turn
+  function inTurn(item) {
+    const place = `${item.roomId} ${item.threadRootEventId ?? ''}`;
+    const before = turns.get(place);
+    const done = before ? before.then(() => attempt(item.key)) : attempt(item.key);
+    if (!item.files?.length) {
+      const turn = done.catch(() => {}).then(() => { if (turns.get(place) === turn) turns.delete(place); });
+      turns.set(place, turn);
+    }
+    return done;
+  }
+
   return {
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
     /** The same array until something changes. */
@@ -55,13 +70,14 @@ export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Pr
       count += 1;
       const key = `pending-${count}`;
       const operation = prepare(input, (progress) => { if (has(key)) patch(key, { progress }); });
-      change([...items, { ...input, key, createdAt: now().toISOString(), state: 'sending', operation }]);
-      return attempt(key);
+      const item = { ...input, key, createdAt: now().toISOString(), state: 'sending', operation };
+      change([...items, item]);
+      return inTurn(item);
     },
     retry(key) {
       if (!items.some((i) => i.key === key && i.state === 'failed' && !i.final)) return Promise.resolve();
       patch(key, { state: 'sending', error: undefined });
-      return attempt(key);
+      return inTurn(items.find((i) => i.key === key));
     },
     discard(key) { change(items.filter((i) => i.key !== key)); },
   };

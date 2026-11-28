@@ -33,10 +33,11 @@ function Attachment({ file }) {
  *            reply: { name, text, onClick }, attachments (the design's), media, reactions,
  *            thread: { count, last, people, onOpen } }
  * actions: [{ icon, label, onClick(event) }]. `editor` takes the text's place;
+ * `onPerson` opens the writer's profile, from the face or the name;
  * `isName(name)` says which "@name"s to mark, `entity(address)` which links are places in
  * Chat (lib/markdown.js); `flash` points the message out.
  */
-export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink, isName, entity, editor, flash }) {
+export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink, isName, entity, editor, flash, onPerson }) {
   const [over, setOver] = useState(false);
   // Formatting is the costly part, and most redraws are about names and presence.
   const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink, isName, entity }) : null), [message.body, openLink, isName, entity]);
@@ -51,12 +52,12 @@ export function Message({ message, grouped = false, actions, onToggleReaction, o
   },
   grouped ? h('span', { title: message.fullTime, style: { ...gutter, lineHeight: '21px', visibility: over ? 'visible' : 'hidden' } }, message.clock ?? message.time)
     // With the answered message above, the face stays beside the name.
-    : h('span', { style: { flex: 'none', alignSelf: 'flex-start', marginTop: reply && !message.deleted ? 18 : 0 } }, h(Face, { person: message.person })),
+    : h(onPerson ? 'button' : 'span', { ...(onPerson ? { type: 'button', tabIndex: -1, 'aria-hidden': true, onClick: onPerson } : {}), style: { ...(onPerson ? plainButton : {}), display: 'flex', flex: 'none', alignSelf: 'flex-start', marginTop: reply && !message.deleted ? 18 : 0 } }, h(Face, { person: message.person })),
   h('div', { style: { flex: 1, minWidth: 0 } },
     reply && !message.deleted ? h(reply.onClick ? 'button' : 'div', { ...(reply.onClick ? { type: 'button', onClick: reply.onClick } : {}), style: { ...plainButton, cursor: reply.onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 12, color: muted } },
       h(Icon, { name: 'arrow-back-up', size: 'xs' }), h('span', { style: { fontWeight: 600 } }, reply.name), h('span', { style: clip }, reply.text)) : null,
     grouped ? null : h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 } },
-      h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h(StatusMark, { status: message.person.status }), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
+      onPerson ? h('button', { type: 'button', onClick: onPerson, style: { ...plainButton, ...clip, fontWeight: 600 } }, message.person.name) : h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h(StatusMark, { status: message.person.status }), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
       message.note ? h('span', { style: { ...clip, fontSize: 12, color: muted } }, message.note) : null),
     editor ? editor : message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
       : h('div', { className: message.edited ? 'chat-body is-edited' : 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },

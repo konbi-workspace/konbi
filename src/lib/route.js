@@ -1,8 +1,11 @@
 // The addresses below /apps/chat (SPEC 7): r/<room>, dm/<person>, each also with
-// t/<message> for an open thread and then m/<message> for a message to show; browse
+// t/<message> for an open thread, then m/<message> for a message to show, then a panel
+// beside it: pins, members, who/<person>, notice or invite; browse
 // (rooms), new (a direct message), notifications[/unread][/<type>],
-// notifications/settings[/group/<id> or /room/<id>] and threads[/mine][/unread].
+// notifications/settings[/group/<id> or /room/<id>], threads[/mine][/unread] and
+// search[/in/<room>] (what is searched for stays out of the address).
 const TYPES = ['reactions', 'replies', 'mentions'];
+const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
 
 export const notificationsPath = ({ status = 'all', type = 'all' } = {}) =>
   ['notifications', status === 'unread' ? 'unread' : null, TYPES.includes(type) ? type : null].filter(Boolean).join('/');
@@ -23,12 +26,16 @@ export function parsePath(path = '') {
   if (kind === 'notifications') {
     return { page: 'chat', view: kind, status: words.includes('unread') ? 'unread' : 'all', type: TYPES.find((t) => words.includes(t)) ?? 'all' };
   }
+  if (kind === 'search') return { page: 'chat', view: kind, ...(id === 'in' && rest[0] ? { room: decodeURIComponent(rest[0]) } : {}) };
   if (kind === 'threads') return { page: 'chat', view: kind, tab: words.includes('mine') ? 'mine' : 'followed', status: words.includes('unread') ? 'unread' : 'all' };
   if ((kind === 'r' || kind === 'dm') && id) {
     const part = (letter) => (rest[0] === letter && rest[1] ? decodeURIComponent(rest.splice(0, 2)[1]) : undefined);
     const thread = part('t');
     const message = part('m');
-    return { page: 'chat', kind, id: decodeURIComponent(id), ...(thread ? { thread } : {}), ...(message ? { message } : {}) };
+    // A person's profile names the person.
+    const panel = PANELS.includes(rest[0]) && (rest[0] !== 'who' || rest[1]) ? rest[0] : undefined;
+    const who = panel === 'who' ? decodeURIComponent(rest[1]) : undefined;
+    return { page: 'chat', kind, id: decodeURIComponent(id), ...(thread ? { thread } : {}), ...(message ? { message } : {}), ...(panel ? { panel } : {}), ...(who ? { who } : {}) };
   }
   return { page: 'chat' };
 }
@@ -38,6 +45,14 @@ export function pathFor(row, thread) {
   const base = row.kind === 'dm' && row.members.length === 1 ? `dm/${row.members[0].id}` : `r/${row.id}`;
   return thread ? `${base}/t/${thread}` : base;
 }
+
+/** A conversation's address with a panel beside it. */
+export function panelPath(row, panel, who) {
+  return `${pathFor(row)}/${panel}${who ? `/${encodeURIComponent(who)}` : ''}`;
+}
+
+/** An address without the message it showed and the panel beside it. */
+export const plainPath = (path) => String(path).replace(/(\/m\/[^/]+)?(\/(pins|members|notice|invite|who\/[^/]+))?\/?$/, '');
 
 /** The row an address names, or undefined. */
 export function rowFor(route, rows) {

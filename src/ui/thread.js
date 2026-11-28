@@ -11,7 +11,7 @@ import { Messages } from './messages.js';
 import { line } from './parts.js';
 import { useRoom } from './room.js';
 
-export function Thread({ server, services, roomId, threadId, at, narrow, onClose }) {
+export function Thread({ server, services, roomId, threadId, at, narrow, onClose, onPerson }) {
   const [reply, setReply] = useState(null);
   const [chosen, setChosen] = useState(null);             // following, as just chosen
   const store = useMemo(() => server.rooms.thread(roomId, threadId), [server, roomId, threadId]);
@@ -34,6 +34,6 @@ export function Thread({ server, services, roomId, threadId, at, narrow, onClose
       h(ToolbarButton, { icon: following ? 'bell' : 'bell-off', label: following ? 'Stop following' : 'Follow', active: following, compact: true, onClick: follow }),
       narrow ? null : h(ToolbarButton, { icon: 'x', label: 'Close the thread', compact: true, onClick: onClose })),
     h(DropZone, { onFiles: may?.thread && may.attach ? takeFiles(services, draftKey(roomId, threadId)) : undefined, style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-      h(Messages, { server, services, roomId, threadId, at, unread: root?.unread, narrow, onReply: setReply, empty: { icon: 'message-circle', title: 'Nothing here yet' } }),
+      h(Messages, { server, services, roomId, threadId, at, unread: root?.unread, narrow, onReply: setReply, onPerson, empty: { icon: 'message-circle', title: 'Nothing here yet' } }),
       h(MessageBox, { server, services, roomId, threadId, placeholder: 'Reply in the thread', narrow, reply, onCancelReply: () => setReply(null), threadSlow: root?.slow })));
 }

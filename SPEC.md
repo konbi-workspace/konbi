@@ -95,6 +95,10 @@ Chatto itself is **not forked**.
   can't be read. `scripts/restore-chat.sh` puts one back; tried into a throwaway stack
   (`tests/run_chat_restore.sh`): a person signs in with the restored password and reads
   the restored message.
+- Search: Chatto's own provider, with analyzers for English, French and German
+  (`CHAT_SEARCH_LANGUAGES`). Its index (volume `chat-search`, readable by Chatto only)
+  **holds message text in the clear** on the server; it is rebuilt from the messages when
+  empty, is not backed up, and a restore empties it.
 - Memory is small (15.1): under 100 MB for each of Chatto and NATS, and about 110 MB
   for LiveKit in a two-person call. One video is processed at a time
   (`CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS=1`); memory and CPU while processing
@@ -349,9 +353,10 @@ initials and colours.
 
 Version 0.2.0 (M2) is the conversation part of that screen on real data: the menu,
 rooms to browse, join and leave, new direct messages, the timeline, threads, the message
-box with files, and the picture viewer. M3 adds Notifications and Threads in the menu
-and your status at its foot. Nothing is drawn that does nothing yet: Call, Search,
-Pinned, Members, Drive and formatting buttons come with their milestones.
+box with files, and the picture viewer. M3 adds Notifications, Search and Threads in the
+menu, your status at its foot, and Search, Pinned and Members in the room header.
+Nothing is drawn that does nothing yet: Call, Drive and formatting buttons come with
+their milestones.
 
 | Screen (M3) | Design |
 |---|---|
@@ -359,6 +364,14 @@ Pinned, Members, Drive and formatting buttons come with their milestones.
 | Notification rules | As the app's settings: a place (everywhere, a group, a room, a direct message) and one choice per cause. Also from a room's menu |
 | Threads | Followed / Mine, All / Unread, order; the first message on one line, room and time; mark read and stop following on the row |
 | Your status | A menu at your name: the four presence choices; a status with an emoji, ready-made ones and a time to clear it |
+| Search | A page: words, conversation, writer, dates, "With a file", best match or newest. Results as list rows; what is searched stays while you read one, and out of the address. On a phone the filters open on request. The room header's button searches that room |
+| Beside a conversation | One column as the thread's, with its own address (on a phone in its place): pinned messages, members (Online, Bots, Offline, searchable), a profile, the room's notice, inviting |
+| Room notice | A tinted band under the header until dismissed; all of it, and its editor, beside the room |
+| Invitation | The invited room stands in the menu with an envelope; it opens on who invited you, how long it holds, Accept and Decline |
+| Quick switcher | Ctrl/⌘ K: places open lately, rooms, direct messages, people, `#` for rooms, `?` for messages, and "Next unread" |
+
+Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
+Alt+Shift+↓ the next unread.
 
 Counts: what asks for attention in the app's blue (Chatto uses orange), other unread
 notifications in grey.
@@ -508,6 +521,8 @@ Chatto: video processing on, one at a time; files at most 25 MiB (6.2).
 - Push messages pass through the browser maker's push service, encrypted for the
   browser.
 - Message content is never logged by konbi's parts.
+- The search index holds message text unencrypted (4): whoever can read the server's
+  disks can read it.
 - Calls stay end-to-end encrypted.
 
 ## 14. Code and upgrades
@@ -645,18 +660,26 @@ Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
 |---|---|
 | Notifications, rules, app bar count, pop-ups | built (6.7, 7.1) |
 | Presence and custom status | built; others' statuses show on messages, in the menu and in a direct message's header |
-| My threads | built; its search shows only where the server's search is on (not yet on dev) |
-| Search, switcher, directory and profiles, pins, notices, invitations | not yet |
+| My threads | built, with search among them |
+| Search, quick switcher, next unread | built; search switched on in the stack (4) |
+| Members and profiles, pins, room notices, invitations | built |
 | Personal settings | not yet, but for the notification rules |
 
 Not built: a count on a menu row doesn't open the notification it counts (the row opens
-the room); Chat has no sound of its own; the "next unread" shortcut (with the quick
-switcher). Not checked: the browser's own notification and a press on it; presence from
-a hidden tab; any of this beside Chatto's client. Known in Bulwark: a plugin screen's
-less common icons appear a few seconds late after the page loads.
+the room); Chat has no sound of its own; a notice's editor offers no suggestions for
+@names; verified identities and a member's roles on the profile; actions on a member
+(management, M5); sent invitations can't be listed or withdrawn (Chatto offers no
+withdrawal). Keys reach Chat only while it has the focus: Bulwark keeps Ctrl K for
+itself elsewhere, and a plugin may not claim it. Not checked: the browser's own
+notification and a press on it; presence from a hidden tab; large rooms (a group shows
+200 members before "Show all"); any of this beside Chatto's client. Known in Bulwark: a
+plugin screen's less common icons appear a few seconds late after the page loads.
 
-Checks: `npm test` (138) and `run_chat_talk.sh e2e_chat_daily` (two people, a phone,
-dark).
+Fixed on the way: messages written quickly one after another could arrive out of order;
+a message opened by a link could be pushed half out of view by the "New" rule.
+
+Checks: `npm test` (167) and, with `run_chat_talk.sh`, `e2e_chat_daily`,
+`e2e_chat_people` and `e2e_chat_find` (two people, a phone, dark).
 
 ## 16. Testing
 

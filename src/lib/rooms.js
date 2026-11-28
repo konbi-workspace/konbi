@@ -30,11 +30,13 @@ export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () 
     const total = counts[room.id] ?? 0;
     const asking = Math.min(important[room.id] ?? 0, total);
     const base = { id: room.id, unread: !!unread(room.id) || total > 0, important: asking, others: total - asking };
+    // Invited, not yet in: it opens on the invitation.
+    if (!room.viewerIsMember) return { ...base, kind: 'room', name: room.name, description: room.description ?? '', members: [], invited: true };
     if (room.type !== DM) return { ...base, kind: 'room', name: room.name, description: room.description ?? '', members: [], leave: !room.isUniversal };
     const { people, name } = direct(room, viewerId);
     return { ...base, kind: 'dm', name, description: '', members: people };
   };
-  const mine = rooms.filter((r) => r.viewerIsMember);
+  const mine = rooms.filter((r) => r.viewerIsMember || (r.viewerInvitation && r.type !== DM));
   const channels = new Map(mine.filter((r) => r.type !== DM).map((r) => [r.id, r]));
   const placed = new Set();
   const out = groups.map((g) => ({

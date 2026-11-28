@@ -13,6 +13,7 @@ export function permissions(viewerState) {
     post: !viewerState || granted.has('message.post'), thread: granted.has('message.post-in-thread'),
     attach: granted.has('message.attach'), react: granted.has('message.react'), manage: granted.has('message.manage'), echo: granted.has('message.echo'),
     unhurried: granted.has('message.manage') || granted.has('room.manage'),
+    pin: granted.has('message.pin'),
   };
 }
 
@@ -27,6 +28,8 @@ export function roomRules(entry) {
     threading: room?.threadingMode ?? Threading.ENABLED,
     slowUntil: room?.slowModeNextPostAt ?? null,
     membership: room?.showMembershipEvents !== false,
+    invite: !!room?.canInvite,
+    editNotice: !!room?.canManageNotice,
   };
 }
 

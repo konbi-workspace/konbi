@@ -86,6 +86,30 @@ describe('messages on their way', () => {
     box.discard(box.all()[0].key);
     expect(box.all()).toEqual([]);
   });
+  it('sends a conversation’s messages one after the other, in the order written', async () => {
+    const waiting = [];
+    const order = [];
+    const box = createOutbox({ prepare: ({ body }) => ({ send: () => new Promise((resolve, reject) => { order.push(body); waiting.push({ resolve, reject }); }) }), wait: async () => {} });
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+    const done = ['one', 'two', 'three'].map((body) => box.send({ roomId: 'R', body }));
+    box.send({ roomId: 'S', body: 'elsewhere' });
+    expect(order).toEqual(['one', 'elsewhere']);
+    waiting[0].reject(failure(7));                        // a refused one doesn't hold the next
+    await settle();
+    expect(order).toEqual(['one', 'elsewhere', 'two']);
+    waiting[2].resolve('ok');
+    await settle();
+    expect(order.at(-1)).toBe('three');
+    waiting[3].resolve('ok');
+    await Promise.all(done);
+  });
+  it('lets what is written after an upload go ahead of it', () => {
+    const order = [];
+    const box = createOutbox({ prepare: ({ body }) => ({ send: () => { order.push(body); return new Promise(() => {}); } }) });
+    box.send({ roomId: 'R', body: 'upload', files: [{ file: { name: 'a', size: 1 } }] });
+    box.send({ roomId: 'R', body: 'text' });
+    expect(order).toEqual(['upload', 'text']);
+  });
   it('does not offer a retry once the retry window ended', async () => {
     const { box } = make(async () => { throw Object.assign(new Error('late'), { name: 'MessageSendExpiredError' }); });
     await box.send({ roomId: 'R', body: 'hi' });

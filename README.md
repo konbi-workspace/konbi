@@ -11,8 +11,9 @@ reactions, editing and deleting, suggestions, typing, drafts, retries, older mes
 browsing, joining and leaving rooms, direct messages and notes to self, files, video and
 link previews, in light, dark and phone layouts. **M3 Daily use** is under way:
 notifications with their rules, the app bar count and pop-ups, your presence and status,
-and the threads you follow. Search, profiles, personal settings, calls and management
-come later. Plan, design and results: [SPEC.md](SPEC.md).
+followed threads, search, the quick switcher (Ctrl/⌘ K), members and profiles, pinned
+messages, room notices and invitations. Personal settings, calls and management come
+later. Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on

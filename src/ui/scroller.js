@@ -6,6 +6,7 @@ import { Button, Loading } from '@plugin-host/ui';
 
 const BOTTOM = 40;                                        // this close counts as "at the newest"
 const OLDER = 300;                                        // this close to the top reads older ones
+const HOLD_MS = 2000;                                     // a shown message stays in view this long
 
 /**
  *   first, last   keys of the first and last row
@@ -63,20 +64,32 @@ export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, h
   // A message asked for, as soon as it is in the window. After the placing above, which
   // would otherwise take the view back to the newest.
   const shown = useRef(null);
+  // What arrives just after (the "New" rule, a picture) must not push it away: it is
+  // held until then, or until the reader moves.
+  const held = useRef(null);
+  const hold = () => {
+    const wanted = held.current;
+    if (!wanted || Date.now() > wanted.until) return;
+    const el = box.current?.querySelector(`[data-message="${wanted.id}"]`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    lastTop.current = box.current.scrollTop;
+  };
+  const release = () => { held.current = null; };
   useLayoutEffect(() => {
-    if (!target || shown.current === target.n) return;
+    if (!target || shown.current === target.n) { hold(); return; }
     const el = box.current?.querySelector(`[data-message="${target.id}"]`);
     if (!el) return;
     shown.current = target.n;
     place(false);
-    el.scrollIntoView({ block: 'center' });
-    lastTop.current = box.current.scrollTop;
+    held.current = { id: target.id, until: Date.now() + HOLD_MS };
+    hold();
   });
 
   // Pictures and diagrams change heights after the fact.
   useEffect(() => {
     if (!window.ResizeObserver || !content.current) return undefined;
-    const observer = new window.ResizeObserver(() => { if (stick.current) toBottom(); before.current.height = box.current?.scrollHeight ?? 0; });
+    const observer = new window.ResizeObserver(() => { if (stick.current) toBottom(); else hold(); before.current.height = box.current?.scrollHeight ?? 0; });
     observer.observe(content.current);
     observer.observe(box.current);
     return () => observer.disconnect();
@@ -93,13 +106,14 @@ export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, h
   }, [first, hasOlder, loadingOlder]);
 
   const present = async () => {
+    release();
     if (historical) await onPresent?.();
     place(true);
     requestAnimationFrame(toBottom);
   };
 
   return h('div', { style: { position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h('div', { ref: box, 'data-testid': 'timeline', role: 'log', 'aria-label': 'Messages', onScroll: measure, style: { flex: 1, overflowY: 'auto', overflowAnchor: 'none', display: 'flex', flexDirection: 'column' } },
+    h('div', { ref: box, 'data-testid': 'timeline', role: 'log', 'aria-label': 'Messages', onScroll: measure, onWheel: release, onTouchStart: release, onPointerDown: release, style: { flex: 1, overflowY: 'auto', overflowAnchor: 'none', display: 'flex', flexDirection: 'column' } },
       fromTop ? null : h('div', { style: { flex: '1 0 0' } }),
       h('div', { ref: content, style: { position: 'relative', flex: 'none', padding: '8px 0 4px' } },
         loadingOlder ? h(Loading, { label: 'Reading older messages' }) : null,

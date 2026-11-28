@@ -4,6 +4,7 @@ import { createElement as h, useCallback, useEffect, useMemo, useRef, useState }
 import { Button, EmptyState, InfoBar, LinkButton, Loading } from '@plugin-host/ui';
 import { actionsFor, references } from '../lib/actions.js';
 import { kindOf } from '../lib/files.js';
+import { DM } from '../lib/rooms.js';
 import { getApi } from '../lib/host.js';
 import { pendingEvents } from '../lib/outbox.js';
 import { beforeWindow, clockLabel, dayLabel, latestMessageId, rows, systemText } from '../lib/timeline.js';
@@ -59,7 +60,8 @@ function useTimeline(server, roomId, threadId) {
  *   onOpenThread   (id of the first message); rooms only
  *   at             a message to show, from the address
  */
-export function Messages({ server, services, roomId, threadId, unread, narrow, at, onReply, onOpenThread, empty }) {
+export function Messages({ server, services, roomId, threadId, unread, narrow, at, onReply, onOpenThread, onPerson, empty }) {
+  const direct = server.projection.rooms.get(roomId)?.room?.kind === DM;
   const { store, data } = useTimeline(server, roomId, threadId);
   const room = useRoom(server, roomId);
   const who = useWho(server, services);
@@ -144,6 +146,9 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
   // The message the address names, once the timeline has been read.
   const shown = useRef(null);
   const read = !!data && !data.loading && data.events.length > 0;
+  const jumper = useRef(jump);
+  jumper.current = jump;
+  useEffect(() => services.jumps.subscribe((to) => { if (to?.roomId === roomId && (to.threadId ?? null) === (threadId ?? null)) jumper.current(to.id); }), [roomId, threadId]);
   useEffect(() => {
     if (!at || !read || shown.current === at) return;
     shown.current = at;
@@ -215,7 +220,11 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
   const actions = (row, message) => {
     const may = allowed(row.event);
     const refs = references(row.event);
+    const pins = room.may.pin && !direct && !row.deleted && !row.event.pending ? server.rooms.pins(roomId) : null;
+    // A reply shown in the room is pinned as the reply.
+    const pinned = pins?.isPinned(refs.editId, row.event.event.pinned);
     const more = [
+      pins ? { icon: pinned ? 'pinned-off' : 'pin', label: pinned ? 'Unpin' : 'Pin', onClick: () => (pinned ? pins.remove(refs.editId) : pins.create(refs.editId)).then(() => getApi().toast.success(pinned ? 'Unpinned.' : 'Pinned.')).catch(failed(pinned ? 'The message couldn’t be unpinned.' : 'The message couldn’t be pinned.')) } : null,
       may.edit && row.event.event.body != null ? { icon: 'pencil', label: 'Edit', onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
       may.delete ? { icon: 'trash', label: 'Delete', danger: true, onClick: () => remove(row.event.id) } : null,
     ].filter(Boolean);
@@ -255,6 +264,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       key: row.key, message, grouped: row.grouped, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
       onToggleReaction: mayReact ? (r) => react(row.event.id, r.name, r.mine) : undefined,
       onAddReaction: mayReact ? (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) : undefined,
+      onPerson: onPerson && message.person.login ? () => onPerson(row.actorId) : undefined,
       editor: editing?.key === row.key ? h(Composer, { placeholder: 'Edit the message', initial: editing.body, submit: { label: 'Save', icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true }) : null,
     });
   };

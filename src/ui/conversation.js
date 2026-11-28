@@ -6,10 +6,10 @@ import { draftKey, MessageBox, takeFiles } from './message-box.js';
 import { Messages } from './messages.js';
 import { useRoom } from './room.js';
 
-export function Conversation({ server, services, roomId, name, direct, unread, narrow, at, onOpenThread }) {
+export function Conversation({ server, services, roomId, name, direct, unread, narrow, at, onOpenThread, onPerson }) {
   const [reply, setReply] = useState(null);
   const may = useRoom(server, roomId)?.may;
   return h(DropZone, { onFiles: may?.post && may.attach ? takeFiles(services, draftKey(roomId)) : undefined, style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h(Messages, { server, services, roomId, unread, narrow, at, onReply: setReply, onOpenThread }),
+    h(Messages, { server, services, roomId, unread, narrow, at, onReply: setReply, onOpenThread, onPerson }),
     h(MessageBox, { server, services, roomId, placeholder: `Message ${direct ? name : `#${name}`}`, narrow, reply, onCancelReply: () => setReply(null) }));
 }

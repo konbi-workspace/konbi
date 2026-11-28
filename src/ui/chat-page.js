@@ -6,8 +6,10 @@ import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
 import { conversationServices } from '../lib/services.js';
 import { person as toPerson } from '../lib/view.js';
+import { roomRules } from '../lib/actions.js';
 import { allRows, sidebar } from '../lib/rooms.js';
-import { notificationsPath, parsePath, pathFor, rowFor, threadsPath } from '../lib/route.js';
+import { notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, threadsPath } from '../lib/route.js';
+import { pinPath } from '../lib/pins.js';
 import { setBadge } from '../lib/background.js';
 import { customStatus, presenceOf } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
@@ -21,8 +23,17 @@ import { Notifications } from './notifications.js';
 import { Rules } from './rules.js';
 import { StatusPopover } from './status.js';
 import { Threads } from './threads.js';
+import { nextUnread } from '../lib/next.js';
+import { catalogue } from '../lib/switcher.js';
+import { Search } from './search.js';
+import { useShortcuts } from './shortcuts.js';
+import { Switcher } from './switcher.js';
+import { Invitation, InvitePanel } from './invite.js';
+import { MembersPanel, ProfilePanel } from './members.js';
+import { NoticeBanner, NoticePanel } from './notice.js';
+import { PinsPanel } from './pins.js';
+import { RoomActions } from './room-actions.js';
 import { MessageStyles } from './styles.js';
-import { Menu as Popup } from './popover.js';
 
 const PROBLEMS = {
   'no-access': { icon: 'lock', title: 'Chat isn’t available', description: 'Your account may not have Chat, or the service can’t be reached. Try again in a minute.' },
@@ -92,19 +103,22 @@ export function ChatPage({ path }) {
       chosen: { ready: preference.ready, status: preference.status },
       attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
       maySend: !!server.permissions.canStartDMs,
+      invites: route.panel === 'members' && !!roomRules(server.projection.rooms.get(route.id))?.invite,
       me: me ? person(me) : null,
       status: server.connection.status,
       version: server.serverInfo.version,
       admin: !!server.permissions.canManageServer,
     };
-  }, [server, query, addresses]);
+  }, [server, query, addresses, route.panel, route.id]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
   // The app bar's count follows what is read here at once.
   useEffect(() => { if (data?.attention != null) setBadge(getApi(), data.attention).catch(() => {}); }, [data?.attention]);
-  const [more, setMore] = useState(null);                 // the room's menu: its button
   const [mineAt, setMineAt] = useState(null);             // one's status: the button it opens at
   const [coming, setComing] = useState(null);             // a room just joined or started
+  const [switching, setSwitching] = useState(false);      // the quick switcher is open
+  const keys = useRef({});
+  useShortcuts({ switcher: () => keys.current.switcher?.(), search: () => keys.current.search?.(), next: () => keys.current.next?.() });
 
   // Opened without an address, a computer shows the conversation open last. A phone shows
   // the menu.
@@ -118,8 +132,10 @@ export function ChatPage({ path }) {
       if (last && rowFor(parsePath(last), allRows(data.all))) void getApi().ui.openPage('chat', last);
     });
   }, [ready]);
-  // A link to a message isn't where one was.
-  useEffect(() => { if (services && route.id) services.last.set(path.replace(/\/m\/[^/]*$/, '')); }, [services, path]);
+  // A link to a message, or a panel beside the room, isn't where one was.
+  useEffect(() => { if (services && route.id) services.last.set(plainPath(path)); }, [services, path]);
+  const openId = data ? rowFor(route, allRows(data.all))?.id : undefined;
+  useEffect(() => { if (openId) services.recents.add(`room ${openId}`); }, [openId]);
 
   if (problem) {
     const text = PROBLEMS[problem];
@@ -142,7 +158,7 @@ export function ChatPage({ path }) {
   };
   const toRow = (row) => ({
     key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.important || undefined, others: row.others || undefined, onClick: () => go(row),
-    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary'), mark: row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null } : { icon: 'hash' }),
+    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary'), mark: row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null } : { icon: row.invited ? 'mail' : 'hash' }),
   });
   // A room one isn't in, reached by its address: it can be joined there.
   const outside = !open && route.kind === 'r' ? data.rooms.find((r) => r.id === route.id && !r.viewerIsMember && r.viewerCanJoinRoom) : null;
@@ -161,6 +177,7 @@ export function ChatPage({ path }) {
     empty: sections.length ? null : query ? 'Nothing by that name.' : 'You aren’t in any room yet.',
     top: query ? [] : [
       { key: 'notifications', icon: 'bell', label: 'Notifications', active: route.view === 'notifications' || route.view === 'rules', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
+      { key: 'search', icon: 'search', label: 'Search', active: route.view === 'search', onClick: () => show('search') },
       { key: 'threads', icon: 'messages', label: 'Threads', active: route.view === 'threads', onClick: () => show(threadsPath()) },
     ],
     // Your face shows what others see of you; the words, what you chose.
@@ -173,30 +190,73 @@ export function ChatPage({ path }) {
 
   const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
   const opening = !open && !!coming && route.id === coming;  // the list hasn't caught up yet
+  const invited = open?.invited ? data.rooms.find((r) => r.id === open.id) : null;
   const empty = outside && !opening
     ? { icon: 'hash', title: `You aren’t in #${outside.name}`, description: outside.description || undefined, actions: h(Button, { onClick: () => services.rooms.joinRoom(outside.id).catch(() => getApi().toast.error(`#${outside.name} couldn’t be joined.`)) }, 'Join') }
     : { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' };
   const list = { ...screen, route, show };
+  const conversations = [...data.all.groups.flatMap((g) => g.rows), ...data.all.direct];
+  const next = () => {
+    const to = nextUnread(server.notifications.occurrences, conversations, { current: open?.id });
+    if (!to) { getApi().toast.info('No unread notifications.'); return; }
+    services.seen.expect(to.eventId, to.ids);
+    show(to.path);
+  };
+  keys.current = { switcher: () => setSwitching((on) => !on), search: () => show(open && !open.invited ? `search/in/${encodeURIComponent(open.id)}` : 'search'), next };
+  const switcher = () => {
+    // People already written to are found by their conversation.
+    const written = new Set(allRows(data.all).filter((r) => r.kind === 'dm' && r.members.length === 1).map((r) => r.members[0].id));
+    const known = data.maySend ? [...(server.projection.users.values?.() ?? [])].map((e) => e.user).filter((u) => u?.id && !u.deleted && !u.bot && !u.isBot && !written.has(u.id) && u.id !== server.viewerId) : [];
+    return h(Switcher, { services, narrow, items: catalogue({ rows: allRows(data.all), people: known }), names: new Map(conversations.map((r) => [r.id, r.kind === 'dm' ? r.name : `#${r.name}`])),
+      onClose: () => setSwitching(false), onNext: next, onMessage: show,
+      onChoose: (item) => {
+        if (item.path) show(item.path);
+        else if (item.row) go(item.row);
+        else services.rooms.startDM([item.person.id]).then((room) => screen.onOpen(room.id)).catch(() => getApi().toast.error('The direct message couldn’t be started.'));
+      } });
+  };
   const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms })
     : route.view === 'new' ? h(NewMessage, screen)
     : route.view === 'notifications' ? h(Notifications, list)
     : route.view === 'threads' ? h(Threads, list)
     : route.view === 'rules' ? h(Rules, { ...list, all: data.all })
+    : route.view === 'search' ? h(Search, { ...list, all: data.all })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
-          h(ToolbarButton, { icon: 'dots', label: 'Room', compact: true, onClick: (e) => setMore(e.currentTarget) }))
+          open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined }))
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
-        open
-          ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id) })
-          : middle(opening ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)),
-        more && open ? h(Popup, { anchor: more, label: 'Room', onClose: () => setMore(null), items: [
-          { icon: 'bell', label: 'Notification rules', onClick: () => show(`notifications/settings/room/${encodeURIComponent(open.id)}`) },
-          open.leave ? { icon: 'logout', label: 'Leave room', danger: true, onClick: () => leave(open) } : null,
-        ].filter(Boolean) }) : null);
+        open && !open.invited && open.kind !== 'dm' ? h(NoticeBanner, { key: `notice ${open.id}`, server, services, roomId: open.id, onOpen: () => show(panelPath(open, 'notice')) }) : null,
+        invited ? middle(h(Invitation, { server, services, room: invited, onJoined: screen.onOpen, onDeclined: () => { services.last.set(''); show(''); } }))
+          : open && !open.invited
+            ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id), onPerson: (id) => show(panelPath(open, 'who', id)) })
+            : middle(opening || open ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)));
 
-  const thread = open && route.thread
-    ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, at: route.message, narrow, onClose: () => go(open) }) : null;
+  const member = open && !open.invited ? open : null;
+  const thread = member && route.thread
+    ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, at: route.message, narrow, onClose: () => go(open), onPerson: (id) => show(panelPath(open, 'who', id)) }) : null;
+  /** The column beside the conversation that the address names. */
+  const panel = () => {
+    if (!member || route.thread || !route.panel) return null;
+    const beside = { key: `${route.panel} ${member.id}`, server, services, roomId: member.id, narrow, onClose: () => go(member) };
+    if (route.panel === 'pins') {
+      return h(PinsPanel, { ...beside, onOpen: (pin) => {
+        // Beside the room the list stays; on a phone the message takes its place.
+        const to = `${pinPath(pathFor(member), pin)}${pin.threadId || narrow ? '' : '/pins'}`;
+        show(to);
+        if (route.message === pin.id) services.jumps.emit({ roomId: member.id, threadId: pin.threadId, id: pin.id });
+      } });
+    }
+    if (route.panel === 'members') return h(MembersPanel, { ...beside, onPerson: (id) => show(panelPath(member, 'who', id)), onInvite: member.kind !== 'dm' && data.invites ? () => show(panelPath(member, 'invite')) : undefined });
+    if (route.panel === 'who') {
+      return h(ProfilePanel, { ...beside, key: `who ${route.who}`, userId: route.who, maySend: data.maySend, onOpen: screen.onOpen,
+        onBack: member.kind === 'dm' && member.members.length === 1 ? undefined : () => show(panelPath(member, 'members')) });
+    }
+    if (member.kind === 'dm') return null;
+    if (route.panel === 'notice') return h(NoticePanel, beside);
+    return h(InvitePanel, { ...beside, name: member.name });
+  };
+  const aside = thread ?? panel();
 
   // A file dropped beside a conversation must not replace the app with itself.
   const keep = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); };
@@ -205,7 +265,8 @@ export function ChatPage({ path }) {
     away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
-      narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : thread ?? main)
-        : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), thread]),
+      narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : aside ?? main)
+        : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), aside]),
+    switching ? switcher() : null,
     mineAt ? h(StatusPopover, { anchor: mineAt, narrow, services, presence: services.presence, chosen: data.chosen, current: data.mine, onClose: () => setMineAt(null) }) : null);
 }

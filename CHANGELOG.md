@@ -16,6 +16,19 @@
   as online while your webmail is open.
 - **Threads**: the threads you follow or started, unread ones marked, with mark as read
   and stop following.
+- **Search** messages: words and phrases, by conversation, writer, date or having a
+  file, best match or newest; a result opens the message. Needs search switched on in the
+  server.
+- **Quick switcher** (Ctrl/⌘ K) for rooms, direct messages, people and, after `?`,
+  messages; **Alt+Shift+↓** opens the next unread.
+- **Members** of a room beside it, online first, and each person's **profile**, also from
+  their name on a message.
+- **Pinned messages**: a list beside the room with a mark for new ones; pin and unpin
+  with the permission.
+- **Room notices** under the room's header, dismissable, with an editor for those who may.
+- **Invitations**: invite people to a room; accept or decline one in the room itself.
+- Fixed: messages sent quickly could arrive out of order; a linked message could be
+  pushed half out of view.
 - Needs the new permission to show notifications.
 
 ### 0.2.0 (M2 Conversations)

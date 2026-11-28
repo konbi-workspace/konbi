@@ -3,17 +3,22 @@
 import { createAttachmentAPI } from '@chatto/client/api/attachments';
 import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import { createMessageAPI } from '@chatto/client/api/messages';
+import { createRoomInvitationAPI } from '@chatto/client/api/roomInvitations';
 import { createReadStateAPI } from '@chatto/client/api/readState';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createReactionAPI } from '@chatto/client/api/reactions';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createThreadAPI } from '@chatto/client/api/threads';
-import { createMessageSearchAPI, MessageSearchState } from '@chatto/client/api/messageSearch';
+import { createMessageSearchAPI } from '@chatto/client/api/messageSearch';
 import { createPresenceAPI } from '@chatto/client/api/presence';
 import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { createDrafts } from './drafts.js';
 import { createAssets, createFileDrafts } from './files.js';
+import { dismissals } from './notice.js';
 import { createOutbox } from './outbox.js';
+import { availability } from './search.js';
+import { recents } from './switcher.js';
+import { pinsSeen } from './pins.js';
 import { createSeen } from './seen.js';
 import { trackPresence } from './status.js';
 import { createTyping } from './typing.js';
@@ -22,7 +27,7 @@ const made = new WeakMap();
 
 function signal() {
   const listeners = new Set();
-  return { subscribe(l) { listeners.add(l); return () => listeners.delete(l); }, emit() { listeners.forEach((l) => l()); } };
+  return { subscribe(l) { listeners.add(l); return () => listeners.delete(l); }, emit(value) { listeners.forEach((l) => l(value)); } };
 }
 
 const CONTAIN = 1;                                        // Chatto's ImageFitMode
@@ -74,10 +79,17 @@ export function conversationServices(server, { storage, loadPeople, origin, read
 
   const services = {
     presence,
+    pinsSeen: pinsSeen(storage, { viewerId: server.viewerId }),
+    notices: dismissals(storage, server.viewerId),
+    invitations: server.connection.getAPI(createRoomInvitationAPI),
+    // A message asked for again while its address is already the open one.
+    jumps: signal(),
     customStatus: server.connection.getAPI(statusAPI),
     seen: createSeen((id) => server.notifications.markRead(id)),
     /** Whether the server can search messages. */
-    canSearch: () => search.getStatus().then((s) => s.state === MessageSearchState.READY, () => false),
+    canSearch: () => search.getStatus().then((s) => availability(s.state) === 'ready', () => false),
+    search,
+    recents: recents(storage, server.viewerId),
     outbox, typing, typed, people, messages, attachments, assets, freshUrl,
     fetchPreview: (url) => previews.fetchLinkPreview(url),
     fileDrafts: createFileDrafts({ limits: () => ({ maxUploadSize: server.serverInfo.maxUploadSize, videoProcessingEnabled: server.serverInfo.videoProcessingEnabled }) }),
