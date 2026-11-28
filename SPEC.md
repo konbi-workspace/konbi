@@ -74,10 +74,15 @@ Chatto itself is **not forked**.
   (upstream's example uses `latest`).
 - Hosts: `chat.<domain>` (Chatto: API, files, and its own web and mobile clients),
   `calls.<domain>` (LiveKit signalling, port 7880). `*.dev.konbi.cc` already resolves.
-  **Neither is public yet**: both answer inside the Docker network (port 8443). An empty
+  **`chat.<domain>` is not public**: it answers inside the Docker network (port 8443). An empty
   `CHAT_PORT_SUFFIX` in `.env` puts `chat.<domain>` on the public port; that is lip's
   decision (open question 7). Bulwark's plugin does not need it.
-- Public ports for calls (M4): 7881/TCP, 7882/UDP, 3478/UDP.
+- Public ports for calls: 7881/TCP, 7882/UDP, 3478/UDP (agreed 2026-11-28, open on the
+  dev server), added by `compose.calls.yaml` and two lines in `.env`; without them nothing
+  is published. Signalling then answers on port 443 of `calls.<domain>`, `/rtc` paths
+  only (LiveKit's server API is not found from outside; Chatto uses the inside address).
+  LiveKit announces the server's public IPv4 address and runs its own TURN, which reaches
+  the media server by a fixed address on a network of its own and no other private address.
 - Settings: external NATS with a token; `CHATTO_CORE_SKIP_SETUP_WIZARD=true`;
   `CHATTO_AUTH_DIRECT_REGISTRATION=false`; `CHATTO_AUTH_DIRECT_LOGIN=true` (used by
   the service only, 5.2); `CHATTO_OPERATOR_API_ENABLED=true`;
@@ -743,7 +748,7 @@ dark).
 | End-to-end encryption | the call server reports every track sent by both sides as encrypted, and Chatto's app played what the webmail sent |
 | Permissions | without camera or screen: those buttons are off and nothing of them is sent; without joining: the call shows, with no Join |
 | Done when | a call with sound, camera and screen between the webmail and Chatto's web app: **shown inside the Docker network only**, in headless Chromium with its fake devices |
-| Public ports and TURN | **not done**: no port opened, calls stay off on the dev server (open question 5) |
+| Public ports and TURN | open on the dev server since 2026-11-28 (4). By the public name and address, from the server itself: sound and picture over UDP 7882, over TCP 7881 only and through TURN only |
 
 Of upstream's call features (016) not built (#34): volume per person and muting someone for
 oneself only; a recorded microphone test (there is a level meter), voice boosting and a
@@ -754,13 +759,15 @@ beside writers' names and Join on the timeline's "started a call" line.
 Limits: a reload or closed tab drops the call; the app lock and signing out end it; the
 organisation's idle sign-out may end a call someone only listens to.
 
-*(to prove)*: public network and TURN; real devices, other browsers and phones; more
+*(to prove)*: a call from another network (so a firewall in front of the server, and
+TURN from behind a real one); real devices, other browsers and phones; more
 than two people; being removed from the room during a call; a call across an expired
 Chat token; the desktop app's window-controls row and the Pro interface's panes beside the
 bar and the call view.
 
-Checks: `npm test` (192) and `infra/stack/tests/run_chat_calls.sh` (two people, dark
-and a phone; also that nothing offers a call without `CHAT_CALLS_URL`). In
+Checks: `npm test` (192), `infra/stack/tests/run_chat_calls.sh` (two people, dark
+and a phone; also that nothing offers a call without `CHAT_CALLS_URL`) and
+`infra/stack/tests/run_calls_public.sh` (the public side, and what TURN refuses). In
 konbi-bulwark: the tests in `lib/calls`, `components/calls` and
 `lib/__tests__/plugin-host-calls.test.ts`.
 
@@ -792,7 +799,8 @@ tasks and events from a message, AI summaries of a thread.
    AT Protocol sign-in, history import and export. Agreed?
 3. **Calls inside Bulwark** (K2, proposed), or another way?
 4. **Upgrade pace**: monthly (proposed) or every release?
-5. **Public ports** 7881/TCP, 7882/UDP, 3478/UDP on the server for calls?
+5. **Public ports** 7881/TCP, 7882/UDP, 3478/UDP on the server for calls: yes (decided
+   2026-11-28). TURN over TLS, for networks that allow only 443, is not set up.
 6. **Name** in the app bar: "Chat"?
 7. **Public address** `chat.<domain>`, for Chatto's own web, mobile and desktop apps?
 8. **Ask upstream** (Chatto) for supported interfaces in place of the adaptations in
