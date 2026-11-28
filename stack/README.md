@@ -163,9 +163,14 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 
 Milestone M0 of [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): **not part of the
 stack** until its go / no-go, and left out of `up.sh`. It adds `chatto` 0.6.0, `chat-nats` (its data),
-`chat-relay` (live updates, `/chat-relay` on the mail host) and, in `sftpgo-hooks`, `chat_connect.py`
+`chat-relay` (live updates, `/chat-relay` on the mail host), `chat-livekit` (calls) and, in `sftpgo-hooks`, `chat_connect.py`
 (port 8005: accounts for members of `konbi`, tokens, one-time tickets, deactivation). Chatto has no
-public address.
+public address: `chat.` and `calls.<domain>:8443` answer inside the Docker network only, and no call
+media port is published.
+
+Bulwark runs from a proof image with a bare call page (`/call-proof`), built first:
+`docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark` on its branch
+`konbi/chat-call-proof`.
 
 ```sh
 cd ~/konbi/infra/stack
@@ -176,6 +181,10 @@ docker compose -f compose.yaml -f compose.chat.yaml up -d --build
 Then upload `bulwark-chatto.zip` under Admin → Plugins. Browser check (alice and bob):
 `tests/e2e_chat_proof.py`; its expiry steps need `REVOKE_WAIT` and a way to end alice's token while it
 waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
+
+- Accounts and offboarding (changes alice's and bob's Chat sessions):
+  `docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python - < tests/check_chat_accounts.py`
+- Calls (proof 5, **not yet run**): `sh tests/run_chat_call_proof.sh`.
 
 - A later `docker compose up -d` with the base file alone puts Bulwark and `sftpgo-hooks` back without
   Chat's settings. Use both files while testing Chat.

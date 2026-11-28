@@ -25,6 +25,17 @@ mail.{$BASE_DOMAIN} {
 	}
 }
 
+# Chat's own web app and the call server, for the proofs (compose.chat.yaml). Port 8443
+# isn't published, so only containers reach them; 502 while Chat isn't running.
+chat.{$BASE_DOMAIN}:8443 {
+	encode zstd gzip
+	reverse_proxy chatto:4000
+}
+
+calls.{$BASE_DOMAIN}:8443 {
+	reverse_proxy chat-livekit:7880
+}
+
 stalwart.{$BASE_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy stalwart:8080

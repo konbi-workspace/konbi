@@ -1,6 +1,10 @@
 # Chat (Chatto): milestone M0 proofs of bulwark-chatto (its SPEC.md). Not part of the stack
 # until the go / no-go; only the relay path
 # (mail host, one-time ticket) is reachable from outside.
+# Calls (proof 5): chat.<domain>:8443 and calls.<domain>:8443 exist inside the Docker
+# network only (neither 8443 nor a media port is published), for the browser test.
+# bulwark needs the call proof image, from konbi-bulwark's branch konbi/chat-call-proof:
+#   docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark
 #   sh scripts/gen-chat-secrets.sh
 #   docker compose -f compose.yaml -f compose.chat.yaml up -d --build
 # Removal: docker compose up -d (base file only) with --remove-orphans, then the chat-* volumes.
@@ -30,7 +34,11 @@ services:
     environment:
       PUID: "65534"
       PGID: "65534"
-      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}
+      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}:8443
+      CHATTO_LIVEKIT_ENABLED: "true"
+      CHATTO_LIVEKIT_URL: wss://calls.${BASE_DOMAIN}:8443
+      CHATTO_LIVEKIT_API_KEY: ${CHAT_LIVEKIT_API_KEY}
+      CHATTO_LIVEKIT_API_SECRET: ${CHAT_LIVEKIT_API_SECRET}
       CHATTO_WEBSERVER_PORT: "4000"
       CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
       CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
@@ -52,6 +60,25 @@ services:
       chat-init: {condition: service_completed_successfully}
     mem_limit: 1g
 
+  # Calls. No published ports: media goes straight between containers. Real use (M4)
+  # needs 7881/TCP, 7882/UDP and 3478/UDP opened (bulwark-chatto SPEC 18.5).
+  chat-livekit:
+    image: livekit/livekit-server:v1.13.11
+    restart: unless-stopped
+    environment:
+      LIVEKIT_KEYS: "${CHAT_LIVEKIT_API_KEY}: ${CHAT_LIVEKIT_API_SECRET}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+        webhook:
+          api_key: ${CHAT_LIVEKIT_API_KEY}
+          urls:
+            - http://chatto:4000/webhooks/livekit
+    mem_limit: 512m
+
   chat-relay:
     build: ./chat-relay
     image: konbi-chat-relay:0.1.0
@@ -70,8 +97,18 @@ services:
     volumes:
       - chat-operator:/run/chat-op
 
+  # The two internal names resolve to Caddy, like the public ones (compose.yaml).
+  caddy:
+    networks:
+      default:
+        aliases:
+          - chat.${BASE_DOMAIN}
+          - calls.${BASE_DOMAIN}
+
   bulwark:
+    image: konbi-bulwark:1.21.2-callproof
     environment:
+      CHAT_CALLS_URL: wss://calls.${BASE_DOMAIN}:8443
       # compose.yaml's two lists with Chat's entries added (a variable can't be extended)
       PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://sftpgo-hooks:8005
       PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://sftpgo-hooks:8003/provision","chat/service":"http://sftpgo-hooks:8003/provision"}'
