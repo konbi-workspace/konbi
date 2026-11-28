@@ -14,6 +14,7 @@ export function permissions(viewerState) {
     attach: granted.has('message.attach'), react: granted.has('message.react'), manage: granted.has('message.manage'), echo: granted.has('message.echo'),
     unhurried: granted.has('message.manage') || granted.has('room.manage'),
     pin: granted.has('message.pin'),
+    callJoin: granted.has('call.join'), callStart: granted.has('call.start'),
   };
 }
 

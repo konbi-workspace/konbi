@@ -1,10 +1,11 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "konbi",
-  "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads and files.",
+  "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads, files and calls.",
   "type": "ui-extension",
+  "optionalPermissions": ["ui:calls"],
   "permissions": [
     "http:proxy",
     "ui:app-page",

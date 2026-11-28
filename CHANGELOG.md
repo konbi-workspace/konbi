@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### 0.4.0 (M4 Calls)
+
+- **Call** a room or a person from the conversation's header, or **Join** a running call
+  from the bar under it, where you see who is in it. Rooms with a call are marked in the
+  menu. Calls are end-to-end encrypted and shared with Chatto's own apps.
+- The webmail asks before you join, with your camera preview, microphone level and
+  devices. In a call a bar stays above every app of the webmail, with microphone,
+  camera, screen sharing, devices and Leave, and a view of everyone and what they share.
+- **Settings → Voice and video** chooses and tests your devices, and whether you join
+  with the microphone off.
+- Calls follow Chatto's permissions (start, join, speak, camera, screen).
+- Needs konbi-bulwark 1.21.2-konbi17 with `CHAT_CALLS_URL` set, and the new permission
+  for calls. Without them nothing offers a call.
+
 ### 0.3.0 (M3 Daily use)
 
 - **Notifications** in the menu: what asks for your attention by day, filtered by unread

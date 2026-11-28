@@ -1,7 +1,7 @@
 // Chat for Bulwark (konbi). See SPEC.md.
 import './lib/browser-storage.js';
 import { createElement as h } from 'react';
-import { opened, startBackground } from './lib/background.js';
+import { callEvent, opened, startBackground } from './lib/background.js';
 import { getApi, setApi } from './lib/host.js';
 import { parsePath } from './lib/route.js';
 import { ChatPage } from './ui/chat-page.js';
@@ -15,9 +15,11 @@ export async function activate(api) {
   startBackground(api);
 }
 
-/** A press on one of Chat's pop-ups. */
 export const hooks = {
+  /** A press on one of Chat's pop-ups. */
   onNotificationClick: ({ tag } = {}) => opened(getApi(), tag),
+  /** A call of Chat's changed in the webmail's bar. */
+  onCallChange: (event) => callEvent(event),
 };
 
 /** The app; below it, the design reference (/apps/chat/design) and the M0 test page. */

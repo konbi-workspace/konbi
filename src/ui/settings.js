@@ -7,13 +7,14 @@ import { getApi } from '../lib/host.js';
 import { MAX_BIO, MAX_NAME, SEND_MODES, TIME_FORMATS, profileChange, timePreference } from '../lib/preferences.js';
 import { SETTINGS, settingsPath } from '../lib/route.js';
 import { dateTimeLabel, setTimePreference } from '../lib/timeline.js';
+import { VoiceSettings } from './calls.js';
 import { useReactive, useSubscription } from './hooks.js';
 import { useWho } from './room.js';
 import { Rules } from './rules.js';
 import { Screen } from './screen.js';
 import { Face, muted } from './parts.js';
 
-const LABELS = { profile: 'Profile', account: 'Account', notifications: 'Notifications', composer: 'Writing', time: 'Time' };
+const LABELS = { profile: 'Profile', account: 'Account', notifications: 'Notifications', composer: 'Writing', time: 'Time', voice: 'Voice and video' };
 const PICTURES = 'image/png,image/jpeg,image/gif,image/webp';
 
 const failed = (text, error) => getApi().toast.error(error?.rawMessage ? `${text} ${error.rawMessage}` : text);
@@ -133,21 +134,27 @@ function Time({ server, services, me }) {
         h(Switch, { id: 'share', label: 'Show your local time', checked: !!settings.shareTimezone, disabled: busy || (!settings.timezone && !settings.shareTimezone), onChange: (on) => save({ shareTimezone: on }) })));
 }
 
-/** `route.tab` is one of SETTINGS; `all`: the menu's rooms, for the notification rules. */
-export function Settings({ server, services, route, all, narrow, onMenu, show }) {
+/**
+ * `route.tab` is one of SETTINGS; `all`: the menu's rooms, for the notification rules.
+ * `onDevices`: opens the webmail's voice and video settings, where it has calls.
+ */
+export function Settings({ server, services, route, all, narrow, onMenu, show, onDevices }) {
   const me = useReactive(() => {
     const user = server.viewerUser;
     return user && { ...user, settings: user.settings && { ...user.settings } };
   }, [server]);
-  const tabs = h('div', { style: { flex: 'none', padding: '0 8px' } }, h(Tabs, { label: 'Settings', value: route.tab, tabs: SETTINGS.map((id) => ({ id, label: LABELS[id] })), onChange: (tab) => show(settingsPath(tab)) }));
+  const offered = SETTINGS.filter((id) => id !== 'voice' || onDevices);
+  const tab = offered.includes(route.tab) ? route.tab : 'profile';
+  const tabs = h('div', { style: { flex: 'none', padding: '0 8px' } }, h(Tabs, { label: 'Settings', value: tab, tabs: offered.map((id) => ({ id, label: LABELS[id] })), onChange: (to) => show(settingsPath(to)) }));
   const pages = {
     profile: () => [h(Picture, { key: 'picture', server, services, me }), h(Details, { key: 'details', server, services, me })],
     account: () => h(Account, { server, services, me }),
     notifications: () => h(Rules, { server, route, all, show }),
     composer: () => h(Writing, { services }),
     time: () => h(Time, { server, services, me }),
+    voice: () => h(VoiceSettings, { onOpen: onDevices }),
   };
   return h(Screen, { title: 'Settings', narrow, onMenu, toolbar: tabs },
-    h('div', { 'data-settings': route.tab, style: { maxWidth: 640, padding: '20px 16px 32px', display: 'flex', flexDirection: 'column', gap: 28 } },
-      me ? pages[route.tab]() : h(Loading, { label: 'Reading your settings' })));
+    h('div', { 'data-settings': tab, style: { maxWidth: 640, padding: '20px 16px 32px', display: 'flex', flexDirection: 'column', gap: 28 } },
+      me ? pages[tab]() : h(Loading, { label: 'Reading your settings' })));
 }

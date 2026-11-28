@@ -235,22 +235,38 @@ cursor, the first one's didn't). *(to prove: a gap longer than Chatto keeps the 
 for.)*
 
 ### 6.4 Calls
-The plugin shows rooms' calls and asks Bulwark to join one. Bulwark's call panel
-(K2) gets the call token and key through the same service path, connects to
-LiveKit and **keeps Chatto's end-to-end encryption**, so people on Chatto's own
-clients can join the same call.
+Chatto's calls (feature record 016), in the webmail. The work is split so that a plugin
+never touches the camera, the microphone or the connection:
 
-Proven (P5): a Bulwark page with `livekit-client` 2.23.0 (the version Chatto 0.6.0
-uses) and its encryption worker joined a call started in Chatto's web app. Each side
-decoded the other's sound and camera, Chatto's app also the shared screen; with a wrong
-key, media arrived and neither side could decode it. Bulwark needed only
-`CHAT_CALLS_URL`: the call server in `connect-src`, camera and microphone allowed for
-its own pages (all of them, never a plugin frame).
+| Who | Does |
+|---|---|
+| Plugin | Shows who is in a room's call, asks Chatto to join and leave, brings the call's token and end-to-end key |
+| Webmail (K2) | Asks the person, holds the devices, connects to LiveKit with **Chatto's end-to-end encryption**, shows the call |
+| Chatto | Decides who may join, speak, show their camera or share a screen; its tokens carry those rights |
 
-Tested in headless Chromium with its fake devices, inside the Docker network.
-*(to prove: through public ports and TURN, in other browsers and on phones, with real
-devices.)* Not built yet: the panel itself, and the host call that hands it the token
-and key (the test typed them in).
+Joining, in this order:
+1. The plugin asks the webmail (`api.calls.prepare`, the room's name). The webmail's
+   dialog names the room and the plugin, with the devices, a level meter and a camera
+   preview. **Nothing is said to Chatto until the person presses Join**; saying no ends it.
+2. Only then the plugin asks Chatto to join and for a token and key, and hands them
+   over (`api.calls.connect`) with a ticket that works once, for a minute.
+3. The webmail connects. The call server's address comes from the webmail's own setting
+   (`CHAT_CALLS_URL`), never from a plugin.
+
+One call at a time; joining another leaves the first, and the dialog says so. A call ends
+when the person leaves, signs out or switches accounts, when the app lock takes over, when
+the plugin is switched off, or when the page is reloaded or closed. When it ends in the
+webmail the plugin tells Chatto (`onCallChange`); Chatto also hears it from LiveKit.
+A permission taken away during a call reaches the call server within about 30 s
+(Chatto's own check), and the webmail then stops sending what is no longer allowed. The
+organisation's sign-out after a period without use isn't switched off for
+calls.
+
+Without `CHAT_CALLS_URL`, or in a webmail without K2, nothing offers a call.
+
+Proven (P5, before K2): a Bulwark page with `livekit-client` 2.23.0 (the version Chatto
+0.6.0 uses) and its encryption worker joined a call started in Chatto's web app; with a
+wrong key, media arrived and neither side could decode it. M4's results: 15.5.
 
 ### 6.5 Message formatting
 Messages are plain text; the plugin shows Chatto's Markdown subset (feature record
@@ -335,8 +351,8 @@ then holds is still to check.
 | `app-page` (`fill`) "Chat" in the app bar, with an unread count | The app. Left menu like Drive: Notifications, Threads, room groups, rooms, direct messages |
 | Clean addresses | `/apps/chat/r/<room>`, `…/t/<thread>`, `…/m/<message>`, `/apps/chat/dm/<person>`, `/apps/chat/search`, `/apps/chat/settings/…`, `/apps/chat/admin/…` |
 | Notifications | Bulwark notifications while open (6.7); push when closed (M6) |
-| Call panel (K2) | Stays visible while moving between apps |
-| Settings | In Chat (`/apps/chat/settings/…`), where they take effect at once: profile, account, notifications, writing, time. The webmail's Settings → Chat leads there. Voice comes with calls (M4), language with the three languages (M6); light or dark is the webmail's |
+| Call bar and call view (K2) | The webmail's own: a row above every app while in a call, the people and screens over the app when opened (7.1) |
+| Settings | In Chat (`/apps/chat/settings/…`), where they take effect at once: profile, account, notifications, writing, time. The webmail's Settings → Chat leads there. Voice and video opens the webmail's own device settings (it holds the devices). Language comes with the three languages (M6); light or dark is the webmail's |
 | Command palette | Open a room, start a direct message, search messages |
 
 Phone layout is part of each milestone's "done when", finished in M6.
@@ -365,8 +381,8 @@ rooms to browse, join and leave, new direct messages, the timeline, threads, the
 box with files, and the picture viewer. M3 adds Notifications, Search and Threads in the
 menu, your status and Settings at its foot, and Search, Pinned and Members in the room
 header.
-Nothing is drawn that does nothing yet: Call, Drive and formatting buttons come with
-their milestones.
+Nothing is drawn that does nothing yet: Drive and formatting buttons come with their
+milestones; Call appears only where calls are set up (M4).
 
 | Screen (M3) | Design |
 |---|---|
@@ -381,6 +397,15 @@ their milestones.
 | Quick switcher | Ctrl/⌘ K: places open lately, rooms, direct messages, people, `#` for rooms, `?` for messages, and "Next unread" |
 | Settings | As the webmail's settings: tabs, titled sections, a label with its control beside it, saved as chosen; only the profile's texts wait for "Save" |
 
+| Screen (M4) | Design |
+|---|---|
+| Starting and joining | A Call button in the room header; a running call is the app's information bar under it ("Call in progress · names", Join; in it: Show, Leave). The room has a green call sign in the menu |
+| Before joining | The webmail's dialog: camera preview, microphone and camera buttons, the three devices, a level meter, Cancel and Join |
+| In a call, on every app | A 52 px row above the app, tinted green: room, how many, time, a lock; microphone, camera, screen (blue while sending), devices, show, a red Leave. The app starts below it |
+| Call view | Over the app beside the app rail: tiles for screens, cameras, then initials; a blue ring on who speaks, a sign on muted ones and on poor connections; one tile large with the others in a strip. Opens by itself the first time there is something to see, folds away on Escape or on going elsewhere |
+| Voice and video | A dialog of the webmail's: devices, level, camera test, "Join with the microphone off". Kept in this browser |
+| Phone | The row keeps microphone, camera, show and Leave; screen sharing and devices are left out of it |
+
 Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
 Alt+Shift+↓ the next unread.
 
@@ -389,7 +414,7 @@ notifications in grey.
 
 Checked in a browser: light, dark, a medium window and a phone
 (`infra/stack/tests/e2e_chat_design.py`). Not shown yet: settings, search, member
-and admin pages, the call panel; French and German; keyboard and screen reader use.
+and admin pages; French and German; keyboard and screen reader use.
 
 ## 8. Features by milestone
 
@@ -488,7 +513,7 @@ Chatto's own (not rebuilt, see open question 2).
 | # | Change | Needed |
 |---|---|---|
 | K1 | Host WebSocket for a plugin (`api.realtime`, declared in the manifest) | only if 6.3 can't be proven |
-| K2 | Call panel: LiveKit client, encryption worker, devices, screen sharing, a bar that stays across apps; a host call to join; camera, microphone and screen allowed for the mail origin; call host allowed in the page's `connect-src` | yes |
+| K2 | Call panel: LiveKit client, encryption worker, devices, screen sharing, a bar that stays across apps; plugin permission `ui:calls` (high risk), `api.calls` (state, prepare, connect, leave, show, settings) and the hook `onCallChange`; camera, microphone and screen allowed for the mail origin; call host allowed in the page's `connect-src` | done, konbi17 |
 | K3 | Push for Chat (6.6): Chat's service worker, and a page of Bulwark's own that subscribes, renews and removes it | yes, M6 |
 | K4 | Larger plugin size limit | not needed (15.1) |
 | K5 | Whatever proofs show to be missing (clipboard images, downloads, shortcuts) | as found |
@@ -505,7 +530,9 @@ has no admin settings page: it uses the internal addresses, and the account serv
 the public one (`CHAT_PUBLIC_URL`). Bulwark: both in `PLUGIN_PROXY_PRIVATE_ORIGINS`;
 `chat/api` and `chat/tickets` in `PLUGIN_PROVISION`. Manifest credentials, per person:
 `api`, `tickets`. Permissions: `http:proxy`, `ui:app-page`, `ui:download-file`,
-`ui:notifications`, `ui:settings-section`.
+`ui:notifications`, `ui:settings-section`; `ui:calls` as an optional one, so the plugin
+also installs on a webmail without calls.
+Calls: `CHAT_CALLS_URL=wss://calls.<domain>[:port]` on Bulwark (empty: none).
 Chatto: video processing on, one at a time; files at most 25 MiB (6.2).
 
 ## 12. Behaviour and errors
@@ -535,7 +562,12 @@ Chatto: video processing on, one at a time; files at most 25 MiB (6.2).
 - Message content is never logged by konbi's parts.
 - The search index holds message text unencrypted (4): whoever can read the server's
   disks can read it.
-- Calls stay end-to-end encrypted.
+- Calls stay end-to-end encrypted. The key passes through the plugin to the webmail and
+  is kept in memory for the call only.
+- A plugin can't use the camera or microphone: only the webmail's own pages may, and a
+  call starts only after the person answers the webmail's dialog. A plugin with
+  `ui:calls` can ask (at most 6 times a minute), end its own call and open the settings;
+  it can't choose the call server.
 
 ## 14. Code and upgrades
 
@@ -699,6 +731,38 @@ a message opened by a link could be pushed half out of view by the "New" rule.
 Checks: `npm test` (177) and, with `run_chat_talk.sh`, `e2e_chat_daily`,
 `e2e_chat_people`, `e2e_chat_find` and `e2e_chat_settings` (two people, a phone,
 dark).
+
+### 15.5 M4 results (2026-11-28)
+
+| Part | Result |
+|---|---|
+| Starting, joining, leaving | built (6.4); who is in a call under the room's header and in the menu |
+| Call bar across apps, call view | built in konbi-bulwark (K2, 7.1) |
+| Devices and test, mute, camera, screen sharing | built |
+| Connection quality | a sign on a tile and in the bar when it is poor or lost |
+| End-to-end encryption | the call server reports every track sent by both sides as encrypted, and Chatto's app played what the webmail sent |
+| Permissions | without camera or screen: those buttons are off and nothing of them is sent; without joining: the call shows, with no Join |
+| Done when | a call with sound, camera and screen between the webmail and Chatto's web app: **shown inside the Docker network only**, in headless Chromium with its fake devices |
+| Public ports and TURN | **not done**: no port opened, calls stay off on the dev server (open question 5) |
+
+Of upstream's call features (016) not built: volume per person and muting someone for
+oneself only; a recorded microphone test (there is a level meter), voice boosting and a
+noise gate; full screen and picture-in-picture; following the active speaker with the
+large tile; controls in the system's media panel; join and leave sounds; a call sign
+beside writers' names and Join on the timeline's "started a call" line.
+
+Limits: a reload or closed tab drops the call; the app lock and signing out end it; the
+organisation's idle sign-out may end a call someone only listens to.
+
+*(to prove)*: public network and TURN; real devices, other browsers and phones; more
+than two people; being removed from the room during a call; a call across an expired
+Chat token; the desktop app's window-controls row and the Pro interface's panes beside the
+bar and the call view.
+
+Checks: `npm test` (192) and `infra/stack/tests/run_chat_calls.sh` (two people, dark
+and a phone; also that nothing offers a call without `CHAT_CALLS_URL`). In
+konbi-bulwark: the tests in `lib/calls`, `components/calls` and
+`lib/__tests__/plugin-host-calls.test.ts`.
 
 ## 16. Testing
 

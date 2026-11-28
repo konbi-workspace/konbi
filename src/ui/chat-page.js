@@ -13,6 +13,8 @@ import { timePreference } from '../lib/preferences.js';
 import { setTimePreference } from '../lib/timeline.js';
 import { pinPath } from '../lib/pins.js';
 import { setBadge } from '../lib/background.js';
+import { activeCalls, roomCall } from '../lib/calls.js';
+import { CallBanner, callActions, useHostCall } from './calls.js';
 import { customStatus, presenceOf } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
 import { BrowseRooms, NewMessage } from './browse.js';
@@ -110,6 +112,8 @@ export function ChatPage({ path }) {
       attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
       maySend: !!server.permissions.canStartDMs,
       invites: route.panel === 'members' && !!roomRules(server.projection.rooms.get(route.id))?.invite,
+      calls: activeCalls(server.projection.activeCalls),
+      callRights: Object.fromEntries(rooms.map((r) => { const may = roomRules(server.projection.rooms.get(r.id)).may; return [r.id, `${may.callJoin ? 'j' : ''}${may.callStart ? 's' : ''}`]; })),
       me: me ? person(me) : null,
       status: server.connection.status,
       version: server.serverInfo.version,
@@ -118,6 +122,7 @@ export function ChatPage({ path }) {
   }, [server, query, addresses, pictures, route.panel, route.id]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
+  const { host, refresh } = useHostCall(data ? [...data.calls].map(([id, c]) => `${id}:${c.people.length}`).join(' ') : '');
   // The app bar's count follows what is read here at once.
   useEffect(() => { if (data?.attention != null) setBadge(getApi(), data.attention).catch(() => {}); }, [data?.attention]);
   const [mineAt, setMineAt] = useState(null);             // one's status: the button it opens at
@@ -164,6 +169,7 @@ export function ChatPage({ path }) {
   };
   const toRow = (row) => ({
     key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.important || undefined, others: row.others || undefined, onClick: () => go(row),
+    call: host.available && data.calls.has(row.id),
     ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary'), mark: row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null } : { icon: row.invited ? 'mail' : 'hash' }),
   });
   // A room one isn't in, reached by its address: it can be joined there.
@@ -195,6 +201,11 @@ export function ChatPage({ path }) {
     meActions: h(ToolbarButton, { icon: 'settings', label: 'Settings', compact: true, active: route.view === 'settings', onClick: () => show(settingsPath()) }),
   });
 
+  const calls = services ? callActions(services, refresh) : null;
+  // The open conversation's call: what the header and the bar below it offer.
+  const rights = open ? data.callRights[open.id] ?? '' : '';
+  const call = open && !open.invited ? roomCall({ roomId: open.id, may: { callJoin: rights.includes('j'), callStart: rights.includes('s') }, active: data.calls.get(open.id), host }) : null;
+  const join = () => calls.join(open.id, open.kind === 'dm' ? open.name : `#${open.name}`);
   const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
   const opening = !open && !!coming && route.id === coming;  // the list hasn't caught up yet
   const invited = open?.invited ? data.rooms.find((r) => r.id === open.id) : null;
@@ -226,13 +237,14 @@ export function ChatPage({ path }) {
     : route.view === 'new' ? h(NewMessage, screen)
     : route.view === 'notifications' ? h(Notifications, list)
     : route.view === 'threads' ? h(Threads, list)
-    : route.view === 'settings' ? h(Settings, { ...list, all: data.all })
+    : route.view === 'settings' ? h(Settings, { ...list, all: data.all, onDevices: host.available ? calls.settings : undefined })
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
-          open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined }))
+          open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onCall: call?.join ? join : undefined }))
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
+        call ? h(CallBanner, { call, viewerId: server.viewerId, onJoin: join, onShow: calls.show, onLeave: calls.leave }) : null,
         open && !open.invited && open.kind !== 'dm' ? h(NoticeBanner, { key: `notice ${open.id}`, server, services, roomId: open.id, onOpen: () => show(panelPath(open, 'notice')) }) : null,
         invited ? middle(h(Invitation, { server, services, room: invited, onJoined: screen.onOpen, onDeclined: () => { services.last.set(''); show(''); } }))
           : open && !open.invited

@@ -37,7 +37,7 @@ function Count({ value, label, quiet }) {
  * A menu row like Mail's folders: a blue edge on the open one. Unread rows are bold.
  * `count`: notifications that ask for attention; `others`: the other unread ones.
  */
-export function NavRow({ icon, lead, label, mark, active, unread, count, others, onClick }) {
+export function NavRow({ icon, lead, label, mark, active, unread, count, others, call, onClick }) {
   const [over, setOver] = useState(false);
   return h('button', {
     type: 'button', onClick, 'aria-current': active ? 'page' : undefined, 'data-unread': unread || undefined, onMouseEnter: () => setOver(true), onMouseLeave: () => setOver(false),
@@ -48,6 +48,7 @@ export function NavRow({ icon, lead, label, mark, active, unread, count, others,
   },
   lead ?? h('span', { style: { display: 'flex', width: 20, justifyContent: 'center', color: active ? 'var(--color-primary)' : muted } }, h(Icon, { name: icon })),
   h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 } }, h('span', { style: ellipsis }, label), mark),
+  call ? h('span', { role: 'img', 'aria-label': 'call in progress', style: { display: 'flex', color: 'var(--color-success)' } }, h(Icon, { name: 'phone-call', size: 'sm' })) : null,
   count ? h(Count, { value: count, label: 'need attention' }) : null,
   others ? h(Count, { value: others, label: 'unread', quiet: true }) : null);
 }

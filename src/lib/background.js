@@ -5,6 +5,8 @@
 import { connectEndpoint } from '@chatto/client/api/connect';
 import { createNotificationAPI, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { createPresenceAPI } from '@chatto/client/api/presence';
+import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
+import { callChanged } from './calls.js';
 import { important, summary, targetPath } from './notify.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
 import { API, SERVICE, proxyFetch, renewal, ticket } from './transport.js';
@@ -74,6 +76,11 @@ export function repeat(work, ms = POLL_MS, timers = globalThis) {
 
 const targets = new Map();                                // a pop-up's tag -> where it leads
 
+let voice = null;                                         // Chatto's calls, once started
+
+/** The webmail's word on a call of Chat's (api.calls): Chatto hears when one ends. */
+export const callEvent = (event) => (voice ? callChanged(voice, event) : Promise.resolve());
+
 export function opened(api, tag) {
   return api.ui.openPage('chat', targets.get(tag) ?? 'notifications');
 }
@@ -95,6 +102,7 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
     // Reading first: someone Chat refuses is never reported present.
     const notifications = createNotificationAPI(config);
     await notifications.listNotificationOccurrences(1);
+    voice = createVoiceCallAPI(config);
     const presence = trackPresence(createPresenceAPI(config), 'background');
     const poll = createWatcher({
       list: () => notifications.listNotificationOccurrences(50),
@@ -107,7 +115,7 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       },
     });
     const halt = repeat(poll);
-    stop = () => { halt(); presence.stop(); scope.fetch = direct; };
+    stop = () => { halt(); presence.stop(); voice = null; scope.fetch = direct; };
   };
   const attempt = () => start().catch(() => { again = setTimeout(attempt, retryMs); });
   void attempt();

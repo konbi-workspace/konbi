@@ -2,6 +2,7 @@
 // typing, and the colleagues' mail addresses (for their colours, as in Mail).
 import { createAccountAPI } from '@chatto/client/api/account';
 import { createUserAPI } from '@chatto/client/api/users';
+import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { createAttachmentAPI } from '@chatto/client/api/attachments';
 import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import { createMessageAPI } from '@chatto/client/api/messages';
@@ -98,6 +99,7 @@ export function conversationServices(server, { storage, loadPeople, origin, read
     composer: composerPrefs(storage, server.viewerId),
     account: server.connection.getAPI(createAccountAPI),
     profile: server.connection.getAPI(createUserAPI),
+    voice: server.connection.getAPI(createVoiceCallAPI),
     outbox, typing, typed, people, messages, attachments, assets, freshUrl,
     fetchPreview: (url) => previews.fetchLinkPreview(url),
     fileDrafts: createFileDrafts({ limits: () => ({ maxUploadSize: server.serverInfo.maxUploadSize, videoProcessingEnabled: server.serverInfo.videoProcessingEnabled }) }),

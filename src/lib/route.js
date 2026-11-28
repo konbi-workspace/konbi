@@ -7,7 +7,7 @@
 // settings[/<tab>] (the notifications tab goes by notifications/settings).
 const TYPES = ['reactions', 'replies', 'mentions'];
 const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
-export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time'];
+export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time', 'voice'];
 
 export const settingsPath = (tab = 'profile') => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
 
