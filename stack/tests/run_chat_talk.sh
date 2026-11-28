@@ -6,10 +6,11 @@
 # "people-check"), e2e_chat_find.py (search, the quick switcher, next unread),
 # e2e_chat_settings.py (personal settings; changes alice's and puts them back),
 # e2e_chat_admin.py (rooms and groups; bob is an admin for it; leaves the room
-# "admin-check" archived) or
+# "admin-check" archived), e2e_chat_roles.py (roles, members, permissions and
+# suspensions, likewise; deactivates alice for a moment) or
 # e2e_chat_files.py (also fetches Chrome for the video). They post messages in "general" and
 # in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings | e2e_chat_admin]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings | e2e_chat_admin | e2e_chat_roles]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
@@ -22,7 +23,10 @@ CHAT_MARK=m$(date +%s)
 export CHAT_ALICE_ID CHAT_BOB_ID CHAT_MARK BASE_DOMAIN TEST_USER_PASSWORD
 finish() {
   docker compose start chatto >/dev/null 2>&1
-  if [ "$check" = e2e_chat_admin ]; then server admin_off >/dev/null || echo "runner: bob's admin check not tidied up"; fi
+  case "$check" in
+    e2e_chat_admin) server admin_off >/dev/null || echo "runner: the admin check isn't tidied up";;
+    e2e_chat_roles) server roles_off >/dev/null || echo "runner: the roles check isn't tidied up";;
+  esac
 }
 trap finish EXIT
 setup="pip -q install playwright==1.55.0 >/dev/null 2>&1"
@@ -53,6 +57,7 @@ while kill -0 $browser 2>/dev/null; do
   step people server people
   step people_off server people_off
   step admin_on server admin_on
+  step roles_on server roles_on
   sleep 1
 done
 echo "screenshots: $run"

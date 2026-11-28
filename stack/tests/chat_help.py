@@ -15,7 +15,10 @@
   permissions_back  alice's call permissions there as before
   admin_on       bob is an admin, administrator powers off; leftovers of earlier runs of
                  e2e_chat_admin gone
-  admin_off      what that check made is gone or archived, bob is no admin"""
+  admin_off      what that check made is gone or archived, bob is no admin
+  roles_on       as admin_on, then the room "admin-check" is open with alice in it
+  roles_off      e2e_chat_roles' roles, suspensions and settings of alice are gone, her
+                 account works, the room is archived, bob is no admin"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -134,6 +137,29 @@ elif sys.argv[1] in ("admin_on", "admin_off"):
             call("RoomService/ArchiveRoom", {"roomId": room["id"]}, bob)
     as_admin(bob_id, change)
     if sys.argv[1] == "admin_on": chatto.operator("AssignRole", {"userId": bob_id, "roleName": "admin"})
+elif sys.argv[1] in ("roles_on", "roles_off"):
+    on = sys.argv[1] == "roles_on"
+    bob_id, alice_id = a.record("bob")["id"], a.record("alice")["id"]
+    found = next((r for r in operator_rooms("ListRooms", {}).get("rooms", []) if r.get("name") == "admin-check"), None)
+    room = (found or operator_rooms("CreateRoom", {"name": "admin-check", "description": "For checks of administration"})["room"])["id"]
+    everywhere = by_name["general"]
+    def change():
+        admin("AdminUserService/SetUserDeactivated", {"userId": alice_id, "deactivated": False}, bob)
+        for role in admin("AdminRoleService/ListRoles", {}, bob).get("roles", []):
+            name = role.get("role", {}).get("name", "")
+            if name.startswith("admin-check"): admin("AdminRoleService/DeleteRole", {"name": name}, bob)
+        admin("AdminPermissionService/SetUserPermission", {"userId": alice_id, "permission": "message.react",
+              "decision": "PERMISSION_DECISION_NONE", "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": everywhere}}, bob)
+        for s in call("RoomService/ListSuspensions", {"roomId": ""}, bob).get("suspensions", []):
+            if s.get("userId") == alice_id: call("RoomService/LiftSuspension", {"roomId": s["roomId"], "userId": alice_id, "reason": "check tidied up"}, bob)
+        if found and found.get("archived"): call("RoomService/UnarchiveRoom", {"roomId": room}, bob)
+        call("RoomService/UpdateRoom", {"roomId": room, "universal": False, "slowModeSeconds": 0, "updateMask": "universal,slowModeSeconds"}, bob)
+        if on: call("RoomService/AddMember", {"roomId": room, "userId": alice_id}, bob)
+        else:
+            chatto.api("/api/connect/chatto.api.v1.RoomService/RemoveMember", {"roomId": room, "userId": alice_id}, bob)   # refused when she isn't in it
+            call("RoomService/ArchiveRoom", {"roomId": room}, bob)
+    as_admin(bob_id, change)
+    if on: chatto.operator("AssignRole", {"userId": bob_id, "roleName": "admin"})
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:
