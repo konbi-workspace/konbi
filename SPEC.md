@@ -5,8 +5,8 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P3 have
-been run on the dev stack, and so has P5 (section 15.1); P4 hasn't, and P6 only in part. Statements marked
+Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P5 have
+been run on the dev stack, and P6 only in part (section 15.1). Statements marked
 *(to prove)* are still open.
 
 ## 1. Goal and rules
@@ -57,6 +57,7 @@ chatto ─► nats (JetStream data)      chatto ◄─ webhooks ─ livekit
 |---|---|---|
 | Plugin `chat` | `bulwark-chatto` | new |
 | Account and token service | `infra`, `stack/sftpgo-hooks/chat_connect.py` | new |
+| Authelia identifiers (5.3) | `infra`, `stack/chat/subjects.sh`; Authelia client | new |
 | Realtime relay | `infra`, `stack/chat-relay` | new |
 | Chatto, NATS, LiveKit | `infra`, `stack/compose.yaml`, Caddy | new services, published images |
 | Calls, push, host API | `konbi-bulwark` | changes K1 to K5 (section 10) |
@@ -108,8 +109,23 @@ Caddy refuses `/auth/login`, `/auth/register`, `/auth/forgot-password` and
 Its web, mobile and desktop clients sign in with Authelia (a new client there; OIDC provider
 `authelia`, callback `https://chat.<domain>/auth/providers/authelia/callback`,
 `auto_provision=false`). The service links each account to the person's Authelia
-subject (operator `LinkUserExternalIdentity`). *(to prove: getting that subject
-from Authelia.)*
+subject (operator `LinkUserExternalIdentity`); Chatto matches by that subject only,
+never by email. Authelia gives the client to members of the group with Chat only.
+
+Proven (P4): the subject is Authelia's opaque identifier, known only to its storage.
+`chat-subjects`, a container with Authelia's database and **no network**, makes the
+identifiers of the members the service lists (`authelia storage user identifiers
+generate`) and exports them; the service links them. In Chatto's web app alice and bob
+signed in with Authelia and got their own accounts; someone outside the group was
+refused by Authelia, a deactivated person by Chatto.
+
+- That container holds Authelia's storage key and can write its database: as sensitive
+  as Authelia itself.
+- A new member can sign in this way only after both have run (up to two sync intervals,
+  10 minutes by default).
+- Accounts and identifiers follow the username: a username given to another person
+  would open the earlier account.
+- *(to prove: Chatto's mobile and desktop apps, which need the public address.)*
 
 ### 5.4 Access, roles, leaving
 - Access: members of the group chosen in open question 1 (proposed: `konbi`).
@@ -364,14 +380,15 @@ and chose to continue with the rebuilt plugin. The go / no-go is still open.
 | P1 library in a plugin | passes (6.1); build 1.41 MB, 235 KB zipped, limit 5 MB | - |
 | P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
 | P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
-| P4 Authelia link | not started | |
+| P4 Authelia link | passes in Chatto's web app, inside the dev network (5.3) | mobile and desktop apps: need the public address |
 | P5 encrypted call | passes (6.4): call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit 1.13.11 in the stack | public network paths, other browsers, real devices: M4 |
 | P6 size, Markdown, push, memory | build size above; memory just after a two-person call: Chatto 58 MB, LiveKit 79 MB, NATS 26 MB, relay 20 MB | Markdown, push; memory under real use |
 
 Checks: unit tests (`npm test`, 14), `infra/stack/tests/e2e_chat_proof.py` in a
 browser (18 checks, alice and bob), `infra/stack/tests/check_chat_accounts.py`
-for the account service (17 checks) and `tests/run_chat_call_proof.sh` for the call
-(17 checks).
+for the account service (17 checks), `tests/run_chat_call_proof.sh` for the call
+(17 checks), `tests/run_chat_signin_proof.sh` for Authelia sign-in (8 checks) and
+`tests/test_chat.py` (4 unit tests).
 
 Known weaknesses to settle in M1: the account service holds one lock while it calls
 Chatto, so one slow request delays everyone's; it lives in `sftpgo-hooks`, which
