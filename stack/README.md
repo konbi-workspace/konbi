@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi15`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi16`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -146,7 +146,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   order in the app bar (Drive before Photos). Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi15 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.21.2-konbi16 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
@@ -162,14 +162,15 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 
 ## Chat
 
-[bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto) M1: Chatto 0.6.0 inside Bulwark
-as **Chat**, for members of `konbi`. This version lists rooms and direct messages; reading and
-writing them there comes with M2.
+[bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): Chatto 0.6.0 inside Bulwark
+as **Chat**, for members of `konbi`. People read and write in rooms and direct messages there
+(M2 is under way; see the plugin's README for what is still missing). The plugin needs the
+Bulwark image from `compose.yaml` (UI kit 4) or newer.
 
 | Service | What |
 |---|---|
 | `chatto`, `chat-nats`, `chat-init` | The chat server and its data (NATS) |
-| `chat-service/` | Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets (8005), deactivation of people who leave. State: volume `chat-service-state` |
+| `chat-service/` | Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
 | `chat-relay/` | Live updates: `/chat-relay` on the mail host |
 | `chat/subjects.sh` (`chat-subjects`) | Authelia identifiers for signing in to Chatto's own clients. **No network**; it holds Authelia's storage key and database |
 | `chat-livekit` | Calls (M4) |
@@ -204,6 +205,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
 | `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, a reused username, refused password routes (ends alice's and bob's Chat sessions) |
 | `OUT=<dir> sh tests/run_chat.sh` | The app in a browser: rooms, live unread, reconnect, dark, phone (posts as bob, stops the relay for a moment) |
+| `OUT=<dir> sh tests/run_chat_talk.sh` | Conversations in two browsers: writing, typing, drafts, "New" line, older messages, a failed send (posts about 80 test messages, stops Chatto for a moment) |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
 | `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |
 | `tests/e2e_chat_design.py`, `tests/e2e_chat_proof.py` | The design screen and the test page, in a browser |

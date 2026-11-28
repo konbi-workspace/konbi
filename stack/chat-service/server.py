@@ -5,6 +5,7 @@
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
 8005  POST /ticket     Authorization: Bearer <chat/tickets key>       -> {ticket}
+      POST /people     the same key                                   -> {people: {uid: mail}}
       POST /redeem     X-Relay-Secret, {ticket} -> {token}            chat-relay only
 """
 import hashlib, hmac, json, os, threading, time
@@ -65,9 +66,11 @@ class Provision(Handler):
 
 class Tickets(Handler):
     def answer(self, body):
-        if self.path == "/ticket":
+        if self.path in ("/ticket", "/people"):
             kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
-            return self.send(200, {"ticket": accounts.new_ticket(key.strip() if kind == "Bearer" else "")})
+            key = key.strip() if kind == "Bearer" else ""
+            if self.path == "/ticket": return self.send(200, {"ticket": accounts.new_ticket(key)})
+            return self.send(200, {"people": accounts.people(key)})
         if self.path == "/redeem":
             given = self.headers.get("X-Relay-Secret", "")
             if len(RELAY_SECRET) < 32 or not hmac.compare_digest(given.encode(), RELAY_SECRET.encode()):

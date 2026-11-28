@@ -248,6 +248,13 @@ def issue_tickets_key(uid):
             state["keys"][_hash(key)] = uid
         return key
 
+# ---- colleagues ----
+def people(key):
+    """{username: mail address} of everyone with Chat, for a holder of a tickets key: the
+    app draws a person in the colour Mail gives that address."""
+    if not read()["keys"].get(_hash(key or "")): raise Error("unknown key", 401)
+    return {uid: p.mail for uid, p in directory.members().items()}
+
 # ---- tickets ----
 _tickets = {}                                             # sha256(ticket) -> (uid, expiry)
 _tickets_lock = threading.Lock()

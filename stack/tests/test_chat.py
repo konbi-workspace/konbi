@@ -176,6 +176,14 @@ class Service(unittest.TestCase):
         self.assertLess(time.time() - started, 0.5)
         slow.join()
 
+    def test_colleagues_addresses_need_a_key(self):
+        key = accounts.issue_tickets_key("alice")
+        self.people["carol"] = person("carol", member=False)
+        got = accounts.people(key)
+        self.assertEqual(sorted(got), ["alice", "bob"])
+        self.assertEqual(got["bob"], self.people["bob"].mail)
+        self.refused(lambda: accounts.people("wrong"), 401)
+
 class Subjects(unittest.TestCase):
     def test_only_public_openid_identifiers(self):
         self.assertEqual(accounts.parse_subjects(EXPORT), {"alice": "11111111-1111-4111-8111-111111111111",

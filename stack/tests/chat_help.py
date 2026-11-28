@@ -1,8 +1,9 @@
-"""Server-side steps of tests/run_chat.sh, inside the account service's container:
+"""Server-side steps of tests/run_chat.sh and run_chat_talk.sh, inside the account service's container:
   prepare        alice and bob in general and announcements, a direct message from bob,
                  everything read for alice; prints the two account identifiers
   post <room> <mark>   bob writes in that room
-  read <room>          alice has read that room"""
+  read <room>          alice has read that room
+  history <room> <n> <mark>   bob writes n numbered messages there ("dm": to alice)"""
 import json, os, sys, time, uuid
 sys.path.insert(0, "/app"); import accounts as a, chatto
 
@@ -33,6 +34,11 @@ if sys.argv[1] == "prepare":
     time.sleep(1)
     for name in ("general", "announcements"): call("RoomService/MarkRoomAsRead", {"roomId": by_name[name]}, alice)
     print(f"{ids['alice']} {ids['bob']}")
+elif sys.argv[1] == "history":
+    if sys.argv[2] == "dm": room = call("RoomService/StartDM", {"participantIds": [a.record("alice")["id"]]}, bob)["room"]["id"]
+    else: room = by_name[sys.argv[2]]
+    for i in range(1, int(sys.argv[3]) + 1):
+        say(room, f"history {i:02d} {sys.argv[4]}", bob)
 elif sys.argv[1] == "read":
     call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
 else:
