@@ -2,6 +2,8 @@
 // typing, and the colleagues' mail addresses (for their colours, as in Mail).
 import { createMessageAPI } from '@chatto/client/api/messages';
 import { createReadStateAPI } from '@chatto/client/api/readState';
+import { createReactionAPI } from '@chatto/client/api/reactions';
+import { createThreadAPI } from '@chatto/client/api/threads';
 import { createDrafts } from './drafts.js';
 import { createOutbox } from './outbox.js';
 import { createTyping } from './typing.js';
@@ -18,8 +20,8 @@ export function conversationServices(server, { storage, loadPeople }) {
   if (made.has(server)) return made.get(server);
   const messages = server.connection.getAPI(createMessageAPI);
   const outbox = createOutbox({
-    prepare: ({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel }) =>
-      messages.prepareMessage({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel }),
+    prepare: ({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }) =>
+      messages.prepareMessage({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }),
     // The live connection brings it too; showing the answer at once leaves no gap.
     onSent: (item, result) => {
       if (!result?.event) return;
@@ -38,6 +40,8 @@ export function conversationServices(server, { storage, loadPeople }) {
   const services = {
     outbox, typing, typed, people, messages,
     readState: server.connection.getAPI(createReadStateAPI),
+    reactions: server.connection.getAPI(createReactionAPI),
+    threads: server.connection.getAPI(createThreadAPI),
     drafts: createDrafts(storage, server.viewerId),
   };
   made.set(server, services);

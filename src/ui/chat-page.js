@@ -10,6 +10,7 @@ import { allRows, sidebar } from '../lib/rooms.js';
 import { parsePath, pathFor, rowFor } from '../lib/route.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
 import { Conversation } from './conversation.js';
+import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
 import { Menu, RoomHeader } from './menu.js';
 import { Face } from './parts.js';
@@ -84,7 +85,7 @@ export function ChatPage({ path }) {
   if (!data || data.loading) return h('div', { style: { display: 'flex', height: '100%' } }, middle(h(Loading, { label: 'Opening Chat' })));
 
   const open = rowFor(route, allRows(data.all));
-  const go = (row) => { setMenu(false); void getApi().ui.openPage('chat', pathFor(row)); };
+  const go = (row, thread) => { setMenu(false); void getApi().ui.openPage('chat', pathFor(row, thread)); };
   const face = (row, size, ring) => {
     const first = data.faces.get(row.members[0]?.id) ?? { name: row.name, email: row.id };
     return h(Face, { person: first, size, presence: row.members.length === 1, ring });
@@ -105,13 +106,17 @@ export function ChatPage({ path }) {
   const main = h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
     open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined }) : null,
     open
-      ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow })
+      ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, onOpenThread: (id) => go(open, id) })
       : middle(h(EmptyState, { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' })));
+
+  const thread = open && route.thread
+    ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, narrow, onClose: () => go(open) }) : null;
 
   return h('div', { 'data-testid': 'chat', style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     h(MessageStyles),
     away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
-      narrow ? (menu || !open ? menuColumn : main) : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main)]));
+      narrow ? (menu || !open ? menuColumn : thread ?? main)
+        : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), thread]));
 }

@@ -47,10 +47,11 @@ export function mentions(body, login) {
  *   events     the timeline's events, in order
  *   viewerId, login
  *   newAfter   ISO time: the "New" rule goes before the first later message of someone else
- *   thread     true inside a thread: its replies belong to it
+ *   thread     the first message's id inside a thread: its replies belong to it, and a
+ *              rule after the first counts them
  *   membership false hides who joined and left
  */
-export function rows(events, { viewerId, login, newAfter = null, thread = false, membership = true } = {}) {
+export function rows(events, { viewerId, login, newAfter = null, thread = null, membership = true } = {}) {
   const out = [];
   let previous = null;                                    // the last message row, if nothing came between
   let day = null;
@@ -86,6 +87,10 @@ export function rows(events, { viewerId, login, newAfter = null, thread = false,
     const row = { type: 'message', key: event.id, actorId: event.actorId, at, event, deleted, mention, grouped };
     out.push(row);
     previous = deleted || payload.echoOfEventId ? null : row;
+    if (thread && event.id === thread) {
+      out.push({ type: 'replies', key: 'replies', count: payload.replyCount ?? 0 });
+      previous = null;
+    }
   }
   return out;
 }

@@ -11,10 +11,12 @@ const OLDER = 300;                                        // this close to the t
  *   first, last   keys of the first and last row
  *   mine          the last row is the viewer's own message on its way: show it
  *   hasOlder, loadingOlder, onOlder
+ *   fromTop       a short conversation starts at the top (threads), not the bottom
  *   historical    the window doesn't reach the newest message; onPresent() brings it
+ *   target        { id, n }: show that message, once for each n
  *   onBottom(is)  whether the newest message is in view
  */
-export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, historical, onPresent, onBottom, children }) {
+export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, historical, onPresent, target, onBottom, fromTop, children }) {
   const box = useRef(null);
   const content = useRef(null);
   const stick = useRef(true);
@@ -58,6 +60,19 @@ export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, h
     before.current = { first, last, height: el.scrollHeight };
   });
 
+  // A message asked for, as soon as it is in the window. After the placing above, which
+  // would otherwise take the view back to the newest.
+  const shown = useRef(null);
+  useLayoutEffect(() => {
+    if (!target || shown.current === target.n) return;
+    const el = box.current?.querySelector(`[data-message="${target.id}"]`);
+    if (!el) return;
+    shown.current = target.n;
+    place(false);
+    el.scrollIntoView({ block: 'center' });
+    lastTop.current = box.current.scrollTop;
+  });
+
   // Pictures and diagrams change heights after the fact.
   useEffect(() => {
     if (!window.ResizeObserver || !content.current) return undefined;
@@ -85,8 +100,8 @@ export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, h
 
   return h('div', { style: { position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     h('div', { ref: box, 'data-testid': 'timeline', role: 'log', 'aria-label': 'Messages', onScroll: measure, style: { flex: 1, overflowY: 'auto', overflowAnchor: 'none', display: 'flex', flexDirection: 'column' } },
-      h('div', { style: { flex: '1 0 0' } }),
-      h('div', { ref: content, style: { position: 'relative', padding: '8px 0 4px' } },
+      fromTop ? null : h('div', { style: { flex: '1 0 0' } }),
+      h('div', { ref: content, style: { position: 'relative', flex: 'none', padding: '8px 0 4px' } },
         loadingOlder ? h(Loading, { label: 'Reading older messages' }) : null,
         children)),
     away || historical ? h('div', { style: { position: 'absolute', bottom: 8, insetInlineStart: 0, insetInlineEnd: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none' } },

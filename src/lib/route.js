@@ -1,15 +1,18 @@
-// The addresses below /apps/chat (SPEC 7): r/<room>, dm/<person>.
+// The addresses below /apps/chat (SPEC 7): r/<room>, dm/<person>, each also with
+// t/<message> for an open thread.
 export function parsePath(path = '') {
-  const [kind, id] = String(path).replace(/^\/+/, '').split('/');
+  const [kind, id, part, thread] = String(path).replace(/^\/+/, '').split('/');
   if (kind === 'design' || kind === 'proof') return { page: kind };
-  if ((kind === 'r' || kind === 'dm') && id) return { page: 'chat', kind, id: decodeURIComponent(id) };
+  if ((kind === 'r' || kind === 'dm') && id) {
+    return { page: 'chat', kind, id: decodeURIComponent(id), ...(part === 't' && thread ? { thread: decodeURIComponent(thread) } : {}) };
+  }
   return { page: 'chat' };
 }
 
 /** A row's address: a conversation with one other person goes by that person. */
-export function pathFor(row) {
-  if (row.kind === 'dm' && row.members.length === 1) return `dm/${row.members[0].id}`;
-  return `r/${row.id}`;
+export function pathFor(row, thread) {
+  const base = row.kind === 'dm' && row.members.length === 1 ? `dm/${row.members[0].id}` : `r/${row.id}`;
+  return thread ? `${base}/t/${thread}` : base;
 }
 
 /** The row an address names, or undefined. */

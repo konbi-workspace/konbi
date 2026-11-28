@@ -11,7 +11,12 @@
 - Unsent text is kept as a draft per conversation. A message that can't be sent stays,
   says why, and can be sent again or discarded.
 - Where only some people may write, a line says so instead of the message box.
-- Replies, threads, reactions and files are shown but not yet usable (files by name).
+- Answer a message (the quote leads back to it) or open its thread beside the room (on a
+  phone in its place), with its own address, following, and "Also send to the room".
+- React with emoji, edit within the server's time window, and delete after a question.
+- Suggestions for @names and :emoji: while typing, an emoji picker, and times that each
+  reader sees in their own time zone. Rooms in slow mode say how long to wait.
+- Files are shown by name only so far.
 - People have the same colours as in Mail. Needs Bulwark's UI kit 4 (konbi-bulwark
   konbi16) and the account service's `/people`.
 

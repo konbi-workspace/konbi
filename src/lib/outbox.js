@@ -15,7 +15,7 @@ export function reason(error) {
 }
 
 /**
- *   prepare({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel }) -> { send() }
+ *   prepare({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }) -> { send() }
  *   onSent(item, result)    after the server accepted it
  */
 export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => new Date() }) {

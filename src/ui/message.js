@@ -32,14 +32,16 @@ function Attachment({ file }) {
  * message: { id, person, time, clock (the time in short), fullTime, body, deleted, edited, mention, pending, note,
  *            reply: { name, text, onClick }, attachments, reactions,
  *            thread: { count, last, people, onOpen } }
+ * actions: [{ icon, label, onClick(event) }]. `editor` takes the text's place;
+ * `isName(name)` says which "@name"s to mark; `flash` points the message out.
  */
-export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink }) {
+export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink, isName, editor, flash }) {
   const [over, setOver] = useState(false);
   // Formatting is the costly part, and most redraws are about names and presence.
-  const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink }) : null), [message.body, openLink]);
+  const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink, isName }) : null), [message.body, openLink, isName]);
   const pointer = canHover();
-  const tools = over && actions?.length ? actions : null;
-  const background = message.mention ? mix('--color-warning', over ? 16 : 11) : over ? mix('--color-muted', 45) : 'transparent';
+  const tools = over && !editor && actions?.length ? actions : null;
+  const background = flash ? mix('--color-primary', 14) : message.mention ? mix('--color-warning', over ? 16 : 11) : over ? mix('--color-muted', 45) : 'transparent';
   const { pending, thread, reply } = message;
   return h('article', {
     'data-message': message.id,
@@ -47,17 +49,18 @@ export function Message({ message, grouped = false, actions, onToggleReaction, o
     style: { position: 'relative', display: 'flex', gap: 12, padding: grouped ? '2px 16px' : '8px 16px 4px', background, borderInlineStart: `2px solid ${message.mention ? 'var(--color-warning)' : 'transparent'}` },
   },
   grouped ? h('span', { title: message.fullTime, style: { ...gutter, lineHeight: '21px', visibility: over ? 'visible' : 'hidden' } }, message.clock ?? message.time)
-    : h(Face, { person: message.person }),
+    // With the answered message above, the face stays beside the name.
+    : h('span', { style: { flex: 'none', alignSelf: 'flex-start', marginTop: reply && !message.deleted ? 18 : 0 } }, h(Face, { person: message.person })),
   h('div', { style: { flex: 1, minWidth: 0 } },
-    reply ? h(reply.onClick ? 'button' : 'div', { ...(reply.onClick ? { type: 'button', onClick: reply.onClick } : {}), style: { ...plainButton, cursor: reply.onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 12, color: muted } },
+    reply && !message.deleted ? h(reply.onClick ? 'button' : 'div', { ...(reply.onClick ? { type: 'button', onClick: reply.onClick } : {}), style: { ...plainButton, cursor: reply.onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 12, color: muted } },
       h(Icon, { name: 'arrow-back-up', size: 'xs' }), h('span', { style: { fontWeight: 600 } }, reply.name), h('span', { style: clip }, reply.text)) : null,
     grouped ? null : h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 } },
       h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
       message.note ? h('span', { style: { ...clip, fontSize: 12, color: muted } }, message.note) : null),
-    message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
-      : h('div', { className: 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },
+    editor ? editor : message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
+      : h('div', { className: message.edited ? 'chat-body is-edited' : 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },
         formatted,
-        message.edited ? h('span', { style: { fontSize: 11, color: muted } }, '(edited)') : null),
+        message.edited ? h('span', { style: { fontSize: 11, color: muted, marginInlineStart: 4 } }, '(edited)') : null),
     (message.attachments ?? []).map((file) => h(Attachment, { key: file.id ?? file.name, file })),
     pending ? h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: pending.state === 'failed' ? 'var(--color-destructive)' : muted } },
       pending.state === 'failed' ? pending.error : 'Sending…',

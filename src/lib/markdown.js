@@ -8,6 +8,7 @@ import { createLowlight, common } from 'lowlight';
 import { parse as parseDiagram, render as renderDiagram } from 'pele';
 import { createElement as h, Fragment } from 'react';
 import { emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
+import { messageTimestampTokenPattern, parseMessageTimestampToken } from '@chatto/client/messaging/timestampTokens';
 
 export const LIMITS = { tableCells: 8192, highlight: 20_000, diagrams: 4, diagramSource: 10_000 };
 
@@ -51,6 +52,40 @@ function withEmoji(text) {
   }
   out.push(text.slice(at));
   return out.join('');
+}
+
+const MENTION = /(^|[^\p{L}\p{N}_.@-])@([\p{L}\p{N}_.-]*[\p{L}\p{N}_-])/gu;
+
+/** A run of prose: timestamps in the reader's time, known @names marked, emoji. */
+function prose(text, ctx) {
+  const found = [];
+  for (const m of text.matchAll(messageTimestampTokenPattern())) {
+    const token = parseMessageTimestampToken(m[0]);
+    if (token) found.push({ start: m.index, end: m.index + m[0].length, time: token.epochSeconds * 1000 });
+  }
+  if (ctx.isName) {
+    for (const m of text.matchAll(MENTION)) {
+      const start = m.index + m[1].length;
+      if (ctx.isName(m[2])) found.push({ start, end: start + m[2].length + 1, name: m[2] });
+    }
+  }
+  if (!found.length) return withEmoji(text);
+  found.sort((a, b) => a.start - b.start);
+  const out = [];
+  let at = 0;
+  for (const f of found) {
+    if (f.start < at) continue;
+    out.push(withEmoji(text.slice(at, f.start)));
+    const key = `at-${f.start}`;
+    if (f.name) out.push(h('span', { key, className: 'chat-mention' }, `@${f.name}`));
+    else {
+      const date = new Date(f.time);
+      out.push(h('time', { key, className: 'chat-time', dateTime: date.toISOString() }, date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })));
+    }
+    at = f.end;
+  }
+  out.push(withEmoji(text.slice(at)));
+  return h(Fragment, null, ...out);
 }
 
 /** Highlighter output (hast) as elements: spans with class names, and text. */
@@ -113,7 +148,7 @@ function element(node, key, ctx) {
   const inside = () => render(node.children, ctx);
   switch (token.type) {
     case 'inline': return h(Fragment, { key }, inside());
-    case 'text': case 'text_special': return withEmoji(token.content);
+    case 'text': case 'text_special': return h(Fragment, { key }, prose(token.content, ctx));
     case 'softbreak': case 'hardbreak': return h('br', { key });
     case 'paragraph_open': return token.hidden ? h(Fragment, { key }, inside()) : h('p', { key, style: { margin: '2px 0' } }, inside());
     case 'heading_open': return h(/^h[1-6]$/.test(token.tag) ? token.tag : 'h6', { key }, inside());
@@ -138,12 +173,15 @@ function element(node, key, ctx) {
 
 function render(nodes, ctx) { return nodes.map((n, i) => element(n, i, ctx)); }
 
-/** The elements for one message body. `openLink(address)` handles clicks on links. */
-export function renderMessage(body, { openLink } = {}) {
+/**
+ * The elements for one message body. `openLink(address)` handles clicks on links;
+ * `isName(name)` says which "@name"s are somebody.
+ */
+export function renderMessage(body, { openLink, isName } = {}) {
   const tokens = md.parse(String(body), {});
   let cells = 0;
   for (const t of tokens) if (t.type === 'td_open' || t.type === 'th_open') cells += 1;
   // A short message can stand for a huge table: show such a message as it was typed.
   if (cells > LIMITS.tableCells) return h('pre', { style: { whiteSpace: 'pre-wrap' } }, String(body));
-  return h(Fragment, null, render(tree(tokens), { openLink, diagrams: 0 }));
+  return h(Fragment, null, render(tree(tokens), { openLink, isName, diagrams: 0 }));
 }
