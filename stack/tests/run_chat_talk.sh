@@ -3,10 +3,11 @@
 # moment), e2e_chat_threads.py, e2e_chat_rooms.py, e2e_chat_format.py, e2e_chat_daily.py
 # (notifications, status, My threads; deletes alice's notifications first),
 # e2e_chat_people.py (members, profiles, pins, a room notice, invitations; uses the room
-# "people-check"), e2e_chat_find.py (search, the quick switcher, next unread) or
+# "people-check"), e2e_chat_find.py (search, the quick switcher, next unread),
+# e2e_chat_settings.py (personal settings; changes alice's and puts them back) or
 # e2e_chat_files.py (also fetches Chrome for the video). They post messages in "general" and
 # in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find]
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop | e2e_chat_daily | e2e_chat_people | e2e_chat_find | e2e_chat_settings]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}
