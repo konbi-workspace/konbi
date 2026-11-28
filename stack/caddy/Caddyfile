@@ -43,10 +43,22 @@ chat.{$BASE_DOMAIN}{$CHAT_PORT_SUFFIX} {
 	reverse_proxy chatto:4000
 }
 
-# Call signalling (LiveKit): inside the Docker network only until the call ports are open
-# (konbi/bulwark-chatto#28).
+# Call signalling (LiveKit) inside the Docker network: Chatto's server API and its own web app.
 calls.{$BASE_DOMAIN}:8443 {
 	reverse_proxy chat-livekit:7880
+}
+
+# Call signalling from outside (compose.calls.yaml): only the paths a participant's client
+# uses, each needing a token Chat gave them. LiveKit's server API (/twirp) and all else is
+# not found. Port 9443 is published nowhere.
+calls.{$BASE_DOMAIN}{$CALLS_PORT_SUFFIX::9443} {
+	@signal path /rtc /rtc/*
+	handle @signal {
+		reverse_proxy chat-livekit:7880
+	}
+	handle {
+		respond 404
+	}
 }
 
 stalwart.{$BASE_DOMAIN} {

@@ -23,6 +23,8 @@ services:
       # Chat's own site, chat.<domain>: ":8443" is inside the Docker network only. Set
       # CHAT_PORT_SUFFIX= (empty) in .env to make it public, for Chatto's own apps.
       CHAT_PORT_SUFFIX: ${CHAT_PORT_SUFFIX-:8443}
+      # Call signalling from outside: ":9443" is published nowhere. compose.calls.yaml empties it.
+      CALLS_PORT_SUFFIX: ":9443"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -430,8 +432,8 @@ services:
       chat-init: {condition: service_completed_successfully}
     mem_limit: 1g
 
-  # Calls. No published ports and calls.<domain> only inside the Docker network until M4,
-  # which needs 7881/TCP, 7882/UDP and 3478/UDP opened (bulwark-chatto SPEC 18.5).
+  # Calls. As written here, no port is published and calls.<domain> answers only inside the
+  # Docker network. compose.calls.yaml opens them (README, "Calls").
   chat-livekit:
     image: livekit/livekit-server:v1.13.11
     restart: unless-stopped

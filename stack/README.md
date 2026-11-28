@@ -198,13 +198,35 @@ decision. Caddy refuses every password route there (Authelia sign-in only); chec
 
 ### Calls
 
-Off as the stack comes: `CHAT_CALLS_URL` is empty, so the webmail offers no call. **No call
-media port is published** (7881/TCP, 7882/UDP, 3478/UDP and TURN are
-[lip's decision](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/28)). Going public needs
-those ports, LiveKit announcing the server's public address, `calls.<domain>` answering from
-outside under the address in `CHATTO_LIVEKIT_URL`, and the same address as
-`CHAT_CALLS_URL=wss://…` in `.env`, then `docker compose up -d`. Calls were checked inside the
-Docker network only (`tests/run_chat_calls.sh`).
+Off as the stack comes: `CHAT_CALLS_URL` is empty, so the webmail offers no call, and no call
+port is published. [`compose.calls.yaml`](compose.calls.yaml) opens calls to the outside
+([agreed](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/28) for the dev server, where
+it is on). Two lines in `.env`, then `docker compose up -d`:
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.calls.yaml
+CALLS_PUBLIC_IP=<the server's public IPv4 address>
+```
+
+| Open to the internet | What for |
+|---|---|
+| 443/TCP, `calls.<domain>/rtc` | Signalling. Only `/rtc` paths, which need a token Chat gives a participant; LiveKit's server API answers 404 |
+| 7882/UDP | Sound, camera and screen, the usual way |
+| 7881/TCP | The same where UDP is blocked |
+| 3478/UDP | TURN, LiveKit's own: a relay for networks that refuse the two above. Only participants get a password; it relays to no private address but the media server's own, and its relay ports (30000-40000) stay inside the container |
+
+- The signalling address is public, `chat.<domain>` is not: Chatto's own apps outside the server
+  still can't be used. If they are made public
+  ([lip's decision](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/31)),
+  `CHATTO_LIVEKIT_URL` (now the inside address, port 8443) has to follow.
+- LiveKit gets a second network, `calls` (`172.30.77.0/29`; `CALLS_NET=172.x.y` in `.env` if that
+  is taken): TURN reaches the media server by that address. It also tells participants the
+  container's private addresses, which lead nowhere from outside.
+- Networks that allow only 443/TCP can't call: TURN over TLS is not set up.
+- LiveKit warns that the host's UDP receive buffer is small for production
+  (`net.core.rmem_max`, 5 MB suggested); not changed.
+- To close: remove the two lines, then `docker compose up -d` and
+  `docker network rm konbi_calls`.
 
 ### Backup and restore
 
@@ -235,7 +257,8 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_find` | Search, the quick switcher, next unread (posts about 6 messages) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_settings` | Personal settings (changes alice's name, picture and time settings and puts them back) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_files` | Files, pictures large, downloads, PDF preview, video, link previews (fetches Chrome for the video; the Chat server reads `https://example.com`; posts about 5 messages with some 4 MB of files) |
-| `OUT=<dir> sh tests/run_chat_calls.sh` | Calls between the app and Chatto's web app: sound, camera, screen, encryption, muting, the bar across apps, permissions, dark and phone (turns the webmail's calls on for the check and off again, restarting Bulwark; takes alice's call permissions in `general` away and back) |
+| `OUT=<dir> sh tests/run_chat_calls.sh` | Calls between the app and Chatto's web app: sound, camera, screen, encryption, muting, the bar across apps, permissions, dark and phone (restarts Bulwark to turn the webmail's calls on and off, and leaves it as the stack is set up; takes alice's call permissions in `general` away and back; `CALLS_URL=wss://calls.<domain>` to go by the public signalling address) |
+| `LIVEKIT_CLIENT_DIR=<livekit-client/dist> sh tests/run_calls_public.sh` | Calls by their public name and address, with `compose.calls.yaml` on: what answers, sound and picture over UDP, over TCP only and through TURN only, and where TURN won't relay. Run on the server itself, so a firewall in front of it isn't tested |
 | `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
 | `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |
 | `tests/e2e_chat_design.py`, `tests/e2e_chat_proof.py` | The design screen and the test page, in a browser |

@@ -17,7 +17,8 @@ sh scripts/backup-chat.sh "$work/backups"
 backup=$(ls -d "$work"/backups/*/)
 
 # The throwaway stack's .env has none of Chat's settings: they come out of the backup.
-grep -vE '^(CHAT_|LLDAP_CHAT_)' .env > "$work/env"
+# Nor the lines that open calls: the throwaway stack takes no fixed address and no port.
+grep -vE '^(CHAT_|LLDAP_CHAT_|CALLS_|COMPOSE_FILE=)' .env > "$work/env"
 unset $(grep -oE '^(CHAT_|LLDAP_CHAT_)[A-Z_]*' .env)
 export CHAT_BACKUP_PASSPHRASE="$(sed -n 's/^CHAT_BACKUP_PASSPHRASE=//p' .env)"
 COMPOSE="docker compose -p chatrestore --env-file $work/env" ENV_FILE="$work/env" sh scripts/restore-chat.sh "$backup" --replace
