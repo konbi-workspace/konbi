@@ -7,7 +7,7 @@ the same design as konbi's other apps. Part of konbi's stack (see `infra`).
 Status: **milestone M0 (proofs)**, which decides whether to go ahead; see
 [SPEC.md](SPEC.md), section 15.1 for results. **Not for use.** The plugin has two
 pages: "Chat (proof)", a bare test page on real data, and "Chat design", the
-proposed screen on made-up content (SPEC 7.1). Matching Bulwark's design comes
+accepted screen on made-up content (SPEC 7.1). Matching Bulwark's design comes
 first.
 
 ## Build and test

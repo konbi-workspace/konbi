@@ -6,7 +6,7 @@ its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
 Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P6 have
-been run on the dev stack (section 15.1), and a proposed screen is ready to judge
+been run on the dev stack (section 15.1), and lip has accepted the screen's design
 (7.1). Statements marked *(to prove)* are still open.
 
 ## 1. Goal and rules
@@ -263,8 +263,8 @@ pushes under browsers that expect every push to show something.)*
 
 Phone layout is part of each milestone's "done when", finished in M6.
 
-### 7.1 The screen *(proposed, for lip to judge)*
-The plugin's second page, **Chat design** (`/apps/chat/design`), shows the proposed
+### 7.1 The screen (accepted by lip, 2026-11-28)
+The plugin's second page, **Chat design** (`/apps/chat/design`), shows the accepted
 screen on made-up content; nothing is read or sent (`src/ui/design/`).
 
 | Part | Design |
@@ -465,7 +465,7 @@ and chose to continue with the rebuilt plugin. The go / no-go is still open.
 | P4 Authelia link | passes in Chatto's web app, inside the dev network (5.3) | mobile and desktop apps: need the public address |
 | P5 encrypted call | passes (6.4): call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit 1.13.11 in the stack | public network paths, other browsers, real devices: M4 |
 | P6 size, Markdown, push, memory | passes: sizes and memory below; formatting in the sandbox, diagrams as images (6.5); Chat push beside mail's, in Firefox (6.6) | push in other browsers and on phones (M6) |
-| Design (added by lip) | the proposed screen is built on made-up content (7.1), checked in light, dark, medium and phone layouts | **lip's judgement** |
+| Design (added by lip) | **accepted by lip**: the screen built on made-up content (7.1), checked in light, dark, medium and phone layouts | the screens not drawn yet (7.1) |
 
 **Size** against Bulwark's limit of 5 MB zipped (`scripts/size.mjs`; "all libraries" is
 every part of `@chatto/client`, every highlighted language and the video player,
