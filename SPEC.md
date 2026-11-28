@@ -626,7 +626,7 @@ Other rules:
 
 | # | Content | Done when |
 |---|---|---|
-| M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Workflow written; waits for an Actions runner (konbi/infra) |
+| M0 | Scaffold (done), CI on Forgejo Actions | `npm test` + build run on every push. Runs on the `konbi-dev` runner since 2026-11-28; attaching the zip to releases is still to do |
 | M1 | F1 + client, errors, paths, plus one-click sign-in (F1b via konbi-connect) | **done 2026-11-26**: connect, folder listing and error mapping tested against a real SFTPGo (`tests/e2e_plugin.py` in konbi/infra) |
 | M2 | F2 attach copies + F4 save | **done 2026-11-26**: files go both ways in the e2e test (`infra/stack/tests/e2e_m2.py`) |
 | M3 | F7 + share links in F2, F3 | **done 2026-11-26**: links open on the SFTPGo share page (`infra/stack/tests/e2e_share.py`) |
