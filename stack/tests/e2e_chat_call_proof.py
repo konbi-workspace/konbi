@@ -76,7 +76,7 @@ with sync_playwright() as p:
         bob.get_by_role("button", name="Sign In", exact=True).click()
         bob.wait_for_url("**/chat/**", timeout=30000)
         bob.get_by_role("link", name=f"# {ROOM}").first.click()
-        bob.get_by_label("Call", exact=True).first.click()
+        bob.locator("button[aria-label=Call]:visible").first.click()
         bob.get_by_test_id("call-join-button").click()
         ok["bob starts the call in Chatto's app"] = until(bob, lambda: bob.get_by_role("button", name="Leave call").count() > 0
                                                            or bob.get_by_role("button", name="Leave").count() > 0)
@@ -93,7 +93,7 @@ with sync_playwright() as p:
 
     # alice: the call page in Bulwark, with a token and key from Chatto's API
     token = rpc(None, {"login": "alice", "password": os.environ["CHAT_ALICE_PASSWORD"]}, path="/auth/login")["token"]
-    rooms = rpc("RoomService/ListRooms", {}, token)
+    rooms = rpc("RoomDirectoryService/ListRooms", {}, token)
     def find(node):
         if isinstance(node, dict):
             if node.get("name") == ROOM and node.get("id"): return node["id"]

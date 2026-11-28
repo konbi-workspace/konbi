@@ -184,7 +184,7 @@ waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
 
 - Accounts and offboarding (changes alice's and bob's Chat sessions):
   `docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python - < tests/check_chat_accounts.py`
-- Calls (proof 5, **not yet run**): `sh tests/run_chat_call_proof.sh`.
+- Calls (proof 5): `sh tests/run_chat_call_proof.sh`.
 
 - A later `docker compose up -d` with the base file alone puts Bulwark and `sftpgo-hooks` back without
   Chat's settings. Use both files while testing Chat.
