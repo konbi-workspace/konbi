@@ -18,6 +18,8 @@ the routes the Projects plugin uses (served by caldav_tokens.py, port 8004):
   GET  /projects/<slug>/cover             that photo (an image, about 1440 px)
   GET  /projects/<slug>/photos            its newest photos and videos
   GET  /projects/<slug>/photos/<id>       a thumbnail of one of them
+  POST /projects/<slug>/summary {lang, today, emails, refresh}  my AI summary (ai_summary.py)
+  GET  /projects/<slug>/summary           the same, once written
   PUT  /projects/<slug>/members {members} the team (only members may change it)
   PUT  /projects/<slug>/contacts {contacts} outside people: [{name, email, role}]
   PUT  /projects/<slug>/settings {name, ref} rename; folder, album and Tasks project follow

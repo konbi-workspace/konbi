@@ -118,6 +118,10 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[2:] == ["cover"] and method == "GET": return self.send_image(*pr.cover_image(uid, p)) or True
                 if parts[2:] == ["photos"] and method == "GET": return self.send(200, pr.photos(uid, p)) or True
                 if len(parts) == 4 and parts[2] == "photos" and method == "GET": return self.send_image(*pr.photo_thumbnail(uid, p, parts[3])) or True
+                if parts[2:] == ["summary"] and method in ("GET", "POST"):     # the AI summary of my page
+                    import ai_summary
+                    if method == "GET": return self.send(200, ai_summary.current(uid, p["slug"])) or True
+                    return self.send(200, ai_summary.request(uid, p, body)) or True
                 if parts[2:] == ["members"] and method == "PUT": return self.send(200, pr.public(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))) or True
                 if parts[2:] == ["contacts"] and method == "PUT": return self.send(200, pr.public(pr.set_contacts(p, body.get("contacts") or []))) or True
                 if parts[2:] == ["settings"] and method == "PUT": return self.send(200, pr.public(pr.rename(p, body.get("name", p["name"]), body.get("ref")))) or True
