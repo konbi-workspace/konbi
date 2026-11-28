@@ -21,6 +21,12 @@ export function insertAt(text, insert, from, to = from) {
   return { text: text.slice(0, from) + insert + text.slice(to), cursor: from + insert.length };
 }
 
+// The account the Chat service works with (konbi/infra); nobody to write to.
+const SERVICE_LOGIN = 'konbi-service';
+
+/** Whether a member of the directory is somebody to offer. */
+export const isPerson = (m) => !m.deleted && !!m.login && m.login !== SERVICE_LOGIN;
+
 const EVERYONE = [
   { login: 'all', hint: 'Everyone in this room' },
   { login: 'here', hint: 'Everyone here now' },
@@ -29,6 +35,6 @@ const EVERYONE = [
 /** The people to offer: the room's matching members, then @all and @here. */
 export function mentionChoices(members, name, viewerId, limit = 6) {
   const wanted = name.toLocaleLowerCase();
-  const people = members.filter((m) => !m.deleted && m.id !== viewerId && m.login).slice(0, limit);
+  const people = members.filter((m) => isPerson(m) && m.id !== viewerId).slice(0, limit);
   return [...people.map((m) => ({ login: m.login, hint: m.displayName, member: m })), ...EVERYONE.filter((e) => e.login.startsWith(wanted))];
 }

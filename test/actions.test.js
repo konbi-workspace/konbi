@@ -68,7 +68,7 @@ describe('suggestions', () => {
     expect(insertAt('hi @bo there', '@bob ', 3, 6)).toEqual({ text: 'hi @bob  there', cursor: 8 });
   });
   it('offers the room’s people, then everyone', () => {
-    const members = [{ id: 'U1', login: 'me' }, { id: 'U2', login: 'bob', displayName: 'Bob' }, { id: 'U3', login: 'x', deleted: true }];
+    const members = [{ id: 'U1', login: 'me' }, { id: 'U2', login: 'bob', displayName: 'Bob' }, { id: 'U3', login: 'x', deleted: true }, { id: 'U4', login: 'konbi-service' }];
     expect(mentionChoices(members, '', 'U1').map((c) => c.login)).toEqual(['bob', 'all', 'here']);
     expect(mentionChoices([], 'he', 'U1').map((c) => c.login)).toEqual(['here']);
   });

@@ -16,6 +16,8 @@
 - React with emoji, edit within the server's time window, and delete after a question.
 - Suggestions for @names and :emoji: while typing, an emoji picker, and times that each
   reader sees in their own time zone. Rooms in slow mode say how long to wait.
+- Browse the rooms, join and leave them, and write to one person, several, or yourself.
+  Chat opens the conversation you had open last.
 - Files are shown by name only so far.
 - People have the same colours as in Mail. Needs Bulwark's UI kit 4 (konbi-bulwark
   konbi16) and the account service's `/people`.

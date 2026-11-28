@@ -7,9 +7,10 @@ the same design as konbi's other apps. Part of konbi's stack (see `infra`).
 Status: **M2 Conversations** under way, an early version. The app "Chat" signs you in by
 itself, lists your rooms and direct messages with live unread marks, and lets you read
 and write in them: formatting and emoji, replies, threads, reactions, editing and
-deleting, suggestions, typing, drafts, retries, older messages, in light, dark and
-phone layouts. **Still to come in M2:** joining rooms, starting direct messages, and
-files; use Chatto's own client for those. Plan, design and results: [SPEC.md](SPEC.md).
+deleting, suggestions, typing, drafts, retries, older messages, browsing, joining and
+leaving rooms, direct messages and notes to self, in light, dark and phone layouts.
+**Still to come in M2:** files (sending, viewing, video and link previews); use
+Chatto's own client for those. Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on

@@ -2,7 +2,9 @@
 // typing, and the colleagues' mail addresses (for their colours, as in Mail).
 import { createMessageAPI } from '@chatto/client/api/messages';
 import { createReadStateAPI } from '@chatto/client/api/readState';
+import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
 import { createReactionAPI } from '@chatto/client/api/reactions';
+import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createThreadAPI } from '@chatto/client/api/threads';
 import { createDrafts } from './drafts.js';
 import { createOutbox } from './outbox.js';
@@ -42,7 +44,14 @@ export function conversationServices(server, { storage, loadPeople }) {
     readState: server.connection.getAPI(createReadStateAPI),
     reactions: server.connection.getAPI(createReactionAPI),
     threads: server.connection.getAPI(createThreadAPI),
+    rooms: server.connection.getAPI(createRoomCommandAPI),
+    directory: server.connection.getAPI(createMemberDirectoryAPI),
     drafts: createDrafts(storage, server.viewerId),
+    // The conversation open last, to open it again.
+    last: {
+      get: () => Promise.resolve(storage?.get(`last:${server.viewerId}`)).catch(() => null),
+      set: (path) => { Promise.resolve(storage?.set(`last:${server.viewerId}`, path)).catch(() => {}); },
+    },
   };
   made.set(server, services);
   return services;

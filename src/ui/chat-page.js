@@ -1,7 +1,7 @@
 // The Chat app (SPEC 7): the person's rooms and the open conversation, live, in the
 // accepted design.
-import { createElement as h, useEffect, useState } from 'react';
-import { Button, EmptyState, InfoBar, Loading } from '@plugin-host/ui';
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { Button, EmptyState, InfoBar, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
 import { conversationServices } from '../lib/services.js';
@@ -9,12 +9,14 @@ import { person as toPerson } from '../lib/view.js';
 import { allRows, sidebar } from '../lib/rooms.js';
 import { parsePath, pathFor, rowFor } from '../lib/route.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
+import { BrowseRooms, NewMessage } from './browse.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
 import { Menu, RoomHeader } from './menu.js';
 import { Face } from './parts.js';
 import { MessageStyles } from './styles.js';
+import { Menu as Popup } from './popover.js';
 
 const PROBLEMS = {
   'no-access': { icon: 'lock', title: 'Chat isn’t available', description: 'Your account may not have Chat, or the service can’t be reached. Try again in a minute.' },
@@ -68,7 +70,9 @@ export function ChatPage({ path }) {
       loading: server.roomList.isLoading,
       all: sidebar(common),
       found: sidebar({ ...common, query }),
+      rooms,
       faces,
+      maySend: !!server.permissions.canStartDMs,
       me: me ? person(me) : null,
       status: server.connection.status,
       version: server.serverInfo.version,
@@ -77,6 +81,22 @@ export function ChatPage({ path }) {
   }, [server, query, addresses]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
+  const [more, setMore] = useState(null);                 // the room's menu: its button
+  const [coming, setComing] = useState(null);             // a room just joined or started
+
+  // Opened without an address, a computer shows the conversation open last. A phone shows
+  // the menu.
+  const ready = !!data && !data.loading;
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!ready || restored.current) return;
+    restored.current = true;
+    if (path.replace(/\//g, '') || narrow) return;
+    services.last.get().then((last) => {
+      if (last && rowFor(parsePath(last), allRows(data.all))) void getApi().ui.openPage('chat', last);
+    });
+  }, [ready]);
+  useEffect(() => { if (services && route.id) services.last.set(path); }, [services, path]);
 
   if (problem) {
     const text = PROBLEMS[problem];
@@ -85,7 +105,14 @@ export function ChatPage({ path }) {
   if (!data || data.loading) return h('div', { style: { display: 'flex', height: '100%' } }, middle(h(Loading, { label: 'Opening Chat' })));
 
   const open = rowFor(route, allRows(data.all));
-  const go = (row, thread) => { setMenu(false); void getApi().ui.openPage('chat', pathFor(row, thread)); };
+  const show = (to) => { setMenu(false); void getApi().ui.openPage('chat', to); };
+  const go = (row, thread) => show(pathFor(row, thread));
+  const leave = async (row) => {
+    const sure = await getApi().ui.confirm({ title: `Leave #${row.name}?`, message: 'You can join it again from “Browse rooms”.', confirmLabel: 'Leave' });
+    if (!sure) return;
+    services.rooms.leaveRoom(row.id).then(() => { services.last.set(''); show(''); })
+      .catch(() => getApi().toast.error(`#${row.name} couldn’t be left.`));
+  };
   const face = (row, size, ring) => {
     const first = data.faces.get(row.members[0]?.id) ?? { name: row.name, email: row.id };
     return h(Face, { person: first, size, presence: row.members.length === 1, ring });
@@ -94,20 +121,41 @@ export function ChatPage({ path }) {
     key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.count || undefined, onClick: () => go(row),
     ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary') } : { icon: 'hash' }),
   });
+  // A room one isn't in, reached by its address: it can be joined there.
+  const outside = !open && route.kind === 'r' ? data.rooms.find((r) => r.id === route.id && !r.viewerIsMember && r.viewerCanJoinRoom) : null;
   const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, rows: g.rows.map(toRow) }));
-  if (data.found.direct.length) sections.push({ id: 'direct', label: 'Direct messages', rows: data.found.direct.map(toRow) });
+  // An open direct message is listed before anything is written in it.
+  const fresh = !query && open && data.all.hidden.some((r) => r.id === open.id) ? [open] : [];
+  const directs = [...fresh, ...data.found.direct];
+  const write = data.maySend ? h(ToolbarButton, { icon: 'plus', label: 'New direct message', compact: true, onClick: () => show('new') }) : null;
+  if (directs.length || (write && !query)) sections.push({ id: 'direct', label: 'Direct messages', action: write, rows: directs.map(toRow) });
   const menuColumn = h(Menu, {
-    narrow, query, onQuery: setQuery, sections, onClose: open ? () => setMenu(false) : undefined,
+    narrow, query, onQuery: setQuery, sections, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
+    actions: [
+      h(ToolbarButton, { key: 'browse', icon: 'list-search', label: 'Browse rooms', compact: true, active: route.view === 'browse', onClick: () => show('browse') }),
+      data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: 'New message', compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
+    ],
     empty: sections.length ? null : query ? 'Nothing by that name.' : 'You aren’t in any room yet.',
     // No dot on your own face: setting and showing your presence comes with M3.
     me: data.me ? { person: { ...data.me, presence: undefined }, status: away ? 'Reconnecting…' : 'Connected' } : null,
   });
 
-  const main = h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
-    open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined }) : null,
-    open
-      ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, onOpenThread: (id) => go(open, id) })
-      : middle(h(EmptyState, { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' })));
+  const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
+  const opening = !open && !!coming && route.id === coming;  // the list hasn't caught up yet
+  const empty = outside && !opening
+    ? { icon: 'hash', title: `You aren’t in #${outside.name}`, description: outside.description || undefined, actions: h(Button, { onClick: () => services.rooms.joinRoom(outside.id).catch(() => getApi().toast.error(`#${outside.name} couldn’t be joined.`)) }, 'Join') }
+    : { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' };
+  const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms })
+    : route.view === 'new' ? h(NewMessage, screen)
+      : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
+        open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
+          open.leave ? h(ToolbarButton, { icon: 'dots', label: 'Room', compact: true, onClick: (e) => setMore(e.currentTarget) }) : null)
+          // A phone needs its way back to the menu from a room not yet joined, too.
+          : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
+        open
+          ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, onOpenThread: (id) => go(open, id) })
+          : middle(opening ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)),
+        more && open ? h(Popup, { anchor: more, label: 'Room', onClose: () => setMore(null), items: [{ icon: 'logout', label: 'Leave room', danger: true, onClick: () => leave(open) }] }) : null);
 
   const thread = open && route.thread
     ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, narrow, onClose: () => go(open) }) : null;
@@ -117,6 +165,6 @@ export function ChatPage({ path }) {
     away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
-      narrow ? (menu || !open ? menuColumn : thread ?? main)
+      narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : thread ?? main)
         : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), thread]));
 }

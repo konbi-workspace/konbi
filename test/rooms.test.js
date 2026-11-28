@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DM, allRows, direct, presenceName, sidebar } from '../src/lib/rooms.js';
+import { DM, allRows, direct, matching, presenceName, sidebar } from '../src/lib/rooms.js';
 import { parsePath, pathFor, rowFor } from '../src/lib/route.js';
 import { otherRelease } from '../src/lib/version.js';
 
@@ -15,6 +15,14 @@ const rooms = [
 ];
 const groups = [{ id: 'G1', name: 'Lobby', roomIds: ['R2', 'R1', 'R4', 'gone'] }, { id: 'G2', name: 'Empty', roomIds: [] }];
 const names = (rows) => rows.map((r) => r.name);
+
+describe('rooms to browse', () => {
+  const list = [room('R1', 'general', { description: 'Talk' }), room('R2', 'closed', { viewerIsMember: false, viewerCanJoinRoom: false }), room('R3', 'garden', { viewerIsMember: false, viewerCanJoinRoom: true }), dm('D1', [me, bruno])];
+  it('are those joined or open to join, by name, never direct messages', () => {
+    expect(names(matching(list))).toEqual(['garden', 'general']);
+    expect([names(matching(list, '#gar')), names(matching(list, 'talk'))]).toEqual([['garden'], ['general']]);
+  });
+});
 
 describe('the menu', () => {
   const side = sidebar({ rooms, groups, viewerId: 'U1', unread: (id) => id === 'R1', counts: { D1: 2 } });
