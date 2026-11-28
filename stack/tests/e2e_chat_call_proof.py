@@ -1,8 +1,8 @@
 """Chat milestone M0, proof 5 (bulwark-chatto): an end-to-end encrypted call between a
-Bulwark page (alice) and Chatto's own web app (bob), with compose.chat.yaml running and
+Bulwark page (alice) and Chatto's own web app (bob), with the stack and compose.chat-proof.yaml running and
 the call proof image of Bulwark. Each side must decode the other's sound and video; with a
 wrong key, neither may. Media is Chromium's fake microphone and camera.
-Needs BASE_DOMAIN, TEST_USER_PASSWORD, and the two Chat passwords kept by chat_connect.py
+Needs BASE_DOMAIN, TEST_USER_PASSWORD, and the two Chat passwords kept by chat-service
 (CHAT_ALICE_PASSWORD, CHAT_BOB_PASSWORD); run with tests/run_chat_call_proof.sh."""
 import json, os, sys, time, urllib.request
 from playwright.sync_api import sync_playwright

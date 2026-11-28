@@ -1,5 +1,5 @@
 """Chat milestone M0, proofs 1 and 2 (bulwark-chatto), with the proof plugin installed and
-compose.chat.yaml running: @chatto/client in Bulwark's sandbox, requests through the plugin
+the stack running: @chatto/client in Bulwark's sandbox, requests through the plugin
 proxy, live updates through chat-relay. alice and bob open Chat; each sees the other's
 message arrive without reloading. With REVOKE_WAIT=<seconds>, it then waits while someone
 ends alice's token (as its expiry does) and checks that her page reconnects and misses
@@ -29,7 +29,7 @@ def open_chat(browser, user):
         page.screenshot(path=f"/out/chat-{user}-sign-in.png")
         print(user, "SIGN-IN FAILED at", page.url[:120], "PAGE:", page.inner_text("body")[:300].replace("\n", " | "), errors[-6:], flush=True); raise
     page.wait_for_timeout(1500)
-    page.goto(f"https://mail.{D}/en/apps/chat/chat", wait_until="load")
+    page.goto(f"https://mail.{D}/en/apps/chat/proof", wait_until="load")
     for _ in range(60):
         for f in page.frames:
             if "frame=slot" in f.url and f.locator("[data-testid=status], [data-testid=problem]").count(): return page, f

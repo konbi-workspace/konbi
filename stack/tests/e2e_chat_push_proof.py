@@ -1,5 +1,5 @@
 """Chat milestone M0, proof 6 (bulwark-chatto K3): Chat's browser push beside mail's, with
-compose.chat.yaml running and the proof image of Bulwark (it serves /chat-push-sw.js).
+the stack and compose.chat-proof.yaml running (Bulwark's proof image serves /chat-push-sw.js).
 Firefox, because headless Chromium can't subscribe. It needs outbound access to the
 browser's push service (Mozilla): the test messages travel through it, encrypted.
 Mail's side is a stand-in: Bulwark's own worker, subscribed with a throwaway key, so the

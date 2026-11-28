@@ -185,10 +185,6 @@ if __name__ == "__main__":
         if os.environ.get("TASKS_MAIL_PASSWORD"):
             import mail_relay
             threading.Thread(target=mail_relay.serve, daemon=True).start()  # port 2525: Tasks emails to Stalwart
-    if os.environ.get("CHAT_URL"):
-        import chat_connect
-        threading.Thread(target=chat_connect.serve, daemon=True).start()   # port 8005: Chat tickets
-        threading.Thread(target=chat_connect.loop, daemon=True).start()    # Chat: accounts, roles, leavers
     if os.environ.get("MAIL_SORTER_PASSWORD"):
         import mail_sorter
         threading.Thread(target=mail_sorter.loop, daemon=True).start()   # AI labels on new mail (decision 52)

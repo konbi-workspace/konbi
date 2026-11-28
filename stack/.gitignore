@@ -1,3 +1,5 @@
 .env
 secrets/
 .cloudflare.env
+backups/
+*.before-restore

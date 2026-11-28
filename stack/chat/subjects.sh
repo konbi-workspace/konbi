@@ -1,7 +1,7 @@
 #!/bin/sh
-# Chat (compose.chat.yaml, service chat-subjects): Chatto matches an Authelia sign-in by
+# Chat (compose.yaml, service chat-subjects): Chatto matches an Authelia sign-in by
 # Authelia's identifier for the person (the token's "sub"), which only Authelia's storage
-# knows. This makes the identifiers of Chat's members, listed by chat_connect.py in
+# knows. This makes the identifiers of Chat's members, listed by chat-service in
 # $DIR/members, and exports them all to $DIR/identifiers.yml for it to link. It has no network.
 set -u
 DIR=/run/chat-subjects

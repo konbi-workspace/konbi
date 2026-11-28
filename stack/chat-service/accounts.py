@@ -1,0 +1,303 @@
+"""Chat (Chatto) accounts, tokens, live-update tickets and leaving (bulwark-chatto SPEC 5, 6.3).
+
+Everyone with Chat in the directory gets a Chatto account, made in advance through the
+operator socket; leaving deactivates it. Passwords are random, set once (changing one ends
+the person's sessions) and kept in STATE_DIR/chat.json (0600). Bulwark's plugin proxy gets
+access tokens, so the browser never sees one.
+
+An account belongs to a directory entry, not to a username: when a username is given to
+someone else, the earlier account is renamed, unlinked and left deactivated.
+
+Locks: one per person, held while Chatto is asked about them, so a slow answer delays that
+person only. The state file has its own, held just to read or write it.
+"""
+import contextlib, fcntl, hashlib, json, os, re, secrets, threading, time
+import chatto, directory
+from chatto import Error
+
+STATE = os.path.join(os.environ.get("STATE_DIR", "/state"), "chat.json")
+SUBJECTS = os.environ.get("CHAT_SUBJECTS_DIR", "/run/chat-subjects")
+PROVIDER = os.environ.get("CHAT_OIDC_PROVIDER", "")      # Authelia's id in Chatto; "" = no linking
+SERVICE = "konbi-service"                                # Chatto-only account that deactivates people
+SERVICE_PERSON = directory.Person(SERVICE, f"{SERVICE}@konbi.local", "konbi service", SERVICE, False, True)
+TICKET_SECONDS = 30
+MAX_TICKETS = 20                                         # unused tickets a person may hold
+EARLY = 60                                               # a token is renewed this long before it expires
+LIVE = 600                                               # a live connection starts with at least this much left
+
+def log(text): print(text, flush=True)
+
+def _hash(value): return hashlib.sha256(value.encode()).hexdigest()
+
+# ---- locks ----
+_people = {}
+_people_guard = threading.Lock()
+
+def locked(uid):
+    """The person's lock. Whoever holds it may take the service account's, never another's."""
+    with _people_guard: return _people.setdefault(uid, threading.RLock())
+
+# ---- state ----
+_state_lock = threading.Lock()
+
+def _load():
+    try:
+        with open(STATE) as f: state = json.load(f)
+    except FileNotFoundError: state = {}                  # any other trouble: stop, don't start over
+    state.setdefault("people", {}); state.setdefault("keys", {}); state.setdefault("retired", [])
+    return state
+
+def _save(state):
+    tmp = STATE + ".tmp"
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(state, f)
+    os.replace(tmp, STATE)
+
+def read():
+    with _state_lock: return _load()
+
+@contextlib.contextmanager
+def change():
+    """Read, change and write the state; safe beside another process (the checks)."""
+    with _state_lock, open(os.open(STATE + ".lock", os.O_WRONLY | os.O_CREAT, 0o600), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = _load(); yield state; _save(state)
+
+def record(uid): return read()["people"].get(uid)
+
+def put(uid, rec):
+    with change() as state: state["people"][uid] = rec
+
+# ---- accounts ----
+def _create(p, password):
+    body = {"login": p.uid, "displayName": p.name[:80], "password": password}
+    try: return chatto.operator("CreateUser", {**body, "verifiedEmail": p.mail})["member"]["user"]
+    except Error as e:
+        if e.code != "already_exists" or "email" not in str(e): raise
+    # The address stays with an earlier account (a retired one), which Chatto can't take it
+    # from. Nothing here needs it: people sign in by identifier or by the service.
+    log(f"chat account {p.uid}: created without an address, another account holds it")
+    return chatto.operator("CreateUser", body)["member"]["user"]
+
+def _take_or_create(p):
+    """A record for the person: a new account, or the one of this username that no record
+    knows (the state was lost), with a new password."""
+    password = secrets.token_urlsafe(30)
+    user = chatto.find_user(p.uid)
+    taken = bool(user)
+    if taken: chatto.operator("SetUserPassword", {"userId": user["id"], "password": password})
+    else: user = _create(p, password)
+    # Of a taken account, nothing is known: ensure() enables it and the sync sets its role.
+    rec = {"id": user["id"], "who": p.who, "password": password, "name": user.get("displayName", ""),
+           "admin": None if taken else False, "active": not taken}
+    put(p.uid, rec); log(f"chat account {p.uid}: {'taken over' if taken else 'created'}")
+    return rec
+
+def ensure(p):
+    """The person's account, created or enabled as needed. Call with their lock."""
+    rec = record(p.uid)
+    if rec and rec.get("who") and p.who and rec["who"] != p.who:
+        retire(p.uid, rec); rec = None
+    if not rec: rec = _take_or_create(p)
+    elif not rec.get("who") and p.who: rec["who"] = p.who; put(p.uid, rec)
+    if not rec.get("active", True): set_active(p.uid, rec, True)
+    return rec
+
+def forget(uid):
+    with change() as state:
+        state["people"].pop(uid, None)
+        state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+    drop_tickets(uid)
+
+def retire(uid, rec):
+    """The username now belongs to someone else: the earlier account is deactivated, loses
+    its Authelia sign-in and gives up the username. Safe to run again after a failure."""
+    if not chatto.exists(rec["id"]): return forget(uid)   # deleted in Chatto: nothing to keep closed
+    set_active(uid, rec, False)
+    for identity in chatto.operator("ListUserExternalIdentities", {"userId": rec["id"]}).get("identities") or []:
+        chatto.operator("UnlinkUserExternalIdentity", {"userId": rec["id"], "subjectHash": identity["subjectHash"]})
+    user = chatto.find_user(uid)
+    if user and user["id"] == rec["id"]:
+        chatto.operator("UpdateUser", {"userId": rec["id"], "login": f"{uid[:50].rstrip('.')}-left-{secrets.token_hex(4)}"})
+    chatto.operator("ClearUsernameCooldown", {"userId": rec["id"]})
+    with change() as state:
+        state["people"].pop(uid, None)
+        state["retired"].append({"uid": uid, "id": rec["id"], "at": int(time.time())})
+    log(f"chat account {uid}: the username is someone else's now; the earlier account is retired")
+
+def _reset(uid, rec):
+    """A new password for the account; drops the record when the account is gone."""
+    user = chatto.find_user(uid)
+    if not user:
+        forget(uid)
+        raise Error("account is gone, made again at the next request")
+    if rec["id"] != user["id"]: rec.pop("subject", None)  # another account now: link it again
+    rec.update(id=user["id"], password=secrets.token_urlsafe(30))
+    chatto.operator("SetUserPassword", {"userId": user["id"], "password": rec["password"]})
+    put(uid, rec); log(f"chat account {uid}: password set again")
+
+def set_name(uid, rec, name):
+    if rec.get("name") == name[:80]: return
+    chatto.operator("UpdateUser", {"userId": rec["id"], "displayName": name[:80]})
+    rec["name"] = name[:80]; put(uid, rec)
+
+def set_admin(uid, rec, admin):
+    if rec.get("admin") == admin: return
+    chatto.operator("AssignRole" if admin else "RevokeRole", {"userId": rec["id"], "roleName": "admin"})
+    rec["admin"] = admin; put(uid, rec); log(f"chat account {uid}: admin {'on' if admin else 'off'}")
+
+# ---- tokens ----
+def _keep(uid, rec, token, refresh, seconds):
+    rec.update(token=token, refresh=refresh, expires=int(time.time()) + int(seconds)); put(uid, rec)
+    return token
+
+def access_token(uid, rec, left=EARLY):
+    """A token Chatto accepts now: the kept one, a renewed one, or a new sign-in.
+    Call with the person's lock."""
+    if rec.get("token") and rec.get("expires", 0) - time.time() > left:
+        status, _ = chatto.api("/api/connect/chatto.api.v1.ViewerService/GetViewer", {}, rec["token"])
+        if status == 200: return rec["token"]
+        if status != 401: raise Error(f"viewer: {status}")
+    if rec.get("refresh"):
+        status, d = chatto.api("/oauth/token", {"grant_type": "refresh_token", "refresh_token": rec["refresh"]})
+        if status == 200: return _keep(uid, rec, d["access_token"], d["refresh_token"], d["expires_in"])
+    status, d = chatto.api("/auth/login", {"login": uid, "password": rec["password"]})
+    if status == 401:
+        # Changed from outside (an admin can in Chatto), or the account was made anew.
+        _reset(uid, rec)
+        status, d = chatto.api("/auth/login", {"login": uid, "password": rec["password"]})
+    if status != 200: raise Error(f"sign-in: {status}")
+    return _keep(uid, rec, d["token"], d["refreshToken"], d["expiresIn"])
+
+# ---- leaving and coming back ----
+def _service_token():
+    with locked(SERVICE):
+        rec = record(SERVICE) or _take_or_create(SERVICE_PERSON)
+        rec["active"] = True                              # nothing deactivates it
+        set_admin(SERVICE, rec, True)
+        token = access_token(SERVICE, rec)
+        # Chatto keeps the admin role's permissions off until asked, for 15 minutes.
+        status, d = chatto.api("/api/connect/chatto.api.v1.ViewerService/ActivatePrivilegedMode", {}, token)
+        if status != 200: raise Error(f"privileged mode: {status} {d.get('message')}")
+        return token
+
+def set_active(uid, rec, active):
+    """Call with the person's lock."""
+    if rec.get("active", True) == active: return
+    status, d = chatto.api("/api/connect/chatto.admin.v1.AdminUserService/SetUserDeactivated",
+                           {"userId": rec["id"], "deactivated": not active}, _service_token())
+    if status != 200: raise Error(f"deactivation: {status} {d.get('message')}")
+    rec["active"] = active
+    if not active:
+        for key in ("token", "refresh", "expires"): rec.pop(key, None)
+    with change() as state:
+        state["people"][uid] = rec
+        if not active: state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+    if not active: drop_tickets(uid)
+    log(f"chat account {uid}: {'enabled' if active else 'deactivated'}")
+
+# ---- Authelia sign-in ----
+def parse_subjects(text):
+    """{username: identifier} from `authelia storage user identifiers export`: the public
+    OpenID identifiers (no sector), which is the "sub" Chatto receives."""
+    entries = [{}]
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("- "): entries.append({}); line = line[2:]
+        key, colon, value = line.partition(":")
+        if colon: entries[-1][key] = value.strip().strip("\"'")
+    return {e["username"]: e["identifier"] for e in entries
+            if e.get("service") == "openid" and e.get("sector_id") == "" and e.get("username") and e.get("identifier")}
+
+def share_members(uids):
+    """The list chat-subjects makes identifiers for."""
+    path = os.path.join(SUBJECTS, "members")
+    with open(path + ".tmp", "w") as f: f.write(",".join(sorted(u for u in uids if re.fullmatch(r"[A-Za-z0-9._@-]+", u))))
+    os.chmod(path + ".tmp", 0o644); os.replace(path + ".tmp", path)
+
+def subjects():
+    try:
+        with open(os.path.join(SUBJECTS, "identifiers.yml")) as f: return parse_subjects(f.read())
+    except FileNotFoundError: return {}                   # not exported yet
+
+def link(uid, rec, subject):
+    """Lets the person's Authelia sign-in open their account. Chatto never moves an identity
+    that belongs to another account."""
+    if not subject or rec.get("subject") == subject: return
+    chatto.operator("LinkUserExternalIdentity", {"userId": rec["id"], "providerId": PROVIDER, "subject": subject})
+    rec["subject"] = subject; put(uid, rec); log(f"chat account {uid}: linked to Authelia")
+
+# ---- what Bulwark's plugin proxy asks for ----
+def _member(uid):
+    p = directory.lookup(uid) if uid != SERVICE else None
+    if not p or not p.member: raise Error("no access", 403)
+    return p
+
+def issue_api(uid):
+    """An access token of the person."""
+    with locked(uid):
+        rec = ensure(_member(uid))                        # looked up under the lock: not after leaving
+        return access_token(uid, rec)
+
+def issue_tickets_key(uid):
+    """A key for /ticket; only the newest one of a person works."""
+    with locked(uid):
+        ensure(_member(uid))
+        key = secrets.token_urlsafe(32)
+        with change() as state:
+            state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+            state["keys"][_hash(key)] = uid
+        return key
+
+# ---- tickets ----
+_tickets = {}                                             # sha256(ticket) -> (uid, expiry)
+_tickets_lock = threading.Lock()
+
+def drop_tickets(uid):
+    with _tickets_lock:
+        for t in [t for t, (who, _) in _tickets.items() if who == uid]: del _tickets[t]
+
+def new_ticket(key):
+    uid = read()["keys"].get(_hash(key or ""))
+    if not uid: raise Error("unknown key", 401)
+    with _tickets_lock:
+        now = time.time()
+        for t in [t for t, (_, end) in _tickets.items() if end < now]: del _tickets[t]
+        if sum(who == uid for who, _ in _tickets.values()) >= MAX_TICKETS: raise Error("too many tickets", 429)
+        ticket = secrets.token_urlsafe(32)
+        _tickets[_hash(ticket)] = (uid, now + TICKET_SECONDS)
+        return ticket
+
+def redeem(ticket):
+    """The token a live connection starts with; a ticket works once."""
+    with _tickets_lock: uid, end = _tickets.pop(_hash(ticket or ""), (None, 0))
+    if not uid or end < time.time(): raise Error("bad ticket", 401)
+    with locked(uid):
+        rec = record(uid)
+        if not rec or not rec.get("active"): raise Error("bad ticket", 401)
+        return access_token(uid, rec, LIVE)               # Chatto ends a live connection when its token expires
+
+# ---- directory sync ----
+def sync_once():
+    everyone = directory.members()
+    if not everyone: return                               # directory trouble: change nothing
+    known = {}
+    if PROVIDER:
+        try: share_members(everyone); known = subjects()
+        except Exception as e: log(f"chat sign-in links: {e}")                      # accounts still are
+    for uid, p in everyone.items():
+        if uid == SERVICE: continue
+        try:
+            with locked(uid):
+                rec = ensure(p)
+                set_name(uid, rec, p.name); set_admin(uid, rec, p.admin)
+                if PROVIDER: link(uid, rec, known.get(uid))
+        except Exception as e: log(f"chat account {uid}: {e}")                      # the others still are
+    for uid in [u for u in read()["people"] if u != SERVICE and u not in everyone]:
+        try:
+            with locked(uid):
+                now = directory.lookup(uid)               # may have changed since the list was read
+                rec = record(uid)
+                if not rec or (now and now.member) or not rec.get("active", True): continue
+                if chatto.exists(rec["id"]): set_active(uid, rec, False)
+                else: forget(uid)
+        except Exception as e: log(f"chat account {uid}: not deactivated: {e}")

@@ -1,0 +1,10 @@
+# Chat's calls and push, not yet in the stack (bulwark-chatto M4 and M6): Bulwark from the
+# proof image, with a bare call page (/call-proof) and Chat's push worker. For their checks:
+#   docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark   (branch konbi/chat-call-proof)
+#   docker compose -f compose.yaml -f compose.chat-proof.yaml up -d bulwark
+# Back: docker compose up -d bulwark
+services:
+  bulwark:
+    image: konbi-bulwark:1.21.2-callproof
+    environment:
+      CHAT_CALLS_URL: wss://calls.${BASE_DOMAIN}:8443

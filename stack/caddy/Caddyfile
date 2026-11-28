@@ -16,7 +16,7 @@ auth.{$BASE_DOMAIN} {
 
 mail.{$BASE_DOMAIN} {
 	encode zstd gzip
-	# Chat's live updates (chat-relay, compose.chat.yaml; 502 while it isn't running).
+	# Chat's live updates (chat-relay).
 	handle /chat-relay {
 		reverse_proxy chat-relay:8080
 	}
@@ -25,13 +25,25 @@ mail.{$BASE_DOMAIN} {
 	}
 }
 
-# Chat's own web app and the call server, for the proofs (compose.chat.yaml). Port 8443
-# isn't published, so only containers reach them; 502 while Chat isn't running.
-chat.{$BASE_DOMAIN}:8443 {
+# Chat (Chatto): its own web and mobile apps; the plugin doesn't come this way. Port 8443
+# isn't published, so only containers reach it until CHAT_PORT_SUFFIX is emptied (.env).
+chat.{$BASE_DOMAIN}{$CHAT_PORT_SUFFIX} {
 	encode zstd gzip
+	# No password from outside (bulwark-chatto SPEC 5.2): people sign in with Authelia, and
+	# only konbi's account service uses passwords, directly. Under /auth, only what that
+	# sign-in and a session need is passed on, so a new route there starts refused.
+	@auth {
+		path /auth /auth/*
+		not path /auth/providers/* /auth/browser/csrf /auth/browser/session/renew /auth/browser/logout /auth/logout /auth/revoke-token /auth/browser/revoke-bearer-session
+	}
+	respond @auth 403
+	# The calls that take or change a password, or set the server up. And no debug pages.
+	@refused path /api/connect/chatto.api.v1.MyAccountService/ChangePassword /api/connect/chatto.api.v1.MyAccountService/StartExternalIdentityLink /api/connect/chatto.api.v1.MyAccountService/DisconnectExternalIdentity /api/connect/chatto.admin.v1.AdminUserService/ChangeUserPassword /api/connect/chatto.auth.v1.ServerSetupService/* /debug/* /metrics
+	respond @refused 403
 	reverse_proxy chatto:4000
 }
 
+# Call signalling (LiveKit): inside the Docker network only until calls are built (M4).
 calls.{$BASE_DOMAIN}:8443 {
 	reverse_proxy chat-livekit:7880
 }

@@ -61,6 +61,7 @@ SEED = [
     ("stalwart", f"stalwart@service.{MAIL}", "Stalwart (LDAP lookups)", [], ["lldap_strict_readonly"], "LLDAP_STALWART_BIND_PASSWORD"),
     ("authelia", f"authelia@service.{MAIL}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD"),
     ("sftpgo", f"sftpgo@service.{MAIL}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD"),
+    ("konbi-chat", f"chat@service.{MAIL}", "konbi Chat (lookups)", [], ["lldap_strict_readonly"], "LLDAP_CHAT_BIND_PASSWORD"),
     ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD"),
     ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD"),
     ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "konbi", "lldap_admin"], "LIP_INITIAL_PASSWORD"),

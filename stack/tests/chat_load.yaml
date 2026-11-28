@@ -1,5 +1,5 @@
 # A throwaway Chat for measuring memory (tests/run_chat_load.sh): its own NATS, Chatto and
-# relay, with the same images and limits as compose.chat.yaml, and nothing kept afterwards.
+# relay, with the same images and limits as compose.yaml, and nothing kept afterwards.
 name: chatload
 services:
   nats:

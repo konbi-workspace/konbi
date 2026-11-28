@@ -7,14 +7,15 @@ cd "$(dirname "$0")/.."
 . ./.env
 OUT=${OUT:-/tmp/chat-signin-proof}; mkdir -p "$OUT"; chmod 777 "$OUT"
 rm -f "$OUT/ready-to-deactivate" "$OUT/deactivated"
-service() { docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python -c \
-  "import sys; sys.path.insert(0, '/app'); import chat_connect as c; $1"; }
-account_id() { service "print(c.load()['people']['$1']['id'])"; }
+service() { docker compose exec -T chat-service python -c \
+  "import sys; sys.path.insert(0, '/app'); import accounts as a; $1"; }
+account_id() { service "print(a.record('$1')['id'])"; }
+set_bob() { service "a.set_active('bob', a.record('bob'), $1)"; }
 CHAT_ALICE_ID=$(account_id alice); CHAT_BOB_ID=$(account_id bob)
 export CHAT_ALICE_ID CHAT_BOB_ID BASE_DOMAIN TEST_USER_PASSWORD MAIL_SORTER_PASSWORD
 restore() {                                                 # whatever happens, bob comes back
-  docker compose unpause sftpgo-hooks >/dev/null 2>&1 || true
-  service "c.set_active('bob', True, c.load())"
+  docker compose unpause chat-service >/dev/null 2>&1 || true
+  set_bob True
 }
 trap restore EXIT
 docker run --rm --network konbi_default -e BASE_DOMAIN -e TEST_USER_PASSWORD -e MAIL_SORTER_PASSWORD \
@@ -23,7 +24,7 @@ docker run --rm --network konbi_default -e BASE_DOMAIN -e TEST_USER_PASSWORD -e 
 browser=$!
 while kill -0 $browser 2>/dev/null; do
   if [ -f "$OUT/ready-to-deactivate" ]; then
-    service "c.set_active('bob', False, c.load())"; docker compose pause sftpgo-hooks >/dev/null 2>&1
+    set_bob False; docker compose pause chat-service >/dev/null 2>&1
     touch "$OUT/deactivated"; break
   fi
   sleep 1

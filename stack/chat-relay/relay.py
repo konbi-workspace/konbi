@@ -2,7 +2,7 @@
 
 Bulwark's plugin proxy carries no WebSocket, and Chatto refuses one from the plugin's
 sandbox (Origin "null"). So the browser opens /chat-relay?t=<ticket> on the mail host;
-this relay swaps the one-time ticket for the person's token (chat_connect.py), puts it in
+this relay swaps the one-time ticket for the person's token (chat-service), puts it in
 the first message (Chatto's RealtimeSubscribe) and then passes Chatto's frames back.
 The browser sends nothing after that first message. No content is stored or logged.
 """
@@ -14,7 +14,7 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake
 
 PATH = "/chat-relay"
 UPSTREAM = os.environ.get("CHAT_REALTIME_URL", "ws://chatto:4000/api/realtime")
-SERVICE = os.environ.get("CHAT_SERVICE_URL", "http://sftpgo-hooks:8005")
+SERVICE = os.environ.get("CHAT_SERVICE_URL", "http://chat-service:8005")
 SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_SUBSCRIBE = 16 * 1024

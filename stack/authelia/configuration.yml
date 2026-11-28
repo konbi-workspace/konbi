@@ -75,7 +75,7 @@ identity_providers:
           - policy: one_factor
             subject: 'group:files'
 {{- if env "CHAT_OIDC_ORIGIN" }}
-      chat-members:          # Chat (compose.chat.yaml): only members of the group that has Chat
+      chat-members:          # Chat (compose.yaml): only members of the group that has Chat
         default_policy: deny
         rules:
           - policy: one_factor

@@ -1,0 +1,39 @@
+"""Server-side steps of tests/run_chat.sh, inside the account service's container:
+  prepare        alice and bob in general and announcements, a direct message from bob,
+                 everything read for alice; prints the two account identifiers
+  post <room> <mark>   bob writes in that room
+  read <room>          alice has read that room"""
+import json, os, sys, time, uuid
+sys.path.insert(0, "/app"); import accounts as a, chatto
+
+def call(method, body, token):
+    status, data = chatto.api(f"/api/connect/chatto.api.v1.{method}", body, token)
+    if status != 200 and "already" not in json.dumps(data): sys.exit(f"{method}: {status} {data.get('code')} {data.get('message')}")
+    return data
+def rooms(node, out):
+    if isinstance(node, dict):
+        if node.get("name") and str(node.get("id", "")).startswith("R"): out[node["name"]] = node["id"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for n in node: rooms(n, out)
+    return out
+def say(room, body, token):
+    call("MessageService/CreateMessage", {"roomId": room, "body": body, "idempotencyKey": str(uuid.uuid4())}, token)
+
+alice, bob = a.issue_api("alice"), a.issue_api("bob")
+by_name = rooms(call("RoomDirectoryService/ListRooms", {}, bob), {})
+if sys.argv[1] == "prepare":
+    for token in (alice, bob):
+        for name in ("general", "announcements"): call("RoomService/JoinRoom", {"roomId": by_name[name]}, token)
+    ids = {u: a.record(u)["id"] for u in ("alice", "bob")}
+    started = call("RoomService/StartDM", {"participantIds": [ids["alice"]]}, bob)
+    room = started.get("room", {}).get("id")
+    if not room: sys.exit(f"StartDM answered {sorted(started)}")
+    say(room, "a direct message for the check", bob)
+    time.sleep(1)
+    for name in ("general", "announcements"): call("RoomService/MarkRoomAsRead", {"roomId": by_name[name]}, alice)
+    print(f"{ids['alice']} {ids['bob']}")
+elif sys.argv[1] == "read":
+    call("RoomService/MarkRoomAsRead", {"roomId": by_name[sys.argv[2]]}, alice)
+else:
+    say(by_name[sys.argv[2]], f"shell check {sys.argv[3]}", bob)

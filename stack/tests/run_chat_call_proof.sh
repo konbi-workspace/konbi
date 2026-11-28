@@ -4,9 +4,9 @@ set -eu
 cd "$(dirname "$0")/.."
 . ./.env
 OUT=${OUT:-/tmp/chat-call-proof}; mkdir -p "$OUT"; chmod 777 "$OUT"
-chat_password() {   # kept by chat_connect.py; passed on in the environment, never shown
-  docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python -c \
-    "import sys; sys.path.insert(0, '/app'); import chat_connect as c; print(c.load()['people']['$1']['password'])"
+chat_password() {   # kept by chat-service; passed on in the environment, never shown
+  docker compose exec -T chat-service python -c \
+    "import sys; sys.path.insert(0, '/app'); import accounts as a; print(a.record('$1')['password'])"
 }
 CHAT_ALICE_PASSWORD=$(chat_password alice); CHAT_BOB_PASSWORD=$(chat_password bob)
 export CHAT_ALICE_PASSWORD CHAT_BOB_PASSWORD BASE_DOMAIN TEST_USER_PASSWORD

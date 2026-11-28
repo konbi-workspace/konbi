@@ -68,6 +68,7 @@ docker compose logs -f <service>
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003, internal only: Drive's SFTPGo key, Photos' Immich key); the one-click connect fallback (`connect.py`, `immich_connect.py`, `/konbi-connect` on `files.` and `photos.`) |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
+| `chat-service/`, `chat-relay/`, `chat/` | Chat's account service, live-update relay and settings (see Chat below) |
 | `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
@@ -112,7 +113,7 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | `alice` | `mail`, `files`, `konbi` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
 | `bob` | `mail`, `konbi` | Test user without file storage |
 | `lip` | `mail`, `files`, `konbi`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
-| `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
+| `stalwart`, `sftpgo`, `konbi-chat` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
 
 Authelia's dev notifier writes one-time codes, for setting up 2FA, to
@@ -159,51 +160,58 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
   tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
 
-## Chat (proof)
+## Chat
 
-Milestone M0 of [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): **not part of the
-stack** until its go / no-go, and left out of `up.sh`. It adds `chatto` 0.6.0, `chat-nats` (its data),
-`chat-relay` (live updates, `/chat-relay` on the mail host), `chat-livekit` (calls) and, in `sftpgo-hooks`, `chat_connect.py`
-(port 8005: accounts for members of `konbi`, tokens, one-time tickets, deactivation). Chatto has no
-public address: `chat.` and `calls.<domain>:8443` answer inside the Docker network only, and no call
-media port is published.
+[bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto) M1: Chatto 0.6.0 inside Bulwark
+as **Chat**, for members of `konbi`. This version lists rooms and direct messages; reading and
+writing them there comes with M2.
 
-Bulwark runs from a proof image with a bare call page (`/call-proof`) and Chat's push worker
-(`/chat-push-sw.js`), built first:
-`docker build -t konbi-bulwark:1.21.2-callproof ~/konbi/konbi-bulwark` on its branch
-`konbi/chat-call-proof`.
+| Service | What |
+|---|---|
+| `chatto`, `chat-nats`, `chat-init` | The chat server and its data (NATS) |
+| `chat-service/` | Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets (8005), deactivation of people who leave. State: volume `chat-service-state` |
+| `chat-relay/` | Live updates: `/chat-relay` on the mail host |
+| `chat/subjects.sh` (`chat-subjects`) | Authelia identifiers for signing in to Chatto's own clients. **No network**; it holds Authelia's storage key and database |
+| `chat-livekit` | Calls (M4) |
+
+**Not public.** `chat.` and `calls.<domain>:8443` answer inside the Docker network only, and no
+call media port is published. Setting `CHAT_PORT_SUFFIX=` (empty) in `.env`, then
+`docker compose up -d caddy chatto authelia`, puts `chat.<domain>` on the public port: lip's
+decision. Caddy refuses every password route there (Authelia sign-in only); check that list
+(`caddy/Caddyfile`) at every Chatto upgrade.
+
+`up.sh` includes Chat. Its secrets come from `scripts/gen-chat-secrets.sh`; set
+`CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use. Plugin:
+`cd ~/konbi/bulwark-chatto && npm run package`, then
+`python3 -I scripts/install-plugins.py ~/konbi/bulwark-chatto/bulwark-chatto.zip`.
+
+### Backup and restore
 
 ```sh
-cd ~/konbi/infra/stack
-sh scripts/gen-chat-secrets.sh
-docker compose -f compose.yaml -f compose.chat.yaml up -d --build
+sh scripts/backup-chat.sh                              # backups/chat/<time>/, while Chat runs
+sh scripts/restore-chat.sh <that directory> --replace  # REPLACES Chat's data; then docker compose up -d
 ```
 
-Then upload `bulwark-chatto.zip` under Admin → Plugins. Browser check (alice and bob):
-`tests/e2e_chat_proof.py`; its expiry steps need `REVOKE_WAIT` and a way to end alice's token while it
-waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
+A backup holds messages, files, accounts, message keys, account passwords and Chat's lines of
+`.env`, encrypted with `CHAT_BACKUP_PASSPHRASE`. **Keep the backups and a copy of that passphrase
+off this server**; without the passphrase they can't be opened. Nothing runs it on a schedule yet.
 
-- Accounts and offboarding (changes alice's and bob's Chat sessions):
-  `docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python - < tests/check_chat_accounts.py`
-- Calls (proof 5): `sh tests/run_chat_call_proof.sh`.
-- Proposed screen (`/apps/chat/design`, made-up content): `tests/e2e_chat_design.py` checks light,
-  dark, medium and phone layouts and saves screenshots to `/out`.
-- Push beside mail's (proof 6): `sh tests/run_chat_push_proof.sh`. Firefox; test messages go through
-  Mozilla's push service, encrypted. `gen-chat-secrets.sh` makes Chat's push key; set
-  `CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use.
-- Memory under load (proof 6): `sh tests/run_chat_load.sh` starts a throwaway Chat, runs 50 live
-  connections and 5,000 messages (`PEOPLE`, `MESSAGES`), prints each service's peak and removes it.
-- Authelia sign-in to Chatto's web app (proof 4): `sh tests/run_chat_signin_proof.sh` (pauses
-  `sftpgo-hooks` for a few seconds and deactivates bob for its last step). Unit tests: `tests/test_chat.py`.
+### Checks
 
-Authelia: with `compose.chat.yaml` it gets a `chat` client (members of `konbi`); starting or removing
-Chat recreates it, so people sign in to it again. `chat-subjects` exports its user identifiers
-(no network; it holds Authelia's storage key and database).
+| Command | What it checks (and changes) |
+|---|---|
+| `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
+| `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
+| `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, a reused username, refused password routes (ends alice's and bob's Chat sessions) |
+| `OUT=<dir> sh tests/run_chat.sh` | The app in a browser: rooms, live unread, reconnect, dark, phone (posts as bob, stops the relay for a moment) |
+| `sh tests/run_chat_restore.sh` | Backup, then restore into a throwaway stack (posts one message) |
+| `sh tests/run_chat_signin_proof.sh` | Authelia sign-in to Chatto's web app (pauses `chat-service`, deactivates bob for the last step) |
+| `tests/e2e_chat_design.py`, `tests/e2e_chat_proof.py` | The design screen and the test page, in a browser |
+| `sh tests/run_chat_load.sh` | Memory: a throwaway Chat with 50 connections and 5,000 messages |
 
-- A later `docker compose up -d` with the base file alone puts Bulwark and `sftpgo-hooks` back without
-  Chat's settings. Use both files while testing Chat.
-- Removal: `docker compose up -d --remove-orphans`, then delete the `chat-*` volumes and the plugin.
-- Without the relay, `/chat-relay` answers 502.
+The call and push proofs (M4, M6) need Bulwark's proof image: see `compose.chat-proof.yaml`, then
+`tests/run_chat_call_proof.sh` or `tests/run_chat_push_proof.sh` (Firefox; test messages go
+through Mozilla's push service, encrypted).
 
 ## Tasks on phones (CalDAV)
 
