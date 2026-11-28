@@ -5,9 +5,10 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1). **M1 Base is built
-and passed its checks** the same day (section 15.2); M2 is next. Statements marked
-*(to prove)* are still open.
+Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1). **M1 Base**
+(section 15.2) and **M2 Conversations** (section 15.3) are built and passed their checks
+the same day; M2's own test, a day of conversation without Chatto's client, is still to
+be done. Statements marked *(to prove)* are still open.
 
 ## 1. Goal and rules
 
@@ -172,7 +173,7 @@ The proxy adds the person's token. The library stores nothing in the browser
 
 Proven (P1): the published library runs in the sandbox, unpatched on disk, with
 these adaptations in the plugin. Each depends on library internals, so each is
-checked at every upgrade; ask upstream for supported interfaces before M2.
+checked at every upgrade. Asking upstream for supported interfaces is open question 8.
 
 | Adaptation | Why | Where |
 |---|---|---|
@@ -257,10 +258,26 @@ emoji, highlighted code, a drawn diagram and a working link, with an `<img>` tag
 kept as text; unit tests run hostile messages through the renderer
 (`test/markdown.test.js`).
 
-Left for M2: mentions, timestamps, entity pills, link previews, `svg` and `ansi`
-blocks (`svg` as an image, like diagrams), table scrolling and Chatto's finer
-emphasis rules. Diagrams are drawn on the plugin's main thread; move them to a
-worker if a large one stalls the page *(to prove)*.
+Built in M2:
+
+- Mentions of known names and timestamps in the reader's time; link previews under the
+  message.
+- Emphasis only at the edges of words (Chatto's rule, `src/lib/emphasis.js`); wide
+  tables scroll inside their message; a sentence's colon stays outside a link.
+- `svg` blocks as images, like diagrams, keeping Chatto's bounded set of shapes and
+  its limits (4 a message, 100,000 characters, 1,000 elements, 32 deep); **still, not
+  moving**. What it won't draw shows as source (`src/lib/svg.js`).
+- `ansi` blocks as the screen a terminal ends on (80 × 100, `@xterm/headless`, 4 a
+  message, 10,000 characters).
+- **Links to places in Chat** (the server, a room, a person, a message, written with
+  Chat's public address or from its root): a pill with the name when the app knows the
+  place, opened inside the app; a message's link shows that message. The account
+  service gives the public address (`/people`).
+
+Not built from Chatto's record: the cards shown on pointing at a link; Source and
+Picture tabs, copy buttons and line numbers on code blocks; moving drawings. Diagrams
+are drawn on the plugin's main thread; move them to a worker if a large one stalls the
+page *(to prove)*.
 
 ### 6.6 Push
 Chat signs its pushes with its own key, and a service worker registration holds one
@@ -312,14 +329,14 @@ sent (`src/ui/design/`). It has no entry in the app bar.
 
 Controls and icons come from the app's UI kit, colours only from the theme, so light
 and dark follow the app. What the kit lacks is drawn by the plugin: menu rows,
-avatars, reaction pills and the message box. Before M2, an avatar goes into the kit
-(K6) so that it has one source, with people's photos.
+reaction pills and the message box. Avatars come from the kit (K6, kit 4), with Mail's
+initials and colours.
 
-Version 0.1.0 (M1) is the first part of that screen on real data: the menu with the
-person's rooms by group and direct messages, unread marks and counts, the jump field, the
-person's name and connection state at the bottom, and a room's header. Opening a room
-says that messages come next. Nothing is drawn that does nothing yet. Rooms are joined
-in M2.
+Version 0.2.0 (M2) is the conversation part of that screen on real data: the menu,
+rooms to browse, join and leave, new direct messages, the timeline, threads, the message
+box with files, and the picture viewer. Nothing is drawn that does nothing yet: Call,
+Search, Pinned, Members, Notifications, Threads, presence and status, Drive and
+formatting buttons come with their milestones.
 
 Checked in a browser: light, dark, a medium window and a phone
 (`infra/stack/tests/e2e_chat_design.py`). Not shown yet: settings, search, member
@@ -426,7 +443,7 @@ Chatto's own (not rebuilt, see open question 2).
 | K3 | Push for Chat (6.6): Chat's service worker, and a page of Bulwark's own that subscribes, renews and removes it | yes, M6 |
 | K4 | Larger plugin size limit | not needed (15.1) |
 | K5 | Whatever proofs show to be missing (clipboard images, downloads, shortcuts) | as found |
-| K6 | Avatar in the plugin UI kit (initials, colour, photo, status dot) | M2 |
+| K6 | Avatar in the plugin UI kit (initials, colour, photo, status dot) | done, kit 4 (konbi16) |
 
 Bulwark's **privileged plugin mode is not used**: it would give the plugin the
 whole webmail.
@@ -434,10 +451,12 @@ whole webmail.
 ## 11. Configuration
 
 Admin (plugin settings): Chatto address (`http://chatto:4000`), public address
-(`https://chat.<domain>`), service address (`http://chat-service:8005`). Version 0.1.0
-has no settings page and uses the internal addresses. Bulwark: both in
-`PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and `chat/tickets` in `PLUGIN_PROVISION`.
-Manifest credentials, per person: `api`, `tickets`.
+(`https://chat.<domain>`), service address (`http://chat-service:8005`). Version 0.2.0
+has no settings page: it uses the internal addresses, and the account service tells it
+the public one (`CHAT_PUBLIC_URL`). Bulwark: both in `PLUGIN_PROXY_PRIVATE_ORIGINS`;
+`chat/api` and `chat/tickets` in `PLUGIN_PROVISION`. Manifest credentials, per person:
+`api`, `tickets`. Permissions: `http:proxy`, `ui:app-page`, `ui:download-file`.
+Chatto: video processing on, one at a time; files at most 25 MiB (6.2).
 
 ## 12. Behaviour and errors
 
@@ -571,6 +590,30 @@ routes on the running stack), `run_chat.sh` (28, the app in a browser),
 `run_chat_restore.sh` (backup and restore). The call and push proofs need
 `compose.chat-proof.yaml` and weren't run again.
 
+### 15.3 M2 results (2026-11-28)
+
+| Part | Result |
+|---|---|
+| Rooms and timeline | Menu, browse, join, leave, direct messages, notes to self, live timeline, unread, older messages, jump to present, last room |
+| Writing | Drafts, retries, suggestions, emoji, times, replies, threads, echo, edit, delete, reactions, typing, slow mode |
+| Files | Up to 10 a message (25 MiB each), viewer, PDF preview, downloads, video, link previews |
+| Formatting | 6.5 |
+| Beside Chatto's client | Text, formatting, a file and a link to a room cross both ways |
+| Done when | **not yet**: a day of conversation without Chatto's client |
+
+Not built: opening HTML attachments (13; Bulwark refuses to download pages, drawings and
+programs from a plugin), what 6.5 lists, French and German, unread count on the app bar's
+icon. Not checked beside Chatto's client: threads, reactions, editing, video. Screen
+reader use isn't checked.
+
+Fixed on the way: a room's rules (slow mode, threads, join and leave lines) were read
+from a list that doesn't carry them.
+
+Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
+`run_chat_talk.sh`: conversations, `e2e_chat_threads`, `e2e_chat_rooms`,
+`e2e_chat_files`, `e2e_chat_format`, `e2e_chat_interop`; with `run_chat.sh`,
+`e2e_chat_design.py` and `test_chat.py` (17).
+
 ## 16. Testing
 
 Unit tests (vitest) in the repo, run by CI on each push; service and relay tests
@@ -602,3 +645,5 @@ tasks and events from a message, AI summaries of a thread.
 5. **Public ports** 7881/TCP, 7882/UDP, 3478/UDP on the server for calls?
 6. **Name** in the app bar: "Chat"?
 7. **Public address** `chat.<domain>`, for Chatto's own web, mobile and desktop apps?
+8. **Ask upstream** (Chatto) for supported interfaces in place of the adaptations in
+   6.1? It opens an issue in their name for konbi: lip's decision.

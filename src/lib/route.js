@@ -1,11 +1,15 @@
 // The addresses below /apps/chat (SPEC 7): r/<room>, dm/<person>, each also with
-// t/<message> for an open thread; browse (rooms) and new (a direct message).
+// t/<message> for an open thread and then m/<message> for a message to show; browse
+// (rooms) and new (a direct message).
 export function parsePath(path = '') {
-  const [kind, id, part, thread] = String(path).replace(/^\/+/, '').split('/');
+  const [kind, id, ...rest] = String(path).replace(/^\/+/, '').split('/');
   if (kind === 'design' || kind === 'proof') return { page: kind };
   if (kind === 'browse' || kind === 'new') return { page: 'chat', view: kind };
   if ((kind === 'r' || kind === 'dm') && id) {
-    return { page: 'chat', kind, id: decodeURIComponent(id), ...(part === 't' && thread ? { thread: decodeURIComponent(thread) } : {}) };
+    const part = (letter) => (rest[0] === letter && rest[1] ? decodeURIComponent(rest.splice(0, 2)[1]) : undefined);
+    const thread = part('t');
+    const message = part('m');
+    return { page: 'chat', kind, id: decodeURIComponent(id), ...(thread ? { thread } : {}), ...(message ? { message } : {}) };
   }
   return { page: 'chat' };
 }

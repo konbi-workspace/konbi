@@ -33,12 +33,13 @@ function Attachment({ file }) {
  *            reply: { name, text, onClick }, attachments (the design's), media, reactions,
  *            thread: { count, last, people, onOpen } }
  * actions: [{ icon, label, onClick(event) }]. `editor` takes the text's place;
- * `isName(name)` says which "@name"s to mark; `flash` points the message out.
+ * `isName(name)` says which "@name"s to mark, `entity(address)` which links are places in
+ * Chat (lib/markdown.js); `flash` points the message out.
  */
-export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink, isName, editor, flash }) {
+export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink, isName, entity, editor, flash }) {
   const [over, setOver] = useState(false);
   // Formatting is the costly part, and most redraws are about names and presence.
-  const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink, isName }) : null), [message.body, openLink, isName]);
+  const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink, isName, entity }) : null), [message.body, openLink, isName, entity]);
   const pointer = canHover();
   const tools = over && !editor && actions?.length ? actions : null;
   const background = flash ? mix('--color-primary', 14) : message.mention ? mix('--color-warning', over ? 16 : 11) : over ? mix('--color-muted', 45) : 'transparent';

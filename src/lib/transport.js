@@ -35,11 +35,13 @@ export async function ticket(api, serviceOrigin) {
   return JSON.parse(res.body).ticket;
 }
 
-/** The colleagues' mail addresses, { login: address }: their colours are Mail's. */
+/** { people: the colleagues' mail addresses by login (their colours are Mail's), web:
+ * Chat's public address, which links to places in it start with }. */
 export async function people(api, serviceOrigin) {
   const res = await api.proxy.fetch(SERVICE, `${serviceOrigin}/people`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
   if (!res || res.proxyError || res.status !== 200) throw new Error(res?.proxyError || `people: HTTP ${res?.status}`);
-  return JSON.parse(res.body).people;
+  const { people: addresses, web } = JSON.parse(res.body);
+  return { people: addresses, web };
 }
 
 // The browser holds no Chatto token. The library still needs a sign-in it can renew: when

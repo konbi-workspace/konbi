@@ -1,14 +1,17 @@
 // Message formatting: Chatto's Markdown subset as React elements, never HTML strings
 // (SPEC 6.5). The parser and its settings follow Chatto 0.6.0 (docs/fdr/FDR-032 there);
 // every element and attribute here is chosen by this file, so message text can only
-// ever become text, an allowed link address, or a diagram shown as an image.
+// ever become text, an allowed link address, or a picture shown as an image.
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import { createLowlight, common } from 'lowlight';
 import { parse as parseDiagram, render as renderDiagram } from 'pele';
-import { createElement as h, Fragment } from 'react';
+import { createElement as h, Fragment, useEffect, useState } from 'react';
 import { emojiShortcodes } from '@chatto/client/messaging/emojiShortcodes';
 import { messageTimestampTokenPattern, parseMessageTimestampToken } from '@chatto/client/messaging/timestampTokens';
+import { ANSI_LIMITS, ansiRows } from './ansi.js';
+import { wordBoundaryEmphasis } from './emphasis.js';
+import { SVG_LIMITS, cleanSvg } from './svg.js';
 
 export const LIMITS = { tableCells: 8192, highlight: 20_000, diagrams: 4, diagramSource: 10_000 };
 
@@ -16,6 +19,7 @@ const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 md.disable(['lheading', 'hr', 'reference', 'image', 'html_inline', 'escape']);
 md.use(footnote);
 md.disable('footnote_inline');
+md.inline.ruler.before('emphasis', 'word_boundary_emphasis', wordBoundaryEmphasis);
 md.linkify.set({ fuzzyEmail: false });
 const lowlight = createLowlight(common);
 
@@ -57,7 +61,9 @@ function withEmoji(text) {
 const MENTION = /(^|[^\p{L}\p{N}_.@-])@([\p{L}\p{N}_.-]*[\p{L}\p{N}_-])/gu;
 
 /** A run of prose: timestamps in the reader's time, known @names marked, emoji. */
-function prose(text, ctx) {
+function prose(written, ctx) {
+  // Written as `&nbsp;`, long runs of them would make giant blank rows.
+  const text = written.replace(/\u00a0/g, ' ');
   const found = [];
   for (const m of text.matchAll(messageTimestampTokenPattern())) {
     const token = parseMessageTimestampToken(m[0]);
@@ -114,28 +120,73 @@ export function diagramSvg(source) {
   } catch { return null; }
 }
 
+/** An `ansi` block: its screen once the terminal has read it, its source until then. */
+function AnsiArt({ source }) {
+  const [rows, setRows] = useState(null);
+  useEffect(() => {
+    let live = true;
+    ansiRows(source).then((screen) => { if (live) setRows(screen); }, () => {});
+    return () => { live = false; };
+  }, [source]);
+  if (!rows) return codeBlock(source, 'ansi');
+  return h('pre', { className: 'chat-ansi', 'data-testid': 'ansi', tabIndex: 0, 'aria-label': 'Terminal picture' },
+    h('code', null, rows.map((runs, y) => h(Fragment, { key: y }, y ? '\n' : '', runs.map((run, i) => h('span', { key: i, style: run.style }, run.text))))));
+}
+
+// As an image, an SVG runs no script and loads nothing.
+const picture = (key, kind, label, svg, style) => h('img', { key, 'data-testid': kind, alt: label, style, src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
+
 function fence(token, key, ctx) {
   const language = (token.info.trim().toLowerCase().match(/^[a-z0-9+#_.-]+/) ?? [''])[0];
   if (language === 'mermaid' && ctx.diagrams < LIMITS.diagrams) {
     const svg = diagramSvg(token.content);
     if (svg) {
       ctx.diagrams += 1;
-      // As an image, an SVG runs no script and loads nothing.
-      return h('img', { key, 'data-testid': 'diagram', alt: 'Diagram', style: { maxWidth: '100%', maxHeight: 480, background: '#fff', borderRadius: 6 },
-        src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` });
+      return picture(key, 'diagram', 'Diagram', svg, { maxWidth: '100%', maxHeight: 480, background: '#fff', borderRadius: 6 });
     }
+  }
+  if (language === 'svg' && ctx.drawings < SVG_LIMITS.pictures) {
+    const svg = cleanSvg(token.content, ctx.dom);
+    if (svg) {
+      ctx.drawings += 1;
+      // See-through stays see-through.
+      return picture(key, 'drawing', 'Drawing', svg, { display: 'block', width: '100%', maxWidth: 480, maxHeight: 480, objectFit: 'contain', objectPosition: 'left', margin: '6px 0' });
+    }
+  }
+  if (language === 'ansi' && ctx.screens < ANSI_LIMITS.pictures && token.content.length <= ANSI_LIMITS.source) {
+    ctx.screens += 1;
+    return h(AnsiArt, { key, source: token.content });
   }
   return codeBlock(token.content, language, key);
 }
 
 function link(node, key, ctx) {
-  const href = node.token.attrGet('href') ?? '';
-  const children = render(node.children, ctx);
-  const first = node.children[0]?.token.content ?? '';
-  if (!SAFE_LINK.test(href) || (node.token.markup === 'linkify' && !AUTO_LINK.test(first))) return h(Fragment, { key }, children);
-  // The plugin's frame can't open windows: Bulwark opens the address (and may ask first).
-  const onClick = (e) => { e.preventDefault(); ctx.openLink?.(href); };
-  return h('a', { key, href, rel: 'noopener noreferrer', target: '_blank', onClick, onAuxClick: onClick, title: href }, children);
+  let href = node.token.attrGet('href') ?? '';
+  let inner = node.children;
+  let after = '';
+  // An address written as it is, not one behind words of the writer's.
+  const bare = node.token.markup === 'linkify' || node.token.markup === 'autolink';
+  if (node.token.markup === 'linkify') {
+    const first = inner[0]?.token.content ?? '';
+    if (!AUTO_LINK.test(first)) return h(Fragment, { key }, render(inner, ctx));
+    // A colon right after an address is the sentence's.
+    if (href.endsWith(':') && first.endsWith(':')) {
+      href = href.slice(0, -1);
+      inner = [{ ...inner[0], token: Object.assign(Object.create(inner[0].token), { content: first.slice(0, -1) }) }];
+      after = ':';
+    }
+  }
+  const place = ctx.entity?.(href);
+  if (!place && !SAFE_LINK.test(href)) return h(Fragment, { key }, render(inner, ctx), after);
+  // The plugin's frame can't open windows: Bulwark opens an address (and may ask first);
+  // a place in Chat opens here.
+  const onClick = (e) => { e.preventDefault(); if (place) place.open(); else ctx.openLink?.(href); };
+  const address = place?.address ?? href;
+  const pill = place && bare;
+  return h(Fragment, { key },
+    h('a', { href: address, rel: 'noopener noreferrer', target: '_blank', onClick, onAuxClick: onClick, title: address, ...(pill ? { className: 'chat-pill' } : {}) },
+      ...(pill ? [place.icon, place.label] : render(inner, ctx))),
+    after);
 }
 
 const TAGS = {
@@ -154,7 +205,8 @@ function element(node, key, ctx) {
     case 'heading_open': return h(/^h[1-6]$/.test(token.tag) ? token.tag : 'h6', { key }, inside());
     case 'ordered_list_open': return h('ol', { key, start: Number(token.attrGet('start') ?? 1) }, inside());
     case 'strong_open': return h(token.markup === '__' ? 'u' : 'strong', { key }, inside());
-    case 'table_open': return h('div', { key, style: { overflowX: 'auto' } }, h('table', null, inside()));
+    // A wide table scrolls by itself, by keyboard too.
+    case 'table_open': return h('div', { key, className: 'chat-table', tabIndex: 0 }, h('table', null, inside()));
     case 'th_open': case 'td_open': {
       const align = (token.attrGet('style') ?? '').match(ALIGN)?.[1];
       return h(token.type === 'th_open' ? 'th' : 'td', { key, style: { border: '1px solid var(--color-border)', padding: '2px 8px', textAlign: align } }, inside());
@@ -175,13 +227,14 @@ function render(nodes, ctx) { return nodes.map((n, i) => element(n, i, ctx)); }
 
 /**
  * The elements for one message body. `openLink(address)` handles clicks on links;
- * `isName(name)` says which "@name"s are somebody.
+ * `isName(name)` says which "@name"s are somebody; `entity(address)` gives, for a known
+ * place in Chat, { label, icon, address, open() }. `dom` reads `svg` blocks.
  */
-export function renderMessage(body, { openLink, isName } = {}) {
+export function renderMessage(body, { openLink, isName, entity, dom = globalThis } = {}) {
   const tokens = md.parse(String(body), {});
   let cells = 0;
   for (const t of tokens) if (t.type === 'td_open' || t.type === 'th_open') cells += 1;
   // A short message can stand for a huge table: show such a message as it was typed.
   if (cells > LIMITS.tableCells) return h('pre', { style: { whiteSpace: 'pre-wrap' } }, String(body));
-  return h(Fragment, null, render(tree(tokens), { openLink, isName, diagrams: 0 }));
+  return h(Fragment, null, render(tree(tokens), { openLink, isName, entity, dom, diagrams: 0, drawings: 0, screens: 0 }));
 }

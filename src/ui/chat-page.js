@@ -96,7 +96,8 @@ export function ChatPage({ path }) {
       if (last && rowFor(parsePath(last), allRows(data.all))) void getApi().ui.openPage('chat', last);
     });
   }, [ready]);
-  useEffect(() => { if (services && route.id) services.last.set(path); }, [services, path]);
+  // A link to a message isn't where one was.
+  useEffect(() => { if (services && route.id) services.last.set(path.replace(/\/m\/[^/]*$/, '')); }, [services, path]);
 
   if (problem) {
     const text = PROBLEMS[problem];
@@ -153,12 +154,12 @@ export function ChatPage({ path }) {
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
         open
-          ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, onOpenThread: (id) => go(open, id) })
+          ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id) })
           : middle(opening ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)),
         more && open ? h(Popup, { anchor: more, label: 'Room', onClose: () => setMore(null), items: [{ icon: 'logout', label: 'Leave room', danger: true, onClick: () => leave(open) }] }) : null);
 
   const thread = open && route.thread
-    ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, narrow, onClose: () => go(open) }) : null;
+    ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, at: route.message, narrow, onClose: () => go(open) }) : null;
 
   // A file dropped beside a conversation must not replace the app with itself.
   const keep = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); };

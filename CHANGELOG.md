@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### 0.2.0 (M2 Conversations, in progress)
+### 0.2.0 (M2 Conversations)
 
 - Read and write in rooms and direct messages: formatted text with emoji, live arrival,
   who is typing, messages grouped by person and day, older messages as you scroll up.
@@ -23,8 +23,12 @@
   in Bulwark's preview; other files download. Videos play in the message.
 - A link's preview is made while writing and goes with the message; its writer can
   take it, or a file, off again.
+- Messages show `svg` blocks as pictures and `ansi` blocks as a terminal's screen; wide
+  tables scroll; `snake_case` and faces like ¯\_(ツ)_/¯ stay as typed.
+- Links to a room, a person or a message show their name and open inside Chat.
 - People have the same colours as in Mail. Needs Bulwark's UI kit 4 (konbi-bulwark
-  konbi16) and the account service's `/people`.
+  konbi16), the account service's `/people` with Chat's public address, and the new
+  permission to download files.
 
 ### 0.1.0 (M1 Base)
 

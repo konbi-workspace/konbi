@@ -14,6 +14,7 @@ import { Composer } from './composer.js';
 import { useReactive, useSubscription, useVisible } from './hooks.js';
 import { useSuggest } from './message-box.js';
 import { Message } from './message.js';
+import { usePlaces } from './places.js';
 import { Rule, gutter, muted, plainButton } from './parts.js';
 import { EmojiPicker } from './pickers.js';
 import { Menu } from './popover.js';
@@ -56,8 +57,9 @@ function useTimeline(server, roomId, threadId) {
  *   unread         whether there was something new when it was opened
  *   onReply        answer a message: ({ id, name, text })
  *   onOpenThread   (id of the first message); rooms only
+ *   at             a message to show, from the address
  */
-export function Messages({ server, services, roomId, threadId, unread, narrow, onReply, onOpenThread, empty }) {
+export function Messages({ server, services, roomId, threadId, unread, narrow, at, onReply, onOpenThread, empty }) {
   const { store, data } = useTimeline(server, roomId, threadId);
   const room = useRoom(server, roomId);
   const who = useWho(server, services);
@@ -127,23 +129,32 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
   const openLink = useMemo(() => (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch(() => {}), []);
   const isName = useMemo(() => { const names = new Set((data?.names ?? '').split(' ')); return (name) => names.has(name.toLowerCase()); }, [data?.names]);
 
-  if (!data || !room) return middle(h(Loading, { label: threadId ? 'Opening the thread' : 'Opening the conversation' }));
-
-  const events = historical ? data.events : [...data.events, ...onTheirWay];
-  const looking = behind && !data.error && (readBack.current < NEW_PAGES || data.loadingOlder);
-  const items = rows(events, { viewerId: server.viewerId, login: server.viewerUser?.login, newAfter: looking ? null : newAfter, thread: threadId ?? null, membership: room.membership });
-  const find = (id) => data.events.find((e) => e.id === id);
-  const failed = (text) => () => getApi().toast.error(text);
-
+  const find = (id) => data?.events.find((e) => e.id === id);
   const jump = async (id) => {
     if (!find(id)) {
-      const result = await store.jumpToMessage(id).catch(() => ({ status: 'missing' }));
-      if (result.status === 'missing') { getApi().toast.info('That message isn’t there any more.'); return; }
+      const result = await Promise.resolve(store.jumpToMessage?.(id)).catch(() => null);
+      if (!result || result.status === 'missing') { getApi().toast.info('That message isn’t there any more.'); return; }
       if (result.hasNewer) setHistorical(true);
     }
     setTarget({ id, n: Date.now() });
     setFlash(id);
   };
+  const entity = usePlaces({ server, services, who, roomId, threadId, jump, find });
+  // The message the address names, once the timeline has been read.
+  const shown = useRef(null);
+  const read = !!data && !data.loading && data.events.length > 0;
+  useEffect(() => {
+    if (!at || !read || shown.current === at) return;
+    shown.current = at;
+    jump(at);
+  }, [at, read]);
+
+  if (!data || !room) return middle(h(Loading, { label: threadId ? 'Opening the thread' : 'Opening the conversation' }));
+
+  const events = historical ? data.events : [...data.events, ...onTheirWay];
+  const looking = behind && !data.error && (readBack.current < NEW_PAGES || data.loadingOlder);
+  const items = rows(events, { viewerId: server.viewerId, login: server.viewerUser?.login, newAfter: looking ? null : newAfter, thread: threadId ?? null, membership: room.membership });
+  const failed = (text) => () => getApi().toast.error(text);
   const react = (messageEventId, emoji, mine) => {
     const change = store.beginOptimisticReaction({ messageEventId, emoji, action: mine ? 'remove' : 'add' });
     const call = mine ? services.reactions.removeReaction : services.reactions.addReaction;
@@ -240,7 +251,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
     }
     const mayReact = !state && !row.deleted && room.may.react;
     return h(Message, {
-      key: row.key, message, grouped: row.grouped, openLink, isName, flash: flash === row.event.id, actions: actions(row, message),
+      key: row.key, message, grouped: row.grouped, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
       onToggleReaction: mayReact ? (r) => react(row.event.id, r.name, r.mine) : undefined,
       onAddReaction: mayReact ? (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) : undefined,
       editor: editing?.key === row.key ? h(Composer, { placeholder: 'Edit the message', initial: editing.body, submit: { label: 'Save', icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true }) : null,

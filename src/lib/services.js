@@ -23,7 +23,7 @@ function signal() {
 const CONTAIN = 1;                                        // Chatto's ImageFitMode
 const SMALL = { width: 720, height: 560, fit: CONTAIN };
 
-/** `loadPeople()` resolves to { login: mail address }; `origin` and `read`: lib/files.js. */
+/** `loadPeople()`: lib/transport.js `people`; `origin` and `read`: lib/files.js. */
 export function conversationServices(server, { storage, loadPeople, origin, read }) {
   if (made.has(server)) return made.get(server);
   const messages = server.connection.getAPI(createMessageAPI);
@@ -56,8 +56,8 @@ export function conversationServices(server, { storage, loadPeople, origin, read
   const typed = signal();
   server.onEvent((event) => { if (typing.take(event)) typed.emit(); });
 
-  const people = { addresses: {}, ...signal() };
-  Promise.resolve(loadPeople()).then((addresses) => { people.addresses = addresses ?? {}; people.emit(); })
+  const people = { addresses: {}, web: null, ...signal() };
+  Promise.resolve(loadPeople()).then((read) => { people.addresses = read?.people ?? {}; people.web = read?.web ?? null; people.emit(); })
     .catch(() => {});                                     // initials and colours follow the login then
 
   const services = {

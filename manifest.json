@@ -1,9 +1,9 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "konbi",
-  "description": "Rooms and direct messages (Chatto) in the webmail. Early version: lists your rooms.",
+  "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads and files.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",

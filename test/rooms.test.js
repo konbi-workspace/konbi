@@ -57,6 +57,11 @@ describe('addresses', () => {
     expect(rowFor(parsePath('/r/R1'), rows)?.id).toBe('R1');
     expect(rowFor(parsePath('r/R4'), rows)).toBeUndefined();
   });
+  it('name a message to show, in a room or a thread', () => {
+    expect(parsePath('r/R1/m/E2')).toEqual({ page: 'chat', kind: 'r', id: 'R1', message: 'E2' });
+    expect(parsePath('r/R1/t/E1/m/E2')).toEqual({ page: 'chat', kind: 'r', id: 'R1', thread: 'E1', message: 'E2' });
+    expect(parsePath('dm/U2/t/E1')).toEqual({ page: 'chat', kind: 'dm', id: 'U2', thread: 'E1' });
+  });
   it('lead to the design reference and the test page', () => {
     expect([parsePath('design').page, parsePath('proof').page, parsePath('').page, parsePath('nonsense/x').page]).toEqual(['design', 'proof', 'chat', 'chat']);
   });
