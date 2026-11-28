@@ -8,9 +8,9 @@ Status: **M2 Conversations** under way, an early version. The app "Chat" signs y
 itself, lists your rooms and direct messages with live unread marks, and lets you read
 and write in them: formatting and emoji, replies, threads, reactions, editing and
 deleting, suggestions, typing, drafts, retries, older messages, browsing, joining and
-leaving rooms, direct messages and notes to self, in light, dark and phone layouts.
-**Still to come in M2:** files (sending, viewing, video and link previews); use
-Chatto's own client for those. Plan, design and results: [SPEC.md](SPEC.md).
+leaving rooms, direct messages and notes to self, files, video and link previews, in
+light, dark and phone layouts. **Still to come in M2:** the rest of Chatto's message
+formatting (SPEC 6.5). Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on
@@ -25,8 +25,7 @@ npm run package     # bulwark-chatto.zip, uploaded under Admin → Plugins in Bu
 ```
 
 `package` fails if Bulwark would refuse the upload. To see how large the finished
-plugin's libraries would make it: `npm install --no-save hls.js@1.7.3 && node
-scripts/size.mjs`.
+plugin's libraries would make it: `node scripts/size.mjs`.
 
 The stack side (Chatto, NATS, LiveKit, account service, live-update relay, backups) is
 in `infra`: `stack/compose.yaml` and "Chat" in `stack/README.md`.

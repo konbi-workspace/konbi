@@ -18,7 +18,11 @@
   reader sees in their own time zone. Rooms in slow mode say how long to wait.
 - Browse the rooms, join and leave them, and write to one person, several, or yourself.
   Chat opens the conversation you had open last.
-- Files are shown by name only so far.
+- Send up to 10 files with a message: choose, drop or paste them, describe them, and
+  watch them go. Pictures and videos open large, with the arrows between them; PDFs open
+  in Bulwark's preview; other files download. Videos play in the message.
+- A link's preview is made while writing and goes with the message; its writer can
+  take it, or a file, off again.
 - People have the same colours as in Mail. Needs Bulwark's UI kit 4 (konbi-bulwark
   konbi16) and the account service's `/people`.
 

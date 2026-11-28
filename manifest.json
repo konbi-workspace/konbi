@@ -7,7 +7,8 @@
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
-    "ui:app-page"
+    "ui:app-page",
+    "ui:download-file"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",

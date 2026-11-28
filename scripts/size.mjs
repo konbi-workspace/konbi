@@ -1,6 +1,6 @@
 // How big the finished plugin's libraries would make it, against Bulwark's 5 MB (SPEC 15.1,
 // proof 6): today's plugin, then with every part of @chatto/client, every highlighted
-// language and the video player. Run: npm install --no-save hls.js@1.7.3 && node scripts/size.mjs
+// language and the full video player. Run: node scripts/size.mjs
 import { build } from 'esbuild';
 import { readdirSync, readFileSync } from 'node:fs';
 import JSZip from 'jszip';

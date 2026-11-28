@@ -3,6 +3,8 @@
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { insertAt, queryAt } from '../lib/suggest.js';
+import { LinkCard } from './attachments.js';
+import { useLinkPreview } from './compose-files.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { EmojiPicker, TimePicker } from './pickers.js';
 
@@ -13,12 +15,15 @@ const MAX_ROWS = 8;
  *   tools               [{ icon, label, onClick }]: buttons drawn as given
  *   pickers             adds the emoji, mention and time buttons
  *   suggest(query)      resolves to [{ key, label, hint, lead, insert }] for a lib/suggest query
- *   onSend(text)        if it returns a promise, the text stays until it succeeds
+ *   onSend(text, { preview })  if it returns a promise, the text stays until it succeeds
+ *   onFiles(files)      takes files: adds the attach button and pasting
+ *   ready               there is something to send besides text
+ *   services            with it, a link's preview is made while writing
  *   initial, submit     the text to start from and { label, icon } of the button (editing)
  *   onCancel            Escape; with `submit`, a Cancel button too
  *   extra, blocked      a line above the tools; a reason why nothing can be sent now
  */
-export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tools = [], pickers, suggest, initial, submit, onCancel, extra, blocked, narrow, flush, focusKey, children }) {
+export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tools = [], pickers, suggest, initial, submit, onCancel, extra, blocked, narrow, flush, focusKey, onFiles, ready, services, children }) {
   const [text, setText] = useState(() => initial ?? drafts?.peek(draftKey) ?? '');
   const [cursor, setCursor] = useState(() => (initial ?? '').length);
   const [focus, setFocus] = useState(false);
@@ -29,6 +34,8 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
   const [dismissed, setDismissed] = useState(null);       // the start of a query closed with Escape
   const touched = useRef(false);
   const field = useRef(null);
+  const chooser = useRef(null);
+  const link = useLinkPreview(services?.fetchPreview, text);
   const place = useRef(null);                             // the cursor to set after the next render
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
@@ -81,8 +88,8 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
   const insertWord = (word) => { const at = field.current?.selectionStart ?? text.length; insert(at && !/\s$/.test(text.slice(0, at)) ? ` ${word}` : word); };
   const send = () => {
     const body = text.trim();
-    if (!body || blocked || busy) return;
-    const done = onSend(body);
+    if ((!body && !ready) || blocked || busy) return;
+    const done = onSend(body, { preview: link.preview });
     if (done?.then) {
       setBusy(true);
       done.catch(() => {}).finally(() => { if (live.current) setBusy(false); });
@@ -100,6 +107,11 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
     if (e.key === 'Enter' && !e.shiftKey && !narrow) { e.preventDefault(); send(); }
   };
   const track = (e) => setCursor(e.target.selectionStart);
+  const paste = (e) => {
+    const files = [...(e.clipboardData?.files ?? [])];
+    if (files.length && onFiles) { e.preventDefault(); onFiles(files); }
+  };
+  const attach = onFiles ? [{ icon: 'paperclip', label: 'Attach a file', onClick: () => chooser.current?.click() }] : [];
   const own = pickers ? [
     { icon: 'mood-smile', label: 'Emoji', onClick: (e) => setPicker({ kind: 'emoji', anchor: e.currentTarget }) },
     { icon: 'at', label: 'Mention someone', onClick: () => { setDismissed(null); insertWord('@'); } },
@@ -109,16 +121,19 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
   return h('div', { 'data-testid': 'composer', style: { position: 'relative', flex: 'none', margin: flush ? '6px 0 2px' : narrow ? '0 8px 8px' : '0 16px 16px', border: `1px solid ${focus ? 'var(--color-primary)' : 'var(--color-border)'}`, boxShadow: focus ? `0 0 0 2px ${mix('--color-primary', 20)}` : 'none', borderRadius: 8, background: 'var(--color-background)' } },
     offered.length ? h(Suggestions, { items: offered, chosen, onPick: pick }) : null,
     children,
-    h('textarea', { ref: field, value: text, rows: Math.min(MAX_ROWS, Math.max(1, text.split('\n').length)), placeholder, 'aria-label': placeholder, onFocus: () => setFocus(true), onBlur: () => setFocus(false),
+    link.preview ? h('div', { style: { padding: '8px 4px 2px 12px' } }, h(LinkCard, { preview: link.preview, services, onRemove: link.dismiss, flush: true })) : null,
+    onFiles ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, 'aria-label': 'Choose files',
+      onChange: (e) => { onFiles([...e.target.files]); e.target.value = ''; field.current?.focus({ preventScroll: true }); } }) : null,
+    h('textarea', { onPaste: paste, ref: field, value: text, rows: Math.min(MAX_ROWS, Math.max(1, text.split('\n').length)), placeholder, 'aria-label': placeholder, onFocus: () => setFocus(true), onBlur: () => setFocus(false),
       onChange: (e) => { setDismissed(null); change(e.target.value, e.target.selectionStart); }, onSelect: track, onKeyDown: keys,
       style: { display: 'block', width: '100%', boxSizing: 'border-box', resize: 'none', border: 0, outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: narrow ? 16 : 'inherit', padding: '10px 12px 4px', lineHeight: 1.5, fieldSizing: 'content', maxHeight: '40vh' } }),
     extra ? h('div', { style: { padding: '2px 12px', fontSize: 13 } }, extra) : null,
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, padding: '4px 6px 6px' } },
-      [...tools, ...own].map((t) => h(ToolbarButton, { key: t.label, icon: t.icon, label: t.label, compact: true, onClick: t.onClick })),
+      [...attach, ...tools, ...own].map((t) => h(ToolbarButton, { key: t.label, icon: t.icon, label: t.label, compact: true, onClick: t.onClick })),
       h(ToolbarSpacer),
       blocked ? h('span', { role: 'status', style: { fontSize: 12, color: muted, marginInlineEnd: 8 } }, blocked) : null,
       onCancel && submit ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, 'Cancel') : null,
-      h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: !text.trim() || !!blocked, onClick: send }, submit?.label ?? 'Send')),
+      h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: (!text.trim() && !ready) || !!blocked, onClick: send }, submit?.label ?? 'Send')),
     picker?.kind === 'emoji' ? h(EmojiPicker, { anchor: picker.anchor, narrow, onClose: () => setPicker(null), onPick: (item) => insert(item.emoji) }) : null,
     picker?.kind === 'time' ? h(TimePicker, { anchor: picker.anchor, onClose: () => setPicker(null), onPick: (token) => insertWord(`${token} `) }) : null);
 }

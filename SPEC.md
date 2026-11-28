@@ -95,8 +95,9 @@ Chatto itself is **not forked**.
   (`tests/run_chat_restore.sh`): a person signs in with the restored password and reads
   the restored message.
 - Memory is small (15.1): under 100 MB for each of Chatto and NATS, and about 110 MB
-  for LiveKit in a two-person call. Video processing and CPU are not measured yet
-  (M2, with attachments).
+  for LiveKit in a two-person call. One video is processed at a time
+  (`CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS=1`); memory and CPU while processing
+  long videos are not measured yet.
 
 ## 5. Accounts and access
 
@@ -189,10 +190,18 @@ passes its limit (`scripts/checks.mjs`).
 ### 6.2 Files, images, video
 - Images and avatars: fetched through the proxy, shown as blob URLs, cached in
   memory, loaded only when visible (the rate limit is shared).
-- Uploads: Chatto's chunked upload, with progress.
-- Video: HLS player with a loader that fetches playlists and segments through the
-  proxy.
-- Large downloads: streamed (`responseType: "stream"`).
+- Chat writes its files' addresses with its public name (`CHATTO_WEBSERVER_URL`);
+  the proxy knows it by an internal one. The plugin asks every path below `/assets/`
+  of the proxy's Chat, and nothing else of any other host (`src/lib/files.js`).
+- Uploads: Chatto's chunked upload, with progress. A file is at most 25 MiB
+  (`CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE`): the most the proxy passes back in one
+  piece, so nothing needs streaming. A larger limit needs streamed downloads first.
+- Video: the server makes an HLS version; `hls.js` (light build, no worker) plays it
+  with a loader that fetches playlists and segments through the proxy. Without HLS,
+  the file as sent is played. The browser must play H.264.
+- Pictures and videos open large inside the app; PDFs in Bulwark's file preview;
+  downloads go through Bulwark, which refuses pages, drawings (SVG) and programs.
+  Opening an HTML file (section 13) isn't built.
 
 ### 6.3 Live updates
 The plugin asks the service for a **ticket** (single use, short-lived, through the

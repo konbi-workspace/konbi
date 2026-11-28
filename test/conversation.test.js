@@ -155,6 +155,6 @@ describe('what a message shows', () => {
     const shown = view.message(row, { who, find: (id) => events.find((e) => e.id === id) });
     expect(shown.reply).toEqual({ name: 'Bob Test', text: 'question with lines' });
     expect(shown.reactions).toEqual([{ name: 'tada', emoji: '🎉', count: 3, mine: true, title: 'Bob and 2 more' }]);
-    expect([shown.attachments, shown.thread.count, shown.edited]).toEqual([[{ id: 'f', name: 'plan.pdf' }], 2, true]);
+    expect([shown.files, shown.thread.count, shown.edited]).toEqual([[{ id: 'f', filename: 'plan.pdf' }], 2, true]);
   });
 });

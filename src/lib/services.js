@@ -1,5 +1,7 @@
 // What conversations share while the frame lives: messages on their way, drafts, who is
 // typing, and the colleagues' mail addresses (for their colours, as in Mail).
+import { createAttachmentAPI } from '@chatto/client/api/attachments';
+import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import { createMessageAPI } from '@chatto/client/api/messages';
 import { createReadStateAPI } from '@chatto/client/api/readState';
 import { createMemberDirectoryAPI } from '@chatto/client/api/memberDirectory';
@@ -7,6 +9,7 @@ import { createReactionAPI } from '@chatto/client/api/reactions';
 import { createRoomCommandAPI } from '@chatto/client/api/rooms';
 import { createThreadAPI } from '@chatto/client/api/threads';
 import { createDrafts } from './drafts.js';
+import { createAssets, createFileDrafts } from './files.js';
 import { createOutbox } from './outbox.js';
 import { createTyping } from './typing.js';
 
@@ -17,13 +20,31 @@ function signal() {
   return { subscribe(l) { listeners.add(l); return () => listeners.delete(l); }, emit() { listeners.forEach((l) => l()); } };
 }
 
-/** `loadPeople()` resolves to { login: mail address }. */
-export function conversationServices(server, { storage, loadPeople }) {
+const CONTAIN = 1;                                        // Chatto's ImageFitMode
+const SMALL = { width: 720, height: 560, fit: CONTAIN };
+
+/** `loadPeople()` resolves to { login: mail address }; `origin` and `read`: lib/files.js. */
+export function conversationServices(server, { storage, loadPeople, origin, read }) {
   if (made.has(server)) return made.get(server);
   const messages = server.connection.getAPI(createMessageAPI);
+  const attachments = server.connection.getAPI(createAttachmentAPI);
+  const previews = server.connection.getAPI(createLinkPreviewAPI);
+  const assets = createAssets({ origin, read });
+  /** A new signed address for one of a file's versions (`field` as the library names it). */
+  const freshUrl = async (roomId, fileId, field) => (await attachments.refreshAssetUrls(roomId, [fileId], SMALL)).get(fileId)?.[field]?.url ?? null;
   const outbox = createOutbox({
-    prepare: ({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }) =>
-      messages.prepareMessage({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }),
+    prepare: ({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread, files, linkPreviewToken }, onProgress) => {
+      const sent = new Map();                             // file -> bytes the server has
+      const total = (files ?? []).reduce((sum, f) => sum + f.file.size, 0);
+      return messages.prepareMessage({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread, linkPreviewToken,
+        attachments: files?.map((f) => f.file),
+        attachmentDescriptions: files?.filter((f) => f.description).map((f) => ({ file: f.file, description: f.description })),
+        onAttachmentUploadUpdate: (update) => {
+          if (update.phase === 'failed') return;
+          sent.set(update.file, update.phase === 'uploaded' ? update.file.size : update.committedBytes);
+          onProgress?.([...sent.values()].reduce((a, b) => a + b, 0) / total);
+        } });
+    },
     // The live connection brings it too; showing the answer at once leaves no gap.
     onSent: (item, result) => {
       if (!result?.event) return;
@@ -40,7 +61,17 @@ export function conversationServices(server, { storage, loadPeople }) {
     .catch(() => {});                                     // initials and colours follow the login then
 
   const services = {
-    outbox, typing, typed, people, messages,
+    outbox, typing, typed, people, messages, attachments, assets, freshUrl,
+    fetchPreview: (url) => previews.fetchLinkPreview(url),
+    fileDrafts: createFileDrafts({ limits: () => ({ maxUploadSize: server.serverInfo.maxUploadSize, videoProcessingEnabled: server.serverInfo.videoProcessingEnabled }) }),
+    /** A file as it was sent. */
+    async original(roomId, file) {
+      try { return await assets.bytes(file.assetUrl?.url ?? ''); } catch (error) {
+        const next = await freshUrl(roomId, file.id, 'assetUrl');
+        if (!next) throw error;
+        return assets.bytes(next);
+      }
+    },
     readState: server.connection.getAPI(createReadStateAPI),
     reactions: server.connection.getAPI(createReactionAPI),
     threads: server.connection.getAPI(createThreadAPI),

@@ -52,6 +52,12 @@ export async function openSession(api, log = () => {}) {
   server.onSessionEnded(() => log('signed out: Chat is no longer available for this account'));
   client.start();
   client.setActiveServer(SERVER_ID);
-  session = { client, server, loadPeople: () => people(api, service) };
+  // Chat's files, as bytes: the frame has no address of its own for them.
+  const read = async (url) => {
+    const res = await api.proxy.fetch(API, url, { responseType: 'arraybuffer' });
+    if (!res || res.proxyError) throw Object.assign(new Error(res?.proxyError || 'Chat is unreachable'), { status: 0 });
+    return res;
+  };
+  session = { client, server, loadPeople: () => people(api, service), origin: chat, read };
   return session;
 }

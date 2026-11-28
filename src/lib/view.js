@@ -43,7 +43,8 @@ export function message(row, { who, find = () => null }) {
     note: payload.echoOfEventId ? 'replied in a thread' : null,
     reply: payload.inReplyTo && !payload.echoOfEventId
       ? (answered ? { name: who(answered.actorId, answered.actor).name, text: excerpt(answered.event?.body) || 'a file' } : { name: '', text: 'an earlier message' }) : null,
-    attachments: (payload.attachments ?? []).map((a) => ({ id: a.id, name: a.filename })),
+    files: row.deleted ? [] : payload.attachments ?? [],
+    preview: row.deleted ? null : payload.linkPreview ?? null,
     reactions: (payload.reactions ?? []).filter((r) => r.count > 0).map(reaction),
     thread: payload.replyCount > 0 ? { count: payload.replyCount, people: (payload.threadParticipants ?? []).slice(0, 3).map((u) => who(u.id, u)),
       last: payload.lastReplyAt ? new Date(payload.lastReplyAt).toLocaleDateString([], { day: 'numeric', month: 'short' }) : null } : null,

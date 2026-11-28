@@ -37,10 +37,10 @@ function useServer() {
     let stop = () => {};
     setState({ server: null, problem: null });
     (async () => {
-      const { server, loadPeople } = await openSession(getApi());
+      const { server, ...session } = await openSession(getApi());
       stop = server.onSessionEnded(() => live && setState({ server: null, problem: 'ended' }));
       await signedIn(server);
-      const services = conversationServices(server, { storage: getApi().storage, loadPeople });
+      const services = conversationServices(server, { storage: getApi().storage, ...session });
       if (live) setState({ server, services, problem: null });
     })().catch((error) => { if (live) setState({ server: null, problem: error?.message === 'no-access' ? 'no-access' : 'unreachable' }); });
     return () => { live = false; stop(); };
@@ -160,7 +160,9 @@ export function ChatPage({ path }) {
   const thread = open && route.thread
     ? h(Thread, { key: `${open.id} ${route.thread}`, server, services, roomId: open.id, threadId: route.thread, narrow, onClose: () => go(open) }) : null;
 
-  return h('div', { 'data-testid': 'chat', style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
+  // A file dropped beside a conversation must not replace the app with itself.
+  const keep = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); };
+  return h('div', { 'data-testid': 'chat', onDragOver: keep, onDrop: keep, style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     h(MessageStyles),
     away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,

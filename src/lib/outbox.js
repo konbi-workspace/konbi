@@ -15,7 +15,8 @@ export function reason(error) {
 }
 
 /**
- *   prepare({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread }) -> { send() }
+ *   prepare({ roomId, body, threadRootEventId, inReplyTo, alsoSendToChannel, createThread,
+ *             files, linkPreviewToken }, onProgress(0..1)) -> { send() }
  *   onSent(item, result)    after the server accepted it
  */
 export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = () => new Date() }) {
@@ -53,7 +54,8 @@ export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Pr
     send(input) {
       count += 1;
       const key = `pending-${count}`;
-      change([...items, { ...input, key, createdAt: now().toISOString(), state: 'sending', operation: prepare(input) }]);
+      const operation = prepare(input, (progress) => { if (has(key)) patch(key, { progress }); });
+      change([...items, { ...input, key, createdAt: now().toISOString(), state: 'sending', operation }]);
       return attempt(key);
     },
     retry(key) {
@@ -68,8 +70,9 @@ export function createOutbox({ prepare, onSent = () => {}, wait = (ms) => new Pr
 /** A conversation's items on their way, as timeline events. */
 export function pendingEvents(items, { roomId, threadRootEventId = null, viewerId }) {
   return items.filter((i) => i.roomId === roomId && (i.threadRootEventId ?? null) === threadRootEventId).map((i) => ({
-    id: i.key, createdAt: i.createdAt, actorId: viewerId, pending: { state: i.state, error: i.error, final: i.final },
-    event: { kind: 'messagePosted', roomId, body: i.body, attachments: [], reactions: [], replyCount: 0, threadParticipants: [],
+    id: i.key, createdAt: i.createdAt, actorId: viewerId, pending: { state: i.state, error: i.error, final: i.final, progress: i.progress },
+    event: { kind: 'messagePosted', roomId, body: i.body, reactions: [], replyCount: 0, threadParticipants: [], linkPreview: i.linkPreview,
+      attachments: (i.files ?? []).map(({ file, description }, n) => ({ id: `${i.key}-${n}`, filename: file.name, contentType: file.type, size: file.size, description })),
       threadRootEventId: threadRootEventId ?? undefined, inReplyTo: i.inReplyTo },
   }));
 }

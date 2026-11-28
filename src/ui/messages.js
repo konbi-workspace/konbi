@@ -3,11 +3,13 @@
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, InfoBar, LinkButton, Loading } from '@plugin-host/ui';
 import { actionsFor, references } from '../lib/actions.js';
+import { kindOf } from '../lib/files.js';
 import { getApi } from '../lib/host.js';
 import { pendingEvents } from '../lib/outbox.js';
 import { beforeWindow, clockLabel, dayLabel, latestMessageId, rows, systemText } from '../lib/timeline.js';
 import { typingText } from '../lib/typing.js';
 import * as view from '../lib/view.js';
+import { Attachments, LinkCard, Sending } from './attachments.js';
 import { Composer } from './composer.js';
 import { useReactive, useSubscription, useVisible } from './hooks.js';
 import { useSuggest } from './message-box.js';
@@ -17,6 +19,7 @@ import { EmojiPicker } from './pickers.js';
 import { Menu } from './popover.js';
 import { useRoom, useWho } from './room.js';
 import { Scroller } from './scroller.js';
+import { Viewer } from './viewer.js';
 
 const NEW_PAGES = 4;                                      // read back this far for the first unread
 const FLASH_MS = 2000;
@@ -68,11 +71,14 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
   const [flash, setFlash] = useState(null);
   const [editing, setEditing] = useState(null);           // { key, id, body }
   const [open, setOpen] = useState(null);                 // { kind: 'react' | 'more', anchor, ... }
+  const [viewing, setViewing] = useState(null);           // { event, file }: ids of a picture shown large
   const wasUnread = useRef(unread);
   const marked = useRef(null);
   if (marked.current === null) wasUnread.current = unread;  // as it was before reading
   const latest = data ? latestMessageId(data.events) : null;
   const close = useCallback(() => setOpen(null), []);
+  const closeViewer = useCallback(() => setViewing(null), []);
+  const goViewer = useCallback((file) => setViewing((v) => v && { ...v, file: file.id }), []);
 
   // Reading: the newest message in view, in a window someone can see.
   useEffect(() => {
@@ -153,8 +159,49 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
     .then(() => setEditing(null))
     .catch((error) => { failed('The change couldn’t be saved.')(); throw error; });
 
+  const allowed = (event) => actionsFor(event, { viewerId: server.viewerId, may: room.may, editWindowSeconds: server.serverInfo.messageEditWindowSeconds, threading: room.threading, inThread: !!threadId });
+  const download = async (file) => {
+    try {
+      const body = await services.original(roomId, file);
+      await getApi().ui.downloadFile({ content: new Uint8Array(body), filename: file.filename, contentType: file.contentType });
+    } catch (error) {
+      // Bulwark refuses some kinds (pages, programs) and names itself in the reason.
+      failed(String(error?.message).includes('ui.downloadFile') ? `Bulwark doesn’t let ${file.filename} be downloaded from Chat.` : `${file.filename} couldn’t be downloaded.`)();
+    }
+  };
+  const preview = async (file) => {
+    try {
+      const body = await services.original(roomId, file);
+      await getApi().ui.openFile({ content: new Uint8Array(body), filename: file.filename, contentType: 'application/pdf' });
+    } catch { failed(`${file.filename} couldn’t be opened.`)(); }
+  };
+  const removeFile = async (event, file) => {
+    const sure = await getApi().ui.confirm({ title: `Remove ${file.filename}?`, message: 'It disappears for everyone. This can’t be undone.', confirmLabel: 'Remove', danger: true });
+    if (sure) services.messages.deleteAttachment(roomId, references(event).editId, file.id).then(closeViewer).catch(failed('The file couldn’t be removed.'));
+  };
+  /** A message's files and the preview of its link. */
+  const media = (row, message) => {
+    const { event } = row;
+    if (event.pending) {
+      return [message.files.length ? h(Sending, { key: 'files', files: message.files, progress: event.pending.progress, failed: event.pending.state === 'failed' }) : null,
+        message.preview ? h(LinkCard, { key: 'link', preview: message.preview, services }) : null];
+    }
+    const mine = allowed(event).delete;
+    return [
+      message.files.length ? h(Attachments, { key: 'files', files: message.files, services, roomId, onDownload: download,
+        onView: (file) => setViewing({ event: event.id, file: file.id }),
+        actions: (file) => [
+          kindOf(file) === 'pdf' ? { icon: 'eye', label: `Open ${file.filename}`, onClick: () => preview(file) } : null,
+          { icon: 'download', label: `Download ${file.filename}`, onClick: () => download(file) },
+          mine ? { icon: 'trash', label: `Remove ${file.filename}`, onClick: () => removeFile(event, file) } : null,
+        ].filter(Boolean) }) : null,
+      message.preview ? h(LinkCard, { key: 'link', preview: message.preview, services, openLink,
+        onRemove: mine ? () => services.messages.deleteLinkPreview(roomId, references(event).editId, message.preview.url).catch(failed('The preview couldn’t be removed.')) : undefined }) : null,
+    ];
+  };
+
   const actions = (row, message) => {
-    const may = actionsFor(row.event, { viewerId: server.viewerId, may: room.may, editWindowSeconds: server.serverInfo.messageEditWindowSeconds, threading: room.threading, inThread: !!threadId });
+    const may = allowed(row.event);
     const refs = references(row.event);
     const more = [
       may.edit && row.event.event.body != null ? { icon: 'pencil', label: 'Edit', onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
@@ -184,6 +231,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
     if (threadId && row.event.event.echoOfEventId) message.note = null;
     if (message.note && onOpenThread) message.note = h('button', { type: 'button', onClick: () => onOpenThread(references(row.event).threadId), style: { ...plainButton, color: 'var(--color-primary)' } }, message.note);
     if (message.reply) { const answered = row.event.event.inReplyTo; message.reply.onClick = () => jump(answered); }
+    message.media = media(row, message);
     const state = row.event.pending;
     if (state) {
       message.pending = { ...state, ...(state.state === 'failed' ? {
@@ -216,7 +264,12 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, o
     }, items.filter((row, i) => !(threadId && i === 0 && row.type === 'day')).map(draw));
   }
 
+  const viewed = viewing ? find(viewing.event) : null;
+  const pictures = (viewed?.event.attachments ?? []).filter((f) => ['image', 'video'].includes(kindOf(f)));
+
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
+    pictures.some((f) => f.id === viewing?.file) ? h(Viewer, { files: pictures, at: viewing.file, services, roomId, onGo: goViewer, onClose: closeViewer, onDownload: download,
+      onRemove: allowed(viewed).delete ? (file) => removeFile(viewed, file) : undefined }) : null,
     data.error && items.length ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: 'Messages couldn’t be read.' },
       h(LinkButton, { icon: 'refresh', onClick: present }, 'Retry')) : null,
     body,

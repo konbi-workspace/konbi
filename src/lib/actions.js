@@ -10,7 +10,7 @@ export function permissions(viewerState) {
   return {
     // Before the room's state is known, nothing is held back: the server decides.
     post: !viewerState || granted.has('message.post'), thread: granted.has('message.post-in-thread'),
-    react: granted.has('message.react'), manage: granted.has('message.manage'), echo: granted.has('message.echo'),
+    attach: granted.has('message.attach'), react: granted.has('message.react'), manage: granted.has('message.manage'), echo: granted.has('message.echo'),
     unhurried: granted.has('message.manage') || granted.has('room.manage'),
   };
 }

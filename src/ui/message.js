@@ -30,7 +30,7 @@ function Attachment({ file }) {
 
 /**
  * message: { id, person, time, clock (the time in short), fullTime, body, deleted, edited, mention, pending, note,
- *            reply: { name, text, onClick }, attachments, reactions,
+ *            reply: { name, text, onClick }, attachments (the design's), media, reactions,
  *            thread: { count, last, people, onOpen } }
  * actions: [{ icon, label, onClick(event) }]. `editor` takes the text's place;
  * `isName(name)` says which "@name"s to mark; `flash` points the message out.
@@ -62,6 +62,7 @@ export function Message({ message, grouped = false, actions, onToggleReaction, o
         formatted,
         message.edited ? h('span', { style: { fontSize: 11, color: muted, marginInlineStart: 4 } }, '(edited)') : null),
     (message.attachments ?? []).map((file) => h(Attachment, { key: file.id ?? file.name, file })),
+    message.media ?? null,
     pending ? h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: pending.state === 'failed' ? 'var(--color-destructive)' : muted } },
       pending.state === 'failed' ? pending.error : 'Sending…',
       pending.onRetry ? h(LinkButton, { icon: 'refresh', onClick: pending.onRetry }, 'Retry') : null,
