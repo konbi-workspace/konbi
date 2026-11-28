@@ -59,6 +59,14 @@ a.put("bob", rec)
 s, got = provision("api", "bob")
 ok(s == 200 and viewer(got["secret"])[0] == 200 and a.record("bob")["password"] != password, "recovers after someone else changed the password")
 
+# A username stays the person's.
+rec = a.record("alice"); mine = a.access_token("alice", rec)
+status, d = chatto.api("/api/connect/chatto.api.v1.UserService/UpdateUserProfile", {"userId": rec["id"], "login": "alice-renamed", "updateMask": "login"}, mine)
+ok(status >= 400 and chatto.get_user(rec["id"])["login"] == "alice", "a person can't change their own username")
+chatto.operator("UpdateUser", {"userId": rec["id"], "login": "alice-renamed"})            # as an admin could
+with a.locked("alice"): a.keep_login("alice", rec)
+ok(chatto.get_user(rec["id"])["login"] == "alice", "a changed username is given back")
+
 # A username given to someone else, on a copy of the state: the running service doesn't see it.
 service = a.record(a.SERVICE)
 a.STATE = "/tmp/check-chat.json"

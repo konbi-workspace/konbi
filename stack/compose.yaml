@@ -389,6 +389,10 @@ services:
       CHATTO_AUTH_PROVIDERS_0_CLIENT_ID: chat
       CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET: ${CHAT_OIDC_SECRET}
       CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION: "false"
+      # Usernames are the directory's: nobody renames their own linked account, or unlinks
+      # it to do so (chat-service finds accounts by username).
+      CHATTO_AUTH_PROVIDERS_0_MANAGE_USERNAMES: "true"
+      CHATTO_AUTH_PROVIDERS_0_ALLOW_UNLINKING: "false"
       # Browser push, with Chat's own key. The subject is a contact the push services can see.
       CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
       CHATTO_ASSET_PROCESSING_ENABLED: "true"

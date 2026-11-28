@@ -52,7 +52,10 @@ class Chatto:
             return {"member": {"user": self.users[uid]}}
         if not user: raise chatto.Error(f"operator {method}", code="not_found")
         if method == "SetUserPassword": user["password"] = body["password"]
-        if method == "UpdateUser": user.update({k: v for k, v in body.items() if k != "userId"})
+        if method == "GetUser": return {"member": {"user": user}}
+        if method == "UpdateUser":
+            if "login" in body: assert self.find_user(body["login"]) in (None, user), "login taken"
+            user.update({k: v for k, v in body.items() if k != "userId"})
         if method == "ListUserExternalIdentities":
             return {"identities": [{"subjectHash": s} for s, who in self.links.items() if who == user["id"]]}
         if method == "UnlinkUserExternalIdentity": del self.links[body["subjectHash"]]
@@ -66,6 +69,9 @@ class Chatto:
 
     def exists(self, user_id):
         return user_id in self.users
+
+    def get_user(self, user_id):
+        return self.users.get(user_id)
 
     def api(self, path, body, token=None):
         if path == "/auth/login":
@@ -90,7 +96,7 @@ class Service(unittest.TestCase):
                    mock.patch.object(accounts, "log", lambda text: None),
                    mock.patch.object(directory, "lookup", lambda uid: self.people.get(uid)),
                    mock.patch.object(directory, "members", lambda: {u: p for u, p in self.people.items() if p.member})]
-        patches += [mock.patch.object(chatto, name, getattr(self.chatto, name)) for name in ("operator", "find_user", "exists", "api")]
+        patches += [mock.patch.object(chatto, name, getattr(self.chatto, name)) for name in ("operator", "find_user", "exists", "get_user", "api")]
         for p in patches: p.start(); self.addCleanup(p.stop)
         accounts._tickets.clear()
 
@@ -113,6 +119,38 @@ class Service(unittest.TestCase):
         self.people["alice"] = person("alice", name="Alice Martin"); accounts.sync_once()
         self.assertEqual((self.user("alice")["displayName"], accounts.record("alice")["admin"]), ("Alice Martin", False))
         self.assertEqual(sum(m == "CreateUser" for m, _ in self.chatto.calls), 2)
+
+    def test_a_renamed_account_gets_its_username_back(self):
+        token = accounts.issue_api("alice"); rec = accounts.record("alice")
+        self.user("alice")["login"] = "someone-else"
+        accounts.sync_once()
+        self.assertEqual((self.user("alice")["login"], accounts.record("alice")["id"]), ("alice", rec["id"]))
+        # Also when the token ends first: the same account, no new one.
+        self.user("alice")["login"] = "again"; made = len(self.chatto.users)
+        rec = accounts.record("alice"); rec.pop("token"); rec.pop("refresh"); accounts.put("alice", rec)
+        self.assertNotEqual(accounts.issue_api("alice"), token)
+        self.assertEqual((self.user("alice")["login"], len(self.chatto.users)), ("alice", made))
+
+    def test_taking_a_colleagues_username_gives_nothing(self):
+        accounts.issue_api("alice"); mine = accounts.record("alice")["id"]
+        for name in ("carol", accounts.SERVICE):          # before they have an account
+            self.chatto.users[mine]["login"] = name
+            if name == "carol":
+                self.people["carol"] = person("carol"); accounts.issue_api("carol")
+                self.assertNotEqual(accounts.record("carol")["id"], mine)
+                self.assertEqual(self.user("carol")["login"], "carol")
+            else:
+                accounts._service_token()
+                self.assertNotEqual(accounts.record(name)["id"], mine)
+            self.assertNotIn(self.chatto.users[mine]["login"], ("carol", accounts.SERVICE))
+        accounts.sync_once()
+        self.assertEqual((self.chatto.users[mine]["login"], accounts.record("alice")["id"]), ("alice", mine))
+
+    def test_two_people_who_swapped_usernames_get_them_back(self):
+        accounts.sync_once(); a, b = self.user("alice"), self.user("bob")
+        a["login"], b["login"] = "bob", "alice"
+        accounts.sync_once()
+        self.assertEqual((a["login"], b["login"]), ("alice", "bob"))
 
     def test_leaving_closes_everything_and_coming_back_opens_the_same_account(self):
         token = accounts.issue_api("bob"); key = accounts.issue_tickets_key("bob"); ticket = accounts.new_ticket(key)

@@ -37,12 +37,15 @@ def api(path, body, token=None):
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r: return r.status, parse(r.read())
     except urllib.error.HTTPError as e: return e.code, parse(e.read())
 
-def exists(user_id):
-    try: operator("GetUser", {"userId": user_id})
+def get_user(user_id):
+    """The account, or None when Chatto has none of this id."""
+    try: return operator("GetUser", {"userId": user_id})["member"]["user"]
     except Error as e:
-        if e.code == "not_found": return False
+        if e.code == "not_found": return None
         raise
-    return True
+
+def exists(user_id):
+    return get_user(user_id) is not None
 
 def find_user(login):
     found = operator("ListUsers", {"search": login}).get("users") or []

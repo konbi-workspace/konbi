@@ -78,11 +78,47 @@ def _create(p, password):
     log(f"chat account {p.uid}: created without an address, another account holds it")
     return chatto.operator("CreateUser", body)["member"]["user"]
 
+# ---- usernames ----
+# An account's username is its person's: the service signs in and finds accounts by it.
+# Chatto refuses a person's own change once their Authelia sign-in is linked (compose.yaml);
+# what happens before that, or by an admin, is undone here.
+def _owner(user_id):
+    """Whose account this is, by the records."""
+    return next((uid for uid, rec in read()["people"].items() if rec["id"] == user_id), None)
+
+def _rename(user_id, login):
+    chatto.operator("UpdateUser", {"userId": user_id, "login": login})
+    chatto.operator("ClearUsernameCooldown", {"userId": user_id})
+
+def _holder(uid, own_id=None):
+    """The account that may be this person's by its username. Someone else's account that
+    took the name gives it up (its owner gets their own back at their next sync)."""
+    user = chatto.find_user(uid)
+    if not user or user["id"] == own_id: return user
+    owner = _owner(user["id"])
+    if not owner or owner == uid: return user
+    _rename(user["id"], f"{owner[:40].rstrip('.')}-back-{secrets.token_hex(4)}")
+    log(f"chat account {owner}: had taken the username {uid}; renamed")
+    return None
+
+def keep_login(uid, rec):
+    """Gives the person's account its username back. False when the account is gone.
+    Call with their lock."""
+    user = chatto.get_user(rec["id"])
+    if not user: return False
+    if user["login"].lower() == uid.lower(): return True
+    other = _holder(uid, rec["id"])
+    if other and other["id"] != rec["id"]:                # an account nobody has a record of
+        _rename(other["id"], f"{uid[:40].rstrip('.')}-other-{secrets.token_hex(4)}")
+    _rename(rec["id"], uid)
+    log(f"chat account {uid}: username restored")
+    return True
+
 def _take_or_create(p):
     """A record for the person: a new account, or the one of this username that no record
     knows (the state was lost), with a new password."""
     password = secrets.token_urlsafe(30)
-    user = chatto.find_user(p.uid)
+    user = _holder(p.uid)
     taken = bool(user)
     if taken: chatto.operator("SetUserPassword", {"userId": user["id"], "password": password})
     else: user = _create(p, password)
@@ -111,14 +147,12 @@ def forget(uid):
 def retire(uid, rec):
     """The username now belongs to someone else: the earlier account is deactivated, loses
     its Authelia sign-in and gives up the username. Safe to run again after a failure."""
-    if not chatto.exists(rec["id"]): return forget(uid)   # deleted in Chatto: nothing to keep closed
+    current = chatto.get_user(rec["id"])
+    if not current: return forget(uid)                    # deleted in Chatto: nothing to keep closed
     set_active(uid, rec, False)
     for identity in chatto.operator("ListUserExternalIdentities", {"userId": rec["id"]}).get("identities") or []:
         chatto.operator("UnlinkUserExternalIdentity", {"userId": rec["id"], "subjectHash": identity["subjectHash"]})
-    user = chatto.find_user(uid)
-    if user and user["id"] == rec["id"]:
-        chatto.operator("UpdateUser", {"userId": rec["id"], "login": f"{uid[:50].rstrip('.')}-left-{secrets.token_hex(4)}"})
-    chatto.operator("ClearUsernameCooldown", {"userId": rec["id"]})
+    if current["login"].lower() == uid.lower(): _rename(rec["id"], f"{uid[:50].rstrip('.')}-left-{secrets.token_hex(4)}")
     with change() as state:
         state["people"].pop(uid, None)
         state["retired"].append({"uid": uid, "id": rec["id"], "at": int(time.time())})
@@ -126,7 +160,8 @@ def retire(uid, rec):
 
 def _reset(uid, rec):
     """A new password for the account; drops the record when the account is gone."""
-    user = chatto.find_user(uid)
+    # By its id first: a renamed account is still theirs.
+    user = {"id": rec["id"]} if keep_login(uid, rec) else _holder(uid)
     if not user:
         forget(uid)
         raise Error("account is gone, made again at the next request")
@@ -296,6 +331,7 @@ def sync_once():
         try:
             with locked(uid):
                 rec = ensure(p)
+                keep_login(uid, rec)
                 set_name(uid, rec, p.name); set_admin(uid, rec, p.admin)
                 if PROVIDER: link(uid, rec, known.get(uid))
         except Exception as e: log(f"chat account {uid}: {e}")                      # the others still are

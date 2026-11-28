@@ -212,7 +212,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 |---|---|
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
-| `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, a reused username, refused password routes (ends alice's and bob's Chat sessions) |
+| `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, usernames (own changes refused, others undone, a reused one), refused password routes (ends alice's and bob's Chat sessions) |
 | `OUT=<dir> sh tests/run_chat.sh` | The app in a browser: rooms, live unread, reconnect, dark, phone (posts as bob, stops the relay for a moment) |
 | `OUT=<dir> sh tests/run_chat_talk.sh` | Conversations in two browsers: writing, typing, drafts, "New" line, older messages, a failed send (posts about 80 test messages, stops Chatto for a moment) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_threads` | Replies, threads, reactions, edit, delete, suggestions, slow mode (posts about 30 test messages; makes bob an admin for a moment to set up the room `slow-check`, archived afterwards) |
