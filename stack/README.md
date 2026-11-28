@@ -185,6 +185,12 @@ waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
 - Accounts and offboarding (changes alice's and bob's Chat sessions):
   `docker compose -f compose.yaml -f compose.chat.yaml exec -T sftpgo-hooks python - < tests/check_chat_accounts.py`
 - Calls (proof 5): `sh tests/run_chat_call_proof.sh`.
+- Authelia sign-in to Chatto's web app (proof 4): `sh tests/run_chat_signin_proof.sh` (pauses
+  `sftpgo-hooks` for a few seconds and deactivates bob for its last step). Unit tests: `tests/test_chat.py`.
+
+Authelia: with `compose.chat.yaml` it gets a `chat` client (members of `konbi`); starting or removing
+Chat recreates it, so people sign in to it again. `chat-subjects` exports its user identifiers
+(no network; it holds Authelia's storage key and database).
 
 - A later `docker compose up -d` with the base file alone puts Bulwark and `sftpgo-hooks` back without
   Chat's settings. Use both files while testing Chat.
