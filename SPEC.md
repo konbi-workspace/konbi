@@ -5,9 +5,8 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P6 have
-been run on the dev stack (section 15.1), and lip has accepted the screen's design
-(7.1). Statements marked *(to prove)* are still open.
+Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1); **M1 Base is under
+way**. Statements marked *(to prove)* are still open.
 
 ## 1. Goal and rules
 
@@ -123,7 +122,7 @@ signed in with Authelia and got their own accounts; someone outside the group wa
 refused by Authelia, a deactivated person by Chatto.
 
 - That container holds Authelia's storage key and can write its database: as sensitive
-  as Authelia itself.
+  as Authelia itself (accepted by lip, 2026-11-28).
 - A new member can sign in this way only after both have run (up to two sync intervals,
   10 minutes by default).
 - Accounts and identifiers follow the username: a username given to another person
@@ -131,7 +130,7 @@ refused by Authelia, a deactivated person by Chatto.
 - *(to prove: Chatto's mobile and desktop apps, which need the public address.)*
 
 ### 5.4 Access, roles, leaving
-- Access: members of the group chosen in open question 1 (proposed: `konbi`).
+- Access: members of the group `konbi` (decided, 18.1).
 - `lldap_admin` gets Chatto's admin role; LLDAP groups are also mapped for OIDC
   sign-in (`group_roles`).
 - Leaving the group or LLDAP: the service deactivates the account (admin
@@ -455,7 +454,9 @@ No dates: M0 gives the first basis for an estimate.
 ### 15.1 M0 results so far (2026-11-28)
 
 On 2026-11-28 lip compared this with showing Chatto's own interface inside Bulwark
-and chose to continue with the rebuilt plugin. The go / no-go is still open.
+and chose to continue with the rebuilt plugin. The same day, after accepting the
+screen's design, lip decided **go**: Chat for everyone in `konbi`, and
+`chat-subjects` reading Authelia's database is accepted.
 
 | Proof | Result | Still open |
 |---|---|---|
@@ -532,7 +533,7 @@ tasks and events from a message, AI summaries of a thread.
 
 ## 18. Open questions
 
-1. **Who gets Chat**: everyone in `konbi` (proposed), or a new `chat` group?
+1. **Who gets Chat**: everyone in `konbi` (decided 2026-11-28).
 2. **Not rebuilt** (marked C in section 9): Chatto's desktop and mobile apps and
    installable web app, several servers at once, its sign-in and setup pages,
    AT Protocol sign-in, history import and export. Agreed?
