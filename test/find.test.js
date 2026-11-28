@@ -58,7 +58,7 @@ describe('the quick switcher', () => {
     expect(ranked(items, '#bruno')).toEqual([]);
   });
   it('shows the places open lately first, then each kind', () => {
-    expect(labels(ranked(items, '', ['room 3', 'room gone']))).toEqual([['Recent', ['Bruno Berg']], ['Pages', ['Notifications', 'Threads']], ['Rooms', ['design', 'general']]]);
+    expect(labels(ranked(items, '', ['room 3', 'room gone']))).toEqual([['Recent', ['Bruno Berg']], ['Pages', ['Notifications', 'Settings', 'Threads']], ['Rooms', ['design', 'general']]]);
   });
   it('puts a place open lately above another as good', () => {
     const two = catalogue({ rows: [{ id: 'a', kind: 'room', name: 'sales-a', members: [] }, { id: 'b', kind: 'room', name: 'sales-b', members: [] }] });

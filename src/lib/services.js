@@ -1,5 +1,7 @@
 // What conversations share while the frame lives: messages on their way, drafts, who is
 // typing, and the colleagues' mail addresses (for their colours, as in Mail).
+import { createAccountAPI } from '@chatto/client/api/account';
+import { createUserAPI } from '@chatto/client/api/users';
 import { createAttachmentAPI } from '@chatto/client/api/attachments';
 import { createLinkPreviewAPI } from '@chatto/client/api/linkPreviews';
 import { createMessageAPI } from '@chatto/client/api/messages';
@@ -18,6 +20,8 @@ import { dismissals } from './notice.js';
 import { createOutbox } from './outbox.js';
 import { availability } from './search.js';
 import { recents } from './switcher.js';
+import { createAvatars } from './avatars.js';
+import { composerPrefs } from './preferences.js';
 import { pinsSeen } from './pins.js';
 import { createSeen } from './seen.js';
 import { trackPresence } from './status.js';
@@ -90,6 +94,10 @@ export function conversationServices(server, { storage, loadPeople, origin, read
     canSearch: () => search.getStatus().then((s) => availability(s.state) === 'ready', () => false),
     search,
     recents: recents(storage, server.viewerId),
+    avatars: createAvatars(assets),
+    composer: composerPrefs(storage, server.viewerId),
+    account: server.connection.getAPI(createAccountAPI),
+    profile: server.connection.getAPI(createUserAPI),
     outbox, typing, typed, people, messages, attachments, assets, freshUrl,
     fetchPreview: (url) => previews.fetchLinkPreview(url),
     fileDrafts: createFileDrafts({ limits: () => ({ maxUploadSize: server.serverInfo.maxUploadSize, videoProcessingEnabled: server.serverInfo.videoProcessingEnabled }) }),

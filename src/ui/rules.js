@@ -1,15 +1,14 @@
-// Notification rules, laid out as the app's own settings: what notifies, per cause,
-// everywhere or at one place.
+// Notification rules, a tab of the settings: what notifies, per cause, everywhere or at
+// one place.
 import { createElement as h, useEffect, useState } from 'react';
-import { Button, EmptyState, Loading, Select, SettingRow, ToolbarButton } from '@plugin-host/ui';
+import { Button, EmptyState, Loading, Section, Select, SettingRow } from '@plugin-host/ui';
 import { createNotificationAPI } from '@chatto/client/api/notifications';
 import { getApi } from '../lib/host.js';
 import { causes, choice, places, saved } from '../lib/rules.js';
-import { Screen, Toolbar } from './screen.js';
 import { muted } from './parts.js';
 
 /** `all`: the menu's rooms (lib/rooms.js sidebar); `route.scope`: the place shown. */
-export function Rules({ server, route, all, narrow, onMenu, show }) {
+export function Rules({ server, route, all, show }) {
   const list = places(all.groups, [...all.direct, ...(all.hidden ?? [])]);
   const place = list.find((p) => p.scope.kind === route.scope.kind && p.scope.id === route.scope.id) ?? null;
   const key = place?.value;
@@ -37,7 +36,7 @@ export function Rules({ server, route, all, narrow, onMenu, show }) {
   else if (read.key !== key) body = h(Loading, { label: 'Reading the rules' });
   else if (read.error) body = h(EmptyState, { icon: 'alert-triangle', title: 'The rules couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => { setRead({ key: null }); setAttempt((n) => n + 1); } }, 'Retry') });
   else {
-    body = h('div', { style: { maxWidth: 640, padding: '4px 16px 24px' } },
+    body = h('div', null,
       causes({ kind: place.scope.kind, direct: place.direct }).map(({ field, label }) => {
         const { value, options } = choice(read.policy, field, place.scope.kind);
         return h(SettingRow, { key: field, label, htmlFor: `rule-${field}` },
@@ -46,9 +45,7 @@ export function Rules({ server, route, all, narrow, onMenu, show }) {
       h('p', { style: { margin: '16px 0 0', fontSize: 12, color: muted } }, 'These rules follow you to every device. Push to a closed webmail comes with a later version.'));
   }
 
-  return h(Screen, { title: 'Notification rules', narrow, onMenu,
-    actions: h(ToolbarButton, { icon: 'arrow-left', label: 'Notifications', compact: narrow, onClick: () => show('notifications') }),
-    toolbar: h(Toolbar, null, h(Select, { 'aria-label': 'Where', value: place?.value ?? '', options: (place ? list : [{ value: '', label: 'Choose a place' }, ...list]).map(({ value, label }) => ({ value, label })),
-      onChange: (v) => { const to = list.find((p) => p.value === v); if (to) show(to.path); } })),
-  }, body);
+  const where = h(Select, { 'aria-label': 'Where', value: place?.value ?? '', options: (place ? list : [{ value: '', label: 'Choose a place' }, ...list]).map(({ value, label }) => ({ value, label })),
+    onChange: (v) => { const to = list.find((p) => p.value === v); if (to) show(to.path); } });
+  return h(Section, { title: 'Notification rules', description: 'What notifies you, everywhere or in one place.' }, where, body);
 }

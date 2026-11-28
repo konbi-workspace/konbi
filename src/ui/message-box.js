@@ -69,6 +69,7 @@ export function MessageBox({ server, services, roomId, threadId, placeholder, na
       files: files.length ? files : undefined, linkPreviewToken: preview?.previewToken, linkPreview: preview ?? undefined });
   };
   return h(Composer, {
+    prefs: services.composer,
     placeholder, onSend: send, onTyping: typing, drafts: services.drafts, draftKey: key, narrow, services,
     onFiles: may.attach ? takeFiles(services, key) : undefined, ready: may.attach && waiting.length > 0,
     pickers: true, suggest, focusKey: reply?.id, onCancel: reply ? onCancelReply : undefined,

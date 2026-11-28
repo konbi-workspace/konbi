@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### 0.3.0 (M3 Daily use, in progress)
+### 0.3.0 (M3 Daily use)
 
 - **Notifications** in the menu: what asks for your attention by day, filtered by unread
   and kind, opening the exact message, with delete and "Dismiss read".
@@ -27,9 +27,16 @@
   with the permission.
 - **Room notices** under the room's header, dismissable, with an editor for those who may.
 - **Invitations**: invite people to a room; accept or decline one in the room itself.
+- **Settings** at the foot of the menu: your picture, name and About; your account;
+  notification rules; whether Enter or Ctrl+Enter sends; your time zone, 12 or 24
+  hours, and whether others see your local time. The webmail's Settings → Chat leads
+  there.
+- People's own pictures show beside their names.
+- Usernames come from the directory and aren't changed in Chat.
 - Fixed: messages sent quickly could arrive out of order; a linked message could be
   pushed half out of view.
-- Needs the new permission to show notifications.
+- Needs the new permissions to show notifications and to add a section to the webmail's
+  Settings.
 
 ### 0.2.0 (M2 Conversations)
 

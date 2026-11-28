@@ -12,9 +12,11 @@ export function useRoom(server, roomId) {
 /** who(id, actor, known): a person to draw, as they are now. */
 export function useWho(server, services) {
   const addresses = useSubscription(services.people, () => services.people.addresses);
+  const pictures = useSubscription(services.avatars, services.avatars.version);
   return useMemo(() => (id, actor, known) => {
     // One's own first message is on its way before any window knows its writer.
     const now = known ?? server.projection.users.get(id)?.user ?? (id === server.viewerId ? server.viewerUser : undefined);
-    return view.person(id, now ? { ...actor, ...now, deleted: actor?.deleted } : actor, { addresses, presence: server.presence.get(id) });
-  }, [server, addresses]);
+    const user = now ? { ...actor, ...now, deleted: actor?.deleted } : actor;
+    return view.person(id, user, { addresses, presence: server.presence.get(id), picture: services.avatars.address(user?.avatarUrl) });
+  }, [server, addresses, pictures]);
 }

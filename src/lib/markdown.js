@@ -2,6 +2,7 @@
 // (SPEC 6.5). The parser and its settings follow Chatto 0.6.0 (docs/fdr/FDR-032 there);
 // every element and attribute here is chosen by this file, so message text can only
 // ever become text, an allowed link address, or a picture shown as an image.
+import { dateTimeLabel } from './timeline.js';
 import MarkdownIt from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import { createLowlight, common } from 'lowlight';
@@ -86,7 +87,7 @@ function prose(written, ctx) {
     if (f.name) out.push(h('span', { key, className: 'chat-mention' }, `@${f.name}`));
     else {
       const date = new Date(f.time);
-      out.push(h('time', { key, className: 'chat-time', dateTime: date.toISOString() }, date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })));
+      out.push(h('time', { key, className: 'chat-time', dateTime: date.toISOString() }, dateTimeLabel(date)));
     }
     at = f.end;
   }

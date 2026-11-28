@@ -2,6 +2,7 @@
 // all of it, with its editor for those who may write it.
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Button, EmptyState, InfoBar, LinkButton, Loading, Textarea, ToolbarButton } from '@plugin-host/ui';
+import { dateTimeLabel } from '../lib/timeline.js';
 import { getApi } from '../lib/host.js';
 import { renderMessage } from '../lib/markdown.js';
 import { length, MAX_NOTICE, noticeActions, noticeView } from '../lib/notice.js';
@@ -76,7 +77,7 @@ export function NoticePanel({ server, services, roomId, narrow, onClose }) {
   else if (!notice) body = h(EmptyState, { icon: 'speakerphone', title: 'This room has no notice', actions: may?.editNotice ? h(Button, { icon: 'edit', onClick: () => setEditing(true) }, 'Write one') : undefined });
   else {
     body = h('article', { style: { padding: 14, display: 'flex', flexDirection: 'column', gap: 10 } },
-      notice.at ? h('div', { style: { fontSize: 12, color: muted } }, `Published ${notice.at.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`) : null,
+      notice.at ? h('div', { style: { fontSize: 12, color: muted } }, `Published ${dateTimeLabel(notice.at)}`) : null,
       h(Text, { body: notice.body }),
       may?.editNotice ? h('div', null, h(Button, { size: 'sm', variant: 'secondary', icon: 'edit', onClick: () => setEditing(true) }, 'Edit notice')) : null);
   }

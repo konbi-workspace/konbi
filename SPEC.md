@@ -336,7 +336,7 @@ then holds is still to check.
 | Clean addresses | `/apps/chat/r/<room>`, `…/t/<thread>`, `…/m/<message>`, `/apps/chat/dm/<person>`, `/apps/chat/search`, `/apps/chat/settings/…`, `/apps/chat/admin/…` |
 | Notifications | Bulwark notifications while open (6.7); push when closed (M6) |
 | Call panel (K2) | Stays visible while moving between apps |
-| Settings section | Per person: notifications, composer, voice, time, language |
+| Settings | In Chat (`/apps/chat/settings/…`), where they take effect at once: profile, account, notifications, writing, time. The webmail's Settings → Chat leads there. Voice comes with calls (M4), language with the three languages (M6); light or dark is the webmail's |
 | Command palette | Open a room, start a direct message, search messages |
 
 Phone layout is part of each milestone's "done when", finished in M6.
@@ -350,7 +350,7 @@ sent (`src/ui/design/`). It has no entry in the app bar.
 | Menu (256 px) | As Mail's: app name and New message, a jump field, Notifications, Threads, folding groups with bold headings for rooms and direct messages; the open row with a blue edge; unread rows bold with a count; your own status at the bottom |
 | Room header (56 px) | Name and topic; Call, Search, Pinned, Members, More as the app's toolbar buttons |
 | Running call | The app's information bar with Join |
-| Conversation | Mail's avatar colours and initials; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone) |
+| Conversation | Mail's avatar colours and initials, or the person's own picture; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone) |
 | Thread | A third column; takes the conversation's place below 1100 px |
 | Message box | One bordered field: attach, share from Drive, emoji, mention, formatting, Send |
 | Phone (below 760 px) | One column at a time: menu, conversation or thread |
@@ -363,7 +363,8 @@ initials and colours.
 Version 0.2.0 (M2) is the conversation part of that screen on real data: the menu,
 rooms to browse, join and leave, new direct messages, the timeline, threads, the message
 box with files, and the picture viewer. M3 adds Notifications, Search and Threads in the
-menu, your status at its foot, and Search, Pinned and Members in the room header.
+menu, your status and Settings at its foot, and Search, Pinned and Members in the room
+header.
 Nothing is drawn that does nothing yet: Call, Drive and formatting buttons come with
 their milestones.
 
@@ -378,6 +379,7 @@ their milestones.
 | Room notice | A tinted band under the header until dismissed; all of it, and its editor, beside the room |
 | Invitation | The invited room stands in the menu with an envelope; it opens on who invited you, how long it holds, Accept and Decline |
 | Quick switcher | Ctrl/⌘ K: places open lately, rooms, direct messages, people, `#` for rooms, `?` for messages, and "Next unread" |
+| Settings | As the webmail's settings: tabs, titled sections, a label with its control beside it, saved as chosen; only the profile's texts wait for "Save" |
 
 Keys, while Chat has the focus: Ctrl/⌘ K the switcher, Ctrl/⌘ / search in the open room,
 Alt+Shift+↓ the next unread.
@@ -402,7 +404,7 @@ Behaviour follows Chatto's feature records (`docs/fdr`, numbers in section 9).
 - **M3 Daily use:** notifications list and policies, unread marks; presence and
   status; My threads; search (page, filters, jump to message); quick switcher;
   member directory and profiles; pinned messages; room notices; room invitations;
-  every personal settings page.
+  the personal settings pages (voice with M4, language with M6).
 - **M4 Calls:** voice, camera, screen sharing, device choice and test,
   participants, connection quality, call permissions.
 - **M5 Management:** rooms and groups (create, order, archive, delete, members);
@@ -498,11 +500,12 @@ whole webmail.
 ## 11. Configuration
 
 Admin (plugin settings): Chatto address (`http://chatto:4000`), public address
-(`https://chat.<domain>`), service address (`http://chat-service:8005`). Version 0.2.0
-has no settings page: it uses the internal addresses, and the account service tells it
+(`https://chat.<domain>`), service address (`http://chat-service:8005`). Version 0.3.0
+has no admin settings page: it uses the internal addresses, and the account service tells it
 the public one (`CHAT_PUBLIC_URL`). Bulwark: both in `PLUGIN_PROXY_PRIVATE_ORIGINS`;
 `chat/api` and `chat/tickets` in `PLUGIN_PROVISION`. Manifest credentials, per person:
-`api`, `tickets`. Permissions: `http:proxy`, `ui:app-page`, `ui:download-file`.
+`api`, `tickets`. Permissions: `http:proxy`, `ui:app-page`, `ui:download-file`,
+`ui:notifications`, `ui:settings-section`.
 Chatto: video processing on, one at a time; files at most 25 MiB (6.2).
 
 ## 12. Behaviour and errors
@@ -663,7 +666,7 @@ Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
 `e2e_chat_files`, `e2e_chat_format`, `e2e_chat_interop`; with `run_chat.sh`,
 `e2e_chat_design.py` and `test_chat.py` (17).
 
-### 15.4 M3 results so far (2026-11-28)
+### 15.4 M3 results (2026-11-28)
 
 | Part | Result |
 |---|---|
@@ -672,9 +675,15 @@ Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
 | My threads | built, with search among them |
 | Search, quick switcher, next unread | built; search switched on in the stack (4) |
 | Members and profiles, pins, room notices, invitations | built |
-| Personal settings | not yet, but for the notification rules |
+| Personal settings | built: profile and picture, account, notification rules, writing (what sends), time zone, format and sharing. Own pictures now show beside names |
 
-Not built: a count on a menu row doesn't open the notification it counts (the row opens
+Not built, in settings: Chatto's visual editor (messages are written as Markdown);
+deleting one's account (it would be made again while the person has Chat: a decision for
+lip); adding an e-mail address (accounts come from the directory, and nothing sends
+mail); notification sounds; linking other sign-ins. Dates typed in search are read in
+the device's time zone.
+
+Not built otherwise: a count on a menu row doesn't open the notification it counts (the row opens
 the room); Chat has no sound of its own; a notice's editor offers no suggestions for
 @names; verified identities and a member's roles on the profile; actions on a member
 (management, M5); sent invitations can't be listed or withdrawn (Chatto offers no
@@ -687,8 +696,9 @@ plugin screen's less common icons appear a few seconds late after the page loads
 Fixed on the way: messages written quickly one after another could arrive out of order;
 a message opened by a link could be pushed half out of view by the "New" rule.
 
-Checks: `npm test` (167) and, with `run_chat_talk.sh`, `e2e_chat_daily`,
-`e2e_chat_people` and `e2e_chat_find` (two people, a phone, dark).
+Checks: `npm test` (177) and, with `run_chat_talk.sh`, `e2e_chat_daily`,
+`e2e_chat_people`, `e2e_chat_find` and `e2e_chat_settings` (two people, a phone,
+dark).
 
 ## 16. Testing
 

@@ -265,7 +265,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       onToggleReaction: mayReact ? (r) => react(row.event.id, r.name, r.mine) : undefined,
       onAddReaction: mayReact ? (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) : undefined,
       onPerson: onPerson && message.person.login ? () => onPerson(row.actorId) : undefined,
-      editor: editing?.key === row.key ? h(Composer, { placeholder: 'Edit the message', initial: editing.body, submit: { label: 'Save', icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true }) : null,
+      editor: editing?.key === row.key ? h(Composer, { placeholder: 'Edit the message', initial: editing.body, submit: { label: 'Save', icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true, prefs: services.composer }) : null,
     });
   };
 

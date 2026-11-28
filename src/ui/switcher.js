@@ -9,7 +9,7 @@ import { line, mix, muted, plainButton } from './parts.js';
 const PAUSE_MS = 300;
 const FOUND = 8;
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
-const ICONS = { room: 'hash', dm: 'message', person: 'user', 'page notifications': 'bell', 'page threads': 'messages', message: 'search', next: 'arrow-down' };
+const ICONS = { room: 'hash', dm: 'message', person: 'user', 'page notifications': 'bell', 'page threads': 'messages', 'page settings': 'settings', message: 'search', next: 'arrow-down' };
 
 /** Messages for "?words": null while asking, false when search doesn't answer. */
 function useMessages(services, query) {

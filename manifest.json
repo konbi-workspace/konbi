@@ -1,7 +1,7 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "konbi",
   "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads and files.",
   "type": "ui-extension",
@@ -9,7 +9,8 @@
     "http:proxy",
     "ui:app-page",
     "ui:download-file",
-    "ui:notifications"
+    "ui:notifications",
+    "ui:settings-section"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",

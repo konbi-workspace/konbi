@@ -1,5 +1,6 @@
 // A room's members and one person's profile (Chatto's feature records 022 and 025),
 // as plain values.
+import { hourOptions } from './timeline.js';
 const OFFLINE = new Set([0, 4, 5]);                       // unset, offline, look offline
 export const MOST_SHOWN = 200;                            // in one group, before "more"
 
@@ -25,5 +26,5 @@ export function memberGroups(members, { query = '', presence = (m) => m.presence
 /** The time where a person is, when they share their zone: "14:05". Null otherwise. */
 export function localTime(timezone, now = new Date(), locale = undefined) {
   if (!timezone) return null;
-  try { return new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: '2-digit', minute: '2-digit' }).format(now); } catch { return null; }
+  try { return new Intl.DateTimeFormat(locale, { timeZone: timezone, hour: '2-digit', minute: '2-digit', ...hourOptions() }).format(now); } catch { return null; }
 }

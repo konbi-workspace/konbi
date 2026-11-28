@@ -24,6 +24,7 @@ export function catalogue({ rows = [], people = [] }) {
   return [
     { id: 'page notifications', kind: 'page', label: 'Notifications', detail: '', path: 'notifications' },
     { id: 'page threads', kind: 'page', label: 'Threads', detail: '', path: 'threads' },
+    { id: 'page settings', kind: 'page', label: 'Settings', detail: '', path: 'settings' },
     ...rows.map((r) => ({
       id: `room ${r.id}`, kind: r.kind === 'dm' ? 'dm' : 'room', label: r.name, row: r,
       detail: r.kind === 'dm' ? r.members.map((m) => m.login).join(' ') : r.description ?? '',

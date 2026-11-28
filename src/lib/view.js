@@ -3,14 +3,14 @@
 import { resolveEmoji } from '@chatto/client/messaging/emojiShortcodes';
 import { presenceName } from './rooms.js';
 import { customStatus } from './status.js';
-import { clockLabel, timeLabel } from './timeline.js';
+import { clockLabel, dateLabel, dateTimeLabel, timeLabel } from './timeline.js';
 
 /** A person to draw. `user` is any of the library's user views; `addresses` { login: mail }. */
-export function person(id, user, { addresses = {}, presence } = {}) {
+export function person(id, user, { addresses = {}, presence, picture } = {}) {
   const login = user?.login ?? '';
   if (user?.deleted) return { id, name: 'Deleted user', email: id, login: '' };
   const status = customStatus(user);
-  return { id, login, name: user?.displayName || login || 'Someone', email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus), ...(status ? { status } : {}) };
+  return { id, login, name: user?.displayName || login || 'Someone', email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus), ...(status ? { status } : {}), ...(picture ? { src: picture } : {}) };
 }
 
 export function reaction(r) {
@@ -37,7 +37,7 @@ export function message(row, { who, find = () => null }) {
     person: who(row.actorId, event.actor),
     time: timeLabel(row.at),
     clock: clockLabel(row.at),
-    fullTime: row.at.toLocaleString(),
+    fullTime: dateTimeLabel(row.at, { dateStyle: 'medium', timeStyle: 'medium' }),
     body: payload.body,
     deleted: row.deleted,
     edited: !row.deleted && !!payload.updatedAt,
@@ -49,6 +49,6 @@ export function message(row, { who, find = () => null }) {
     preview: row.deleted ? null : payload.linkPreview ?? null,
     reactions: (payload.reactions ?? []).filter((r) => r.count > 0).map(reaction),
     thread: payload.replyCount > 0 ? { count: payload.replyCount, people: (payload.threadParticipants ?? []).slice(0, 3).map((u) => who(u.id, u)),
-      last: payload.lastReplyAt ? new Date(payload.lastReplyAt).toLocaleDateString([], { day: 'numeric', month: 'short' }) : null } : null,
+      last: payload.lastReplyAt ? dateLabel(new Date(payload.lastReplyAt), { day: 'numeric', month: 'short' }) : null } : null,
   };
 }

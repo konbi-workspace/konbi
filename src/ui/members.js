@@ -1,6 +1,7 @@
 // Who is in a room, and one person's profile, beside the conversation.
 import { createElement as h, useEffect, useState } from 'react';
 import { Button, DetailList, DetailRow, EmptyState, Loading, SearchInput } from '@plugin-host/ui';
+import { dateLabel } from '../lib/timeline.js';
 import { getApi } from '../lib/host.js';
 import { localTime, memberGroups, MOST_SHOWN } from '../lib/people.js';
 import { renderMessage } from '../lib/markdown.js';
@@ -68,6 +69,11 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
       .catch(() => { if (live) setRead({ id: userId, member: null, error: true }); });
     return () => { live = false; };
   }, [userId, attempt]);
+  // A change of theirs is read again: the live notice doesn't carry every field (a time
+  // zone shared or withdrawn).
+  useEffect(() => server.onEvent((event) => {
+    if (event?.event?.case === 'userProfileChanged' && event.event.value?.userId === userId) setAttempt((n) => n + 1);
+  }), [server, userId]);
   useEffect(() => { const timer = setInterval(() => setMinute((n) => n + 1), 30_000); return () => clearInterval(timer); }, []);
   // As they are now, over what was read.
   const live = useReactive(() => {
@@ -80,8 +86,9 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
   if (read.error) return panel(h(EmptyState, { icon: 'alert-triangle', title: 'The profile couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => { setRead({ id: null }); setAttempt((n) => n + 1); } }, 'Retry') }));
   if (!read.member || read.member.deleted) return panel(h(EmptyState, { icon: 'user-off', title: 'This account isn’t there any more' }));
 
-  const member = { ...read.member, ...live?.user };
-  const person = view.person(userId, member, { addresses, presence: live?.presence });
+  // The time zone from the read alone: it is the one that says when it is withdrawn.
+  const member = { ...read.member, ...live?.user, timezone: read.member.timezone };
+  const person = view.person(userId, member, { addresses, presence: live?.presence, picture: services.avatars.address(member.avatarUrl) });
   const status = customStatus(member);
   const time = localTime(member.timezone);
   const self = userId === server.viewerId;
@@ -104,7 +111,7 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
     h('div', { style: { alignSelf: 'stretch' } },
       time || member.createdAt ? h(DetailList, null,
         time ? h(DetailRow, { label: 'Local time' }, `${time} (${member.timezone})`) : null,
-        member.createdAt ? h(DetailRow, { label: 'Joined' }, new Date(member.createdAt).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })) : null) : null,
+        member.createdAt ? h(DetailRow, { label: 'Joined' }, dateLabel(new Date(member.createdAt), { day: 'numeric', month: 'long', year: 'numeric' })) : null) : null,
       member.bio ? h('section', { 'aria-label': 'About', style: { marginTop: 16, borderTop: line, paddingTop: 12 } },
         h('h3', { style: { margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: muted } }, 'About'),
         h('div', { className: 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere' } }, renderMessage(member.bio, { openLink: (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch(() => {}) }))) : null)));

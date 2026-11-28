@@ -1,14 +1,18 @@
-// The message box (SPEC 7.1): one bordered field with its tools below. Enter sends on a
-// computer, Shift+Enter starts a line; on a phone Enter starts a line.
+// The message box (SPEC 7.1): one bordered field with its tools below. On a computer
+// Enter sends and Shift+Enter starts a line, unless one chose Ctrl+Enter to send; on a
+// phone Enter starts a line.
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { insertAt, queryAt } from '../lib/suggest.js';
 import { LinkCard } from './attachments.js';
 import { useLinkPreview } from './compose-files.js';
+import { sends } from '../lib/preferences.js';
+import { useSubscription } from './hooks.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { EmojiPicker, TimePicker } from './pickers.js';
 
 const MAX_ROWS = 8;
+const NO_PREFERENCES = { subscribe: () => () => {} };
 
 /**
  *   drafts, draftKey    keep what isn't sent
@@ -19,11 +23,13 @@ const MAX_ROWS = 8;
  *   onFiles(files)      takes files: adds the attach button and pasting
  *   ready               there is something to send besides text
  *   services            with it, a link's preview is made while writing
+ *   prefs               lib/preferences.js `composerPrefs`: which key sends
  *   initial, submit     the text to start from and { label, icon } of the button (editing)
  *   onCancel            Escape; with `submit`, a Cancel button too
  *   extra, blocked      a line above the tools; a reason why nothing can be sent now
  */
-export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tools = [], pickers, suggest, initial, submit, onCancel, extra, blocked, narrow, flush, focusKey, onFiles, ready, services, children }) {
+export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tools = [], pickers, suggest, initial, submit, onCancel, extra, blocked, narrow, flush, focusKey, onFiles, ready, services, prefs, children }) {
+  const sendMode = useSubscription(prefs ?? NO_PREFERENCES, () => prefs?.get().send ?? 'enter');
   const [text, setText] = useState(() => initial ?? drafts?.peek(draftKey) ?? '');
   const [cursor, setCursor] = useState(() => (initial ?? '').length);
   const [focus, setFocus] = useState(false);
@@ -104,7 +110,7 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
       if (e.key === 'Escape') { e.preventDefault(); setDismissed(query.start); return; }
     }
     if (e.key === 'Escape' && onCancel) { e.preventDefault(); onCancel(); return; }
-    if (e.key === 'Enter' && !e.shiftKey && !narrow) { e.preventDefault(); send(); }
+    if (sends(e, sendMode, narrow)) { e.preventDefault(); send(); }
   };
   const track = (e) => setCursor(e.target.selectionStart);
   const paste = (e) => {

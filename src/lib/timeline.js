@@ -3,21 +3,46 @@
 
 export const GROUP_MINUTES = 5;
 
+// The time zone and 12 or 24 hours of one's settings; the device's without them.
+let zone;
+let cycle;
+
+const knownZone = (name) => { try { new Intl.DateTimeFormat('en', { timeZone: name }); return true; } catch { return false; } };
+
+export function setTimePreference(preference = {}) {
+  zone = preference.zone && knownZone(preference.zone) ? preference.zone : undefined;
+  cycle = preference.cycle;
+}
+
+/** `options` for Intl with one's zone, and one's hours where a time shows. */
+export const timeOptions = (options = {}) => ({ ...options, ...(zone ? { timeZone: zone } : {}), ...(cycle && (options.hour || options.timeStyle) ? { hourCycle: cycle } : {}) });
+/** Only one's hours: for a time in someone else's zone. */
+export const hourOptions = () => (cycle ? { hourCycle: cycle } : {});
+
+export const dateLabel = (date, options, locale = undefined) => date.toLocaleDateString(locale, timeOptions(options));
+export const dateTimeLabel = (date, options = { dateStyle: 'medium', timeStyle: 'short' }, locale = undefined) => date.toLocaleString(locale, timeOptions(options));
+
 const pad = (n) => String(n).padStart(2, '0');
-export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export function dayKey(date) {
+  if (!zone) return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
 export function dayLabel(date, now = new Date(), locale = undefined) {
   const key = dayKey(date);
-  if (key === dayKey(now)) return 'Today';
-  if (key === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
-  return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+  const today = dayKey(now);
+  if (key === today) return 'Today';
+  const [y, m, d] = today.split('-').map(Number);
+  if (key === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return 'Yesterday';
+  return dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long', ...(key.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) }, locale);
 }
 
-export const timeLabel = (date, locale = undefined) => date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+export const timeLabel = (date, locale = undefined) => date.toLocaleTimeString(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }));
 /** Whether `after` lies before everything in the window: the first new message may be older. */
 export const beforeWindow = (after, events) => !!after && events.length > 0 && new Date(events[0].createdAt) > new Date(after);
 /** The time without AM or PM, for the narrow column beside grouped messages. */
-export const clockLabel = (date, locale = undefined) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
+export const clockLabel = (date, locale = undefined) => new Intl.DateTimeFormat(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }))
   .formatToParts(date).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
 
 const SYSTEM = {

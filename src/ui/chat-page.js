@@ -8,7 +8,9 @@ import { conversationServices } from '../lib/services.js';
 import { person as toPerson } from '../lib/view.js';
 import { roomRules } from '../lib/actions.js';
 import { allRows, sidebar } from '../lib/rooms.js';
-import { notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, threadsPath } from '../lib/route.js';
+import { notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, settingsPath, threadsPath } from '../lib/route.js';
+import { timePreference } from '../lib/preferences.js';
+import { setTimePreference } from '../lib/timeline.js';
 import { pinPath } from '../lib/pins.js';
 import { setBadge } from '../lib/background.js';
 import { customStatus, presenceOf } from '../lib/status.js';
@@ -20,7 +22,7 @@ import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './ho
 import { Menu, RoomHeader } from './menu.js';
 import { Face, StatusMark } from './parts.js';
 import { Notifications } from './notifications.js';
-import { Rules } from './rules.js';
+import { Settings } from './settings.js';
 import { StatusPopover } from './status.js';
 import { Threads } from './threads.js';
 import { nextUnread } from '../lib/next.js';
@@ -76,14 +78,18 @@ export function ChatPage({ path }) {
   const route = parsePath(path);
   useEffect(() => { setMenu(false); }, [path]);
   const addresses = useSubscription(services?.people ?? NOBODY, () => services?.people.addresses);
+  const pictures = useSubscription(services?.avatars ?? NOBODY, () => services?.avatars.version());
 
   const data = useReactive(() => {
     if (!server) return null;
     const me = server.viewerUser;
+    // Before anything with a time is drawn.
+    setTimePreference(timePreference(me?.settings));
     const rooms = server.roomList.rooms;
     const unread = (id) => server.projection.rooms.get(id)?.viewerState?.hasUnread === true;
     const common = { rooms, groups: server.roomList.roomGroups, viewerId: server.viewerId, unread, counts: server.notifications.roomUnreadCounts, important: server.notifications.roomImportantUnreadCounts };
-    const person = (m) => toPerson(m.id, m, { addresses, presence: server.presence.get(m.id) });
+    const picture = (m) => services.avatars.address(m.id === me?.id ? me.avatarUrl : server.projection.users.get(m.id)?.user?.avatarUrl ?? m.avatarUrl);
+    const person = (m) => toPerson(m.id, m, { addresses, presence: server.presence.get(m.id), picture: picture(m) });
     const members = rooms.flatMap((r) => r.members ?? []);
     const faces = new Map(members.map((m) => [m.id, person(m)]));
     // The live user carries the status; a member of the room list may lag behind.
@@ -109,7 +115,7 @@ export function ChatPage({ path }) {
       version: server.serverInfo.version,
       admin: !!server.permissions.canManageServer,
     };
-  }, [server, query, addresses, route.panel, route.id]);
+  }, [server, query, addresses, pictures, route.panel, route.id]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
   // The app bar's count follows what is read here at once.
@@ -176,7 +182,7 @@ export function ChatPage({ path }) {
     ],
     empty: sections.length ? null : query ? 'Nothing by that name.' : 'You aren’t in any room yet.',
     top: query ? [] : [
-      { key: 'notifications', icon: 'bell', label: 'Notifications', active: route.view === 'notifications' || route.view === 'rules', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
+      { key: 'notifications', icon: 'bell', label: 'Notifications', active: route.view === 'notifications', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
       { key: 'search', icon: 'search', label: 'Search', active: route.view === 'search', onClick: () => show('search') },
       { key: 'threads', icon: 'messages', label: 'Threads', active: route.view === 'threads', onClick: () => show(threadsPath()) },
     ],
@@ -186,6 +192,7 @@ export function ChatPage({ path }) {
       status: away ? 'Reconnecting…' : [data.chosen.ready ? presenceOf(data.chosen.status)?.label : 'Connected', data.mine?.text].filter(Boolean).join(' · '),
       mark: data.mine, onClick: (e) => setMineAt(e.currentTarget),
     } : null,
+    meActions: h(ToolbarButton, { icon: 'settings', label: 'Settings', compact: true, active: route.view === 'settings', onClick: () => show(settingsPath()) }),
   });
 
   const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
@@ -219,7 +226,7 @@ export function ChatPage({ path }) {
     : route.view === 'new' ? h(NewMessage, screen)
     : route.view === 'notifications' ? h(Notifications, list)
     : route.view === 'threads' ? h(Threads, list)
-    : route.view === 'rules' ? h(Rules, { ...list, all: data.all })
+    : route.view === 'settings' ? h(Settings, { ...list, all: data.all })
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },

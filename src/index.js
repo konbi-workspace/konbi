@@ -7,6 +7,7 @@ import { parsePath } from './lib/route.js';
 import { ChatPage } from './ui/chat-page.js';
 import { ProofPage } from './ui/proof-page.js';
 import { ChatDesign } from './ui/design/chat-design.js';
+import { SettingsPointer } from './ui/settings-pointer.js';
 
 export async function activate(api) {
   setApi(api);
@@ -26,4 +27,4 @@ function AppPage({ path }) {
   return page === 'proof' ? h(ProofPage) : h(ChatPage, { path });
 }
 
-export const slots = { 'app-page': { component: AppPage, fill: true } };
+export const slots = { 'app-page': { component: AppPage, fill: true }, 'settings-section': { component: SettingsPointer } };
