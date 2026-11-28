@@ -745,7 +745,7 @@ dark).
 | Done when | a call with sound, camera and screen between the webmail and Chatto's web app: **shown inside the Docker network only**, in headless Chromium with its fake devices |
 | Public ports and TURN | **not done**: no port opened, calls stay off on the dev server (open question 5) |
 
-Of upstream's call features (016) not built: volume per person and muting someone for
+Of upstream's call features (016) not built (#34): volume per person and muting someone for
 oneself only; a recorded microphone test (there is a level meter), voice boosting and a
 noise gate; full screen and picture-in-picture; following the active speaker with the
 large tile; controls in the system's media panel; join and leave sounds; a call sign
