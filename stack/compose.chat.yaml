@@ -1,0 +1,81 @@
+# Chat (Chatto): milestone M0 proofs of bulwark-chatto (its SPEC.md). Not part of the stack
+# until the go / no-go; only the relay path
+# (mail host, one-time ticket) is reachable from outside.
+#   sh scripts/gen-chat-secrets.sh
+#   docker compose -f compose.yaml -f compose.chat.yaml up -d --build
+# Removal: docker compose up -d (base file only) with --remove-orphans, then the chat-* volumes.
+services:
+  chat-nats:
+    image: nats:2.14.10-alpine
+    restart: unless-stopped
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    environment:
+      CHAT_NATS_TOKEN: ${CHAT_NATS_TOKEN}
+    volumes:
+      - ./chat/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - chat-nats-data:/data
+    mem_limit: 512m
+
+  # The operator socket is root over Chatto's accounts: its directory must belong to the
+  # user Chatto runs as and be closed to everyone else. 65534 is also sftpgo-hooks' user.
+  chat-init:
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op"]
+    volumes:
+      - chat-operator:/run/chat-op
+
+  chatto:
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    restart: unless-stopped
+    environment:
+      PUID: "65534"
+      PGID: "65534"
+      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}
+      CHATTO_WEBSERVER_PORT: "4000"
+      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
+      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
+      CHATTO_CORE_SECRET_KEY: ${CHAT_SECRET_KEY}
+      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${CHAT_ASSETS_SECRET}
+      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
+      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
+      CHATTO_AUTH_DIRECT_LOGIN: "true"          # for the account service only (SPEC 5.2)
+      CHATTO_NATS_EMBEDDED_ENABLED: "false"
+      CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
+      CHATTO_NATS_CLIENT_AUTH_METHOD: token
+      CHATTO_NATS_CLIENT_TOKEN: ${CHAT_NATS_TOKEN}
+      CHATTO_OPERATOR_API_ENABLED: "true"
+      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
+    volumes:
+      - chat-operator:/run/chat-op
+    depends_on:
+      chat-nats: {condition: service_started}
+      chat-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+
+  chat-relay:
+    build: ./chat-relay
+    image: konbi-chat-relay:0.1.0
+    restart: unless-stopped
+    environment:
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+    depends_on: [chatto, sftpgo-hooks]
+    mem_limit: 256m
+
+  # Additions to services of compose.yaml.
+  sftpgo-hooks:
+    environment:
+      CHAT_URL: http://chatto:4000                          # chat_connect.py (port 8005)
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SYNC_SECONDS: "60"                                # dev: quick; default 300
+    volumes:
+      - chat-operator:/run/chat-op
+
+  bulwark:
+    environment:
+      # compose.yaml's two lists with Chat's entries added (a variable can't be extended)
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://sftpgo-hooks:8005
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://sftpgo-hooks:8003/provision","chat/service":"http://sftpgo-hooks:8003/provision"}'
+
+volumes:
+  chat-nats-data:
+  chat-operator:

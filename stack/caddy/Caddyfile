@@ -16,7 +16,13 @@ auth.{$BASE_DOMAIN} {
 
 mail.{$BASE_DOMAIN} {
 	encode zstd gzip
-	reverse_proxy bulwark:3000
+	# Chat's live updates (chat-relay, compose.chat.yaml; 502 while it isn't running).
+	handle /chat-relay {
+		reverse_proxy chat-relay:8080
+	}
+	handle {
+		reverse_proxy bulwark:3000
+	}
 }
 
 stalwart.{$BASE_DOMAIN} {

@@ -159,6 +159,29 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
   tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
 
+## Chat (proof)
+
+Milestone M0 of [bulwark-chatto](http://192.0.2.10:3000/konbi/bulwark-chatto): **not part of the
+stack** until its go / no-go, and left out of `up.sh`. It adds `chatto` 0.6.0, `chat-nats` (its data),
+`chat-relay` (live updates, `/chat-relay` on the mail host) and, in `sftpgo-hooks`, `chat_connect.py`
+(port 8005: accounts for members of `konbi`, tokens, one-time tickets, deactivation). Chatto has no
+public address.
+
+```sh
+cd ~/konbi/infra/stack
+sh scripts/gen-chat-secrets.sh
+docker compose -f compose.yaml -f compose.chat.yaml up -d --build
+```
+
+Then upload `bulwark-chatto.zip` under Admin → Plugins. Browser check (alice and bob):
+`tests/e2e_chat_proof.py`; its expiry steps need `REVOKE_WAIT` and a way to end alice's token while it
+waits, such as a short `CHATTO_AUTH_ACCESS_TOKEN_TTL` on `chatto`.
+
+- A later `docker compose up -d` with the base file alone puts Bulwark and `sftpgo-hooks` back without
+  Chat's settings. Use both files while testing Chat.
+- Removal: `docker compose up -d --remove-orphans`, then delete the `chat-*` volumes and the plugin.
+- Without the relay, `/chat-relay` answers 502.
+
 ## Tasks on phones (CalDAV)
 
 Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays internal. People sign in with a phone password made in Tasks › Phone & apps: `sftpgo-hooks` (`caldav_tokens.py`, port 8004) creates it in Vikunja for them, reached through Bulwark's proxy with the provisioned `tasks/caldav` credential. Test: `tests/e2e_tasks_caldav.py`.

@@ -10,6 +10,8 @@ the signature and age, that the person may use the app (LLDAP), and answers
   tasks/vikunja  a Vikunja token for the Tasks plugin (vikunja_connect)
   tasks/caldav, ai/service, projects/service, drive/projects
                  keys of the konbi service on port 8004 (caldav_tokens.py)
+  chat/api       a Chatto access token (chat_connect)
+  chat/service   a key of the Chat service on port 8005 (live-update tickets)
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -37,6 +39,10 @@ def backends():
         out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
         out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
         out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
+    if os.environ.get("CHAT_URL"):
+        import chat_connect as chat                                                    # Chat: token, ticket key
+        out["chat/api"] = (chat.issue_api, chat.allowed, chat.URL)
+        out["chat/service"] = (chat.issue_service, chat.allowed, chat.ORIGIN)
     return out
 
 def uid_of(username):
