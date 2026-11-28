@@ -1,0 +1,13 @@
+// The look of a message's formatted text (lib/markdown.js), with the theme's tokens.
+import { createElement as h } from 'react';
+import { mix } from './parts.js';
+
+const CSS = `.chat-body p{margin:0!important}.chat-body ol,.chat-body ul{margin:4px 0;padding-inline-start:22px;list-style:revert}
+.chat-body pre{margin:6px 0;padding:10px 12px;border-radius:8px;background:${mix('--color-muted', 70)};overflow-x:auto;font-size:13px}
+.chat-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace}.chat-body :not(pre)>code{padding:1px 5px;border-radius:4px;background:${mix('--color-muted', 80)};font-size:13px}.chat-body a{color:var(--color-primary)}
+.chat-body table{border-collapse:collapse;margin:6px 0;display:block;overflow-x:auto}.chat-body th,.chat-body td{border:1px solid var(--color-border);padding:4px 8px}
+.chat-body blockquote{margin:4px 0;padding-inline-start:10px;border-inline-start:3px solid var(--color-border);color:var(--color-muted-foreground)}
+.chat-body img{max-width:100%}.chat-body .hljs-keyword,.chat-body .hljs-selector-class{color:var(--color-primary)}
+.chat-body .hljs-number,.chat-body .hljs-string{color:var(--color-success)}.chat-body .hljs-comment{color:var(--color-muted-foreground)}`;
+
+export const MessageStyles = () => h('style', null, CSS);

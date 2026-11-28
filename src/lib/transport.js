@@ -35,6 +35,13 @@ export async function ticket(api, serviceOrigin) {
   return JSON.parse(res.body).ticket;
 }
 
+/** The colleagues' mail addresses, { login: address }: their colours are Mail's. */
+export async function people(api, serviceOrigin) {
+  const res = await api.proxy.fetch(SERVICE, `${serviceOrigin}/people`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  if (!res || res.proxyError || res.status !== 200) throw new Error(res?.proxyError || `people: HTTP ${res?.status}`);
+  return JSON.parse(res.body).people;
+}
+
 // The browser holds no Chatto token. The library still needs a sign-in it can renew: when
 // a token expires, Chatto ends the live connection, and a library with a key it can't
 // renew stops for good. So the plugin gives it placeholders and answers renewals itself.

@@ -1,7 +1,7 @@
 // Chat's menu and a room's header (SPEC 7.1), for the app and for the design page.
 import { createElement as h } from 'react';
 import { SearchInput, ToolbarButton, ToolbarSpacer, Icon } from '@plugin-host/ui';
-import { Avatar, Group, NavRow, line, muted } from './parts.js';
+import { Face, Group, NavRow, line, muted } from './parts.js';
 
 export const side = 'var(--color-secondary, var(--color-background))';
 export const header = { display: 'flex', alignItems: 'center', gap: 6, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 10px 0 16px', borderBottom: line };
@@ -23,7 +23,7 @@ export function Menu({ narrow, query, onQuery, actions, top = [], sections, empt
       sections.map((s) => h(Group, { key: s.id, label: s.label, action: s.action }, s.rows.map(({ key, ...row }) => h(NavRow, { key, ...row })))),
       empty ? h('p', { style: { padding: '12px 14px', margin: 0, color: muted, fontSize: 13 } }, empty) : null),
     me ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderTop: line, fontSize: 13 } },
-      h(Avatar, { person: me.person, size: 28, presence: !!me.person.presence, ring: side }),
+      h(Face, { person: me.person, size: 'sm', presence: !!me.person.presence, ring: 'secondary' }),
       h('span', { style: { flex: 1, minWidth: 0 } },
         h('div', { style: { fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, me.person.name),
         h('div', { 'data-testid': 'status', style: { color: muted, fontSize: 12 } }, me.status)),

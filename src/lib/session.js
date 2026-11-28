@@ -2,7 +2,7 @@
 import { createClient } from '@chatto/client';
 import { setRealtimeSocketFactoryForTests } from '@chatto/client/server/realtimeTransport';
 import { emptyServerSession } from '@chatto/client/server/sessions';
-import { API, SERVICE, RelaySocket, placeholderSession, proxyFetch, relayUrl, renewal, ticket } from './transport.js';
+import { API, SERVICE, RelaySocket, people, placeholderSession, proxyFetch, relayUrl, renewal, ticket } from './transport.js';
 
 export const SERVER_ID = 'konbi';
 let session = null;
@@ -52,6 +52,6 @@ export async function openSession(api, log = () => {}) {
   server.onSessionEnded(() => log('signed out: Chat is no longer available for this account'));
   client.start();
   client.setActiveServer(SERVER_ID);
-  session = { client, server };
+  session = { client, server, loadPeople: () => people(api, service) };
   return session;
 }

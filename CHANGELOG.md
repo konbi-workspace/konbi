@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 0.2.0 (M2 Conversations, in progress)
+
+- Read and write in rooms and direct messages: formatted text with emoji, live arrival,
+  who is typing, messages grouped by person and day, older messages as you scroll up.
+- A room opens at the first unread message under a "New" line, otherwise at the newest;
+  "Jump to present" brings you back. Reading clears the unread mark and count.
+- Unsent text is kept as a draft per conversation. A message that can't be sent stays,
+  says why, and can be sent again or discarded.
+- Where only some people may write, a line says so instead of the message box.
+- Replies, threads, reactions and files are shown but not yet usable (files by name).
+- People have the same colours as in Mail. Needs Bulwark's UI kit 4 (konbi-bulwark
+  konbi16) and the account service's `/people`.
+
 ### 0.1.0 (M1 Base)
 
 - The app is now **Chat**: your rooms by group and your direct messages, unread marks and

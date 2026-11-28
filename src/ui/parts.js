@@ -1,36 +1,23 @@
 // Pieces of the Chat screen that the app's UI kit doesn't have: laid out and coloured
-// like Drive's menu and Mail's avatars, with the theme's tokens only.
+// like Drive's menu, with the theme's tokens only.
 import { createElement as h, useState } from 'react';
-import { Icon } from '@plugin-host/ui';
+import { Avatar, Icon } from '@plugin-host/ui';
 
 export const mix = (token, percent) => `color-mix(in srgb, var(${token}) ${percent}%, transparent)`;
 export const muted = 'var(--color-muted-foreground)';
+/** The column under the faces, where a row's time stands. */
+export const gutter = { width: 32, flex: 'none', fontSize: 11, color: muted, textAlign: 'center', whiteSpace: 'nowrap' };
 export const line = '1px solid var(--color-border)';
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 export const plainButton = { border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textAlign: 'start' };
 
-// Mail's avatar colours and initials (konbi-bulwark lib/account-utils.ts, components/ui/avatar.tsx),
-// so a person looks the same in Chat as in Mail. To become a kit component (SPEC K6).
-const COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#d97706', '#65a30d', '#16a34a', '#0d9488', '#0891b2', '#6366f1', '#9333ea'];
-export function avatarColor(email) {
-  let hash = 0;
-  for (let i = 0; i < email.length; i++) hash = ((hash << 5) - hash + email.charCodeAt(i)) | 0;
-  return COLORS[Math.abs(hash) % COLORS.length];
-}
-export function initials(name) {
-  const words = name.split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? `${[...words[0]][0]}${[...words.at(-1)][0]}` : [...(words[0] ?? '?')].slice(0, 2).join('')).toUpperCase();
+/** A person, drawn by the app's kit: Mail's initials and colour for their address. */
+export function Face({ person, size = 'md', presence = false, ring }) {
+  return h(Avatar, { name: person.name, email: person.email, src: person.src, size, ring,
+    presence: presence ? person.presence : undefined, presenceLabel: presence ? PRESENCE[person.presence] : undefined });
 }
 
-const PRESENCE = { online: 'var(--color-success)', away: 'var(--color-warning)', offline: 'var(--color-muted-foreground)' };
-
-export function Avatar({ person, size = 32, presence = false, ring = 'var(--color-background)' }) {
-  return h('span', { style: { position: 'relative', display: 'inline-flex', flex: 'none' } },
-    h('span', { 'aria-hidden': true, style: { width: size, height: size, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      background: avatarColor(person.email), color: '#fff', fontWeight: 600, fontSize: Math.round(size * 0.375) } }, initials(person.name)),
-    presence && person.presence ? h('span', { title: person.presence, style: { position: 'absolute', insetInlineEnd: -1, bottom: -1, width: Math.max(8, size * 0.3), height: Math.max(8, size * 0.3),
-      borderRadius: '50%', background: PRESENCE[person.presence], border: `2px solid ${ring}`, boxSizing: 'border-box' } }) : null);
-}
+const PRESENCE = { online: 'Online', away: 'Away', busy: 'Do not disturb', offline: 'Offline' };
 
 /** A menu row like Mail's folders: a blue edge on the open one. Unread rows are bold with a count. */
 export function NavRow({ icon, lead, label, active, unread, count, onClick }) {

@@ -1,21 +1,27 @@
-// The Chat app (SPEC 7): the person's rooms in the accepted design, live. Reading and
-// writing arrive with milestone M2; until then an opened room shows its name and topic.
+// The Chat app (SPEC 7): the person's rooms and the open conversation, live, in the
+// accepted design.
 import { createElement as h, useEffect, useState } from 'react';
 import { Button, EmptyState, InfoBar, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
-import { allRows, presenceName, sidebar } from '../lib/rooms.js';
+import { conversationServices } from '../lib/services.js';
+import { person as toPerson } from '../lib/view.js';
+import { allRows, sidebar } from '../lib/rooms.js';
 import { parsePath, pathFor, rowFor } from '../lib/route.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
-import { NARROW, useLasting, useReactive, useWidth } from './hooks.js';
-import { Menu, RoomHeader, side } from './menu.js';
-import { Avatar } from './parts.js';
+import { Conversation } from './conversation.js';
+import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
+import { Menu, RoomHeader } from './menu.js';
+import { Face } from './parts.js';
+import { MessageStyles } from './styles.js';
 
 const PROBLEMS = {
   'no-access': { icon: 'lock', title: 'Chat isn’t available', description: 'Your account may not have Chat, or the service can’t be reached. Try again in a minute.' },
   unreachable: { icon: 'plug-connected-x', title: 'Chat can’t be reached', description: 'The server didn’t answer. Your messages are safe.' },
   ended: { icon: 'lock', title: 'Chat isn’t available for your account', description: 'You were signed out of Chat.' },
 };
+
+const NOBODY = { subscribe: () => () => {} };
 
 const middle = (child) => h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 } }, child);
 
@@ -28,10 +34,11 @@ function useServer() {
     let stop = () => {};
     setState({ server: null, problem: null });
     (async () => {
-      const { server } = await openSession(getApi());
+      const { server, loadPeople } = await openSession(getApi());
       stop = server.onSessionEnded(() => live && setState({ server: null, problem: 'ended' }));
       await signedIn(server);
-      if (live) setState({ server, problem: null });
+      const services = conversationServices(server, { storage: getApi().storage, loadPeople });
+      if (live) setState({ server, services, problem: null });
     })().catch((error) => { if (live) setState({ server: null, problem: error?.message === 'no-access' ? 'no-access' : 'unreachable' }); });
     return () => { live = false; stop(); };
   }, [attempt]);
@@ -39,13 +46,14 @@ function useServer() {
 }
 
 export function ChatPage({ path }) {
-  const { server, problem, retry } = useServer();
+  const { server, services, problem, retry } = useServer();
   const width = useWidth();
   const narrow = width < NARROW;
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState(false);
   const route = parsePath(path);
   useEffect(() => { setMenu(false); }, [path]);
+  const addresses = useSubscription(services?.people ?? NOBODY, () => services?.people.addresses);
 
   const data = useReactive(() => {
     if (!server) return null;
@@ -53,7 +61,7 @@ export function ChatPage({ path }) {
     const rooms = server.roomList.rooms;
     const unread = (id) => server.projection.rooms.get(id)?.viewerState?.hasUnread === true;
     const common = { rooms, groups: server.roomList.roomGroups, viewerId: server.viewerId, unread, counts: server.notifications.roomUnreadCounts };
-    const person = (m) => ({ id: m.id, name: m.displayName || m.login, email: m.login, presence: presenceName(server.presence.get(m.id) ?? m.presenceStatus) });
+    const person = (m) => toPerson(m.id, m, { addresses, presence: server.presence.get(m.id) });
     const faces = new Map(rooms.flatMap((r) => r.members ?? []).map((m) => [m.id, person(m)]));
     return {
       loading: server.roomList.isLoading,
@@ -65,7 +73,7 @@ export function ChatPage({ path }) {
       version: server.serverInfo.version,
       admin: !!server.permissions.canManageServer,
     };
-  }, [server, query]);
+  }, [server, query, addresses]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
 
@@ -79,11 +87,11 @@ export function ChatPage({ path }) {
   const go = (row) => { setMenu(false); void getApi().ui.openPage('chat', pathFor(row)); };
   const face = (row, size, ring) => {
     const first = data.faces.get(row.members[0]?.id) ?? { name: row.name, email: row.id };
-    return h(Avatar, { person: first, size, presence: row.members.length === 1, ring });
+    return h(Face, { person: first, size, presence: row.members.length === 1, ring });
   };
   const toRow = (row) => ({
     key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.count || undefined, onClick: () => go(row),
-    ...(row.kind === 'dm' ? { lead: face(row, 20, side) } : { icon: 'hash' }),
+    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary') } : { icon: 'hash' }),
   });
   const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, rows: g.rows.map(toRow) }));
   if (data.found.direct.length) sections.push({ id: 'direct', label: 'Direct messages', rows: data.found.direct.map(toRow) });
@@ -95,12 +103,13 @@ export function ChatPage({ path }) {
   });
 
   const main = h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
-    open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 28) : undefined }) : null,
-    middle(open
-      ? h(EmptyState, { icon: 'messages', title: 'Messages come next', description: 'This version lists your rooms. Reading and writing arrive in the next one.' })
-      : h(EmptyState, { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' })));
+    open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined }) : null,
+    open
+      ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow })
+      : middle(h(EmptyState, { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' })));
 
   return h('div', { 'data-testid': 'chat', style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
+    h(MessageStyles),
     away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
     data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },

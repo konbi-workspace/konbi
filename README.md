@@ -4,10 +4,12 @@ A Bulwark plugin for team chat: every feature of [Chatto](https://chatto.run) (r
 threads, direct messages, files, search, calls, bots, moderation) inside Bulwark, in
 the same design as konbi's other apps. Part of konbi's stack (see `infra`).
 
-Status: **M1 Base** (0.1.0), an early version. The app "Chat" signs you in by itself
-and lists your rooms and direct messages, with unread marks that update live, in light,
-dark and phone layouts. **Reading and writing messages comes with M2**; until then use
-Chatto's own client for conversations. Plan, design and results: [SPEC.md](SPEC.md).
+Status: **M2 Conversations** under way, an early version. The app "Chat" signs you in by
+itself, lists your rooms and direct messages with live unread marks, and lets you read
+and write in them: formatting and emoji, typing, drafts, retries, older messages, in
+light, dark and phone layouts. **Still to come in M2:** replies, threads, reactions,
+editing and deleting, joining rooms and starting direct messages, and files; use
+Chatto's own client for those. Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on

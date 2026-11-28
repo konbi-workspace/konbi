@@ -1,0 +1,97 @@
+// What a conversation shows, from the library's timeline events: day rules, the "New"
+// rule, system lines and messages (grouped by person). No React, no server.
+
+export const GROUP_MINUTES = 5;
+
+const pad = (n) => String(n).padStart(2, '0');
+export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+export function dayLabel(date, now = new Date(), locale = undefined) {
+  const key = dayKey(date);
+  if (key === dayKey(now)) return 'Today';
+  if (key === dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'Yesterday';
+  return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+export const timeLabel = (date, locale = undefined) => date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+/** Whether `after` lies before everything in the window: the first new message may be older. */
+export const beforeWindow = (after, events) => !!after && events.length > 0 && new Date(events[0].createdAt) > new Date(after);
+/** The time without AM or PM, for the narrow column beside grouped messages. */
+export const clockLabel = (date, locale = undefined) => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
+  .formatToParts(date).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
+
+const SYSTEM = {
+  userJoinedRoom: (who) => `${who} joined`,
+  userLeftRoom: (who) => `${who} left`,
+  roomCreated: (who) => `${who} created the room`,
+  roomUpdated: (who) => `${who} changed the room`,
+  roomArchived: (who) => `${who} archived the room`,
+  roomUnarchived: (who) => `${who} brought the room back`,
+  callStarted: (who) => `${who} started a call`,
+  callEnded: () => 'The call ended',
+};
+const MEMBERSHIP = new Set(['userJoinedRoom', 'userLeftRoom']);
+
+export const systemText = (kind, who) => SYSTEM[kind]?.(who) ?? null;
+
+/** Does the message name the viewer, or everyone? Code is not read. */
+export function mentions(body, login) {
+  if (!body || !login) return false;
+  const prose = body.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/`[^`\n]*`/g, ' ');
+  const names = [login, 'all', 'here'].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return new RegExp(`(^|[^\\p{L}\\p{N}_.@-])@(${names})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])`, 'iu').test(prose);
+}
+
+/**
+ * The rows of a conversation, oldest first.
+ *   events     the timeline's events, in order
+ *   viewerId, login
+ *   newAfter   ISO time: the "New" rule goes before the first later message of someone else
+ *   thread     true inside a thread: its replies belong to it
+ *   membership false hides who joined and left
+ */
+export function rows(events, { viewerId, login, newAfter = null, thread = false, membership = true } = {}) {
+  const out = [];
+  let previous = null;                                    // the last message row, if nothing came between
+  let day = null;
+  let marked = false;
+  const after = newAfter ? Date.parse(newAfter) : NaN;
+  for (const event of events) {
+    const payload = event.event;
+    const kind = payload?.kind;
+    const posted = kind === 'messagePosted';
+    // A thread's replies stay in the thread, unless one was also sent to the room.
+    if (posted && !thread && payload.threadRootEventId && !payload.echoOfEventId) continue;
+    if (!posted && (!SYSTEM[kind] || (!membership && MEMBERSHIP.has(kind)))) continue;
+    const at = new Date(event.createdAt);
+    if (dayKey(at) !== day) {
+      day = dayKey(at);
+      out.push({ type: 'day', key: `day-${day}`, at });
+      previous = null;
+    }
+    if (!marked && posted && event.actorId !== viewerId && at.getTime() > after) {
+      marked = true;
+      out.push({ type: 'new', key: 'new' });
+      previous = null;
+    }
+    if (!posted) {
+      out.push({ type: 'system', key: event.id, kind, actorId: event.actorId, at, event });
+      previous = null;
+      continue;
+    }
+    const deleted = !!payload.deletedAt || (payload.body == null && !payload.attachments?.length);
+    const mention = !deleted && event.actorId !== viewerId && mentions(payload.body, login);
+    const grouped = !!previous && !deleted && !mention && !payload.inReplyTo && !payload.echoOfEventId
+      && previous.actorId === event.actorId && at - previous.at < GROUP_MINUTES * 60_000;
+    const row = { type: 'message', key: event.id, actorId: event.actorId, at, event, deleted, mention, grouped };
+    out.push(row);
+    previous = deleted || payload.echoOfEventId ? null : row;
+  }
+  return out;
+}
+
+/** The newest message the server has, for marking as read. */
+export function latestMessageId(events) {
+  for (let i = events.length - 1; i >= 0; i -= 1) if (events[i].event?.kind === 'messagePosted') return events[i].id;
+  return null;
+}

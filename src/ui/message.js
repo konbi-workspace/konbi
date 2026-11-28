@@ -1,0 +1,73 @@
+// One message in the accepted design (SPEC 7.1), for the app and the design page. It
+// draws what it is given: a control appears only with a handler for it.
+import { createElement as h, useMemo, useState } from 'react';
+import { FileIcon, Icon, LinkButton, ToolbarButton } from '@plugin-host/ui';
+import { renderMessage } from '../lib/markdown.js';
+import { Face, gutter, line, mix, muted, plainButton } from './parts.js';
+
+// A mouse shows a message's actions by pointing at it; a finger by tapping it.
+const canHover = () => window.matchMedia?.('(hover: hover)').matches ?? true;
+const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
+
+function Reactions({ reactions, onToggle, onAdd }) {
+  const pill = (on) => ({ ...plainButton, cursor: onToggle ? 'pointer' : 'default', display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 9px', borderRadius: 13, fontSize: 13,
+    border: `1px solid ${on ? 'var(--color-primary)' : 'var(--color-border)'}`, background: on ? mix('--color-primary', 10) : 'transparent' });
+  return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 } },
+    reactions.map((r) => h(onToggle ? 'button' : 'span', { key: r.emoji, ...(onToggle ? { type: 'button', 'aria-pressed': !!r.mine, onClick: () => onToggle(r) } : {}), title: r.title, style: pill(r.mine) },
+      r.emoji, h('span', null, r.count))),
+    onAdd ? h('button', { type: 'button', 'aria-label': 'Add a reaction', onClick: onAdd, style: pill(false) }, h(Icon, { name: 'mood-plus', size: 'sm' })) : null);
+}
+
+function Attachment({ file }) {
+  if (file.src) return h('img', { src: file.src, alt: file.name, style: { display: 'block', marginTop: 8, width: '100%', maxWidth: 380, borderRadius: 8, border: line } });
+  return h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 380, padding: '8px 8px 8px 12px', border: line, borderRadius: 8 } },
+    h(FileIcon, { name: file.name, size: 'md' }),
+    h('span', { style: { flex: 1, minWidth: 0 } },
+      h('div', { style: { ...clip, fontWeight: 500 } }, file.name),
+      file.size ? h('div', { style: { fontSize: 12, color: muted } }, file.size) : null),
+    (file.actions ?? []).map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick })));
+}
+
+/**
+ * message: { id, person, time, clock (the time in short), fullTime, body, deleted, edited, mention, pending, note,
+ *            reply: { name, text, onClick }, attachments, reactions,
+ *            thread: { count, last, people, onOpen } }
+ */
+export function Message({ message, grouped = false, actions, onToggleReaction, onAddReaction, openLink }) {
+  const [over, setOver] = useState(false);
+  // Formatting is the costly part, and most redraws are about names and presence.
+  const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink }) : null), [message.body, openLink]);
+  const pointer = canHover();
+  const tools = over && actions?.length ? actions : null;
+  const background = message.mention ? mix('--color-warning', over ? 16 : 11) : over ? mix('--color-muted', 45) : 'transparent';
+  const { pending, thread, reply } = message;
+  return h('article', {
+    'data-message': message.id,
+    ...(pointer ? { onMouseEnter: () => setOver(true), onMouseLeave: () => setOver(false) } : { onClick: (e) => { if (!e.target.closest('button, a')) setOver(!over); } }),
+    style: { position: 'relative', display: 'flex', gap: 12, padding: grouped ? '2px 16px' : '8px 16px 4px', background, borderInlineStart: `2px solid ${message.mention ? 'var(--color-warning)' : 'transparent'}` },
+  },
+  grouped ? h('span', { title: message.fullTime, style: { ...gutter, lineHeight: '21px', visibility: over ? 'visible' : 'hidden' } }, message.clock ?? message.time)
+    : h(Face, { person: message.person }),
+  h('div', { style: { flex: 1, minWidth: 0 } },
+    reply ? h(reply.onClick ? 'button' : 'div', { ...(reply.onClick ? { type: 'button', onClick: reply.onClick } : {}), style: { ...plainButton, cursor: reply.onClick ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 6, maxWidth: '100%', fontSize: 12, color: muted } },
+      h(Icon, { name: 'arrow-back-up', size: 'xs' }), h('span', { style: { fontWeight: 600 } }, reply.name), h('span', { style: clip }, reply.text)) : null,
+    grouped ? null : h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 } },
+      h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
+      message.note ? h('span', { style: { ...clip, fontSize: 12, color: muted } }, message.note) : null),
+    message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
+      : h('div', { className: 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },
+        formatted,
+        message.edited ? h('span', { style: { fontSize: 11, color: muted } }, '(edited)') : null),
+    (message.attachments ?? []).map((file) => h(Attachment, { key: file.id ?? file.name, file })),
+    pending ? h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: pending.state === 'failed' ? 'var(--color-destructive)' : muted } },
+      pending.state === 'failed' ? pending.error : 'Sending…',
+      pending.onRetry ? h(LinkButton, { icon: 'refresh', onClick: pending.onRetry }, 'Retry') : null,
+      pending.onDiscard ? h(LinkButton, { icon: 'trash', onClick: pending.onDiscard }, 'Discard') : null) : null,
+    message.reactions?.length ? h(Reactions, { reactions: message.reactions, onToggle: onToggleReaction, onAdd: onAddReaction }) : null,
+    thread ? h(thread.onOpen ? 'button' : 'div', { ...(thread.onOpen ? { type: 'button', onClick: thread.onOpen } : {}), style: { ...plainButton, cursor: thread.onOpen ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13 } },
+      h('span', { style: { display: 'flex', gap: 2 } }, thread.people.map((p, i) => h(Face, { key: i, person: p, size: 'xs' }))),
+      h('span', { style: { color: 'var(--color-primary)', fontWeight: 500 } }, thread.count === 1 ? '1 reply' : `${thread.count} replies`),
+      thread.last ? h('span', { style: { color: muted } }, `Last ${thread.last}`) : null) : null),
+  tools ? h('div', { role: 'toolbar', 'aria-label': 'Message actions', style: { position: 'absolute', top: -14, insetInlineEnd: 16, display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
+    tools.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick }))) : null);
+}
