@@ -1,8 +1,9 @@
 #!/bin/sh
 # Browser checks of conversations in Chat: e2e_chat_talk.py (default; stops Chatto for a
-# moment), e2e_chat_threads.py, e2e_chat_rooms.py or e2e_chat_files.py (also fetches Chrome
-# for the video). They post messages in "general" and in alice's and bob's direct message. Screenshots go to a new folder (below $OUT if set).
-# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files]
+# moment), e2e_chat_threads.py, e2e_chat_rooms.py, e2e_chat_format.py or e2e_chat_files.py
+# (also fetches Chrome for the video). They post messages in "general" and in alice's and bob's
+# direct message. Screenshots go to a new folder (below $OUT if set).
+# Usage: sh tests/run_chat_talk.sh [e2e_chat_threads | e2e_chat_rooms | e2e_chat_files | e2e_chat_format | e2e_chat_interop]
 set -eu
 cd "$(dirname "$0")/.."
 check=${1:-e2e_chat_talk}

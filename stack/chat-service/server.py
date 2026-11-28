@@ -5,7 +5,7 @@
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
 8005  POST /ticket     Authorization: Bearer <chat/tickets key>       -> {ticket}
-      POST /people     the same key                                   -> {people: {uid: mail}}
+      POST /people     the same key                                   -> {people: {uid: mail}, web}
       POST /redeem     X-Relay-Secret, {ticket} -> {token}            chat-relay only
 """
 import hashlib, hmac, json, os, threading, time
@@ -15,6 +15,7 @@ import accounts, chatto, directory
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
 ORIGIN = os.environ.get("CHAT_SERVICE_ORIGIN", "http://chat-service:8005")
+WEB = os.environ.get("CHAT_PUBLIC_URL", "")               # links to places in Chat start with it
 SECONDS = int(os.environ.get("CHAT_SYNC_SECONDS", "300"))
 MAX_AGE = 120
 MAX_BODY = 4096
@@ -70,7 +71,7 @@ class Tickets(Handler):
             kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
             key = key.strip() if kind == "Bearer" else ""
             if self.path == "/ticket": return self.send(200, {"ticket": accounts.new_ticket(key)})
-            return self.send(200, {"people": accounts.people(key)})
+            return self.send(200, {"people": accounts.people(key), "web": WEB})
         if self.path == "/redeem":
             given = self.headers.get("X-Relay-Secret", "")
             if len(RELAY_SECRET) < 32 or not hmac.compare_digest(given.encode(), RELAY_SECRET.encode()):

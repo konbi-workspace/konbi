@@ -469,6 +469,7 @@ services:
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
       CHAT_SYNC_SECONDS: "60"                                  # dev: quick; default 300
       CHAT_OIDC_PROVIDER: authelia                             # link accounts to Authelia
+      CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}${CHAT_PORT_SUFFIX-:8443}   # as CHATTO_WEBSERVER_URL
     volumes:
       - chat-service-state:/state
       - chat-operator:/run/chat-op
