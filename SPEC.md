@@ -353,12 +353,12 @@ and chose to continue with the rebuilt plugin. The go / no-go is still open.
 | P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
 | P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
 | P4 Authelia link | not started | |
-| P5 encrypted call | not started | |
+| P5 encrypted call | code written, not yet run: call page on `konbi-bulwark` branch `konbi/chat-call-proof`, LiveKit in the stack | the call test |
 | P6 size, Markdown, push, memory | only the build size above | the rest |
 
 Checks: unit tests (`npm test`, 14), `infra/stack/tests/e2e_chat_proof.py` in a
-browser (18 checks, alice and bob), and a one-off script for the account service
-(not in a repo).
+browser (18 checks, alice and bob), and `infra/stack/tests/check_chat_accounts.py`
+for the account service (17 checks).
 
 Known weaknesses to settle in M1: the account service holds one lock while it calls
 Chatto, so one slow request delays everyone's; it lives in `sftpgo-hooks`, which
