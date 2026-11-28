@@ -5,8 +5,9 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-**Nothing here has been run yet.** Statements marked *(to prove)* are settled in
-milestone M0, which ends with a go / no-go.
+Milestone M0, which ends with a go / no-go, is **under way**: proofs P1 to P3 have
+been run on the dev stack (section 15.1), P4 to P6 haven't. Statements marked
+*(to prove)* are still open.
 
 ## 1. Goal and rules
 
@@ -125,8 +126,20 @@ from Authelia.)*
 ### 6.1 Requests
 The plugin gives `@chatto/client` a `fetch` that goes through `api.proxy.fetch`.
 The proxy adds the person's token. The library stores nothing in the browser
-(memory only; the sandbox has no storage). *(to prove: the library runs in the
-sandbox; if it needs changes, offer them upstream before carrying a patch.)*
+(memory only; the sandbox has no storage).
+
+Proven (P1): the published library runs in the sandbox, unpatched on disk, with
+these adaptations in the plugin. Each depends on library internals, so each is
+checked at every upgrade; ask upstream for supported interfaces before M2.
+
+| Adaptation | Why | Where |
+|---|---|---|
+| `auth/csrf.js` replaced at build time | it reads `document.cookie`, which Bulwark's upload check refuses; cookie sign-in is unused | `scripts/build.mjs`, `src/stubs/csrf.js` |
+| `localStorage` and `sessionStorage` kept in memory; `navigator.locks` removed | both fail in a frame with an opaque origin | `src/lib/browser-storage.js` |
+| `window.fetch` wrapped for Chatto's address | the library takes no host `fetch` on this path | `src/lib/transport.js`, `session.js` |
+| `setRealtimeSocketFactoryForTests` supplies the relay socket | the only way found to replace the socket | `src/lib/session.js` |
+| Placeholder session; `/oauth/token` answered by the plugin | with a key it can't renew, the library stops for good when a token expires. A renewal is granted while the service still gives the person a ticket | `src/lib/transport.js` |
+| The first read of who is signed in is retried | the library drops a read under way when the live snapshot arrives | `src/lib/session.js` |
 
 ### 6.2 Files, images, video
 - Images and avatars: fetched through the proxy, shown as blob URLs, cached in
@@ -141,11 +154,15 @@ The plugin asks the service for a **ticket** (single use, short-lived, through t
 proxy, key `chat/service`), then opens `wss://mail.<domain>/chat-relay?t=…` (Caddy
 route to `chat-relay`). The relay checks the ticket, adds the person's token to the
 first `RealtimeSubscribe` message, connects to Chatto without an `Origin` header and
-passes frames both ways. It stores and logs no content. Reconnects use Chatto's
-resume cursor.
+passes frames both ways. It stores and logs no content.
 
-*(to prove: a sandboxed frame may open a WebSocket to the mail host under
-`connect-src 'self'`. If not: K1.)*
+Proven (P2): the sandboxed frame opens this WebSocket under `connect-src 'self'`, so
+K1 isn't needed. After a token expired, the page reconnected, showed a message sent
+during the gap, could still write, and did so again at the next expiry (tested with
+2-minute tokens). The library reconnected in `live` mode.
+
+*(to prove: reconnects use Chatto's resume cursor, or recover a gap of any length
+another way.)*
 
 ### 6.4 Calls
 The plugin shows rooms' calls and asks Bulwark to join one. Bulwark's call panel
@@ -324,6 +341,28 @@ both internal addresses in `PLUGIN_PROXY_PRIVATE_ORIGINS`; `chat/api` and
 | M6 Finish, 1.0 | section 8, K3 | every row of section 9 marked P or B is tested |
 
 No dates: M0 gives the first basis for an estimate.
+
+### 15.1 M0 results so far (2026-11-28)
+
+On 2026-11-28 lip compared this with showing Chatto's own interface inside Bulwark
+and chose to continue with the rebuilt plugin. The go / no-go is still open.
+
+| Proof | Result | Still open |
+|---|---|---|
+| P1 library in a plugin | passes (6.1); build 1.41 MB, 235 KB zipped, limit 5 MB | - |
+| P2 live updates | passes, including reconnect after expiry (6.3) | resume cursor not shown |
+| P3 accounts, tokens, offboarding | accounts made in advance, sign-in, renewal, one-time tickets, deactivation and return, recovery from a changed password | no public route accepts a password: M1, Chatto has no public address yet |
+| P4 Authelia link | not started | |
+| P5 encrypted call | not started | |
+| P6 size, Markdown, push, memory | only the build size above | the rest |
+
+Checks: unit tests (`npm test`, 14), `infra/stack/tests/e2e_chat_proof.py` in a
+browser (18 checks, alice and bob), and a one-off script for the account service
+(not in a repo).
+
+Known weaknesses to settle in M1: the account service holds one lock while it calls
+Chatto, so one slow request delays everyone's; it lives in `sftpgo-hooks`, which
+already holds admin access to several apps.
 
 ## 16. Testing
 
