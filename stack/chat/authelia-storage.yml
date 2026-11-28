@@ -1,0 +1,4 @@
+# Where Authelia keeps its data, for chat/subjects.sh (the same file Authelia itself uses).
+storage:
+  local:
+    path: /config/db.sqlite3

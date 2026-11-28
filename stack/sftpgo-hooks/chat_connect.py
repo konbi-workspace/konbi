@@ -7,11 +7,15 @@ STATE_DIR/chat.json (0600). Bulwark's plugin proxy gets access tokens through
 provision.py ("chat/api", asked again when Chatto answers 401), so the browser never
 sees one.
 
+Chatto's own apps sign in with Authelia (SPEC 5.3). Each account is linked to Authelia's
+identifier for the person: this lists the members in CHAT_SUBJECTS_DIR, and chat-subjects
+(chat/subjects.sh) answers with the identifiers.
+
 Port 8005, internal network only:
   POST /ticket   Authorization: Bearer <the person's "chat/service" key>  -> {ticket}
   POST /redeem   X-Relay-Secret, {ticket} -> {token}    chat-relay only; a ticket works once
 """
-import hashlib, hmac, http.client, json, os, secrets, socket, threading, time, urllib.error, urllib.request
+import hashlib, hmac, http.client, json, os, re, secrets, socket, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ldap3 import Connection, SUBTREE
 import hooks
@@ -27,6 +31,8 @@ STATE = os.path.join(os.environ.get("STATE_DIR", "/state"), "chat.json")
 SECONDS = int(os.environ.get("CHAT_SYNC_SECONDS", "300"))
 TICKET_SECONDS = 30
 MAX_TICKETS = 20                          # unused tickets a person may hold
+PROVIDER = os.environ.get("CHAT_OIDC_PROVIDER", "")      # Authelia's id in Chatto; "" = no linking
+SUBJECTS = os.environ.get("CHAT_SUBJECTS_DIR", "/run/chat-subjects")
 EARLY = 60                                # a token is renewed this long before it expires
 LIVE = 600                                # a live connection starts with at least this much left
 
@@ -106,6 +112,7 @@ def _reset(uid, state):
     if not user:
         del state["people"][uid]; save(state)
         raise Error("account is gone, made again at the next request")
+    if rec["id"] != user["id"]: rec.pop("subject", None)  # another account now: link it again
     rec.update(id=user["id"], password=secrets.token_urlsafe(30))
     operator("SetUserPassword", {"userId": user["id"], "password": rec["password"]})
     save(state); print(f"chat account {uid}: password set again", flush=True)
@@ -120,6 +127,37 @@ def set_admin(uid, rec, admin, state):
     if rec.get("admin") == admin: return
     operator("AssignRole" if admin else "RevokeRole", {"userId": rec["id"], "roleName": "admin"})
     rec["admin"] = admin; save(state); print(f"chat account {uid}: admin {'on' if admin else 'off'}", flush=True)
+
+# ---- Authelia sign-in ----
+def parse_subjects(text):
+    """{username: identifier} from `authelia storage user identifiers export`: the public
+    OpenID identifiers (no sector), which is the "sub" Chatto receives."""
+    entries = [{}]
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("- "): entries.append({}); line = line[2:]
+        key, colon, value = line.partition(":")
+        if colon: entries[-1][key] = value.strip().strip("\"'")
+    return {e["username"]: e["identifier"] for e in entries
+            if e.get("service") == "openid" and e.get("sector_id") == "" and e.get("username") and e.get("identifier")}
+
+def share_members(uids):
+    """The list chat-subjects makes identifiers for; names it couldn't take are left out."""
+    path = os.path.join(SUBJECTS, "members")
+    with open(path + ".tmp", "w") as f: f.write(",".join(sorted(u for u in uids if re.fullmatch(r"[A-Za-z0-9._@-]+", u))))
+    os.chmod(path + ".tmp", 0o644); os.replace(path + ".tmp", path)
+
+def subjects():
+    try:
+        with open(os.path.join(SUBJECTS, "identifiers.yml")) as f: return parse_subjects(f.read())
+    except FileNotFoundError: return {}                     # not exported yet
+
+def link(uid, rec, subject, state):
+    """Lets the person's Authelia sign-in open their account. Chatto never moves an identity
+    that belongs to another account."""
+    if not subject or rec.get("subject") == subject: return
+    operator("LinkUserExternalIdentity", {"userId": rec["id"], "providerId": PROVIDER, "subject": subject})
+    rec["subject"] = subject; save(state); print(f"chat account {uid}: linked to Authelia", flush=True)
 
 # ---- tokens ----
 def _keep(rec, token, refresh, seconds, state):
@@ -230,12 +268,17 @@ def members():
 def sync_once():
     everyone = members()
     if not everyone: return                                  # directory trouble: change nothing
+    known = {}
+    if PROVIDER:
+        try: share_members(everyone); known = subjects()
+        except Exception as e: print(f"chat sign-in links: {e}", flush=True)           # accounts still are
     with _lock:
         state = load()
         for uid, (mail, name, admin) in everyone.items():
             try:
                 rec = _ready(uid, mail, name, state)
                 set_name(rec, name, state); set_admin(uid, rec, admin, state)
+                if PROVIDER: link(uid, rec, known.get(uid), state)
             except Exception as e: print(f"chat account {uid}: {e}", flush=True)      # the others still are
         for uid in [u for u in state["people"] if u != SERVICE and u not in everyone]:
             try: set_active(uid, False, state)

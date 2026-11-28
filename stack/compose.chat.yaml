@@ -24,9 +24,11 @@ services:
   # user Chatto runs as and be closed to everyone else. 65534 is also sftpgo-hooks' user.
   chat-init:
     image: ghcr.io/chattocorp/chatto:0.6.0
-    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op"]
+    # chat-subjects: written by sftpgo-hooks (user 65534) and chat-subjects (root, group 0).
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:0 /run/chat-subjects && chmod 770 /run/chat-subjects"]
     volumes:
       - chat-operator:/run/chat-op
+      - chat-subjects:/run/chat-subjects
 
   chatto:
     image: ghcr.io/chattocorp/chatto:0.6.0
@@ -47,6 +49,14 @@ services:
       CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
       CHATTO_AUTH_DIRECT_REGISTRATION: "false"
       CHATTO_AUTH_DIRECT_LOGIN: "true"          # for the account service only (SPEC 5.2)
+      # Chatto's own apps sign in with Authelia (SPEC 5.3): accounts are linked, never created.
+      CHATTO_AUTH_PROVIDERS_0_ID: authelia
+      CHATTO_AUTH_PROVIDERS_0_TYPE: oidc
+      CHATTO_AUTH_PROVIDERS_0_LABEL: konbi
+      CHATTO_AUTH_PROVIDERS_0_ISSUER_URL: https://auth.${BASE_DOMAIN}
+      CHATTO_AUTH_PROVIDERS_0_CLIENT_ID: chat
+      CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET: ${CHAT_OIDC_SECRET}
+      CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION: "false"
       CHATTO_NATS_EMBEDDED_ENABLED: "false"
       CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
       CHATTO_NATS_CLIENT_AUTH_METHOD: token
@@ -79,6 +89,28 @@ services:
             - http://chatto:4000/webhooks/livekit
     mem_limit: 512m
 
+  # Authelia's identifiers for Chat's members (chat/subjects.sh). It can read and write
+  # Authelia's database, so it gets no network and no capabilities.
+  chat-subjects:
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    entrypoint: ["sh", "/etc/chat/subjects.sh"]
+    environment:
+      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
+      CHAT_SYNC_SECONDS: "60"                                # dev: quick; default 300
+    volumes:
+      - authelia-data:/config
+      - chat-subjects:/run/chat-subjects
+      - ./chat/subjects.sh:/etc/chat/subjects.sh:ro
+      - ./chat/authelia-storage.yml:/etc/chat/authelia-storage.yml:ro
+    network_mode: none
+    cap_drop: [ALL]
+    init: true
+    healthcheck: {disable: true}
+    depends_on:
+      chat-init: {condition: service_completed_successfully}
+    mem_limit: 256m
+
   chat-relay:
     build: ./chat-relay
     image: konbi-chat-relay:0.1.0
@@ -89,13 +121,19 @@ services:
     mem_limit: 256m
 
   # Additions to services of compose.yaml.
+  authelia:
+    environment:
+      CHAT_OIDC_ORIGIN: https://chat.${BASE_DOMAIN}:8443     # adds Chat's client (configuration.yml)
+
   sftpgo-hooks:
     environment:
       CHAT_URL: http://chatto:4000                          # chat_connect.py (port 8005)
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
       CHAT_SYNC_SECONDS: "60"                                # dev: quick; default 300
+      CHAT_OIDC_PROVIDER: authelia                           # link accounts to Authelia
     volumes:
       - chat-operator:/run/chat-op
+      - chat-subjects:/run/chat-subjects
 
   # The two internal names resolve to Caddy, like the public ones (compose.yaml).
   caddy:
@@ -116,3 +154,4 @@ services:
 volumes:
   chat-nats-data:
   chat-operator:
+  chat-subjects:
