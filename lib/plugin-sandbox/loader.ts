@@ -10,7 +10,7 @@ import {
   uiHooks, themeHooks, toastHooks, dragDropHooks,
   keyboardHooks, appLifecycleHooks, accountSecurityHooks,
   sidebarAppHooks, avatarHooks, renderHooks, routerHooks,
-  messageListTabHooks,
+  messageListTabHooks, callHooks,
   removeAllPluginHooks, pluginErrorTracker, setHookDialogGate,
 } from '../plugin-hooks';
 import { useMessageListTabsStore } from '@/stores/message-list-tabs-store';
@@ -55,7 +55,7 @@ const HOOK_BUSES: Record<string, AnyBus> = Object.assign({},
   uiHooks, themeHooks, toastHooks, dragDropHooks,
   keyboardHooks, appLifecycleHooks, accountSecurityHooks,
   sidebarAppHooks, avatarHooks, renderHooks, routerHooks,
-  messageListTabHooks,
+  messageListTabHooks, callHooks,
 ) as Record<string, AnyBus>;
 
 // ─── Store accessor (status updates flow through the existing store) ──

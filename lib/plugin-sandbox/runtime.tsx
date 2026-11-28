@@ -705,6 +705,23 @@ function buildCoreApi(manifest: PluginManifest) {
       show: (notification: NotificationInput) =>
         callApi('notifications.show', [notification]) as Promise<'system' | 'toast'>,
     },
+    // konbi: voice and video calls (permission: ui:calls). The webmail shows
+    // the call; the plugin brings its token and key.
+    calls: {
+      /** Whether calls are set up, and this plugin's call if it has one. */
+      state: () => callApi('calls.state', []) as Promise<{ available: boolean; call: { id: string | null; status: 'waiting' | 'joining' | 'connected' | 'reconnecting' } | null }>,
+      /** Asks the user to join; resolves to a ticket, or null when they decline. No timeout. */
+      prepare: (call: { title: string }) => callApi('calls.prepare', [call], 0) as Promise<{ ticket: string } | null>,
+      /** Joins with the ticket: the plugin's name for the call, its token and its end-to-end key. */
+      connect: (ticket: string, call: { id: string; token: string; key: string }) =>
+        callApi('calls.connect', [ticket, call], NETWORK_API_TIMEOUT_MS) as Promise<void>,
+      /** Leaves this plugin's call. */
+      leave: () => callApi('calls.leave', []) as Promise<void>,
+      /** Shows this plugin's call; false when it has none. */
+      show: () => callApi('calls.show', []) as Promise<boolean>,
+      /** Opens the voice and video settings: devices and their test. */
+      settings: () => callApi('calls.settings', []) as Promise<void>,
+    },
     // The message being written. `composerId` comes from the composer: the
     // context of a click on a composer action, or a composer slot's props.
     composer: {

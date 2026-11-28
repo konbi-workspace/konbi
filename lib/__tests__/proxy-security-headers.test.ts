@@ -327,3 +327,38 @@ describe('Permissions-Policy for the operator\'s sidebar apps', () => {
       .toBe('camera=(), microphone=(), geolocation=(), payment=()');
   });
 });
+
+// konbi: CHAT_CALLS_URL opens the call server, camera and microphone to the webmail's own
+// pages, and to nothing else.
+describe('calls (CHAT_CALLS_URL)', () => {
+  afterEach(() => {
+    delete process.env.CHAT_CALLS_URL;
+  });
+
+  const connectSrc = (res: Response) =>
+    res.headers.get('content-security-policy')!.split('; ').find((d) => d.startsWith('connect-src '));
+  const OFF = 'camera=(), microphone=(), geolocation=(), payment=()';
+
+  it('allows them on a page of the webmail', async () => {
+    process.env.CHAT_CALLS_URL = 'wss://calls.example.com:8443';
+    const res = await load('/en/mail');
+    expect(connectSrc(res)).toContain(' wss://calls.example.com:8443 https://calls.example.com:8443');
+    expect(res.headers.get('permissions-policy')).toBe('camera=(self), microphone=(self), geolocation=(), payment=()');
+  });
+
+  it('gives a plugin frame none of it', async () => {
+    process.env.CHAT_CALLS_URL = 'wss://calls.example.com';
+    // The sandbox only answers while plugins are on, and only inside a frame.
+    vi.mocked(configManager.getPolicy).mockReturnValueOnce({ features: { pluginsEnabled: true } } as never);
+    const res = await proxy(new NextRequest('http://localhost:3000/plugin-sandbox', { headers: { 'sec-fetch-dest': 'iframe' } }));
+    expect(connectSrc(res)).toBe("connect-src 'self'");
+    expect(res.headers.get('permissions-policy')).toBe(OFF);
+  });
+
+  it.each(['', 'ws://calls.example.com', 'https://calls.example.com', 'not an address'])('ignores %j', async (value) => {
+    process.env.CHAT_CALLS_URL = value;
+    const res = await load('/en/mail');
+    expect(connectSrc(res)).not.toContain('calls.example.com');
+    expect(res.headers.get('permissions-policy')).toBe(OFF);
+  });
+});

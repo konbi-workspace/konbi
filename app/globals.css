@@ -754,6 +754,21 @@ html[data-menu-bar] {
   --titlebar-inset: var(--menu-bar-height);
 }
 
+/* konbi: while in a call, its bar (components/calls/call-bar.tsx) takes a row above
+   every app, which move down by it. */
+:root {
+  --call-bar-height: 0px;
+}
+
+html[data-call-bar] {
+  --call-bar-height: 3.25rem;
+  --app-top-inset: calc(env(safe-area-inset-top, 0px) + var(--call-bar-height));
+}
+
+html[data-call-bar][data-menu-bar] {
+  --app-top-inset: calc(env(safe-area-inset-top, 0px) + var(--menu-bar-height) + var(--call-bar-height));
+}
+
 html[data-menu-bar][data-window-controls] [data-window-end-column] {
   padding-top: 0;
 }

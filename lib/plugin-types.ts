@@ -1707,6 +1707,9 @@ export const ALL_PERMISSIONS = [
   // Show a system notification, or a toast when the user hasn't allowed them
   // (api.notifications.show), and see the app's own toasts (onToastShow).
   'ui:notifications',
+  // konbi: ask the user to join a voice or video call and, once they agree,
+  // hand the webmail the call's token and key (api.calls).
+  'ui:calls',
   // See every web link the user opens, with its text, and stop it or open
   // another address instead (onBeforeExternalLink).
   'links:check',

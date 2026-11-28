@@ -73,6 +73,7 @@ import { doEmailForward } from './host-api-forward';
 import { doUiPrint } from './host-api-print';
 import { doUiOpenFile } from './host-api-file-viewer';
 import { doNotificationsShow } from './host-api-notify';
+import { doCallsConnect, doCallsLeave, doCallsPrepare, doCallsSettings, doCallsShow, doCallsState } from './host-api-calls';
 import { doAccountDataGet, doAccountDataSet, doUserFindPeople, doUserGetMailAccounts, doUserGetSelf } from './host-api-account';
 import { setSectionTitle } from './section-titles';
 import { setSidePanel } from './side-panels';
@@ -357,6 +358,13 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'drafts.create': 'email:write',
   // A system notification (or a toast), naming the plugin, 5 a minute.
   'notifications.show': 'ui:notifications',
+  // konbi: voice and video calls (host-api-calls.ts); the user agrees to each.
+  'calls.state': 'ui:calls',
+  'calls.prepare': 'ui:calls',
+  'calls.connect': 'ui:calls',
+  'calls.leave': 'ui:calls',
+  'calls.show': 'ui:calls',
+  'calls.settings': 'ui:calls',
   // The message being written, in a composer that handed the plugin its id.
   'composer.getBody': 'compose:read',
   'composer.getSnapshot': 'compose:read',
@@ -2463,6 +2471,13 @@ export async function dispatchApiCall(
     case 'drafts.create': return doDraftsCreate(plugin, args[0]);
 
     case 'notifications.show': return doNotificationsShow(plugin, args[0]);
+
+    case 'calls.state': return doCallsState(plugin);
+    case 'calls.prepare': return doCallsPrepare(plugin, args[0]);
+    case 'calls.connect': return doCallsConnect(plugin, args[0], args[1]);
+    case 'calls.leave': return doCallsLeave(plugin);
+    case 'calls.show': return doCallsShow(plugin);
+    case 'calls.settings': return doCallsSettings();
 
     case 'composer.getBody': return doComposerGetBody(plugin, args[0]);
     case 'composer.getSnapshot': return doComposerGetSnapshot(plugin, args[0]);
