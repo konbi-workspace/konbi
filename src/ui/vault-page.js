@@ -7,8 +7,9 @@ import { createVault } from '#vault';
 import { CreateScreen, UnlockScreen } from './lock-screen.js';
 import { OpenVault } from './open-vault.js';
 import { useNarrow } from './parts.js';
+import { loadSettings } from '../lib/prefs.js';
+import { DEFAULT_SETTINGS } from '../model/settings.js';
 
-export const LOCK_AFTER = 15 * 60 * 1000;
 export const REFRESH = 60 * 1000;
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
@@ -40,10 +41,17 @@ export function VaultPage({ active = true }) {
   const opened = (next) => { setData(next); setScreen((s) => ({ ...s, state: 'open', notice: null })); };
   const unlocked = !!data;
 
-  // Forgotten after a quarter of an hour without use (time in another app counts), and
-  // when the frame closes.
+  // The person's choices, read again on every return: Settings is another frame.
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const minutes = useRef(DEFAULT_SETTINGS.lockMinutes);
+  const read = useCallback(() => loadSettings(api).then((next) => { minutes.current = next.lockMinutes; setSettings(next); }), [api]);
+  useEffect(() => { if (active) void read(); }, [active, unlocked, read]);
+
+  // Forgotten after the chosen time without use (time in another app counts), and when
+  // the frame closes.
   const last = useRef(Date.now());
-  const idle = () => Date.now() - last.current >= LOCK_AFTER;
+  const idle = () => Date.now() - last.current >= minutes.current * 60000;
+  const idleNotice = () => t('locked.idle', { count: minutes.current });
   useEffect(() => {
     if (!unlocked) return undefined;
     last.current = Date.now();
@@ -51,7 +59,7 @@ export function VaultPage({ active = true }) {
     const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
     events.forEach((e) => window.addEventListener(e, used, { passive: true }));
     // A clock comparison, so a computer that slept locks as soon as it wakes.
-    const id = setInterval(() => { if (idle()) lock(t('locked.idle')); }, 5000);
+    const id = setInterval(() => { if (idle()) lock(idleNotice()); }, 5000);
     return () => { clearInterval(id); events.forEach((e) => window.removeEventListener(e, used)); };
   }, [unlocked, lock]);
   useEffect(() => () => vault.lock(), [vault]);
@@ -71,7 +79,7 @@ export function VaultPage({ active = true }) {
   // Fresh while on screen, and at once on coming back; out of sight it asks nothing.
   useEffect(() => {
     if (!unlocked || !active) return undefined;
-    if (idle()) { lock(t('locked.idle')); return undefined; }
+    if (idle()) { lock(idleNotice()); return undefined; }
     const refresh = () => { vault.refresh().then((next) => { if (next) setData(next); }, (e) => { if (e.code === 'ended') lock(t('locked.ended')); }); };
     refresh();
     const id = setInterval(refresh, REFRESH);
@@ -104,7 +112,7 @@ export function VaultPage({ active = true }) {
   if (state === 'loading') body = h(Page, null, h(Loading, { label: t('app.loading') }));
   else if (state === 'none') body = h(CreateScreen, { api, email, onCreate: async (p) => opened(await vault.create(p)) });
   else if (state === 'locked') body = h(UnlockScreen, { api, email, notice, onUnlock: async (p) => opened(await vault.unlock(p)) });
-  else if (state === 'open' && data) body = h(OpenVault, { api, narrow, data, actions, onLock: () => lock() });
+  else if (state === 'open' && data) body = h(OpenVault, { api, narrow, data, actions, settings, onLock: () => lock() });
   else {
     body = h(EmptyState, { icon: 'lock', title: t(state === 'disabled' ? 'app.disabled' : state === 'unavailable' ? 'app.none' : 'app.unreachable') });
   }

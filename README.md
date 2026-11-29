@@ -4,10 +4,13 @@ A **Vault** app for [Bulwark](https://github.com/bulwarkmail/webmail): passwords
 identities, secure notes and one-time codes, encrypted in the browser and stored by
 [Vaultwarden](https://github.com/dani-garcia/vaultwarden).
 
-**Status: proofs (milestone M0). Test data only: backups are made by hand and, until
-someone copies them away, stay on the same server.** The encryption,
-the screens and the server part (`vault-service` and Vaultwarden, in konbi/infra) run on
-konbi's dev server. M0 ends with a go or no-go. See [SPEC.md](SPEC.md).
+**Status: in development, on konbi's dev server. Test data only: backups are made by hand
+and, until someone copies them away, stay on the same server.** The server part
+(`vault-service` and Vaultwarden) is in konbi/infra. See [SPEC.md](SPEC.md) and
+[CHANGELOG.md](CHANGELOG.md).
+
+The passphrase words are the [EFF long word list](https://www.eff.org/dice)
+(CC BY 3.0 US).
 
 ## Build and check
 

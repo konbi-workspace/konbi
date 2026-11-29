@@ -2,10 +2,10 @@
 // opens under the password field: another dialog would be another frame, which can't be
 // handed anything secret.
 import { createElement as h, useState } from 'react';
-import { Button, Checkbox, Field, Input, Row, Select, Switch, Text, Textarea, ToolbarButton } from '@plugin-host/ui';
+import { Button, Field, Input, Row, Select, Switch, Text, Textarea, ToolbarButton } from '@plugin-host/ui';
 import { SECTION_FIELDS, TYPES } from '../model/items.js';
-import { DEFAULTS, LENGTH, generate } from '../model/password.js';
-import { Coloured } from './parts.js';
+import { DEFAULTS } from '../model/password.js';
+import { Generator } from './generator.js';
 
 const SECRET = new Set(['password', 'code', 'number', 'ssn', 'passportNumber', 'licenseNumber']);
 const SECTION = { [TYPES.login]: 'login', [TYPES.card]: 'card', [TYPES.identity]: 'identity' };
@@ -19,25 +19,6 @@ export function blank(type, folderId = null) {
   return item;
 }
 
-function Generator({ api, onUse }) {
-  const t = api.i18n.t;
-  const [options, setOptions] = useState(DEFAULTS);
-  const [value, setValue] = useState(() => generate(DEFAULTS));
-  const set = (change) => { const next = { ...options, ...change }; setOptions(next); setValue(generate(next)); };
-  return h('div', { 'data-testid': 'generator', style: { display: 'flex', flexDirection: 'column', gap: 10, padding: 12, border: '1px solid var(--color-border)', borderRadius: 10, background: 'color-mix(in srgb, var(--color-muted) 35%, transparent)' } },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 4 } },
-      h('div', { 'data-testid': 'generated', style: { flex: 1, minWidth: 0, fontSize: 15 } }, h(Coloured, { value })),
-      h(ToolbarButton, { icon: 'refresh', label: t('generator.again'), compact: true, onClick: () => setValue(generate(options)) })),
-    h('label', { style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--color-foreground)' } },
-      t('generator.length'),
-      h('input', { type: 'range', min: LENGTH.min, max: 64, value: options.length, onChange: (e) => set({ length: Number(e.target.value) }), style: { flex: 1, accentColor: 'var(--color-primary)' } }),
-      h('span', { style: { width: 24, textAlign: 'end', fontVariantNumeric: 'tabular-nums' } }, options.length)),
-    h(Row, { gap: 4 }, ['upper', 'lower', 'digits', 'symbols'].map((k) => h(Checkbox, {
-      key: k, checked: options[k], label: t(`generator.${k}`), onChange: (v) => set({ [k]: v }),
-    }))),
-    h(Row, { gap: 2 }, h(Button, { size: 'sm', icon: 'check', onClick: () => onUse(value) }, t('generator.use'))));
-}
-
 function SecretInput({ api, label, value, onChange, testid, extra }) {
   const [shown, setShown] = useState(false);
   return h(Field, { label },
@@ -47,7 +28,7 @@ function SecretInput({ api, label, value, onChange, testid, extra }) {
       extra || null));
 }
 
-export function ItemEdit({ api, item, folders, onSave, onCancel }) {
+export function ItemEdit({ api, item, folders, generatorDefaults = DEFAULTS, onSave, onCancel }) {
   const t = api.i18n.t;
   const [draft, setDraft] = useState(() => ({ ...item, fields: item.fields.map((f) => ({ ...f })) }));
   const [busy, setBusy] = useState(false);
@@ -80,7 +61,7 @@ export function ItemEdit({ api, item, folders, onSave, onCancel }) {
   const body = [];
   if (section === 'login') {
     body.push(input('username'), input('password'));
-    if (generator) body.push(h(Generator, { key: 'gen', api, onUse: (v) => { setIn({ password: v }); setGenerator(false); } }));
+    if (generator) body.push(h(Generator, { key: 'gen', api, defaults: generatorDefaults, onUse: (v) => { setIn({ password: v }); setGenerator(false); } }));
     body.push(h(SecretInput, { key: 'totp', api, label: t('field.totp'), value: draft.login.totp ?? '', onChange: (v) => setIn({ totp: v }), testid: 'edit-totp' }));
     body.push(h('div', { key: 'uris', style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       draft.login.uris.map((u, i) => h(Field, { key: i, label: t('field.address') },

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { counts, hostOf, matches, shown, subtitle, webAddress } from '../src/model/list.js';
-import { generate, masterProblem, SETS, strength } from '../src/model/password.js';
+import { DEFAULTS, generate, masterProblem, passphrase, SETS, strength, suggest } from '../src/model/password.js';
+import { cleanSettings, DEFAULT_SETTINGS } from '../src/model/settings.js';
+import { WORDS } from '../src/model/words.js';
 import { base32, code, parseTotp } from '../src/model/totp.js';
 import { TYPES } from '../src/model/items.js';
 
@@ -81,5 +83,27 @@ describe('one-time codes', () => {
     expect(parseTotp('jbsw y3dp ehpk 3pxp')).toMatchObject({ digits: 6, period: 30, hash: 'SHA-1' });
     expect(parseTotp('otpauth://totp/a?secret=JBSWY3DPEHPK3PXP&digits=8&period=60&algorithm=SHA256')).toMatchObject({ digits: 8, period: 60, hash: 'SHA-256' });
     for (const bad of ['', 'not base32!', 'otpauth://hotp/a?secret=JBSWY3DP', 'otpauth://totp/a', 'otpauth://totp/a?secret=JBSWY3DP&digits=12', 'steam://ABC']) expect(parseTotp(bad)).toBeNull();
+  });
+});
+
+describe('passphrases and settings', () => {
+  it('makes words of the list, shaped as asked', () => {
+    expect(WORDS).toHaveLength(7776);
+    for (let i = 0; i < 100; i += 1) {
+      const value = passphrase({ words: 4, separator: '.', capitalize: false, number: false });
+      const parts = value.split('.');
+      expect(parts).toHaveLength(4);
+      for (const part of parts) expect(WORDS).toContain(part);
+    }
+    expect(passphrase({ words: 5, separator: ' ', capitalize: true, number: true }).replace(/\d/, '')).toMatch(/^([A-Z][a-z-]+ ){4}[A-Z][a-z-]+$/);
+    expect(passphrase({ words: 99, separator: '/' }).split('-').length).toBeGreaterThanOrEqual(10);
+    expect(suggest({ ...DEFAULTS, mode: 'words', number: false, separator: ' ' }).split(' ')).toHaveLength(5);
+    expect(suggest(DEFAULTS)).toHaveLength(20);
+  });
+
+  it('turns anything stored into valid settings', () => {
+    expect(cleanSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(cleanSettings({ lockMinutes: 600, generator: { mode: 'x', length: 3, words: '6', separator: '/' } })).toEqual(DEFAULT_SETTINGS);
+    expect(cleanSettings({ lockMinutes: 5, generator: { mode: 'words', words: 7, upper: false } })).toMatchObject({ lockMinutes: 5, generator: { mode: 'words', words: 7, upper: false } });
   });
 });

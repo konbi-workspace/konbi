@@ -1,21 +1,40 @@
 // The password generator and the master password's rules.
 import { random } from '../crypto/bytes.js';
+import { WORDS } from './words.js';
 
 export const SETS = Object.freeze({
   upper: 'ABCDEFGHJKLMNPQRSTUVWXYZ', lower: 'abcdefghijkmnopqrstuvwxyz', digits: '23456789', symbols: '!@#$%^&*-_=+?',
 });   // without the look-alikes I, O, l, 0 and 1
-export const DEFAULTS = Object.freeze({ length: 20, upper: true, lower: true, digits: true, symbols: true });
+export const DEFAULTS = Object.freeze({
+  mode: 'characters', length: 20, upper: true, lower: true, digits: true, symbols: true,
+  words: 5, separator: '-', capitalize: true, number: true,
+});
 export const LENGTH = Object.freeze({ min: 8, max: 128 });
+export const WORD_COUNT = Object.freeze({ min: 3, max: 10 });
+export const SEPARATORS = Object.freeze(['-', ' ', '.', '_']);
 export const MASTER_MINIMUM = 12;
 
-/** A whole number below `n`, every one as likely (rejection sampling). */
+/** A whole number below `n` (at most 65536), every one as likely (rejection sampling). */
 function below(n) {
-  const limit = 256 - (256 % n);
+  const limit = 65536 - (65536 % n);
   for (;;) {
-    const [byte] = random(1);
-    if (byte < limit) return byte % n;
+    const [high, low] = random(2);
+    const value = (high << 8) | low;
+    if (value < limit) return value % n;
   }
 }
+
+/** Words of the EFF list, and if asked a digit after one of them. */
+export function passphrase(options = DEFAULTS) {
+  const count = Math.min(WORD_COUNT.max, Math.max(WORD_COUNT.min, Math.trunc(options.words) || DEFAULTS.words));
+  const words = Array.from({ length: count }, () => WORDS[below(WORDS.length)]);
+  const shaped = options.capitalize ? words.map((w) => w[0].toUpperCase() + w.slice(1)) : words;
+  if (options.number) shaped[below(count)] += String(below(10));
+  return shaped.join(SEPARATORS.includes(options.separator) ? options.separator : DEFAULTS.separator);
+}
+
+/** A password or a passphrase, as the options say. */
+export const suggest = (options = DEFAULTS) => (options.mode === 'words' ? passphrase(options) : generate(options));
 
 /** A password with at least one character of every chosen set. */
 export function generate(options = DEFAULTS) {

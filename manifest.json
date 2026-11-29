@@ -1,13 +1,14 @@
 {
   "id": "vault",
   "name": "Vault",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "konbi",
   "description": "Vault: passwords, cards and notes inside Bulwark, encrypted in the browser and stored by Vaultwarden.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
-    "ui:app-page"
+    "ui:app-page",
+    "ui:settings-section"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -33,7 +34,7 @@
       "locked.title": "Your vault is locked",
       "locked.password": "Master password",
       "locked.unlock": "Unlock",
-      "locked.idle": "Locked after 15 minutes without use.",
+      "locked.idle": "Locked after {count} minutes without use.",
       "locked.ended": "Your session ended. Unlock again.",
       "create.title": "Create your vault",
       "create.intro": "Choose a master password. It encrypts your vault in this browser, before anything is saved.",
@@ -172,7 +173,25 @@
       "generator.use": "Use this password",
       "copy.done": "Copied",
       "copy.secret": "Copied. Vault clears the clipboard in 30 seconds if the browser allows.",
-      "copy.failed": "Couldn't copy"
+      "copy.failed": "Couldn't copy",
+      "locked.idle_one": "Locked after 1 minute without use.",
+      "generator.kind": "Kind",
+      "generator.characters": "Characters",
+      "generator.words": "Words",
+      "generator.count": "Words",
+      "generator.capitalize": "Capitals",
+      "generator.number": "A digit",
+      "generator.separator": "Between",
+      "generator.hyphen": "hyphen",
+      "generator.space": "space",
+      "generator.dot": "dot",
+      "generator.underscore": "underscore",
+      "settings.lock": "Lock after",
+      "settings.lockHint": "The vault locks after this long without use. Time in another app counts.",
+      "settings.minutes": "{count} minutes",
+      "settings.minutes_one": "1 minute",
+      "settings.generator": "Password generator",
+      "settings.generatorHint": "What the generator proposes. You can change it each time."
     }
   }
 }

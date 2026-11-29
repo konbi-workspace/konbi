@@ -5,10 +5,10 @@ notes and one-time codes, personal and shared by a team, in konbi's design.
 [Vaultwarden](https://github.com/dani-garcia/vaultwarden) 1.37.5 stores the data,
 encrypted; the screens and the encryption are a Bulwark plugin.
 
-**Nothing is built.** Written from reading the source of Vaultwarden `1.37.5` and of
-`konbi-bulwark`. Statements marked *(to prove)* are checked in milestone M0, which ends
-with lip's go or no-go. Where a decision of lip's is still open (section 17), this text
-assumes the proposed answer.
+Written from reading the source of Vaultwarden `1.37.5` and of `konbi-bulwark`, then built
+(section 15 says how far). Statements marked *(to prove)* were checked in milestone M0.
+lip delegated the open decisions on 2026-11-29 ("you can juge yourself"): the proposed
+answers of section 18 stand until lip says otherwise (wiki decision 116).
 
 Asked by lip, 2026-11-29: "let's integrate a password vault into our stack", then "go on
 on full spec and milestone".
@@ -255,9 +255,11 @@ accounts use PBKDF2 unless P5 shows Argon2id fits; the plugin must read whatever
 account is set to.
 
 **What the server can still see:** account addresses, how many items each has and their
-type, which folder or collection they are in (names encrypted), favourites, dates, sizes
-of attachments, who belongs to which shared vault. *(Check the list in M2 against the
-database.)*
+type, which folder or collection they are in (names encrypted), favourites, whether an item
+asks for the master password again, dates (created, changed, trashed), sizes of
+attachments, who belongs to which shared vault. Checked against the database of the dev
+server: names, user names, passwords, addresses and notes are not readable there (infra
+`tests/check_vault_database.py`).
 
 ## 8. Screens
 
@@ -268,8 +270,8 @@ Three panes, as Mail; stacked on a phone.
 - **Middle:** search, then the list: name, user name or website, a type icon. New item.
 - **Right:** the item. Secrets hidden until revealed; a copy button on each value; the
   one-time code with its countdown; edit in place of the reading view.
-- **Password generator:** opens under the password field being edited: length and
-  character sets; words in M2. It is not a dialog: Bulwark draws each dialog in a frame of
+- **Password generator:** opens under the password field being edited: characters (length
+  and sets) or words of the EFF list (count, separator, capitals, a digit). It is not a dialog: Bulwark draws each dialog in a frame of
   its own, which can't be handed a secret.
 - **Locked:** one centred field, the person's address, nothing of the vault behind it.
 - **Create:** the master password twice, an indication of strength, and the warning that
@@ -423,6 +425,13 @@ Results on the dev server, 2026-11-29:
 | P4 | **shown**: stays unlocked across a change of app; the browser's clock moved forward shows use restarting the 15 minutes, the lock on screen and out of sight, and locked on return (`tests/e2e_vault_lock.py`, 7 checks) |
 | P5 | **not tried**: the fallback applies. Accounts the app creates use PBKDF2; accounts set to Argon2id are refused with an explanation |
 | P6 | **shown** and judged good by lip (2026-11-29): 16 screen checks, light, dark and phone (`tests/e2e_vault_preview.py`) |
+
+Done (2026-11-29, on dev):
+
+| | |
+|---|---|
+| M1 | alice and bob each create and unlock a vault and see nothing of the other's (infra `tests/e2e_vault_two.py`); a restore works; CI on every push |
+| M2 | everything of section 9, with passphrases and the settings (lock time, generator); phone layout shown in the preview checks |
 
 ## 16. Testing
 

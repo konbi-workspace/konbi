@@ -19,7 +19,7 @@ function Confirm({ text, yes, no, onYes, onNo }) {
     h(Button, { size: 'sm', variant: 'ghost', onClick: onNo }, no));
 }
 
-export function OpenVault({ api, narrow, data, actions, onLock }) {
+export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   const t = api.i18n.t;
   const [view, setView] = useState('all');
   const [query, setQuery] = useState('');
@@ -97,7 +97,7 @@ export function OpenVault({ api, narrow, data, actions, onLock }) {
   if (editing) {
     bar = h(Toolbar, null, back, title(editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`)), h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'x', label: t('common.cancel'), compact: true, onClick: () => setEditing(null) }));
-    body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, onSave: save, onCancel: () => setEditing(null) });
+    body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, generatorDefaults: settings.generator, onSave: save, onCancel: () => setEditing(null) });
   } else if (item) {
     const trashed = !!item.deletedDate;
     bar = h(Toolbar, null, back, title(item.unreadable ? t('list.unreadable') : item.name), h(ToolbarSpacer, null),
