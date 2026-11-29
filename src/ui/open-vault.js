@@ -8,6 +8,7 @@ import { ITEM_ICONS, Menu, inputStyle } from './parts.js';
 import { Sidebar } from './shell.js';
 import { ItemView } from './item-view.js';
 import { ItemEdit, blank } from './item-edit.js';
+import { Tools } from './tools.js';
 
 const LIST_WIDTH = 340;
 const NEW = [['login', 'key'], ['card', 'credit-card'], ['identity', 'user'], ['note', 'file-text']];
@@ -113,7 +114,7 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
     body = [
       confirm === 'item' ? h(Confirm, { key: 'confirm', text: t('item.deleteQ', { name: item.name }), yes: t('item.deleteForever'), no: t('common.cancel'), onNo: () => setConfirm(null), onYes: async () => { if (await actions.remove(item.id)) close(); } }) : null,
       !item.editable && !item.unreadable ? h('div', { key: 'ro', style: { padding: '12px 16px 0' } }, h(Alert, { tone: 'info' }, t('item.readOnly'))) : null,
-      h(ItemView, { key: item.id, api, item, folder: data.folders.find((f) => f.id === item.folderId) }),
+      h(ItemView, { key: item.id, api, item, actions, folder: data.folders.find((f) => f.id === item.folderId) }),
     ];
   }
 
@@ -127,7 +128,10 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
     api, narrow, view, counts: counts(data.items), folders: data.folders, folderCounts, onView: go, onClose: () => setMenu(false), onLock,
     onNewFolder: (name) => actions.saveFolder(name),
   });
+  const tools = view === 'tools'
+    ? h(Tools, { api, narrow, data, actions, onMenu: () => setMenu(true), onOpenItem: (id) => { go('all'); setSelected(id); } })
+    : null;
   return h('div', { 'data-testid': 'vault-open', style: { display: 'flex', flex: 1, minHeight: 0, color: 'var(--color-foreground)' } },
     narrow ? (menu ? sidebar : null) : sidebar,
-    narrow ? (open ? pane : listColumn) : [h('div', { key: 'list', style: { display: 'contents' } }, listColumn), h('div', { key: 'pane', style: { display: 'contents' } }, pane)]);
+    tools ?? (narrow ? (open ? pane : listColumn) : [h('div', { key: 'list', style: { display: 'contents' } }, listColumn), h('div', { key: 'pane', style: { display: 'contents' } }, pane)]));
 }

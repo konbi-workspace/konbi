@@ -432,6 +432,18 @@ Done (2026-11-29, on dev):
 |---|---|
 | M1 | alice and bob each create and unlock a vault and see nothing of the other's (infra `tests/e2e_vault_two.py`); a restore works; CI on every push |
 | M2 | everything of section 9, with passphrases and the settings (lock time, generator); phone layout shown in the preview checks |
+| M3 | everything of section 9: an import from a browser's file and an export that imports back, in the browser (infra `tests/e2e_vault_moving.py`); files, import and protected exports both ways with Bitwarden's command-line client (`scripts/interop/run.sh`, 35 checks) |
+
+How M3 behaves:
+
+- **Import:** the file is read in the browser (10 MB at most), what it holds is shown before
+  anything is added, and it goes in one request. Folders of the same name are reused.
+  Entries in the file's Trash, SSH keys, and notes longer than the server takes are left out
+  and named or counted. Importing twice adds twice.
+- **Export:** only the password-protected form (no readable file is ever written), after the
+  master password is typed again. Personal items outside the Trash; no attached files.
+- **Files:** 25 MB each, encrypted under a key of their own; removed with a confirmation.
+- **Delete my vault:** master password and a tick; checked in the browser and by the server.
 
 ## 16. Testing
 

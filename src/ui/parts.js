@@ -101,4 +101,8 @@ export function Coloured({ value }) {
     }, c)));
 }
 
-export const Note = ({ children }) => h(Text, { tone: 'muted', size: 'sm' }, children);
+/** A file's size in the person's language. */
+export function size(api, bytes) {
+  const [value, unit] = bytes < 1024 ? [bytes, 'byte'] : bytes < 1024 * 1024 ? [bytes / 1024, 'kilobyte'] : [bytes / (1024 * 1024), 'megabyte'];
+  return new Intl.NumberFormat(api.i18n.getLocale?.(), { style: 'unit', unit, maximumFractionDigits: unit === 'byte' ? 0 : 1 }).format(value);
+}

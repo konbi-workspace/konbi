@@ -13,12 +13,25 @@ export class ApiError extends Error {
 
 const sessionHeader = 'x-vault-token';
 
+/** One file as a form upload. The file's name on the wire says nothing. */
+function multipart(content) {
+  const boundary = `konbi-${[...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+  const encode = (text) => new TextEncoder().encode(text);
+  const head = encode(`--${boundary}\r\nContent-Disposition: form-data; name="data"; filename="data"\r\nContent-Type: application/octet-stream\r\n\r\n`);
+  const tail = encode(`\r\n--${boundary}--\r\n`);
+  const body = new Uint8Array(head.length + content.length + tail.length);
+  body.set(head);
+  body.set(content, head.length);
+  body.set(tail, head.length + content.length);
+  return { body, type: `multipart/form-data; boundary=${boundary}` };
+}
+
 /** `authHeader` carries the session: vault-service turns it into `Authorization`. */
 export function client(send, { authHeader = sessionHeader } = {}) {
   let token = null;
 
-  async function call(method, path, { json, form, auth = true } = {}) {
-    const headers = { accept: 'application/json' };
+  async function call(method, path, { json, form, raw: bytes, type, auth = true, binary = false } = {}) {
+    const headers = { accept: binary ? 'application/octet-stream' : 'application/json' };
     if (auth && token) headers[authHeader] = `Bearer ${token}`;
     let body;
     if (json !== undefined) {
@@ -27,8 +40,12 @@ export function client(send, { authHeader = sessionHeader } = {}) {
     } else if (form) {
       headers['content-type'] = 'application/x-www-form-urlencoded;charset=utf-8';
       body = new URLSearchParams(form).toString();
+    } else if (bytes) {
+      headers['content-type'] = type;
+      body = bytes;
     }
-    const answer = await send(method, path, { headers, body });
+    const answer = await send(method, path, { headers, body, binary });
+    if (binary && answer.ok) return new Uint8Array(await answer.bytes());
     const raw = await answer.text();
     let data = null;
     try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
@@ -62,6 +79,23 @@ export function client(send, { authHeader = sessionHeader } = {}) {
     trashItem: (id) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/delete`),
     restoreItem: (id) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/restore`),
     deleteItem: (id) => call('DELETE', `/api/ciphers/${encodeURIComponent(id)}`),
+
+    importAll: (body) => call('POST', '/api/ciphers/import', { json: body }),
+
+    newAttachment: (id, body) => call('POST', `/api/ciphers/${encodeURIComponent(id)}/attachment/v2`, { json: body }),
+    uploadAttachment(id, attachmentId, content) {
+      const { body, type } = multipart(content);
+      return call('POST', `/api/ciphers/${encodeURIComponent(id)}/attachment/${encodeURIComponent(attachmentId)}`, { raw: body, type });
+    },
+    /** The encrypted content: the server names a short-lived address, on its own host. */
+    async downloadAttachment(id, attachmentId) {
+      const found = await call('GET', `/api/ciphers/${encodeURIComponent(id)}/attachment/${encodeURIComponent(attachmentId)}`);
+      const url = new URL(found.url, 'http://vault.invalid');
+      return call('GET', url.pathname + url.search, { binary: true });
+    },
+    deleteAttachment: (id, attachmentId) => call('DELETE', `/api/ciphers/${encodeURIComponent(id)}/attachment/${encodeURIComponent(attachmentId)}`),
+
+    deleteAccount: (hash) => call('DELETE', '/api/accounts', { json: { masterPasswordHash: hash } }),
 
     createFolder: (body) => call('POST', '/api/folders', { json: body }),
     updateFolder: (id, body) => call('PUT', `/api/folders/${encodeURIComponent(id)}`, { json: body }),

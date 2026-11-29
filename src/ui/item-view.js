@@ -6,6 +6,7 @@ import { code, parseTotp } from '../model/totp.js';
 import { webAddress } from '../model/list.js';
 import { SECTION_FIELDS, TYPES } from '../model/items.js';
 import { Coloured, MASK, copy } from './parts.js';
+import { Files, History } from './files.js';
 
 const SECRET = new Set(['password', 'code', 'number', 'ssn', 'passportNumber', 'licenseNumber']);
 
@@ -56,7 +57,7 @@ function date(api, iso) {
   return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString(api.i18n.getLocale?.(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-export function ItemView({ api, item, folder }) {
+export function ItemView({ api, item, folder, actions }) {
   const t = api.i18n.t;
   if (item.unreadable) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'warning' }, t('item.unreadable')));
   const rows = [];
@@ -92,6 +93,8 @@ export function ItemView({ api, item, folder }) {
     rows.push(h(Card, { key: 'notes', title: t('field.notes') },
       h(Value, { api, label: t('field.notes'), value: item.notes, testid: 'item-notes' })));
   }
+  rows.push(h(History, { key: 'history', api, item, Value, date }));
+  rows.push(h(Files, { key: 'files', api, item, actions, editable: item.editable && !item.deletedDate }));
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, padding: 16, maxWidth: 720 } },
     rows,
     h(Text, { tone: 'muted', size: 'xs' }, [folder?.name, item.revisionDate ? t('item.changed', { date: date(api, item.revisionDate) }) : ''].filter(Boolean).join(' · ')));

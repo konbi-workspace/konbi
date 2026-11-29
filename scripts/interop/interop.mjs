@@ -1,5 +1,9 @@
 // See run.sh. Everything here is throwaway: the account, its password and the server.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { realVault } from '../../src/lib/session.js';
+import { fromBitwarden, fromCsv, readImport } from '../../src/model/import.js';
+import { unprotect } from '../../src/model/export.js';
 import { client, ApiError } from '../../src/api/client.js';
 import { newAccount, unlockWith, kdfFrom } from '../../src/crypto/account.js';
 import { decryptFolder, decryptItem, encryptFolder, encryptItem, newDeviceId, TYPES } from '../../src/model/items.js';
@@ -17,6 +21,26 @@ for (let i = 0; ; i += 1) {
 }
 
 const send = (method, path, { headers, body }) => fetch(SERVER + path, { method, headers, body });
+
+/** What the plugin is given in Bulwark, with the proxy and vault-service stood in for. */
+const host = (() => {
+  const stored = new Map();
+  return {
+    storage: { get: async (k) => stored.get(k), set: async (k, v) => { stored.set(k, v); } },
+    proxy: {
+      accounts: async () => [{ credentialId: 'service', connected: true, origin: SERVER }],
+      async fetch(_credential, url, init) {
+        if (url === `${SERVER}/me`) return { status: 200, body: JSON.stringify({ state: 'ready', email: EMAIL }) };
+        const headers = { ...init.headers };
+        if (headers['x-vault-token']) { headers.authorization = headers['x-vault-token']; delete headers['x-vault-token']; }
+        const res = await fetch(url, { method: init.method ?? 'GET', headers, body: init.body });
+        const body = init.responseType === 'arraybuffer' ? new Uint8Array(await res.arrayBuffer()) : await res.text();
+        return { status: res.status, body };
+      },
+    },
+  };
+})();
+
 const api = client(send, { authHeader: 'authorization' });
 
 // ── account, created with sign-up closed (as vault-service will) ──
@@ -125,6 +149,70 @@ try {
   await api.deleteItem(t.id);
   bw('sync');
   check('delete', !JSON.parse(bw('list', 'items')).some((i) => i.id === t.id));
+
+  // ── the app's own session: attachments, import, export, deleting the vault ──
+  const vault = realVault(host);
+  await vault.status();
+  let mine = await vault.unlock(PASSWORD);
+  const of = (name) => mine.items.find((i) => i.name === name);
+  const same = (a, b) => Buffer.from(a).equals(Buffer.from(b));
+
+  const content = Buffer.from('a plan, with an é\n'.repeat(4000));
+  mine = await vault.attach(of('Plugin login'), { name: 'plan é.txt', bytes: new Uint8Array(content) });
+  const file = of('Plugin login').attachments[0];
+  check('a file is attached and named', file?.name === 'plan é.txt' && file.size > content.length);
+  check('the app opens its own file again', same(await vault.download(of('Plugin login'), file), content));
+  mkdirSync('/tmp/out/', { recursive: true });
+  bw('sync');
+  bw('get', 'attachment', 'plan é.txt', '--itemid', changed.id, '--output', '/tmp/out/');
+  check('their client opens the file', same(readFileSync('/tmp/out/plan é.txt'), content));
+  const theirFile = Buffer.from(Array.from({ length: 70000 }, (_, i) => (i * 7) % 256));
+  writeFileSync('/tmp/theirs.bin', theirFile);
+  await new Promise((r) => setTimeout(r, 2500));
+  bw('create', 'attachment', '--file', '/tmp/theirs.bin', '--itemid', changed.id);
+  mine = (await vault.refresh()) ?? mine;
+  const other = of('Plugin login').attachments.find((a) => a.name === 'theirs.bin');
+  check('the app opens their file', !!other && same(await vault.download(of('Plugin login'), other), theirFile));
+  mine = await vault.removeAttachment(of('Plugin login'), other.id);
+  check('a file is removed', of('Plugin login').attachments.map((a) => a.name).join() === 'plan é.txt');
+
+  const keepass = fromCsv('"Group","Title","Username","Password","URL","Notes","TOTP"\n"Root/Web","Imported one","u1","p,""1""","https://one.example","two\nlines","JBSWY3DPEHPK3PXP"\n"Root","Imported two","u2","p2","","",""\n');
+  const bitwarden = fromBitwarden({ folders: [{ id: 'a', name: 'Maison é' }], items: [{ type: 1, name: 'Imported three', folderId: 'a', favorite: true,
+    login: { username: 'u3', password: 'p3-new', uris: [{ uri: 'https://three.example', match: 3 }] }, fields: [{ type: 1, name: 'pin', value: '9' }],
+    passwordHistory: [{ password: 'p3-old', lastUsedDate: '2025-01-01T00:00:00Z' }] }, { type: 3, name: 'Imported card', card: { number: '5555', brand: 'Mastercard' } },
+    { type: 2, name: 'Too long', notes: 'x'.repeat(20000), secureNote: { type: 0 } }] });
+  const before = mine.items.length;
+  mine = await vault.importItems([...keepass.items, ...bitwarden.items]);
+  check('an import adds what it can and names what it can\'t', mine.added === 4 && mine.tooLong.join() === 'Too long' && mine.items.length === before + 4, `${mine.added} ${mine.tooLong}`);
+  check('into folders, reusing one of the same name', mine.folders.filter((f) => f.name === 'Maison é').length === 1 && mine.folders.some((f) => f.name === 'Web')
+    && of('Imported three').folderId === folder.id && !of('Imported two').folderId);
+  bw('sync');
+  const seen = Object.fromEntries(JSON.parse(bw('list', 'items')).map((i) => [i.name, i]));
+  check('their client reads what was imported', seen['Imported one']?.login.password === 'p,"1"' && seen['Imported one'].notes === 'two\nlines' && seen['Imported one'].login.totp === 'JBSWY3DPEHPK3PXP'
+    && seen['Imported three']?.favorite === true && seen['Imported three'].login.uris[0].match === 3 && seen['Imported three'].passwordHistory?.[0]?.password === 'p3-old'
+    && seen['Imported card']?.card.number === '5555',
+    JSON.stringify(['one', 'three'].map((n) => { const s = seen[`Imported ${n}`] ?? {}; return [s.login?.password, s.notes, s.login?.totp, s.favorite, s.login?.uris, s.passwordHistory?.map((h) => h.password)]; })));
+
+  const FILE_PASSWORD = `file ${PASSWORD}`;
+  check('export asks for the master password', await vault.exportAll(`${PASSWORD}x`, FILE_PASSWORD).then(() => false, (e) => e.code === 'integrity'));
+  const exported = await vault.exportAll(PASSWORD, FILE_PASSWORD);
+  const back = fromBitwarden(await unprotect(JSON.parse(exported.text), FILE_PASSWORD));
+  check('the export reads back', back.items.length === exported.count && exported.count === mine.items.filter((i) => !i.deletedDate).length && !exported.text.includes('Imported one'));
+  check('and not with another password', await unprotect(JSON.parse(exported.text), `${FILE_PASSWORD}x`).then(() => false, (e) => e.code === 'integrity'));
+  writeFileSync('/tmp/ours.json', exported.text);
+  const typed = spawnSync('bw', ['import', 'bitwardenjson', '/tmp/ours.json'], { env, encoding: 'utf8', input: `${FILE_PASSWORD}\n`, timeout: 60000 });
+  bw('sync');
+  const twice = JSON.parse(bw('list', 'items')).filter((i) => i.name === 'Imported one').length;
+  check('their client imports the export', twice === 2, twice === 2 ? '' : String(typed.stderr || typed.stdout).split(FILE_PASSWORD).join('***').split(PASSWORD).join('***').slice(-300));
+  bw('export', '--format', 'encrypted_json', '--password', FILE_PASSWORD, '--output', '/tmp/theirs.json');
+  const theirExport = readImport(readFileSync('/tmp/theirs.json', 'utf8'));
+  const opened = fromBitwarden(await unprotect(theirExport.protected, FILE_PASSWORD));
+  check('the app reads their protected export', opened.items.length >= exported.count && opened.items.some((i) => i.name === 'Imported three' && i.login.password === 'p3-new'));
+
+  check('deleting the vault asks for the master password', await vault.destroy(`${PASSWORD}x`).then(() => false, (e) => e.code === 'integrity'));
+  await vault.destroy(PASSWORD);
+  const gone = await unlockWith(PASSWORD, EMAIL, kdf);
+  check('the deleted vault can\'t be signed in to', await api.signIn(EMAIL, gone.hash, newDeviceId()).then(() => false, (e) => e.status === 400));
 } catch (error) {
   // Their output may repeat what was typed: only the error text, without the secrets.
   const said = String(error.stderr || error.message).split(PASSWORD).join('***').slice(0, 600);

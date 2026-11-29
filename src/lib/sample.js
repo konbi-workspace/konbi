@@ -16,7 +16,8 @@ function seed() {
       login: { username: 'camille.roux@example.org', password: 'Vn4$tR8-qLm2_Zc7pdx', totp: 'JBSWY3DPEHPK3PXP', uris: [{ uri: 'https://permits.example.org', match: null }] },
       notes: 'One account for the whole studio until the portal offers more.\nThe confirmation letter is in Drive, under Studio/Admin.',
       fields: [{ type: 0, name: 'Office number', value: 'AR-20417', linkedId: null }, { type: 1, name: 'Recovery answer', value: 'blue-harbour', linkedId: null }] }),
-    login('s2', 'Timber supplier', 'orders@example.org', 'https://shop.example.com/login', { folderId: 'f-sites' }),
+    login('s2', 'Timber supplier', 'orders@example.org', 'https://shop.example.com/login', { folderId: 'f-sites',
+      history: [{ password: 'Old-Timber-2025', lastUsedDate: '2026-06-02T08:00:00Z' }], attachments: [{ id: 'a-1', name: 'Account terms.pdf', size: 184320 }] }),
     login('s3', 'Printing service', 'studio@example.org', 'https://print.example.net', { folderId: 'f-sites' }),
     login('s4', 'Office Wi-Fi', '', '', { folderId: 'f-studio' }),
     login('s5', 'Software licences', 'it@example.org', 'https://licences.example.com', { favorite: true, folderId: 'f-studio' }),
@@ -36,6 +37,7 @@ function seed() {
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 export function sampleVault({ state = 'locked' } = {}) {
+  const files = new Map();
   let status = state;
   let data = seed();
   let n = 0;
@@ -48,6 +50,22 @@ export function sampleVault({ state = 'locked' } = {}) {
     async unlock(password) { if (!password) throw new VaultError('integrity'); status = 'open'; return open(); },
     lock() { status = 'locked'; },
     refresh: async () => null,
+    async importItems(items) {
+      for (const name of [...new Set(items.map((i) => i.folder).filter(Boolean))]) {
+        if (!data.folders.some((f) => f.name === name)) data.folders.push({ id: `f-new-${++n}`, name });
+      }
+      data.items.push(...items.map((i) => ({ ...i, id: `new-${++n}`, folderId: data.folders.find((f) => f.name === i.folder)?.id ?? null, editable: true, unreadable: null, deletedDate: null, revisionDate: new Date().toISOString(), attachments: [] })));
+      return { ...open(), added: items.length, tooLong: [] };
+    },
+    async exportAll() { return { text: '{ "sample": true }', count: data.items.filter((i) => !i.deletedDate).length, left: 0 }; },
+    async attach(item, { name, bytes }) {
+      const id = `a-${++n}`;
+      files.set(id, bytes);
+      return change(item.id, (i) => ({ ...i, attachments: [...(i.attachments ?? []), { id, name, size: bytes.length }] }));
+    },
+    removeAttachment: async (item, id) => change(item.id, (i) => ({ ...i, attachments: (i.attachments ?? []).filter((a) => a.id !== id) })),
+    download: async (item, file) => files.get(file.id) ?? new TextEncoder().encode('An invented file.\n'),
+    async destroy() { status = 'none'; data = { folders: [], items: [] }; },
     async save(item) {
       const saved = { ...copy(item), id: item.id ?? `new-${(n += 1)}`, revisionDate: new Date().toISOString(), deletedDate: item.deletedDate ?? null, editable: true, unreadable: null };
       data.items = item.id ? data.items.map((i) => (i.id === item.id ? saved : i)) : [...data.items, saved];

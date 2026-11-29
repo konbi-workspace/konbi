@@ -20,7 +20,7 @@ export const SECTION_FIELDS = Object.freeze({
 const HISTORY = 5;
 
 /** The key an item's fields are encrypted with: its own, else its vault's. */
-async function itemKey(raw, keys) {
+export async function itemKey(raw, keys) {
   const vault = raw.organizationId ? keys.organisations?.[raw.organizationId] : keys.userKey;
   if (!vault) throw new VaultError('integrity', 'no key for this item');
   return raw.key ? symmetricKey(await decryptBytes(raw.key, vault)) : vault;
@@ -34,7 +34,7 @@ export async function decryptItem(raw, keys) {
   const base = {
     id: raw.id, type: raw.type, folderId: raw.folderId ?? null, organizationId: raw.organizationId ?? null,
     favorite: !!raw.favorite, revisionDate: raw.revisionDate, deletedDate: raw.deletedDate ?? null,
-    editable: raw.edit !== false && Object.values(TYPES).includes(raw.type), raw,
+    editable: raw.edit !== false && Object.values(TYPES).includes(raw.type), reprompt: raw.reprompt ?? 0, raw,
   };
   try {
     const key = await itemKey(raw, keys);
@@ -43,6 +43,14 @@ export async function decryptItem(raw, keys) {
     item.fields = await Promise.all((raw.fields ?? []).map(async (f) => ({
       type: f.type, name: await open(f.name), value: await open(f.value), linkedId: f.linkedId ?? null,
     })));
+    // A history entry or a file that doesn't open doesn't hide the item.
+    item.history = (await Promise.all((raw.passwordHistory ?? []).map(async (h) => {
+      try { return { password: await open(h.password), lastUsedDate: h.lastUsedDate }; } catch { return null; }
+    }))).filter(Boolean);
+    item.attachments = await Promise.all((raw.attachments ?? []).map(async (a) => {
+      const file = { id: a.id, size: Number(a.size) || 0, key: a.key ?? null };
+      try { return { ...file, name: await open(a.fileName), unreadable: false }; } catch { return { ...file, name: '', unreadable: true }; }
+    }));
     const section = SECTION[raw.type];
     if (section) {
       const from = raw[section] ?? {};
@@ -55,7 +63,7 @@ export async function decryptItem(raw, keys) {
     }
     return item;
   } catch (error) {
-    return { ...base, name: '', notes: '', fields: [], editable: false, unreadable: error.code ?? 'format' };
+    return { ...base, name: '', notes: '', fields: [], history: [], attachments: [], editable: false, unreadable: error.code ?? 'format' };
   }
 }
 
@@ -75,11 +83,14 @@ export async function encryptItem(item, keys, userId, now = new Date()) {
   const seal = async (value) => (value ? encryptText(value, key) : null);
   const body = {
     type: item.type, encryptedFor: userId, organizationId: item.organizationId ?? null, folderId: item.folderId ?? null,
-    favorite: !!item.favorite, key: raw.key ?? null, reprompt: raw.reprompt ?? 0, name: await seal(item.name), notes: await seal(item.notes),
+    favorite: !!item.favorite, key: raw.key ?? null, reprompt: raw.reprompt ?? item.reprompt ?? 0, name: await seal(item.name), notes: await seal(item.notes),
     fields: await Promise.all((item.fields ?? []).map(async (f) => ({
       type: f.type, name: await seal(f.name), value: await seal(f.value), linkedId: f.linkedId ?? null,
     }))),
-    passwordHistory: raw.passwordHistory ?? null,
+    // A new item may bring its history with it (an import).
+    passwordHistory: raw.passwordHistory ?? (!item.id && item.history?.length
+      ? await Promise.all(item.history.slice(0, HISTORY).map(async (h) => ({ password: await seal(h.password), lastUsedDate: h.lastUsedDate || now.toISOString() })))
+      : null),
     lastKnownRevisionDate: raw.revisionDate ?? null,
   };
   if (item.type === TYPES.note) body.secureNote = raw.secureNote ?? { type: 0 };

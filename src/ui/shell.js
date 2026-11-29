@@ -48,5 +48,6 @@ export function Sidebar({ api, narrow, view, counts, folders, folderCounts, onVi
     h(Rule),
     row('trash', 'trash', '--color-muted-foreground', t('view.trash'), counts.trash)),
   h('div', { style: { flex: 'none', borderTop: '1px solid var(--color-border)', padding: '6px 0' } },
+    row('tools', 'settings', '--color-muted-foreground', t('nav.tools')),
     h(NavRow, { icon: 'lock', label: t('nav.lock'), testid: 'nav-lock', onClick: onLock })));
 }

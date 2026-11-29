@@ -4,19 +4,29 @@
 import { kdfFrom, newAccount, organisationKeys, unlockWith } from '../crypto/account.js';
 import { VaultError } from '../crypto/errors.js';
 import { ApiError, client } from '../api/client.js';
-import { decryptFolder, decryptItem, encryptFolder, encryptItem, newDeviceId } from '../model/items.js';
+import { decryptFolder, decryptItem, encryptFolder, encryptItem, itemKey, newDeviceId } from '../model/items.js';
+import { random } from '../crypto/bytes.js';
+import { decryptBytes, encryptBytes, encryptText, symmetricKey } from '../crypto/symmetric.js';
+import { decryptFile, encryptFile } from '../crypto/file.js';
+import { protect, toBitwarden } from '../model/export.js';
+import { importFolders } from '../model/import.js';
+import { MAX_ATTACHMENT_BYTES } from './limits.js';
+
+/** Vaultwarden refuses a longer encrypted note, and with it a whole import. */
+const MAX_ENCRYPTED_NOTE = 10000;
 
 export const CREDENTIAL = 'service';
 const DEVICE = 'vault.device';
 
 /** `send` for the API client, through the proxy to vault-service. */
 function proxySend(api, origin) {
-  return async (method, path, { headers, body }) => {
-    const init = { method, headers, responseType: 'text' };
+  return async (method, path, { headers, body, binary }) => {
+    const init = { method, headers, responseType: binary ? 'arraybuffer' : 'text' };
     if (body !== undefined) init.body = body;
     const res = await api.proxy.fetch(CREDENTIAL, origin + path, init);
     if (!res || res.proxyError) throw new ApiError(0, res?.proxyError ?? 'unreachable');
-    return { ok: res.status >= 200 && res.status < 300, status: res.status, text: async () => (typeof res.body === 'string' ? res.body : '') };
+    const text = async () => (typeof res.body === 'string' ? res.body : res.body ? new TextDecoder().decode(res.body) : '');
+    return { ok: res.status >= 200 && res.status < 300, status: res.status, text, bytes: async () => res.body };
   };
 }
 
@@ -35,6 +45,7 @@ export function realVault(api) {
   let revision = null;
   let email = null;
   let data = null;        // { items, folders } decrypted
+  let proof = null;       // what shows a typed password is the master password
 
   async function connect() {
     if (!link) {
@@ -91,7 +102,7 @@ export function realVault(api) {
   }
 
   function lock() {
-    keys = null; refreshToken = null; userId = null; revision = null; data = null;
+    keys = null; refreshToken = null; userId = null; revision = null; data = null; proof = null;
     link?.vault.forget();
   }
 
@@ -108,6 +119,7 @@ export function realVault(api) {
       throw error;
     }
     keys = await unlocking.open({ key: session.Key, privateKey: session.PrivateKey });
+    proof = { kdf, key: session.Key };
     refreshToken = session.refresh_token;
     try {
       return await load();
@@ -118,6 +130,21 @@ export function realVault(api) {
   }
 
   const reload = async () => load();
+
+  /** The sign-in hash of a typed master password, once it has proved to be the right one. */
+  async function confirm(password) {
+    if (!keys || !proof) throw new VaultError('locked');
+    const checking = await unlockWith(password, email, proof.kdf);
+    await checking.open({ key: proof.key });      // 'integrity' for any other password
+    return checking.hash;
+  }
+
+  /** The server's copy of an item and one of its files, with the key the file is under. */
+  async function fileOf(item, attachment) {
+    const outer = await itemKey(item.raw, keys);
+    if (!attachment.key) throw new VaultError('unsupported', 'a file in an old format');
+    return symmetricKey(await decryptBytes(attachment.key, outer));
+  }
 
   return {
     sample: false,
@@ -154,5 +181,65 @@ export function realVault(api) {
       return reload();
     },
     async removeFolder(id) { await withSession((v) => v.deleteFolder(id)); return reload(); },
+
+    /** Adds what an export held, in one request. Folders of the same name are reused. */
+    async importItems(items) {
+      const names = importFolders(items);
+      const existing = new Map(data.folders.filter((f) => !f.unreadable).map((f) => [f.name, f.id]));
+      const folders = await Promise.all(names.map(async (name) => ({
+        ...(existing.has(name) ? { id: existing.get(name) } : {}), ...(await encryptFolder(name, keys.userKey)),
+      })));
+      const ciphers = [];
+      const folderRelationships = [];
+      const tooLong = [];
+      for (const item of items) {
+        const body = await encryptItem({ ...item, id: undefined, folderId: null, organizationId: null }, keys, userId);
+        if ((body.notes?.length ?? 0) > MAX_ENCRYPTED_NOTE) { tooLong.push(item.name); continue; }
+        if (item.folder) folderRelationships.push({ key: ciphers.length, value: names.indexOf(item.folder) });
+        ciphers.push(body);
+      }
+      if (ciphers.length) await withSession((v) => v.importAll({ ciphers, folders, folderRelationships }));
+      return { ...(await reload()), added: ciphers.length, tooLong };
+    },
+
+    /** The protected export's text, after the master password has been typed again. */
+    async exportAll(masterPassword, filePassword) {
+      await confirm(masterPassword);
+      const { data: plain, left } = toBitwarden(await load());
+      return { text: await protect(plain, filePassword), count: plain.items.length, left };
+    },
+
+    async attach(item, { name, bytes }) {
+      if (bytes.length > MAX_ATTACHMENT_BYTES) throw new VaultError('too-large');
+      const outer = await itemKey(item.raw, keys);
+      const own = random(64);
+      const wrapped = await encryptBytes(own, outer);
+      const content = await encryptFile(bytes, await symmetricKey(own));
+      const fileName = await encryptText(name, outer);
+      const made = await withSession((v) => v.newAttachment(item.id, { fileName, key: wrapped, fileSize: content.length, adminRequest: false }));
+      try {
+        await withSession((v) => v.uploadAttachment(item.id, made.attachmentId, content));
+      } catch (error) {
+        // Don't leave a name without a file behind.
+        await withSession((v) => v.deleteAttachment(item.id, made.attachmentId)).catch(() => {});
+        throw error;
+      }
+      return reload();
+    },
+    async removeAttachment(item, attachmentId) {
+      await withSession((v) => v.deleteAttachment(item.id, attachmentId));
+      return reload();
+    },
+    async download(item, attachment) {
+      const key = await fileOf(item, attachment);
+      return decryptFile(await withSession((v) => v.downloadAttachment(item.id, attachment.id)), key);
+    },
+
+    /** Deletes the whole vault, for good. */
+    async destroy(masterPassword) {
+      const hash = await confirm(masterPassword);
+      await withSession((v) => v.deleteAccount(hash));
+      lock();
+    },
   };
 }

@@ -91,7 +91,7 @@ export function VaultPage({ active = true }) {
   const queue = useRef(Promise.resolve());
   const run = useCallback((job) => {
     const next = queue.current.then(job).then(
-      (result) => { setData({ items: result.items, folders: result.folders }); return { ok: true, id: result.id }; },
+      (result) => { setData({ items: result.items, folders: result.folders }); return { ...result, ok: true }; },
       (error) => ({ ok: false, ...failed(error) }),
     );
     queue.current = next;
@@ -105,6 +105,13 @@ export function VaultPage({ active = true }) {
     remove: (id) => done(() => vault.remove(id)),
     saveFolder: (name, id) => done(() => vault.saveFolder(name, id)),
     removeFolder: (id) => done(() => vault.removeFolder(id)),
+    importItems: (items) => run(() => vault.importItems(items)).then((r) => (r.ok ? r : null)),
+    attach: (item, file) => done(() => vault.attach(item, file)),
+    removeAttachment: (item, id) => done(() => vault.removeAttachment(item, id)),
+    download: (item, file) => vault.download(item, file).catch((error) => { if (error.code === 'ended' || error.code === 'locked') lock(t('locked.ended')); throw error; }),
+    // These two say their own errors: a wrong master password belongs beside its field.
+    exportAll: (master, password) => vault.exportAll(master, password),
+    destroy: async (master) => { await vault.destroy(master); setData(null); api.toast.success(t('delete.done')); await look(); },
   };
 
   let body;
