@@ -283,7 +283,7 @@ Only `https://tasks.<domain>/dav/` is public (Caddy); the rest of Vikunja stays 
 
 ## Project photos
 
-All projects shows each project on its album's cover (bulwark-projects 0.5.0, wiki decision 61), and a project's page its newest photos and videos as thumbnails (0.6.0, decision 62). `sftpgo-hooks` serves `GET /project-covers`, `/projects/<slug>/cover`, `/projects/<slug>/photos` and `/photos/<id>` to members who use Photos, with the group-albums account's key (`group_albums.py`). Tests: `tests/check_project_photos.py` (access) and `tests/e2e_projects_grid.py`; both need the sample photos and video in the dev albums.
+All projects (archived ones under a drop-down, 0.10.0, decision 94) shows each project on its album's cover (bulwark-projects 0.5.0, wiki decision 61), and a project's page its newest photos and videos as thumbnails (0.6.0, decision 62). `sftpgo-hooks` serves `GET /project-covers`, `/projects/<slug>/cover`, `/projects/<slug>/photos` and `/photos/<id>` to members who use Photos, with the group-albums account's key (`group_albums.py`). Tests: `tests/check_project_photos.py` (access) and `tests/e2e_projects_grid.py`; both need the sample photos and video in the dev albums.
 
 ## Project summary
 

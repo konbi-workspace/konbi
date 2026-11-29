@@ -1,5 +1,5 @@
 """All projects as a grid (bulwark-projects 0.5.0, wiki decision 61): cards side by side,
-on their album's cover when it has one, one column on a phone; a project's page shows
+on their album's cover when it has one, archived ones in a drop-down (0.10.0), one column on a phone; a project's page shows
 thumbnails, videos marked (0.6.0, decision 62). Needs the sample photos and the 6-second
 video of "Dupont villa".
 Usage: E2E_USER=alice python e2e_projects_grid.py"""
@@ -29,8 +29,18 @@ with sync_playwright() as p:
     ok["second cover"] = photo(f, "martin-office-fit-out")
     a, b = cards.nth(0).bounding_box(), cards.nth(1).bounding_box()
     ok["side by side"] = abs(a["y"] - b["y"]) < 5 and b["x"] >= a["x"] + a["width"]
-    ok["plain card without photo"] = f.locator("[data-testid=project-card][data-photo='0']").count() > 0
     page.screenshot(path="/out/projects-grid.png")
+    toggle = f.locator("[data-testid=archived-toggle]")
+    old = f.locator("[data-testid=archived-grid] [data-testid=project-card]")
+    shown = f.locator("[data-testid=project-grid] [data-testid=project-card]")
+    ok["archived ones hidden at first"] = toggle.get_attribute("aria-expanded") == "false" and old.count() == 0 and cards.count() == shown.count()
+    toggle.click(); page.wait_for_timeout(1500)
+    ok["and shown on demand"] = old.count() > 0 and f"({old.count()})" in toggle.inner_text() and cards.count() == shown.count() + old.count()
+    ok["plain card without photo"] = f.locator("[data-testid=project-card][data-photo='0']").count() > 0
+    toggle.scroll_into_view_if_needed(); page.wait_for_timeout(500)
+    page.screenshot(path="/out/projects-grid-archived.png")
+    toggle.click(); page.wait_for_timeout(300)
+    ok["and hidden again"] = old.count() == 0
     f.locator("[data-testid=project-card][data-slug=dupont-villa]").click()
     g = page_frame(page, "Dupont villa", 30)
     page.wait_for_timeout(2000)
@@ -56,5 +66,5 @@ with sync_playwright() as p:
     page.screenshot(path="/out/projects-grid-phone.png")
     ok["no page errors"] = not errors
     if errors: print(errors[:3])
-print(ok); print("projects grid ok:", len(ok) == 10 and all(ok.values()))
-sys.exit(0 if len(ok) == 10 and all(ok.values()) else 1)
+print(ok); print("projects grid ok:", len(ok) == 13 and all(ok.values()))
+sys.exit(0 if len(ok) == 13 and all(ok.values()) else 1)
