@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.27.0 (2026-11-29)
+
+- A better **PDF reader**: text can be **selected and copied**; **search** in the document (Ctrl+F); links work (web pages in a new tab, mail addresses in a new message, links within the document); go to a page by its number; zoom, fit the width or the whole page (Ctrl + wheel too). The controls are Drive's own, in the preview's toolbar.
+- Needs the konbi PDF viewer 0.4.0 or later (konbi/infra `stack/draw`).
+
 
 
 

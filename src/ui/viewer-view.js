@@ -1,14 +1,14 @@
 // A file previewed in place inside Drive (/apps/drive/files/~view/<path>):
-// text (editable, saved back to SFTPGo), pictures, PDFs (konbi PDF
-// viewer, pdf.js, in a frame). Nothing goes through SFTPGo's own web pages.
+// text (editable, saved back to SFTPGo), pictures, PDFs (pdf-reader.js). Nothing goes
+// through SFTPGo's own web pages.
 
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { baseName } from '../lib/paths.js';
 import { TEXT_EDIT_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
-import { DEFAULT_DRAW_URL, editorOrigin } from '../lib/documents.js';
 import { openRoute, pagePath } from '../lib/routes.js';
+import { usePdfReader } from './pdf-reader.js';
 
 export function ViewerView({ api, client, connection, path, size = 0, drawUrl, lead = null, onChanged }) {
   const t = api.i18n.t;
@@ -81,6 +81,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
     await openRoute(api, pagePath(path));
   };
 
+  const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl });
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
   let body;
@@ -88,7 +89,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (kind === 'image') body = h(ImageView, { url, name });
-  else if (kind === 'pdf') body = h(PdfFrame, { api, bytesRef, name, drawUrl });
+  else if (kind === 'pdf') body = pdf.body;
   else body = h(TextEditor, { value: text, onChange: setText, readOnly: !editable, label: name });
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
@@ -98,9 +99,11 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
       h(Text, { weight: 'medium', truncate: true }, name),
       status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
       h(ToolbarSpacer, null),
+      pdf.controls,
       editable
         ? h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: saving, disabled: !dirty || saving, onClick: () => void save() })
         : null),
+    pdf.bar,
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' } }, body));
 }
@@ -124,32 +127,4 @@ function ImageView({ url, name }) {
     src: url, alt: name, 'data-testid': 'drive-image', onClick: () => setFit(!fit),
     style: fit ? { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', cursor: 'zoom-in' } : { cursor: 'zoom-out' },
   }) : null);
-}
-
-function PdfFrame({ api, bytesRef, name, drawUrl }) {
-  const t = api.i18n.t;
-  const frameRef = useRef(null);
-  const origin = editorOrigin(drawUrl, DEFAULT_DRAW_URL);
-  const [failed, setFailed] = useState(null);
-  useEffect(() => {
-    const onMessage = (e) => {
-      if (!e.source || e.source !== frameRef.current?.contentWindow) return;
-      const m = e.data;
-      if (!m || m.konbipdf !== 1) return;
-      if (m.type === 'ready' && bytesRef.current) {
-        const b = bytesRef.current;
-        const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-        frameRef.current.contentWindow.postMessage({ konbipdf: 1, id: 1, type: 'load', bytes: buf,
-          dark: document.documentElement.classList.contains('dark') }, '*', [buf]);
-      } else if (m.type === 'reply' && !m.ok) {
-        setFailed(m.password ? t('view.pdfPassword') : t('view.pdfFailed'));
-      }
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, []);
-  return h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } },
-    failed ? h(Alert, { tone: 'warning' }, failed) : null,
-    h('iframe', { ref: frameRef, src: `${origin}/pdf.html`, title: t('view.pdfTitle', { name }), 'data-testid': 'drive-pdf',
-      style: { flex: 1, width: '100%', border: 0, minHeight: 0 } }));
 }

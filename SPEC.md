@@ -735,9 +735,20 @@ Delete (last, in red).
 - **Text** (txt, log, csv, json, code…): a monospace editor; **Save** (or Ctrl+S) writes it back.
   Over 2 MB it is read-only, over 20 MB not opened. UTF-8, else Latin-1; binary files refused.
 - **Pictures** (png, jpg, gif, webp, svg, bmp, avif): fitted, click for full size.
-- **PDF**: the konbi PDF viewer (pdf.js 4.10, `pdf.html` on the draw host), sent the bytes by
-  postMessage; pages render as they scroll in, zoom and fit width. Chrome's own viewer doesn't
-  run in the plugin sandbox, and Stirling-PDF would need a server round trip per page.
+- **PDF** (reader since 0.27.0, asked by lip; wiki decision 97): the konbi PDF viewer (pdf.js
+  4.10 with its viewer components, `pdf.html` on the draw host, 0.4.0), sent the bytes by
+  postMessage; pages render as they scroll in. Chrome's own viewer doesn't run in the plugin
+  sandbox, and Stirling-PDF would need a server round trip per page.
+  - Text is **selected and copied** with the mouse or finger and the usual keys.
+  - Controls in Drive's toolbar: page number (type one to go there), zoom out and in, fit the
+    width (at first, up to 200 %) or the whole page, **search** (Ctrl+F; Enter and
+    Shift+Enter move between matches, all marked; Escape closes). Ctrl + wheel and Ctrl +/−/0
+    zoom. Narrow screens leave out the percentage and the fit buttons.
+  - Links: within the document; web pages in a new tab; mail addresses in a new message.
+    Other kinds of address in a file are ignored.
+  - Not yet: thumbnails and outline, printing, filling forms, typing a password. A scanned
+    page has no text to select until **OCR** (PDF tools) has added it.
+  - Checked by `infra/stack/tests/e2e_pdf_reader.py` and `test/pdf-view.test.mjs`.
 
 ### F15 Markdown editor (0.18.0)
 `.md` files open in the **konbi Markdown editor** (Toast UI Editor 3.2.2, `md.html` on the draw
