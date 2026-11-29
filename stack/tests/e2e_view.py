@@ -76,7 +76,9 @@ def main():
         page.screenshot(path="/out/view-image.png") if shots else None
         f = open_view(page, "doc.pdf"); page.wait_for_timeout(3000)
         viewer = next((fr for fr in page.frames if fr.url.endswith("/pdf.html")), None)
-        ok["pdf"] = bool(viewer) and viewer.locator(".page canvas").count() == 1 and "1 page" in viewer.locator("#count").inner_text()
+        f = page_frame(page, "doc.pdf")                 # the controls are Drive's (the reader: e2e_pdf_reader.py)
+        ok["pdf"] = bool(viewer) and viewer.locator(".page canvas").count() == 1 and f.get_by_test_id("pdf-pages").inner_text() == "of 1" \
+            and viewer.locator(".textLayer span", has_text="Hello PDF").count() == 1
         page.screenshot(path="/out/view-pdf.png") if shots else None
         b.close()
     print(ok)

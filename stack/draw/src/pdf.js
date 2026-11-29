@@ -1,15 +1,29 @@
-// konbi PDF viewer, embedded by Drive. Protocol (postMessage, '*' + source check by
-// the parent, as for the whiteboard): {konbipdf:1, id, type}
-//   viewer -> Drive: {type:'ready'}
-//   Drive -> viewer: {type:'load', bytes: ArrayBuffer, dark?} -> reply {type:'reply', id, ok, pages}
-// The file never leaves the browser; pages render as they scroll into view.
-import * as pdfjs from 'pdfjs-dist';
+// konbi PDF viewer, embedded by Drive: pdf.js with its own viewer components, so text can be
+// selected and copied, searched, and links followed. Drive draws the controls; this frame
+// only shows the pages. Protocol (postMessage, '*' + source check by the parent, as for the
+// whiteboard): {konbipdf:1, type, ...}
+//   viewer -> Drive: ready
+//                    reply {id, ok, pages, password?}   after load
+//                    state {page, pages, percent, fit}  fit: 'page-width' | 'page-fit' | null
+//                    found {current, total, state}      state: 'pending' | 'found' | 'none'
+//                    link {url}                         a web or mail link was clicked
+//                    key {key: 'find' | 'escape'}       keys Drive acts on
+//   Drive -> viewer: load {id, bytes: ArrayBuffer, background?, color?}
+//                    page {page}
+//                    zoom {to: 'in' | 'out' | 'page-width' | 'page-fit'}
+//                    find {query, again?, back?}, findclose
+// The file never leaves the browser; pages are drawn as they scroll into view.
+import * as pdfjs from 'pdfjs-dist';                    // first: the viewer takes it from globalThis
+import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
+import 'pdfjs-dist/web/pdf_viewer.css';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const $ = (id) => document.getElementById(id);
 const parentWin = window.parent;
 const send = (msg) => parentWin.postMessage({ konbipdf: 1, ...msg }, '*');
-let doc = null, scale = 0, fitWidth = true;
+// Copied next to the page by the Dockerfile: character maps, fonts and note pictures.
+const asset = (folder) => new URL(`/${folder}/`, window.location.href).href;
+const MAX_FIT = 2;                                       // a wide screen needn't show a page larger
 
 // Bulwark's sandbox gives this frame an opaque origin: a worker can't load from our
 // URL, but one made from a blob of the same script can.
@@ -20,56 +34,112 @@ async function setupWorker() {
   } catch { pdfjs.GlobalWorkerOptions.workerSrc = workerUrl; }
 }
 
-const observer = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting) { observer.unobserve(e.target); void draw(e.target); }
-}, { rootMargin: '600px 0px' });
+const container = $('view');
+const eventBus = new EventBus();
+const linkService = new PDFLinkService({ eventBus });
+const findController = new PDFFindController({ eventBus, linkService });
+const viewer = new PDFViewer({
+  container, viewer: $('pages'), eventBus, linkService, findController,
+  annotationMode: pdfjs.AnnotationMode.ENABLE,           // links and notes; forms aren't filled here
+  imageResourcesPath: asset('images'),
+});
+linkService.setViewer(viewer);
+let doc = null;
 
-async function draw(box) {
-  const page = await doc.getPage(Number(box.dataset.n));
-  const vp = page.getViewport({ scale: box._scale * (window.devicePixelRatio || 1) });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
-  box.replaceChildren(canvas);
-  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+const fits = ['page-width', 'page-fit'];
+let fit = 'page-width';
+function sendState() {
+  if (doc) send({ type: 'state', page: viewer.currentPageNumber, pages: viewer.pagesCount, percent: Math.round(viewer.currentScale * 100), fit });
+}
+function fitTo(value) {
+  viewer.currentScaleValue = value;
+  if (value === 'page-width' && viewer.currentScale > MAX_FIT) viewer.currentScale = MAX_FIT;
+  fit = value;
+  sendState();
+}
+function zoom(to) {
+  if (fits.includes(to)) { fitTo(to); return; }
+  fit = null;
+  if (to === 'in') viewer.increaseScale(); else if (to === 'out') viewer.decreaseScale();
+  sendState();
 }
 
-async function layout() {
-  const first = await doc.getPage(1);
-  const base = first.getViewport({ scale: 1 });
-  if (fitWidth) scale = Math.min(2, Math.max(0.3, (window.innerWidth - 32) / base.width));
-  $('zoom').textContent = Math.round(scale * 100) + '%';
-  const pages = $('pages'); pages.replaceChildren(); observer.disconnect();
-  for (let n = 1; n <= doc.numPages; n++) {
-    const p = n === 1 ? first : await doc.getPage(n);
-    const v = p.getViewport({ scale });
-    const box = document.createElement('div');
-    box.className = 'page'; box.dataset.n = n; box._scale = scale;
-    box.style.width = v.width + 'px'; box.style.aspectRatio = `${v.width} / ${v.height}`;
-    pages.appendChild(box); observer.observe(box);
-  }
+eventBus.on('pagesinit', () => fitTo('page-width'));
+eventBus.on('pagechanging', sendState);
+eventBus.on('scalechanging', sendState);
+let resizing;
+new ResizeObserver(() => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => { if (doc && fit) fitTo(fit); }, 150);
+}).observe(container);
+
+let findState = 'pending';
+const found = (matches) => send({ type: 'found', current: matches?.current ?? 0, total: matches?.total ?? 0, state: findState });
+eventBus.on('updatefindcontrolstate', (e) => { findState = e.state === 3 ? 'pending' : e.state === 1 ? 'none' : 'found'; found(e.matchesCount); });
+eventBus.on('updatefindmatchescount', (e) => { if (e.matchesCount?.total) findState = 'found'; found(e.matchesCount); });
+const find = ({ query, again, back }) => eventBus.dispatch('find', {
+  source: window, type: again ? 'again' : '', query: String(query || ''),
+  caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: !!back, matchDiacritics: false,
+});
+
+// A sandboxed frame can't open a tab: outside links are Drive's to open. Links within the
+// document are pdf.js's own.
+for (const type of ['click', 'auxclick']) {
+  container.addEventListener(type, (e) => {
+    const href = e.target.closest?.('a[href]')?.getAttribute('href');
+    if (href === undefined || href === null || href.startsWith('#')) return;
+    e.preventDefault();
+    if (type === 'click' && /^(https?|mailto):/i.test(href)) send({ type: 'link', url: href });
+  }, true);
 }
 
-$('in').onclick = () => { fitWidth = false; scale = Math.min(4, scale * 1.25); void layout(); };
-$('out').onclick = () => { fitWidth = false; scale = Math.max(0.25, scale / 1.25); void layout(); };
-$('fit').onclick = () => { fitWidth = true; void layout(); };
-let resizeTimer;
-window.addEventListener('resize', () => { if (doc && fitWidth) { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 200); } });
+window.addEventListener('keydown', (e) => {
+  const command = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (command && key === 'f') { parentWin.focus(); send({ type: 'key', key: 'find' }); }   // Drive's search box takes the keys
+  else if (e.key === 'Escape') send({ type: 'key', key: 'escape' });
+  else if (command && (key === '+' || key === '=')) zoom('in');
+  else if (command && key === '-') zoom('out');
+  else if (command && key === '0') zoom('page-width');
+  else return;
+  e.preventDefault();
+});
+// Ctrl + wheel (and a touchpad's pinch) zooms the pages, not the whole webmail.
+container.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey || !doc) return;
+  e.preventDefault();
+  fit = null;
+  viewer.updateScale({ scaleFactor: Math.min(1.25, Math.max(0.8, Math.exp(-e.deltaY / 300))), origin: [e.clientX, e.clientY] });
+}, { passive: false });
 
-window.addEventListener('message', async (e) => {
-  if (e.source !== parentWin) return;
-  const m = e.data;
-  if (!m || m.konbipdf !== 1 || m.type !== 'load') return;
-  document.body.classList.toggle('dark', !!m.dark);
+async function load(m) {
+  document.body.style.background = String(m.background || '');
+  document.body.style.color = String(m.color || '');
   try {
-    doc = await pdfjs.getDocument({ data: new Uint8Array(m.bytes), isEvalSupported: false }).promise;
-    $('msg').hidden = true; $('bar').hidden = false;
-    $('count').textContent = `${doc.numPages} page${doc.numPages > 1 ? 's' : ''}`;
-    await layout();
+    doc = await pdfjs.getDocument({
+      data: new Uint8Array(m.bytes), isEvalSupported: false,
+      cMapUrl: asset('cmaps'), cMapPacked: true, standardFontDataUrl: asset('standard_fonts'),
+    }).promise;
+    $('msg').hidden = true;
+    viewer.setDocument(doc);
+    linkService.setDocument(doc, null);
     send({ type: 'reply', id: m.id, ok: true, pages: doc.numPages });
   } catch (err) {
     $('msg').textContent = err?.name === 'PasswordException' ? 'This PDF is protected by a password.' : 'This PDF could not be opened.';
     send({ type: 'reply', id: m.id, ok: false, error: String(err?.message || err), password: err?.name === 'PasswordException' });
   }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== parentWin) return;
+  const m = e.data;
+  if (!m || m.konbipdf !== 1) return;
+  if (m.type === 'load') void load(m);
+  else if (!doc) return;
+  else if (m.type === 'page') { viewer.currentPageNumber = Math.min(doc.numPages, Math.max(1, Number(m.page) || 1)); sendState(); }
+  else if (m.type === 'zoom') zoom(m.to);
+  else if (m.type === 'find') find(m);
+  else if (m.type === 'findclose') eventBus.dispatch('findbarclose', { source: window });
 });
 
 await setupWorker();

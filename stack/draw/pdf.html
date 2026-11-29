@@ -6,22 +6,19 @@
   <title>PDF</title>
   <script src="/konbi-storage-shim.js"></script>
   <style>
-    html, body { height: 100%; margin: 0; background: #525659; font: 13px system-ui, sans-serif; }
-    body.dark { background: #2a2a2e; }
-    #bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 6px; align-items: center; justify-content: center;
-           padding: 6px; background: rgba(40,40,40,.92); color: #eee; }
-    #bar button { font: inherit; color: inherit; background: #555; border: 0; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
-    #bar button:hover { background: #666; }
-    #pages { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 8px 24px; }
-    .page { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); max-width: 100%; }
-    .page canvas { display: block; width: 100%; height: auto; }
-    #msg { color: #eee; text-align: center; padding: 40px 16px; }
+    html, body { height: 100%; margin: 0; background: #f1f5f9; color: #475569; font: 14px system-ui, sans-serif; }
+    /* pdf.js wants its scrolling box positioned. */
+    #view { position: absolute; inset: 0; overflow: auto; outline: none; }
+    #pages { padding: 4px 0 8px; }
+    /* No border, so that fitting the width leaves pdf.js's padding as a margin on both sides. */
+    #pages .page { margin: 12px auto; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .22); }
+    #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; }
+    #msg[hidden] { display: none; }
   </style>
 </head>
 <body>
-  <div id="bar" hidden><button id="out" title="Zoom out">−</button><span id="zoom">100%</span><button id="in" title="Zoom in">+</button><button id="fit" title="Fit width">Fit</button><span id="count"></span></div>
+  <div id="view" tabindex="0"><div id="pages" class="pdfViewer"></div></div>
   <div id="msg">Loading…</div>
-  <div id="pages"></div>
   <script type="module" src="/src/pdf.js"></script>
 </body>
 </html>
