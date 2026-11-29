@@ -35,6 +35,19 @@ with sync_playwright() as p:
 
     f = open_(f"apps/projects/p/{SLUG}", NAME, "project-overview", 9000)
     ok["overview lists files, tasks, mail and team"] = has(f, "Joinery quote.pdf", "Approve the beam calculation", "Beam delivery", "Bob Test")
+    # The summary's links (bulwark-projects 0.11.0). The last needs the local AI running.
+    for name, testid, address, wait in (("task", "summary-link-task", "/apps/tasks/task/", 20), ("event", "summary-link-event", "/calendar/agenda", 20),
+                                        ("document", "summary-link-file", "/apps/drive/files/~view", 20), ("email", "summary-link-mail", "/mail/", 300)):
+        page.goto(f"https://mail.{D}/en/apps/projects/p/{SLUG}", wait_until="load")
+        g = page_frame(page, NAME, 40)
+        link = g.get_by_test_id(testid).first
+        link.wait_for(timeout=wait * 1000)
+        if name == "email":
+            link.hover(); page.wait_for_timeout(500); page.screenshot(path="/out/project-summary.png")
+        link.click(); page.wait_for_timeout(5000); page.screenshot(path=f"/out/link-{name}.png")
+        ok[f"the summary's {name} link opens it"] = address in page.url
+        if address not in page.url: print("went to", page.url)
+    f = open_(f"apps/projects/p/{SLUG}", NAME, "project-overview", 6000)
     if f:
         section = f.get_by_test_id("section-chat")
         section.get_by_test_id("project-message").first.wait_for(timeout=20000)

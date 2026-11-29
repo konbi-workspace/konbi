@@ -287,7 +287,7 @@ All projects (archived ones under a drop-down, 0.10.0, decision 94) shows each p
 
 ## Project summary
 
-The card at the top of a project's page (bulwark-projects 0.8.0, wiki decisions 65 and 66). The page lists deadlines, events and documents itself; `sftpgo-hooks/ai_summary.py` has the local model write one sentence per latest email of the person in the project, and picks in code the actions that fit it (`POST /projects/<slug>/summary` starts it, `GET` reads it; kept in memory only). The icons open the AI and Tasks dialogs through `api.ui.runAppAction` (konbi-bulwark konbi15). Tests: `tests/test_ai_summary.py`, and `tests/e2e_project_summary.py`, which needs two emails of the test user in "Dupont villa", one proposing a visit on a day to come, and the AI running.
+The card at the top of a project's page (bulwark-projects 0.8.0, wiki decisions 65 and 66; links in its text since 0.11.0, decision 95, checked by `tests/e2e_example.py`). The page lists deadlines, events and documents itself; `sftpgo-hooks/ai_summary.py` has the local model write one sentence per latest email of the person in the project, and picks in code the actions that fit it (`POST /projects/<slug>/summary` starts it, `GET` reads it; kept in memory only). The icons open the AI and Tasks dialogs through `api.ui.runAppAction` (konbi-bulwark konbi15). Tests: `tests/test_ai_summary.py`, and `tests/e2e_project_summary.py`, which needs two emails of the test user in "Dupont villa", one proposing a visit on a day to come, and the AI running.
 
 ## Tasks emails
 
