@@ -18,12 +18,16 @@ import base64, hashlib, hmac, http.client, ipaddress, json, os, re, secrets, thr
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 2 * 1024 * 1024
+MAX_IMPORT = 20 * 1024 * 1024                 # a whole export, encrypted
+MAX_ATTACHMENT = 26 * 1024 * 1024             # a 25 MB file, encrypted, in its form
+LARGE = threading.BoundedSemaphore(2)         # so many large requests are held in memory at once
 MAX_AGE = 120                  # of a provisioning request, seconds
 MEMBER_CACHE = 30              # seconds
 CHECK_EVERY = int(os.environ.get("VAULT_CHECK_SECONDS") or 300)     # between two looks for leavers
 MIN_PBKDF2, MIN_ARGON2 = 600_000, {"kdfIterations": 2, "kdfMemory": 19, "kdfParallelism": 1}
 
 ID = r"[0-9a-fA-F-]{36}"
+FILE = r"[0-9A-Za-z]{1,64}"                    # an attachment's identifier
 # What a signed-in plugin may call on Vaultwarden: (methods, path, allowed query).
 API_ROUTES = [
     ("GET", r"/api/sync", ("", "excludeDomains=true")),
@@ -33,6 +37,13 @@ API_ROUTES = [
     ("PUT", rf"/api/ciphers/{ID}/(delete|restore)", ("",)),
     ("POST", r"/api/folders", ("",)),
     ("PUT DELETE", rf"/api/folders/{ID}", ("",)),
+    ("POST", r"/api/ciphers/import", ("",)),
+    ("POST", rf"/api/ciphers/{ID}/attachment/v2", ("",)),
+    ("GET POST DELETE", rf"/api/ciphers/{ID}/attachment/{FILE}", ("",)),
+    # The file itself, at the short-lived address Vaultwarden gave for it.
+    ("GET", rf"/attachments/{ID}/{FILE}", (re.compile(r"token=[A-Za-z0-9_.-]+"),)),
+    # Deleting one's own vault: Vaultwarden asks for the master password's hash.
+    ("DELETE", r"/api/accounts", ("",)),
 ]
 TOKEN_FIELDS = {"grant_type", "username", "password", "refresh_token", "scope", "client_id",
                 "deviceType", "deviceIdentifier", "deviceName"}
@@ -46,8 +57,16 @@ class Refused(Exception):
 
 def api_route(method, path, query):
     """Is this one of the Vaultwarden routes a plugin may call?"""
-    return any(method in methods.split() and re.fullmatch(pattern, path) and query in queries
+    return any(method in methods.split() and re.fullmatch(pattern, path)
+               and any(q.fullmatch(query) if isinstance(q, re.Pattern) else q == query for q in queries)
                for methods, pattern, queries in API_ROUTES)
+
+
+def body_limit(method, path):
+    """The largest body a request may carry: files and imports are the large ones."""
+    if method == "POST" and path == "/api/ciphers/import": return MAX_IMPORT
+    if method == "POST" and re.fullmatch(rf"/api/ciphers/{ID}/attachment/{FILE}", path) and not path.endswith("/v2"): return MAX_ATTACHMENT
+    return MAX_BODY
 
 
 def token_subject(token):
@@ -314,12 +333,14 @@ class Base(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store")
         self.end_headers(); self.wfile.write(raw)
 
-    def body(self):
+    def length(self, limit=MAX_BODY):
         if self.headers.get("Transfer-Encoding"): raise Refused(411, "length required")
         try: n = int(self.headers.get("Content-Length") or 0)
         except ValueError as e: raise Refused(400, "bad length") from e
-        if n < 0 or n > MAX_BODY: raise Refused(413, "too large")
-        return self.rfile.read(n)
+        if n < 0 or n > limit: raise Refused(413, "too large")
+        return n
+
+    def body(self, limit=MAX_BODY): return self.rfile.read(self.length(limit))
 
     def answer(self, work):
         try: work()
@@ -340,7 +361,12 @@ def api_handler(vault):
                 key = self.headers.get("Authorization", "")
                 self.person = vault.state.person_of(key[7:]) if key.startswith("Bearer ") else None
                 if not self.person: raise Refused(401, "unknown key")     # Bulwark then asks for a new one
-                body = self.body()
+                limit = body_limit(self.command, path)
+                if self.length(limit) > MAX_BODY:
+                    with LARGE: return respond(path, query, self.body(limit))
+                return respond(path, query, self.body(limit))
+
+            def respond(path, query, body):
                 if self.command == "GET" and path == "/me":
                     me = vault.me(self.person)
                     return self.send(200, {"state": me["state"], "email": me["email"]})

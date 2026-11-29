@@ -541,7 +541,7 @@ services:
 
   vault-service:
     build: ./vault-service
-    image: konbi-vault-service:0.1.1
+    image: konbi-vault-service:0.3.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -555,7 +555,7 @@ services:
       - vault-service-state:/state
     networks: [default, vault]
     depends_on: [lldap, vaultwarden]
-    mem_limit: 128m
+    mem_limit: 256m
 
   # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
   chat-relay:

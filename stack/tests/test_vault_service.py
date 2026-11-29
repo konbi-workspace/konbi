@@ -121,7 +121,8 @@ class Forwarding(Case):
     def test_only_listed_routes(self):
         self.ready("ada")
         for method, path, query in (("GET", "/admin", ""), ("GET", "/api/accounts/profile", ""), ("POST", "/api/accounts/register", ""),
-                                    ("DELETE", "/api/accounts", ""), ("GET", "/api/sync", "x=1"), ("DELETE", "/api/ciphers/../../admin", ""),
+                                    ("PUT", "/api/accounts", ""), ("GET", f"/attachments/{ITEM}/abc", ""), ("GET", f"/attachments/{ITEM}/abc", "token=a&x=1"),
+                                    ("GET", f"/attachments/{ITEM}/../../x", "token=a"), ("GET", "/api/sync", "x=1"), ("DELETE", "/api/ciphers/../../admin", ""),
                                     ("PUT", f"/api/ciphers/{ITEM}/share", ""), ("GET", "/api/ciphers", ""), ("POST", "/identity/accounts/register/finish", "")):
             self.assertEqual(self.code(self.call, "ada", method, path, query), 404, path)
         self.assertEqual(self.vw.sent, [])
@@ -152,6 +153,23 @@ class Forwarding(Case):
         with self.assertRaises(vs.Refused) as c:
             self.vault.forward("ada", "GET", "/api/sync", "", {"X-Vault-Token": "Bearer " + token(AID["ada"])}, b"")
         self.assertEqual(c.exception.code, 403)
+
+    def test_files_imports_and_deleting_ones_own_vault(self):
+        self.ready("ada")
+        session = {"X-Vault-Token": "Bearer " + token(AID["ada"])}
+        for method, path, query in (("POST", "/api/ciphers/import", ""), ("POST", f"/api/ciphers/{ITEM}/attachment/v2", ""),
+                                    ("POST", f"/api/ciphers/{ITEM}/attachment/0a1b", ""), ("GET", f"/api/ciphers/{ITEM}/attachment/0a1b", ""),
+                                    ("DELETE", f"/api/ciphers/{ITEM}/attachment/0a1b", ""), ("GET", f"/attachments/{ITEM}/0a1b", "token=aa.bb-c_d"),
+                                    ("DELETE", "/api/accounts", "")):
+            self.assertEqual(self.vault.forward("ada", method, path, query, session, b"")[0], 200, path)
+            self.assertEqual(self.code(self.call, "ada", method, path, query), 403, path)           # no session
+
+    def test_only_files_and_imports_may_be_large(self):
+        upload = f"/api/ciphers/{ITEM}/attachment/0a1b"
+        self.assertEqual(vs.body_limit("POST", upload), vs.MAX_ATTACHMENT)
+        self.assertEqual(vs.body_limit("POST", "/api/ciphers/import"), vs.MAX_IMPORT)
+        for method, path in (("POST", "/api/ciphers"), ("PUT", upload), ("POST", f"/api/ciphers/{ITEM}/attachment/v2"), ("POST", "/register")):
+            self.assertEqual(vs.body_limit(method, path), vs.MAX_BODY, path)
 
     def test_without_a_vault_nothing_is_forwarded(self):
         self.assertEqual(self.code(self.call, "ada", "GET", "/api/sync"), 403)

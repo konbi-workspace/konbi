@@ -101,7 +101,7 @@ try:
     forged = session.rsplit(".", 1)[0] + "." + "A" * 342
     ok["Vaultwarden's 401 becomes 403"] = api(one, "GET", "/api/accounts/revision-date", session=forged)[0] == 403
     ok["unlisted routes"] = all(api(one, m, path, session=session)[0] == 404 for m, path in
-                                (("GET", "/admin/users"), ("GET", "/api/accounts/profile"), ("DELETE", "/api/accounts"), ("POST", "/identity/accounts/register/finish")))
+                                (("GET", "/admin/users"), ("GET", "/api/accounts/profile"), ("PUT", "/api/accounts"), ("POST", "/identity/accounts/register/finish")))
     codes = [sign_in(one, ONE, "guess " + str(i))[0] for i in range(14)]
     ok["guessing is slowed"] = 429 in codes
     ok["the limit is per person"] = sign_in(two, TWO)[0] == 200
