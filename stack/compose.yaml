@@ -62,8 +62,8 @@ services:
 
   bulwark:
     # Our fork (konbi-bulwark, branch konbi/page-order): 1.21.2 plus what konbi's plugins
-    # need (frames kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.21.2-konbi20 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.21.2-konbi20
+    # need (frames and pages kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.21.2-konbi21 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi21
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
@@ -80,10 +80,11 @@ services:
       OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005,http://vault-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision"}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"}}'
+      VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -506,6 +507,53 @@ services:
       chatto: {condition: service_healthy}
     mem_limit: 256m
 
+  # Password vault (bulwark-vault SPEC 4): Vaultwarden stores what the Vault plugin has
+  # already encrypted. Its network is its own, with no way out, shared with vault-service
+  # only; no published port, no web page of its own.
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    restart: unless-stopped
+    environment:
+      DOMAIN: http://vaultwarden
+      ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN_HASH}         # Argon2 hash (scripts/vault-admin-hash.sh)
+      SIGNUPS_ALLOWED: "false"                       # vault-service creates the accounts
+      INVITATIONS_ALLOWED: "false"                   # never set SIGNUPS_DOMAINS_WHITELIST: it reopens sign-up
+      ORG_CREATION_USERS: none
+      WEB_VAULT_ENABLED: "false"
+      ENABLE_WEBSOCKET: "false"
+      PUSH_ENABLED: "false"
+      SENDS_ALLOWED: "false"
+      EMERGENCY_ACCESS_ALLOWED: "false"
+      DISABLE_ICON_DOWNLOAD: "true"
+      PASSWORD_HINTS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      IP_HEADER: X-Real-IP                           # one address per person, set by vault-service
+      IP_HEADER_TRUSTED_PROXIES: local
+      ADMIN_RATELIMIT_MAX_BURST: "10"
+      LOG_LEVEL: warn
+    volumes:
+      - vaultwarden-data:/data
+    networks: [vault]
+    mem_limit: 256m
+
+  vault-service:
+    build: ./vault-service
+    image: konbi-vault-service:0.1.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-vault,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_VAULT_PASSWORD}
+      VAULT_MEMBER_GROUP: konbi
+      VAULT_ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN}
+      VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}         # its own, not the other services'
+      VAULT_CHECK_SECONDS: "60"                                 # leavers; dev: quick, default 300
+    volumes:
+      - vault-service-state:/state
+    networks: [default, vault]
+    depends_on: [lldap, vaultwarden]
+    mem_limit: 128m
+
   # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
   chat-relay:
     build: ./chat-relay
@@ -543,3 +591,9 @@ volumes:
   caddy-config:
   lldap-data:
   stalwart-data:
+  vaultwarden-data:
+  vault-service-state:
+
+networks:
+  vault:
+    internal: true

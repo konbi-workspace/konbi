@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi20`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi21`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -121,6 +121,26 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 `/config/notification.txt` in the `authelia` container:
 `docker compose exec authelia cat /config/notification.txt`.
 
+## Vault (passwords)
+
+The Vault plugin ([bulwark-vault](http://192.0.2.10:3000/konbi/bulwark-vault), its
+SPEC.md) encrypts in the browser. **Proof stage (M0): there is no backup of the vault yet,
+so put nothing in it that you can't lose.**
+
+| Service | Is |
+|---|---|
+| `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port |
+| `vault-service` | between Bulwark's plugin proxy and Vaultwarden (`vault-service/service.py`): each person's konbi key (port 8001, signed with a secret of the vault's own), a list of allowed routes (port 8000), account creation with sign-up closed, and disabling who left the `konbi` group |
+
+Setting up on an existing install: add the empty `VAULT_*` and `LLDAP_VAULT_PASSWORD`
+lines of `.env.example` to `.env`, then `sh scripts/gen-secrets.sh`,
+`python3 -I scripts/seed-lldap.py`, `docker compose up -d --build vaultwarden vault-service
+bulwark` and install the plugin. Bulwark must be `konbi21` or later.
+
+A forgotten master password can't be recovered. To let the person start again with an
+empty vault, delete theirs, **for good**:
+`docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
+
 ## Known limits (dev)
 
 - **LLDAP can't filter on list attributes**, so aliases use five single-value slots
@@ -139,17 +159,21 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
 - **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
-  `konbi/plugin-page-keep-frame`): plugin pages keep their frame while their path
+  `konbi/page-order`): plugin pages keep their frame while their path
   changes, so moving between folders in Drive doesn't restart it. Its proxy limit per user and plugin is set by `PLUGIN_PROXY_RATE_LIMIT` (1500 here; 300
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
   authenticated), and replace a key the server refuses. Plugin pages follow the install
   order in the app bar (Drive before Photos), except one that asks for another place
   (`order`, konbi19: Projects is last, decision 98). An app's tooltip in the bar is its title
-  alone (konbi20, decision 104; `tests/e2e_menu_tooltips.py`). Mail's folder menu is headed like the other apps':
+  alone (konbi20, decision 104; `tests/e2e_menu_tooltips.py`). A page may ask to be **kept
+  loaded** (`keepAlive`, konbi21; Vault and Drive do): it stays as it was while you use another
+  app, its menu entry returns to the same place, and it is told it is out of sight (`active`),
+  when it may not move the tab. At most 4 are kept; signing out or switching account drops them
+  (`tests/e2e_keep_pages.py`). A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi20 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.21.2-konbi21 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
@@ -253,6 +277,10 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 |---|---|
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_key_routes.py` | Which plugin key opens which route, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_immich_keys.py` | Names of the Photos keys and accounts made for people, unit tests |
+| `python3 -I tests/test_vault_service.py` | vault-service's rules, unit tests (no container needed) |
+| `set -a; . ./.env; set +a; docker compose exec -T -e LLDAP_ADMIN_PASSWORD vault-service python3 - < tests/check_vault_service.py` | Live: keys, account creation with sign-up closed, others refused, the sign-in limit per person, a leaver disabled and back (temporary people, removed after) |
+| `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
+| `tests/e2e_vault.py`, `tests/e2e_vault_preview.py` | The Vault app in a browser: against the services (alice must have no vault; delete the account afterwards), and the screens on invented data with the preview build |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
 | `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, usernames (own changes refused, others undone, a reused one), refused password routes (ends alice's and bob's Chat sessions) |
