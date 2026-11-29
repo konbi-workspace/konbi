@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.1 (2026-11-29)
+
+- Documents open with EdenText 0.16.0 on konbi's server. Its **dictation is switched off** (like its AI assistant): a speech service must not hear what is said about your documents.
+
 ## 0.28.0 (2026-11-29)
 
 - A **reading pane**, as in Mail: select a file that can be previewed (picture, PDF, text) or edited (document, Markdown, whiteboard) and it opens on the right, beside the list. Its name, Save and the file's actions are on top; "Open full size" and Close next to them.

@@ -58,7 +58,8 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
       else if (ev.type === 'refused') { setError(new Error(t('editor.refused'))); setStatus('error'); }
       else if (ev.type === 'ready') {
         try {
-          await ch.request({ type: 'init', theme: document.documentElement.classList.contains('dark') ? 'dark' : undefined, locale: api.i18n.getLocale?.(), user: connection.conn?.username ? { name: connection.conn.username } : undefined, name, ai: false });
+          await ch.request({ type: 'init', theme: document.documentElement.classList.contains('dark') ? 'dark' : undefined, locale: api.i18n.getLocale?.(), user: connection.conn?.username ? { name: connection.conn.username } : undefined, name,
+            ai: false, dictation: false });                       // documents and voices stay here
           let bytes = null;
           try { bytes = await client.download({ path, name, size: 0 }); } catch (err) {
             if (!(err instanceof SftpgoError && err.code === 'not_found')) throw err;

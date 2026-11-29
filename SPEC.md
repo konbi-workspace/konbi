@@ -492,6 +492,9 @@ These go in the command palette (`ui:commands`):
 - EdenText's "Powered by EdenText" link and logo stay visible (its §7(b) term).
 - Limits: one editor at a time per file (the last save wins); files up to 24 MB.
 
+Since 0.28.1 (asked by lip: EdenText 0.16.0): the editor is told `ai: false` and `dictation: false` on every `init`; nothing of a document or a voice goes to an outside service.
+
+
 ### F10 PDF tools (Stirling-PDF), built in 0.10.0
 
 > Added 2026-11-26 (lip): Stirling-PDF over BentoPDF because it has an API, inside
