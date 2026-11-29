@@ -9,7 +9,7 @@ calls on: CHAT_LIVEKIT_API_KEY and _SECRET."""
 import base64, hashlib, hmac, json, os, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
-from chat_browser import D, Person, ask, errors, finish, ok, until
+from chat_browser import D, Person, ask, errors, finish, ok, until, web_settings
 
 CHAT = f"https://chat.{D}:8443"
 ROOM = "general"
@@ -151,8 +151,7 @@ def without_calls(browser):
     ok["off: the room opens"] = alice.open(ROOM)
     alice.page.wait_for_timeout(5000)
     ok["off: no Call button"] = button(alice, "Call").count() == 0 and banner(alice).count() == 0
-    button(alice, "Settings").click()
-    ok["off: no voice and video settings"] = alice.wait(lambda: alice.f.get_by_role("tab", name="Time", exact=True).count() == 1, 20) and alice.f.get_by_role("tab", name="Voice and video", exact=True).count() == 0
+    ok["off: no voice and video settings"] = web_settings(alice) and alice.wait(lambda: alice.f.get_by_role("tab", name="Time", exact=True).count() == 1, 20) and alice.f.get_by_role("tab", name="Voice and video", exact=True).count() == 0
     answer = alice.page.reload(wait_until="load")
     headers = answer.all_headers()
     ok["off: camera and microphone stay closed"] = "camera=(self)" not in headers.get("permissions-policy", "") and "calls." not in headers.get("content-security-policy", "")
@@ -171,7 +170,7 @@ def with_calls(browser):
     ok["and shows none yet"] = banner(alice).count() == 0 and indicator(alice).count() == 0
 
     # Settings: the devices are the webmail's.
-    button(alice, "Settings").click()
+    web_settings(alice)
     alice.wait(lambda: alice.f.get_by_role("tab", name="Voice and video", exact=True).count() == 1, 20)
     alice.f.get_by_role("tab", name="Voice and video", exact=True).click()
     button(alice, "Choose and test devices").click()
@@ -184,6 +183,8 @@ def with_calls(browser):
     alice.page.screenshot(path="/out/calls-settings.png")
     alice.page.keyboard.press("Escape")
     ok["it closes"] = alice.wait(lambda: part(alice, "call-settings").count() == 0, 10)
+    alice.page.goto(f"https://mail.{D}/en/apps/chat", wait_until="load")
+    alice.wait(alice.find, 60)
     alice.open(ROOM)
 
     bob = chatto_app(browser)

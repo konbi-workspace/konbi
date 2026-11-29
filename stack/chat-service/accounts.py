@@ -318,10 +318,29 @@ def redeem(ticket):
         if not rec or not rec.get("active"): raise Error("bad ticket", 401)
         return access_token(uid, rec, LIVE)               # Chatto ends a live connection when its token expires
 
+# ---- defaults ----
+# What konbi lets everyone do that Chatto doesn't by itself (wiki decision 90). Each is set
+# once, so that what an administrator changes later stays.
+DEFAULTS = ("room.create",)
+
+def set_defaults():
+    missing = [p for p in DEFAULTS if p not in read().get("defaults", [])]
+    if not missing: return
+    token = _service_token()
+    for permission in missing:
+        status, d = chatto.api("/api/connect/chatto.admin.v1.AdminPermissionService/SetRolePermission",
+                               {"roleName": "everyone", "permission": permission, "decision": "PERMISSION_DECISION_ALLOW",
+                                "scope": {"kind": "PERMISSION_SCOPE_KIND_SERVER"}}, token)
+        if status != 200: raise Error(f"default {permission}: {status} {d.get('message')}")
+        with change() as state: state.setdefault("defaults", []).append(permission)
+        log(f"chat: everyone may now {permission}")
+
 # ---- directory sync ----
 def sync_once():
     everyone = directory.members()
     if not everyone: return                               # directory trouble: change nothing
+    try: set_defaults()
+    except Exception as e: log(f"chat defaults: {e}")                              # tried again next time
     known = {}
     if PROVIDER:
         try: share_members(everyone); known = subjects()

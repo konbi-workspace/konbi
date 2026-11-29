@@ -4,7 +4,7 @@ in the dark. Run: sh tests/run_chat_talk.sh e2e_chat_daily"""
 import re, sys
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
-from chat_browser import D, MARK, Person, finish, ok
+from chat_browser import D, MARK, Person, account_menu, avatar, chosen, finish, ok, settings_page, status_dialog
 
 def app(who, path):
     """Goes to one of Chat's own addresses, as the menu would."""
@@ -19,12 +19,11 @@ def rows(who, state=None):
     return who.f.locator(f"[data-notification{'=' + state if state else ''}]")
 def row(who, text): return who.f.locator("[data-notification]", has_text=text)
 def important(who, room): return nav(who, room).locator("[data-count=important]")
-def me(who): return who.f.locator("[data-testid=me]")
 def choose(who, name):
-    me(who).click()
-    item = who.f.get_by_role("dialog", name="Your status").get_by_role("menuitemradio", name=re.compile(name))
-    who.wait(lambda: item.is_enabled(), 20)
-    item.click()
+    account_menu(who).get_by_role("menuitemradio", name=re.compile(name)).click()
+def entry(who, name):
+    account_menu(who).get_by_role("menuitem", name=re.compile(name)).click()
+def save(who): who.page.get_by_role("button", name="Save", exact=True).click()
 def dot(who, name):
     """The presence shown on a person's direct message in the menu."""
     return nav(who, name).locator("[role=img][title]").last.get_attribute("title")
@@ -92,77 +91,79 @@ with sync_playwright() as p:
     app(alice, "/notifications")
     alice.f.get_by_role("button", name="Notification rules").click()
     rule = lambda name: alice.f.get_by_role("combobox", name=name, exact=True)
-    ok["the rules open, for everywhere"] = alice.wait(lambda: alice.page.url.endswith("/notifications/settings") and rule("Mentions of you").count() == 1 and rule("Direct messages").count() == 1, 20)
+    ok["the rules open in the webmail's Settings, for everywhere"] = settings_page(alice) and alice.wait(lambda: rule("Mentions of you").count() == 1 and rule("Direct messages").count() == 1, 20)
     alice.page.screenshot(path="/out/daily-rules.png")
-    app(alice, ""); alice.open("general")
-    alice.f.get_by_role("button", name="Room", exact=True).click()
-    alice.f.get_by_role("menuitem", name="Notification rules").click()
-    ok["a room has its own, from its menu"] = alice.wait(lambda: "/notifications/settings/room/" in alice.page.url and rule("Mentions of you").count() == 1 and rule("Direct messages").count() == 0, 20)
+    def room_rules():
+        app(alice, ""); alice.open("general")
+        alice.f.get_by_role("button", name="Room", exact=True).click()
+        alice.f.get_by_role("menuitem", name="Notification rules").click()
+        return settings_page(alice) and alice.wait(lambda: rule("Mentions of you").count() == 1 and rule("Direct messages").count() == 0, 20)
+    ok["a room has its own, from its menu"] = room_rules()
     ok["which are those from above"] = rule("Mentions of you").input_value() == "inherit"
-    rules_path = alice.page.url.split("/apps/chat")[1]
     rule("Mentions of you").select_option(label="Off")
     alice.page.wait_for_timeout(2000)
-    app(alice, rules_path)
+    room_rules()
     ok["a choice is saved"] = alice.wait(lambda: rule("Mentions of you").input_value() == "1", 20)
     app(alice, ""); alice.open("announcements")
     alice.page.wait_for_timeout(1500)
     bob.send(f"@alice unheard {MARK}")
     alice.page.wait_for_timeout(8000)
     ok["and a mention there then counts nothing"] = badge(alice.page) == 0 and important(alice, "general").count() == 0
-    app(alice, rules_path)
-    alice.wait(lambda: rule("Mentions of you").count() == 1, 20)
+    room_rules()
     rule("Mentions of you").select_option("inherit")
     alice.page.wait_for_timeout(2000)
-    app(alice, rules_path)
+    room_rules()
     ok["and can go back"] = alice.wait(lambda: rule("Mentions of you").input_value() == "inherit", 20)
     app(alice, ""); alice.open("general"); alice.open("announcements")
 
     # Presence
     app(alice, "/r/x")                                    # no room by that name: the menu is there
     app(alice, ""); alice.open("announcements"); bob.open("general")
-    ok["one starts online"] = alice.wait(lambda: "Online" in me(alice).inner_text(), 30)
+    ok["one starts online"] = alice.wait(lambda: "Chat: Online" in chosen(alice), 30)
+    ok["Chat's menu has no one's face at its foot"] = alice.f.locator("[data-testid=me]").count() == 0 and nav(alice, "Settings").count() == 0
     dm = "Alice Test"
-    me(alice).click()
-    ok["the choices open at one's name"] = alice.wait(lambda: alice.f.get_by_role("dialog", name="Your status").get_by_role("menuitemradio").count() == 4, 10)
+    ok["the choices are in the account menu"] = alice.wait(lambda: account_menu(alice).get_by_role("menuitemradio").count() == 4, 10)
     alice.page.screenshot(path="/out/daily-status.png")
-    alice.page.keyboard.press("Escape"); me(alice).click(); me(alice).click()
+    alice.page.keyboard.press("Escape")
     choose(alice, "Do not disturb")
-    ok["do not disturb is chosen"] = alice.wait(lambda: "Do not disturb" in me(alice).inner_text(), 15)
+    ok["do not disturb is chosen"] = alice.wait(lambda: "Do not disturb" in chosen(alice), 15)
+    ok["its dot is on the avatar"] = alice.page.get_by_test_id("account-presence").first.get_attribute("data-dot") == "busy"
     ok["others see it"] = bob.wait(lambda: dot(bob, dm) == "Do not disturb", 45)
     alice.page.goto(f"https://mail.{D}/en", wait_until="load")
-    alice.page.wait_for_timeout(35000)                    # the background reads the choice
+    ok["Mail's page shows it too"] = alice.wait(lambda: "Do not disturb" in chosen(alice), 60)
+    alice.page.wait_for_timeout(20000)                    # past the first reading
     bob.send(f"@alice quiet {MARK}")
     ok["then it still counts"] = alice.wait(lambda: badge(alice.page) == 1, 45)
     alice.page.wait_for_timeout(8000)
     ok["but nothing pops up"] = alice.page.get_by_text("Bob Test mentioned you").count() == 0
-    app(alice, ""); alice.open("announcements")
-    ok["the choice stayed"] = alice.wait(lambda: "Do not disturb" in me(alice).inner_text(), 30)
+    # From Mail's page, without opening Chat.
     choose(alice, "Look offline")
-    ok["looking offline"] = bob.wait(lambda: dot(bob, dm) == "Offline", 60)
+    ok["looking offline, chosen from Mail"] = bob.wait(lambda: dot(bob, dm) == "Offline", 60)
+    app(alice, ""); alice.open("announcements")
+    ok["the choice stayed"] = alice.wait(lambda: "Look offline" in chosen(alice), 30)
     choose(alice, "Online")
     ok["and online again"] = bob.wait(lambda: dot(bob, dm) == "Online", 60)
 
     # A custom status
-    me(alice).click()
-    popup = alice.f.get_by_role("dialog", name="Your status")
-    popup.get_by_role("menuitem", name=re.compile("Set a status|Change status")).click()
-    popup.get_by_role("menuitemradio", name=re.compile("On vacation")).click()
+    entry(alice, "Set a status|Change status")
+    form = status_dialog(alice)
+    form.get_by_role("button", name="On vacation").click()
+    alice.page.wait_for_timeout(800)
     alice.page.screenshot(path="/out/daily-status-editor.png")
-    popup.get_by_role("button", name="Save").click()
-    ok["a ready-made status shows"] = alice.wait(lambda: "On vacation" in me(alice).inner_text(), 15)
+    save(alice)
+    ok["a ready-made status shows"] = alice.wait(lambda: "On vacation" in chosen(alice), 30)
     ok["beside the name for others"] = bob.wait(lambda: nav(bob, dm).locator("[data-testid=status-mark]", has_text="🌴").count() == 1, 20)
-    me(alice).click()
-    popup.get_by_role("menuitem", name="Change status…").click()
-    popup.get_by_role("textbox", name="Status").fill(f"busy {MARK}")
-    popup.get_by_role("button", name=re.compile("^Emoji:")).click()
-    popup.get_by_role("searchbox").fill("rocket"); popup.get_by_role("searchbox").press("Enter")
-    popup.get_by_role("combobox", name="Clear it").select_option("1h")
-    popup.get_by_role("button", name="Save").click()
-    ok["one's own words show"] = alice.wait(lambda: f"busy {MARK}" in me(alice).inner_text(), 15)
+    entry(alice, "Change status")
+    form = status_dialog(alice)
+    form.get_by_role("textbox", name="Status").fill(f"busy {MARK}")
+    form.get_by_role("button", name=re.compile("^Emoji:")).click()
+    form.get_by_role("searchbox").fill("rocket"); form.get_by_role("searchbox").press("Enter")
+    form.get_by_role("combobox", name="Clear it").select_option("1h")
+    save(alice)
+    ok["one's own words show"] = alice.wait(lambda: f"busy {MARK}" in chosen(alice), 30)
     ok["with their emoji"] = bob.wait(lambda: nav(bob, dm).locator("[data-testid=status-mark]", has_text="🚀").count() == 1, 20)
-    me(alice).click()
-    popup.get_by_role("menuitem", name=re.compile("Clear status")).click()
-    ok["and can be cleared"] = alice.wait(lambda: f"busy {MARK}" not in me(alice).inner_text(), 15) and bob.wait(lambda: nav(bob, dm).locator("[data-testid=status-mark]").count() == 0, 20)
+    entry(alice, "Clear status")
+    ok["and can be cleared"] = alice.wait(lambda: f"busy {MARK}" not in chosen(alice), 15) and bob.wait(lambda: nav(bob, dm).locator("[data-testid=status-mark]").count() == 0, 20)
 
     # My threads
     bob.send(f"threadroot {MARK}")
@@ -211,16 +212,21 @@ with sync_playwright() as p:
     dark.wait(lambda: rows(dark).count() >= 1, 20)
     drawn(dark); dark.page.screenshot(path="/out/daily-dark-notifications.png")
     app(dark, "/threads"); dark.page.wait_for_timeout(2500); dark.page.screenshot(path="/out/daily-dark-threads.png")
-    app(dark, "/r/x"); me(dark).click(); dark.page.wait_for_timeout(800); dark.page.screenshot(path="/out/daily-dark-status.png")
+    app(dark, "/r/x"); account_menu(dark); dark.page.wait_for_timeout(800); dark.page.screenshot(path="/out/daily-dark-status.png")
     phone = Person(browser, "alice", size=(390, 844), phone=True, path="/notifications")
     ok["a phone lists them"] = phone.wait(lambda: rows(phone).count() >= 1, 20)
     drawn(phone); phone.page.screenshot(path="/out/daily-phone-notifications.png")
     wide = phone.f.evaluate("() => document.documentElement.scrollWidth")
     ok["within its width"] = wide <= 390
     phone.f.get_by_role("button", name="Menu").click()
-    ok["its menu has the rows and one's status"] = nav(phone, "Threads").count() == 1 and me(phone).count() == 1
+    ok["its menu has the rows"] = nav(phone, "Threads").count() == 1 and nav(phone, "Settings").count() == 0
     phone.page.screenshot(path="/out/daily-phone-menu.png")
-    me(phone).click(); phone.page.wait_for_timeout(800); phone.page.screenshot(path="/out/daily-phone-status.png"); phone.page.keyboard.press("Escape")
+    ok["a phone has one's status at the top"] = phone.wait(lambda: "Chat: " in chosen(phone), 30) and account_menu(phone).get_by_role("menuitemradio").count() == 4
+    phone.page.wait_for_timeout(800); phone.page.screenshot(path="/out/daily-phone-status.png")
+    account_menu(phone).get_by_role("menuitem", name=re.compile("Set a status|Change status")).click()
+    ok["with the dialog"] = status_dialog(phone) is not None
+    phone.page.wait_for_timeout(800); phone.page.screenshot(path="/out/daily-phone-status-editor.png")
+    phone.page.get_by_role("button", name="Cancel", exact=True).click()
     nav(phone, "Threads").click(); phone.page.wait_for_timeout(2500); phone.page.screenshot(path="/out/daily-phone-threads.png")
     app(dark, "/notifications"); dark.f.get_by_role("button", name="Dismiss read").click()
     browser.close()

@@ -37,6 +37,7 @@ class Chatto:
     def __init__(self):
         self.users, self.calls, self.links, self.tokens, self.slow = {}, [], {}, {}, {}
         self.count = 0
+        self.permissions, self.refuse_defaults = [], False
 
     def operator(self, method, body):
         self.calls.append((method, body))
@@ -83,6 +84,9 @@ class Chatto:
         if path == "/oauth/token": return 400, {}
         if path.endswith("GetViewer"):
             return (200, {}) if self.users.get(self.tokens.get(token), {}).get("active") else (401, {})
+        if path.endswith("SetRolePermission"):
+            if self.refuse_defaults: return 403, {"message": "no"}
+            self.permissions.append((body["roleName"], body["permission"], body["decision"], body["scope"]["kind"]))
         if path.endswith("SetUserDeactivated"):
             self.users[body["userId"]]["active"] = not body["deactivated"]
         return 200, {}
@@ -112,13 +116,14 @@ class Service(unittest.TestCase):
         self.people["alice"] = person("alice", admin=True)
         self.identifiers("alice", "sub-a")
         accounts.sync_once()
-        self.assertEqual({u["login"] for u in self.chatto.users.values()}, {"alice", "bob"})
+        # The service's own account too: it sets what everyone may do.
+        self.assertEqual({u["login"] for u in self.chatto.users.values()}, {"alice", "bob", "konbi-service"})
         self.assertTrue(accounts.record("alice")["admin"])
         self.assertEqual(self.chatto.links, {"sub-a": accounts.record("alice")["id"]})
         with open(os.path.join(self.dir.name, "members")) as f: self.assertEqual(f.read(), "alice,bob")
         self.people["alice"] = person("alice", name="Alice Martin"); accounts.sync_once()
         self.assertEqual((self.user("alice")["displayName"], accounts.record("alice")["admin"]), ("Alice Martin", False))
-        self.assertEqual(sum(m == "CreateUser" for m, _ in self.chatto.calls), 2)
+        self.assertEqual(sum(m == "CreateUser" for m, _ in self.chatto.calls), 3)
 
     def test_a_renamed_account_gets_its_username_back(self):
         token = accounts.issue_api("alice"); rec = accounts.record("alice")
@@ -164,6 +169,15 @@ class Service(unittest.TestCase):
         self.people["bob"] = person("bob")
         self.assertNotEqual(accounts.issue_api("bob"), token)
         self.assertEqual((accounts.record("bob")["id"], accounts.record("bob")["password"]), (before["id"], before["password"]))
+
+    def test_everyone_may_create_rooms_set_once_and_tried_again_when_refused(self):
+        self.chatto.refuse_defaults = True
+        accounts.sync_once()
+        self.assertEqual(self.chatto.permissions, [])
+        self.assertTrue(self.chatto.users)                      # the accounts are made all the same
+        self.chatto.refuse_defaults = False
+        accounts.sync_once(); accounts.sync_once()
+        self.assertEqual(self.chatto.permissions, [("everyone", "room.create", "PERMISSION_DECISION_ALLOW", "PERMISSION_SCOPE_KIND_SERVER")])
 
     def test_an_empty_directory_changes_nothing(self):
         accounts.sync_once(); self.people.clear(); accounts.sync_once()

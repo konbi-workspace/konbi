@@ -1,5 +1,5 @@
-"""Chat's personal settings (M3): profile and picture, account, writing, time, and the way
-there from the webmail's Settings. alice changes them, bob looks; all is put back.
+"""Chat's personal settings (M3), a page of the webmail's Settings: profile and picture,
+account, writing, time, and the ways there. alice changes them, bob looks; all is put back.
 run_chat_talk.sh runs it."""
 import re, struct, sys, zlib, datetime
 sys.path.insert(0, "/tests")
@@ -17,9 +17,7 @@ def tab(who, name): return who.f.get_by_role("tab", name=name, exact=True)
 def on(who, name): return who.f.locator(f"[data-settings={name}]")
 def field(who, name): return who.f.get_by_label(name, exact=True)
 def combo(who, name): return who.f.get_by_role("combobox", name=name, exact=True)
-def title(who, name): return who.f.locator("h1", has_text=name)
 def picture(who): return who.f.locator("[data-testid=picture] img")
-def me(who): return who.f.locator("[data-testid=me]")
 def fits(who): return who.f.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth + 1")
 def drawn(who):
     return who.wait(lambda: who.f.evaluate("() => [...document.querySelectorAll('svg')].every((s) => s.childElementCount > 0)"), 30)
@@ -36,7 +34,7 @@ def switch(who, on):
     who.page.wait_for_timeout(1500)
     return who.wait(lambda: share.get_attribute("aria-checked") == str(on).lower(), 15)
 def settings(who, name=None):
-    button(who, "Settings").click()
+    web_settings(who)
     who.wait(lambda: on(who, "profile").count() == 1, 20)
     if name: tab(who, name).click()
 def profile_of_alice(who):
@@ -48,8 +46,9 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     alice, bob = Person(browser, "alice"), Person(browser, "bob")
     alice.open("general")
+    ok["Chat's menu has no Settings row"] = alice.f.locator("nav button[type=button]", has_text="Settings").count() == 0
     settings(alice)
-    ok["Settings open from the menu, at the profile"] = alice.wait(lambda: title(alice, "Settings").count() == 1 and alice.page.url.endswith("/settings/profile") and field(alice, "Name").input_value() == "Alice Test", 20)
+    ok["the settings open at the profile"] = alice.wait(lambda: field(alice, "Name").input_value() == "Alice Test", 20)
     ok["the username is shown, not changed"] = alice.f.locator("[data-testid=username]").inner_text() == "@alice"
     drawn(alice); alice.page.screenshot(path="/out/settings-profile.png")
 
@@ -59,7 +58,7 @@ with sync_playwright() as p:
     ok["an empty name is refused"] = alice.wait(lambda: alice.f.get_by_text("Your name can’t be empty.").count() == 1, 5) and button(alice, "Save").is_disabled()
     field(alice, "Name").fill("Alice Q. Test"); field(alice, "About").fill(f"About **me** {MARK}")
     button(alice, "Save").click()
-    ok["a new name and About are saved"] = alice.wait(lambda: me(alice).inner_text().find("Alice Q. Test") >= 0 and button(alice, "Save").is_disabled(), 20)
+    ok["a new name and About are saved"] = alice.wait(lambda: field(alice, "Name").input_value() == "Alice Q. Test" and button(alice, "Save").is_disabled(), 20)
     ok["bob sees the new name"] = bob.wait(lambda: bob.row("Alice Q. Test").count() == 1, 30)
     bob.row("Alice Q. Test").click()
     button(bob, "Profile").click() if bob.wait(lambda: button(bob, "Profile").count() == 1, 10) and bob.f.locator("[data-profile=alice]").count() == 0 else None
@@ -71,7 +70,6 @@ with sync_playwright() as p:
     # Picture
     field(alice, "Picture file").set_input_files({"name": "me.png", "mimeType": "image/png", "buffer": png()})
     ok["a picture is uploaded and shown"] = alice.wait(lambda: picture(alice).count() == 1 and picture(alice).evaluate("i => i.naturalWidth > 0"), 40)
-    ok["in the menu too"] = alice.wait(lambda: me(alice).locator("img").count() == 1, 20)
     ok["bob sees it"] = bob.wait(lambda: bob.f.locator("[data-profile=alice] img").count() == 1, 40)
     drawn(bob); bob.page.screenshot(path="/out/settings-bob-sees.png")
     alice.page.screenshot(path="/out/settings-picture.png")
@@ -107,7 +105,7 @@ with sync_playwright() as p:
     switch(alice, False)
     ok["local time can be shown"] = switch(alice, True)
     drawn(alice); alice.page.screenshot(path="/out/settings-time.png")
-    alice.open("general"); alice.send(f"tokyo {MARK}"); alice.sees(f"tokyo {MARK}")
+    app(alice, ""); alice.open("general"); alice.send(f"tokyo {MARK}"); alice.sees(f"tokyo {MARK}")
     alice.wait(lambda: alice.f.get_by_text("Sending").count() == 0, 20)
     # The newest time shown beside a name (a message right after another shows none).
     now = datetime.datetime.now(ZoneInfo("Asia/Tokyo"))
@@ -117,6 +115,9 @@ with sync_playwright() as p:
     ok["times in the room are Tokyo's, in 24 hours"] = minutes <= 10 and not re.search(r"\d\d:\d\d\s?[AP]M", said)
     ok["bob sees alice's local time"] = bob.wait(lambda: bob.f.locator("[data-profile=alice]", has_text="Asia/Tokyo").count() == 1, 40)
     app(alice, "/settings/time")
+    ok["an old address says where the settings are"] = alice.wait(lambda: button(alice, "Open settings").count() == 1, 20)
+    button(alice, "Open settings").click()
+    ok["and opens them at that tab"] = settings_page(alice) and alice.wait(lambda: on(alice, "time").count() == 1, 20)
     ok["the settings are read again after a reload"] = alice.wait(lambda: combo(alice, "Time zone").input_value() == "Asia/Tokyo", 20)
     switch(alice, False)
     combo(alice, "Time zone").select_option(""); alice.wait(lambda: combo(alice, "Time format").is_enabled(), 15)
@@ -125,26 +126,22 @@ with sync_playwright() as p:
 
     # Notifications, and the way from the webmail's Settings
     tab(alice, "Notifications").click()
-    ok["the notification rules are a tab"] = alice.wait(lambda: alice.page.url.endswith("/notifications/settings") and combo(alice, "Mentions of you").count() == 1, 20)
+    ok["the notification rules are a tab"] = alice.wait(lambda: combo(alice, "Mentions of you").count() == 1, 20)
     alice.page.screenshot(path="/out/settings-notifications.png")
     alice.page.goto(f"https://mail.{D}/en/settings", wait_until="load")
     entry = alice.page.get_by_role("button", name="Chat", exact=True).last
     alice.wait(lambda: entry.count() == 1, 40); entry.click()
-    def pointer():
-        return next((f.get_by_role("button", name="Open Chat settings") for f in alice.page.frames if "frame=slot" in f.url and f.get_by_role("button", name="Open Chat settings").count()), None)
-    ok["the webmail's Settings has Chat"] = alice.wait(lambda: pointer() is not None, 40)
-    alice.page.screenshot(path="/out/settings-webmail.png")
-    if pointer(): pointer().click()
-    ok["which leads to Chat's settings"] = alice.wait(lambda: "/apps/chat/settings" in alice.page.url and alice.find() and on(alice, "profile").count() == 1, 40)
+    ok["the webmail's Settings has Chat, with the settings themselves"] = settings_page(alice) and alice.wait(lambda: on(alice, "profile").count() == 1, 20)
+    drawn(alice); alice.page.screenshot(path="/out/settings-webmail.png")
 
     # Phone and dark
-    phone = Person(browser, "alice", size=(390, 844), phone=True, path="/settings/profile")
-    ok["phone: the profile fits"] = phone.wait(lambda: on(phone, "profile").count() == 1 and field(phone, "Name").count() == 1, 30) and fits(phone)
+    phone = Person(browser, "alice", size=(390, 844), phone=True)
+    ok["phone: the profile fits"] = web_settings(phone) and phone.wait(lambda: on(phone, "profile").count() == 1 and field(phone, "Name").count() == 1, 30) and fits(phone)
     drawn(phone); phone.page.screenshot(path="/out/settings-phone.png")
     tab(phone, "Time").tap()
     ok["phone: the other tabs are reached"] = phone.wait(lambda: combo(phone, "Time zone").count() == 1, 15) and fits(phone)
     phone.page.screenshot(path="/out/settings-phone-time.png")
-    dark = Person(browser, "alice", scheme="dark", path="/settings/profile")
-    dark.wait(lambda: on(dark, "profile").count() == 1, 30); drawn(dark); dark.page.screenshot(path="/out/settings-dark.png")
+    dark = Person(browser, "alice", scheme="dark")
+    web_settings(dark); dark.wait(lambda: on(dark, "profile").count() == 1, 30); drawn(dark); dark.page.screenshot(path="/out/settings-dark.png")
     browser.close()
 finish()

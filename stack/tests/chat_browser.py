@@ -44,7 +44,7 @@ class Person:
         return False
 
     def wait(self, check, seconds=20): return until(self.page, check, seconds)
-    def row(self, name): return self.f.locator("nav button[type=button]:not([data-testid=me])", has_text=name).first
+    def row(self, name): return self.f.locator("nav button[type=button]", has_text=name).first
     def open(self, name):
         self.row(name).click()
         return self.wait(lambda: self.f.locator("h1", has_text=name).count() == 1 and self.f.locator("[data-testid=timeline], [data-testid=chat] textarea, [data-testid=read-only]").count() > 0)
@@ -57,6 +57,41 @@ class Person:
     def in_view(self, locator):
         a, b = locator.bounding_box(), self.f.locator("[data-testid=timeline]").bounding_box()
         return bool(a and b and a["y"] >= b["y"] - 2 and a["y"] + a["height"] <= b["y"] + b["height"] + 2)
+
+# One's settings: Chat's page in the webmail's Settings, outside the app.
+def settings_page(who, tab=None):
+    """Waits for that page and takes its frame as who.f; then opens a tab of it."""
+    def found():
+        for f in who.page.frames:
+            if "frame=slot" in f.url and f.locator("[data-settings]").count(): who.f = f; return "/settings/plugin" in who.page.url
+        return False
+    shown = who.wait(found, 40)
+    if shown and tab: who.f.get_by_role("tab", name=tab, exact=True).click()
+    return shown
+
+def web_settings(who, tab=None):
+    who.page.goto(f"https://mail.{D}/en/settings/plugin%3Achat", wait_until="load")
+    return settings_page(who, tab)
+
+# One's status: in the webmail's account menu (the avatar), outside the app's frame.
+def avatar(who): return who.page.get_by_test_id("account-switcher").first
+def chosen(who):
+    """What the avatar says of one's status, e.g. "…, Chat: Online · 🌴 On vacation"."""
+    return avatar(who).get_attribute("aria-label") or ""
+def account_menu(who):
+    """Opens the account menu if it isn't; its Chat entries."""
+    entries = who.page.locator("[data-account-menu='chat']")
+    if not entries.count(): avatar(who).click()
+    who.wait(lambda: entries.count() == 1, 30)
+    return entries
+
+def status_dialog(who):
+    """The frame of "Set a status…", once it shows the form; None until then."""
+    def found():
+        who.dialog = next((f for f in who.page.frames if "frame=slot" in f.url and f.get_by_role("group", name="Ready-made statuses").count()), None)
+        return who.dialog is not None
+    who.wait(found, 30)
+    return who.dialog
 
 def finish():
     ok["no script errors"] = not errors

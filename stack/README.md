@@ -168,12 +168,16 @@ as **Chat**, for members of `konbi`. People read and write in rooms and direct m
 invitations and personal settings (since 0.3.0), calls (since 0.4.0, once `CHAT_CALLS_URL`
 is set, see Calls below) and management (since 0.5.0: rooms, roles, members, moderation, bots,
 invite codes, server settings, system pages, event log and jobs). The plugin needs the Bulwark image from
-`compose.yaml` (konbi17: UI kit 4 and the call panel) or newer.
+`compose.yaml` (konbi18: UI kit 4, the call panel, plugins' entries in the account menu and their way to
+their settings page)
+or newer. Since 0.5.1 people set their Chat status from the webmail's account menu (the avatar
+in the app bar). Their Chat settings are in the webmail's Settings, under
+Add-ons → Chat.
 
 | Service | What |
 |---|---|
 | `chatto`, `chat-nats`, `chat-init` | The chat server and its data (NATS) |
-| `chat-service/` | Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
+| `chat-service/` | Lets everyone create rooms (set once; an administrator's later change stays). Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
 | `chat-relay/` | Live updates: `/chat-relay` on the mail host |
 | `chat/subjects.sh` (`chat-subjects`) | Authelia identifiers for signing in to Chatto's own clients. **No network**; it holds Authelia's storage key and database |
 | `chat-livekit` | The call server (LiveKit); `calls.<domain>` leads to its signalling |
@@ -253,10 +257,10 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_rooms` | Browsing, joining and leaving rooms, new direct messages, notes to self, the room open last (the test user leaves `general` and joins again) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_format` | Emphasis, wide tables, `svg` and `ansi` blocks, links to rooms, people and messages (posts about 8 messages) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_interop` | The app beside Chatto's own web app, signed in through Authelia (posts 3 messages) |
-| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_daily` | Notifications and their rules, app bar count, pop-ups, presence, custom status, My threads (**deletes alice's notifications** first; posts about 8 messages; about 5 minutes) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_daily` | Notifications and their rules, app bar count, pop-ups, presence and custom status set from the account menu, My threads (**deletes alice's notifications** first; posts about 8 messages; about 5 minutes) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_people` | Members, profiles, pins, a room notice, invitations (makes bob an admin for a moment to set up the room `people-check`, archived afterwards) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_find` | Search, the quick switcher, next unread (posts about 6 messages) |
-| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_settings` | Personal settings (changes alice's name, picture and time settings and puts them back) |
+| `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_settings` | Personal settings, in the webmail's Settings → Add-ons → Chat (changes alice's name, picture and time settings and puts them back) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_admin` | Administration of rooms and groups in two browsers, dark and phone (makes bob an admin for the run; creates a group and a link and removes them; leaves the room `admin-check` archived) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_roles` | Administration of roles, members, permissions and suspensions in two browsers, dark and phone (makes bob an admin for the run, deactivates alice for a moment; removes its roles and suspensions) |
 | `OUT=<dir> sh tests/run_chat_talk.sh e2e_chat_server` | Administration of bots (their keys and webhooks used from outside the app), invite codes, server settings, system, event log and jobs, dark and phone (makes bob an owner for the run; removes what it made) |
