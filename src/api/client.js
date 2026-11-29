@@ -64,9 +64,11 @@ export function client(send, { authHeader = sessionHeader } = {}) {
   return {
     prelogin: (email) => call('POST', '/identity/accounts/prelogin', { json: { email }, auth: false }),
 
-    signIn: (email, hash, device) => token_({
+    /** `second` is the second step when there is one: { provider, token, remember }. */
+    signIn: (email, hash, device, second) => token_({
       grant_type: 'password', username: email, password: hash, scope: 'api offline_access', client_id: 'web',
       deviceType: '14', deviceIdentifier: device, deviceName: 'konbi Vault',
+      ...(second ? { two_factor_provider: String(second.provider), two_factor_token: second.token, two_factor_remember: second.remember ? '1' : '0' } : {}),
     }),
     refresh: (refreshToken) => token_({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: 'web' }),
     forget() { token = null; },
@@ -110,6 +112,16 @@ export function client(send, { authHeader = sessionHeader } = {}) {
     createSharedItem: (cipher, collectionIds) => call('POST', '/api/ciphers/create', { json: { cipher, collectionIds } }),
     shareItem: (id, body) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/share`, { json: body }),
     itemCollections: (id, body) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/collections_v2`, { json: body }),
+
+    // The account itself. Each takes the master password's sign-in hash again.
+    changeKdf: (body) => call('POST', '/api/accounts/kdf', { json: body }),
+    emailToken: (body) => call('POST', '/api/accounts/email-token', { json: body }),
+    changeEmail: (body) => call('POST', '/api/accounts/email', { json: body }),
+    twoStep: () => call('GET', '/api/two-factor'),
+    authenticator: (hash) => call('POST', '/api/two-factor/get-authenticator', { json: { masterPasswordHash: hash } }),
+    enableAuthenticator: (body) => call('POST', '/api/two-factor/authenticator', { json: body }),
+    disableAuthenticator: (body) => call('DELETE', '/api/two-factor/authenticator', { json: body }),
+    recoveryCode: (hash) => call('POST', '/api/two-factor/get-recover', { json: { masterPasswordHash: hash } }),
 
     deleteAccount: (hash) => call('DELETE', '/api/accounts', { json: { masterPasswordHash: hash } }),
 

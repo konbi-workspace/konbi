@@ -186,8 +186,12 @@ with shared vaults (M4) if lip wants it.
 
 The address is part of the key derivation: changing it in the directory does not move the
 vault. `vault-service` remembers which account belongs to which person, so they still open
-it; the account stays under the old address until M5 provides the change (which needs the
-master password).
+it under the old address. The Account screen then offers to **move the vault to the new
+address**: it asks for the master password, wraps the account key anew and locks the vault.
+`vault-service` allows no other address than the one the directory gives that person.
+
+Which person is asking: the webmail names the signed-in account. A name with `@` is looked
+up as a member's address (never cut at the `@`).
 
 ## 6. How data moves
 
@@ -277,8 +281,11 @@ Three panes, as Mail; stacked on a phone.
 - **Create:** the master password twice, an indication of strength, and the warning that
   it can't be recovered, which has to be ticked.
 - **Confirmations** (delete forever, delete a folder) are asked inside the page.
+- **Account** (in the left pane): master password and rounds, two-step sign-in, the move to
+  a changed address, the person's phrase, deleting the vault. These need the open vault, so
+  they are here and not under Settings, whose frame has no keys.
 - **Settings:** under Settings → Applications → Extensions → Vault (lock time, defaults
-  of the generator; from M5 master password and two-step).
+  of the generator).
 
 M0 shows the first screens with sample data for lip to judge, before anything is built
 on them. They come from a separate **preview build** (`npm run preview`), named "Vault
@@ -299,6 +306,20 @@ sample data, and the build fails if it does.
 Not planned: Bitwarden "Send", emergency access, website icons, a check of passwords
 against public leak lists (it needs an outside service; ask first), passkeys (looked at
 with M6).
+
+### The account (M5)
+
+- **Master password:** the current one, then a new one (same rules as at creation) and/or
+  another number of rounds (600,000, 1,000,000 or 2,000,000). The account key stays and is
+  wrapped anew; every session ends and the vault locks.
+- **Two-step sign-in:** an authenticator app (time-based codes). The key is shown as text
+  and as a setup link to copy (no picture to scan). It is on only after a first code is
+  accepted, and a recovery code is then shown. At unlock the code is asked after the
+  password; "don't ask on this browser" skips it for 30 days. The recovery code signs in
+  once and turns two-step sign-in off. E-mail codes and security keys are not offered
+  (no mail in Vaultwarden; the plugin's sandbox).
+- **An item marked "ask for the master password again"** (from an import) is drawn only
+  after it has been typed.
 
 ### Shared vaults (M4)
 
@@ -358,6 +379,7 @@ Plugin settings: lock time (default 15 minutes), attachment size.
 | Too many tries | wait, with the time |
 | Session ended or account disabled | the locked screen, with the reason |
 | `vault-service` or Vaultwarden down | "Vault isn't reachable"; Mail and the other apps are unaffected |
+| Wrong code at the second step | "That code isn't right"; the password stays filled in |
 | Item changed elsewhere meanwhile | the newer version is loaded; the person's edit is kept on screen to apply again |
 | An item can't be decrypted | listed as unreadable; never overwritten |
 | Not in `konbi` | "Vault isn't available for your account" |
@@ -378,8 +400,9 @@ Plugin settings: lock time (default 15 minutes), attachment size.
 
 Logs hold person, route and result: never bodies, tokens or item names.
 
-Before 1.0 the design and the encryption module get a written review; an outside audit is
-not planned (open question 8).
+The written review made before 1.0, what it fixed and **what stays knowingly**:
+[docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md). It is not an independent audit, and
+none is planned (open question 8).
 
 ## 14. Code and upgrades
 
@@ -397,8 +420,11 @@ bulwark-vault/
 
 - Dependencies: as few as possible; none for the encryption except, if P5 says so,
   Argon2id.
-- Upgrades of Vaultwarden: pinned tag; read its release notes; back up; run the
-  interoperability check; then change the tag. Security fixes are taken at once.
+- Upgrades of Vaultwarden: pinned tag. Read the release notes, then infra
+  `scripts/upgrade-vaultwarden.sh <tag>`: backup, Bitwarden's client against the new
+  release, the backup restored into a throwaway stack running it; with `--apply` it changes
+  the tag, restarts and checks the services. Way back: restore that backup under the old
+  tag. Security fixes are taken at once.
 - Bitwarden is introducing a newer account format. The plugin refuses to open an account
   it doesn't understand rather than guess.
 
@@ -446,6 +472,8 @@ Done (2026-11-29, on dev):
 | M2 | everything of section 9, with passphrases and the settings (lock time, generator); phone layout shown in the preview checks |
 | M3 | everything of section 9: an import from a browser's file and an export that imports back, in the browser (infra `tests/e2e_vault_moving.py`); files, import and protected exports both ways with Bitwarden's command-line client |
 | M4 | alice shares a login with bob, who reads it; read access doesn't write; someone who left is shown with what they could open and loses access when removed (infra `tests/run_vault_shared.sh`, 22 checks). Against Bitwarden's command-line client: the same fingerprint phrases, the shared vault, the moved item and its file (`scripts/interop/run.sh`, 61 checks) |
+
+| M5 | the account changes, in the browser (infra `tests/e2e_vault_account.py`, 28 checks), through the live services (`tests/check_vault_service.py`, 34) and against Bitwarden's command-line client (`scripts/interop/run.sh`, 79: it signs in with the new password, with a code, under the new address). Every screen in French and German (`tests/e2e_vault_tour.py`, 31 screens each, also at phone width); the actions themselves are checked in English. Review written and its findings fixed. Upgrade routine tried once with 1.37.5, the newest release that day, so no change of version has gone through it yet |
 
 How M3 behaves:
 

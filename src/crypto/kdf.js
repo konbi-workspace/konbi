@@ -19,9 +19,13 @@ export const MINIMUM = Object.freeze({
 
 export const normalizeEmail = (email) => String(email).trim().toLowerCase();
 
+/** More would only freeze the browser: a server could ask for it to stop someone unlocking. */
+const MOST_ROUNDS = 10_000_000;
+
 export function checkKdf(kdf) {
   const floor = MINIMUM[kdf?.type];
   if (!floor) throw new VaultError('unsupported', `key derivation ${kdf?.type}`);
+  if (kdf.type === PBKDF2 && kdf.iterations > MOST_ROUNDS) throw new VaultError('unsupported', 'too many rounds');
   for (const [name, least] of Object.entries(floor)) {
     if (!Number.isInteger(kdf[name]) || kdf[name] < least) throw new VaultError('weak-kdf', `${name} below ${least}`);
   }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0 (2026-11-29)
+
+- Account: change the master password and the key derivation rounds; two-step sign-in with
+  an authenticator app and a recovery code; move the vault to a changed konbi address.
+  "Your phrase" and "Delete your vault" are there too; Tools keeps check, import, export.
+- French and German.
+- Items marked "ask for the master password again" now ask.
+- Fixed, from the security review ([docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md)): a
+  lock during a download could leave decrypted items in memory; absurd derivation settings
+  from a server are refused.
+- Fixed: making the window narrow or wide no longer loses what is being typed.
+- Needs `vault-service` 1.0.0.
+
 ## 0.4.0 (2026-11-29)
 
 - Shared vaults: the named owner sets one up; people are added, then confirmed by an owner

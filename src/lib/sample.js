@@ -66,6 +66,14 @@ export function sampleVault({ state = 'locked' } = {}) {
     removeAttachment: async (item, id) => change(item.id, (i) => ({ ...i, attachments: (i.attachments ?? []).filter((a) => a.id !== id) })),
     download: async (item, file) => files.get(file.id) ?? new TextEncoder().encode('An invented file.\n'),
     async destroy() { status = 'none'; data = { folders: [], items: [] }; },
+    account: async () => ({ email: 'camille.roux@example.org', address: 'camille.roux@example.org', iterations: 600000, twoStep: false }),
+    async changePassword() { status = 'locked'; },
+    async changeAddress() { status = 'locked'; },
+    prepareTwoStep: async () => ({ key: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', token: '', hash: '' }),
+    enableTwoStep: async () => 'an invented recovery code',
+    async disableTwoStep() {},
+    recoveryCode: async () => 'an invented recovery code',
+    async checkMaster() {},
     async save(item) {
       const saved = { ...copy(item), id: item.id ?? `new-${(n += 1)}`, revisionDate: new Date().toISOString(), deletedDate: item.deletedDate ?? null, editable: true, unreadable: null };
       data.items = item.id ? data.items.map((i) => (i.id === item.id ? saved : i)) : [...data.items, saved];

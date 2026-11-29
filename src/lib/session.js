@@ -1,7 +1,7 @@
 // The person's real vault: vault-service through Bulwark's proxy (SPEC 6). Keys and
 // decrypted values live only in this closure; lock() drops them. Same interface as
 // lib/sample.js.
-import { kdfFrom, newAccount, organisationKeys, unlockWith } from '../crypto/account.js';
+import { kdfFrom, newAccount, organisationKeys, rewrap, unlockWith } from '../crypto/account.js';
 import { VaultError } from '../crypto/errors.js';
 import { ApiError, client } from '../api/client.js';
 import { decryptFolder, decryptItem, encryptFolder, encryptItem, itemKey, newDeviceId } from '../model/items.js';
@@ -19,6 +19,10 @@ const MAX_ENCRYPTED_NOTE = 10000;
 
 export const CREDENTIAL = 'service';
 const DEVICE = 'vault.device';
+const REMEMBER = 'vault.remember';       // lets this browser skip the second step for 30 days
+const AUTHENTICATOR = 0;
+const REMEMBERED = 5;
+const RECOVERY = 8;
 
 /** `send` for the API client, through the proxy to vault-service. */
 function proxySend(api, origin) {
@@ -50,6 +54,8 @@ export function realVault(api) {
   let proof = null;       // what shows a typed password is the master password
   let profile = null;     // the account as the last sync described it
   let creator = false;    // may this person create a shared vault?
+  let address = null;     // the konbi address now, which the vault may not be under yet
+  let epoch = 0;          // each lock starts a new one: what was under way before it is dropped
 
   async function connect() {
     if (!link) {
@@ -78,6 +84,9 @@ export function realVault(api) {
     return id;
   }
 
+  /** After anything that took time: nothing is kept if the vault was locked meanwhile. */
+  const unlockedSince = (start) => { if (start !== epoch) throw new VaultError('locked'); };
+
   /** A call that renews the session once when it has ended. */
   async function withSession(call) {
     const { vault } = await connect();
@@ -93,48 +102,72 @@ export function realVault(api) {
   }
 
   async function load() {
+    const start = epoch;
     const sync = await withSession((v) => v.sync());
+    unlockedSince(start);
     const organisations = keys.privateKey ? await organisationKeys(keys.privateKey, sync.profile.organizations) : {};
+    unlockedSince(start);
     keys = { ...keys, organisations };
-    userId = sync.profile.id;
-    revision = await withSession((v) => v.revision());
-    profile = sync.profile;
-    const vaults = await Promise.all((profile.organizations ?? []).map(async (o) => {
+    const latest = await withSession((v) => v.revision());
+    const vaults = await Promise.all((sync.profile.organizations ?? []).map(async (o) => {
       const entry = { id: o.id, name: o.name, type: o.type, manages: o.type === OWNER || o.type === ADMIN };
       // How many owners it has decides whether it may be filled: only owners can count.
       if (entry.manages) entry.owners = await withSession((v) => v.members(o.id)).then((m) => confirmedOwners(m.data), () => 0);
       return entry;
     }));
-    data = {
-      items: await Promise.all((sync.ciphers ?? []).map((c) => decryptItem(c, keys))),
-      folders: await Promise.all((sync.folders ?? []).map((f) => decryptFolder(f, keys.userKey))),
+    unlockedSince(start);
+    const held = keys;
+    const next = {
+      items: await Promise.all((sync.ciphers ?? []).map((c) => decryptItem(c, held))),
+      folders: await Promise.all((sync.folders ?? []).map((f) => decryptFolder(f, held.userKey))),
       organisations: vaults,
-      collections: await decryptCollections(sync.collections, keys.organisations),
-      waiting: (profile.organizationsNew ?? []).filter((o) => o.status === 1).map((o) => ({ id: o.id, name: o.name })),
+      collections: await decryptCollections(sync.collections, held.organisations),
+      waiting: (sync.profile.organizationsNew ?? []).filter((o) => o.status === 1).map((o) => ({ id: o.id, name: o.name })),
       creator,
-      userId,
+      userId: sync.profile.id,
     };
+    unlockedSince(start);
+    userId = sync.profile.id;
+    revision = latest;
+    profile = sync.profile;
+    data = next;
     return data;
   }
 
   function lock() {
+    epoch += 1;
     keys = null; refreshToken = null; userId = null; revision = null; data = null; proof = null; profile = null;
     link?.vault.forget();
   }
 
-  async function unlock(password) {
+  /** `second`: { code, recovery, remember } once the server has asked for a second step. */
+  async function unlock(password, second) {
+    const start = epoch;
     const { vault } = await connect();
     const kdf = kdfFrom(await vault.prelogin(email));
     const unlocking = await unlockWith(password, email, kdf);
+    const known = await api.storage.get(REMEMBER);
+    let step;
+    if (second?.code) step = { provider: second.recovery ? RECOVERY : AUTHENTICATOR, token: second.code.replace(/\s+/g, ''), remember: !!second.remember && !second.recovery };
+    else if (known?.email === email) step = { provider: REMEMBERED, token: known.token, remember: false };
     let session;
     try {
-      session = await vault.signIn(email, unlocking.hash, await device());
+      session = await vault.signIn(email, unlocking.hash, await device(), step);
     } catch (error) {
+      if (error.status !== 400) throw error;
+      if (error.data?.TwoFactorProviders) {
+        if (step?.provider === REMEMBERED) await api.storage.set(REMEMBER, null);
+        throw new VaultError('second-step');
+      }
+      // The password is checked first: anything else said with a code is about the code.
+      if (second?.code && !/password is incorrect/i.test(error.message)) throw new VaultError('second-wrong');
       // Vaultwarden answers 400 for a wrong password; say nothing more about the account.
-      if (error.status === 400) throw new VaultError('integrity');
-      throw error;
+      throw new VaultError('integrity');
     }
-    keys = await unlocking.open({ key: session.Key, privateKey: session.PrivateKey });
+    if (session.TwoFactorToken) await api.storage.set(REMEMBER, { email, token: session.TwoFactorToken });
+    const opened = await unlocking.open({ key: session.Key, privateKey: session.PrivateKey });
+    unlockedSince(start);
+    keys = opened;
     proof = { kdf, key: session.Key };
     refreshToken = session.refresh_token;
     try {
@@ -178,6 +211,7 @@ export function realVault(api) {
       const me = await service('GET', '/me');
       email = me.email;
       creator = !!me.creator;
+      address = me.address ?? me.email;
       if (me.state === 'ready') return { state: keys ? 'open' : 'locked', email };
       return { state: me.state, email };
     },
@@ -265,10 +299,73 @@ export function realVault(api) {
       return decryptFile(await withSession((v) => v.downloadAttachment(item.id, attachment.id)), key);
     },
 
+    /** For an item that asks for the master password again: 'integrity' for any other. */
+    async checkMaster(password) { await confirm(password); },
+
+    /** What the Account screen shows. */
+    async account() {
+      const providers = await withSession((v) => v.twoStep());
+      return {
+        email, address, iterations: proof.kdf.iterations,
+        twoStep: (providers.data ?? []).some((p) => p.type === AUTHENTICATOR && p.enabled),
+      };
+    },
+
+    /** A new master password, more rounds, or both. The vault locks: every session ends. */
+    async changePassword(current, next, iterations) {
+      await confirm(current);
+      const made = await rewrap(current, email, proof.kdf, proof.key, { newPassword: next || current, newKdf: { type: 0, iterations } });
+      await withSession((v) => v.changeKdf({
+        masterPasswordHash: made.hash,
+        authenticationData: { salt: made.salt, kdf: made.kdf, masterPasswordAuthenticationHash: made.newHash },
+        unlockData: { salt: made.salt, kdf: made.kdf, masterKeyWrappedUserKey: made.key },
+      }));
+      lock();
+    },
+
+    /** Puts the vault under the konbi address of today. The vault locks. */
+    async changeAddress(current) {
+      await confirm(current);
+      const newEmail = address;
+      const made = await rewrap(current, email, proof.kdf, proof.key, { newEmail });
+      await withSession((v) => v.emailToken({ masterPasswordHash: made.hash, newEmail }));
+      await withSession((v) => v.changeEmail({ masterPasswordHash: made.hash, newEmail, newMasterPasswordHash: made.newHash, key: made.key, token: '0' }));
+      lock();
+      email = newEmail;
+    },
+
+    /** The key to give an authenticator app, before it is turned on. */
+    async prepareTwoStep(masterPassword) {
+      const hash = await confirm(masterPassword);
+      const answer = await withSession((v) => v.authenticator(hash));
+      return { key: answer.authenticator.key, token: answer.userVerificationToken, hash };
+    },
+    /** Turns two-step sign-in on once a code shows the app has the key; returns the recovery code. */
+    async enableTwoStep({ key, token, hash }, code) {
+      try {
+        await withSession((v) => v.enableAuthenticator({ key, token: code.replace(/\s+/g, ''), userVerificationToken: token }));
+      } catch (error) {
+        if (error.status === 400) throw new VaultError('second-wrong');
+        throw error;
+      }
+      return (await withSession((v) => v.recoveryCode(hash))).code;
+    },
+    async disableTwoStep(masterPassword) {
+      const hash = await confirm(masterPassword);
+      const answer = await withSession((v) => v.authenticator(hash));
+      await withSession((v) => v.disableAuthenticator({ key: answer.authenticator.key, userVerificationToken: answer.userVerificationToken }));
+      await api.storage.set(REMEMBER, null);
+    },
+    async recoveryCode(masterPassword) {
+      const hash = await confirm(masterPassword);
+      return (await withSession((v) => v.recoveryCode(hash))).code;
+    },
+
     /** Deletes the whole vault, for good. */
     async destroy(masterPassword) {
       const hash = await confirm(masterPassword);
       await withSession((v) => v.deleteAccount(hash));
+      await api.storage.set(REMEMBER, null);
       lock();
     },
   };

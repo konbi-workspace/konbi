@@ -1,14 +1,13 @@
 // Tools of the open vault: password check, import, export, and deleting the vault
 // (SPEC 9, M3). Everything is worked out in this browser.
-import { createElement as h, useMemo, useRef, useState, useEffect } from 'react';
-import { Alert, Button, Card, Checkbox, Field, Input, ListRow, Icon, Page, Row, Text, Toolbar, ToolbarButton } from '@plugin-host/ui';
+import { createElement as h, useMemo, useRef, useState } from 'react';
+import { Alert, Button, Card, Field, Input, ListRow, Icon, Page, Row, Text, Toolbar, ToolbarButton } from '@plugin-host/ui';
 import { health } from '../model/health.js';
 import { MAX_IMPORT_BYTES, fromBitwarden, importFolders, readImport } from '../model/import.js';
 import { unprotect } from '../model/export.js';
 import { MASTER_MINIMUM, masterProblem } from '../model/password.js';
 import { subtitle } from '../model/list.js';
 import { TYPES } from '../model/items.js';
-import { Phrase } from './phrase.js';
 
 const column = { display: 'flex', flexDirection: 'column', gap: 12 };
 
@@ -141,43 +140,6 @@ function Export({ api, actions }) {
       h(Row, null, h(Button, { type: 'submit', size: 'sm', icon: 'download', busy, disabled: !master || !!problem || busy }, t('export.run')))));
 }
 
-function Delete({ api, actions }) {
-  const t = api.i18n.t;
-  const [open, setOpen] = useState(false);
-  const [master, setMaster] = useState('');
-  const [sure, setSure] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!master || !sure || busy) return;
-    setBusy(true); setError(null);
-    try {
-      await actions.destroy(master);
-    } catch (failure) {
-      setError(t(failure.code === 'integrity' ? 'error.password' : /last owner/i.test(failure.message) ? 'delete.lastOwner' : 'delete.failed'));
-      setBusy(false);
-    }
-  };
-  return h(Card, { title: t('delete.title') },
-    h('div', { style: column, 'data-testid': 'tool-delete' },
-      h(Text, { size: 'sm' }, t('delete.intro')),
-      open ? h('form', { onSubmit: submit, style: column },
-        error ? h(Alert, { tone: 'danger' }, error) : null,
-        h(Secret, { label: t('locked.password'), value: master, onChange: setMaster, testid: 'delete-master' }),
-        h(Checkbox, { checked: sure, onChange: setSure, label: t('delete.sure') }),
-        h(Row, { gap: 2 }, h(Button, { type: 'submit', size: 'sm', variant: 'destructive', icon: 'trash', busy, disabled: !master || !sure || busy }, t('delete.run')), h(Button, { size: 'sm', variant: 'ghost', onClick: () => { setOpen(false); setMaster(''); setSure(false); } }, t('common.cancel'))))
-        : h(Row, null, h(Button, { size: 'sm', variant: 'secondary', onClick: () => setOpen(true) }, t('delete.open')))));
-}
-
-function MyPhrase({ api, actions }) {
-  const t = api.i18n.t;
-  const [phrase, setPhrase] = useState('');
-  useEffect(() => { actions.shared.myFingerprint().then(setPhrase, () => {}); }, []);
-  return h(Card, { title: t('phrase.title') },
-    h('div', { style: column, 'data-testid': 'tool-phrase' }, h(Text, { size: 'sm' }, t('phrase.intro')), h(Phrase, { value: phrase })));
-}
-
 export function Tools({ api, narrow, data, actions, onMenu, onOpenItem }) {
   const t = api.i18n.t;
   return h('section', { 'data-testid': 'vault-tools', style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%' } },
@@ -188,7 +150,5 @@ export function Tools({ api, narrow, data, actions, onMenu, onOpenItem }) {
       h(Page, null,
         h(Check, { api, items: data.items, onOpen: onOpenItem }),
         h(Import, { api, actions }),
-        h(Export, { api, actions }),
-        data.organisations?.length ? h(MyPhrase, { api, actions }) : null,
-        h(Delete, { api, actions }))));
+        h(Export, { api, actions }))));
 }

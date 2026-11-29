@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { realVault } from '../../src/lib/session.js';
 import { fromBitwarden, fromCsv, readImport } from '../../src/model/import.js';
 import { unprotect } from '../../src/model/export.js';
+import { code, parseTotp } from '../../src/model/totp.js';
 import { client, ApiError } from '../../src/api/client.js';
 import { newAccount, unlockWith, kdfFrom } from '../../src/crypto/account.js';
 import { decryptFolder, decryptItem, encryptFolder, encryptItem, newDeviceId, TYPES } from '../../src/model/items.js';
@@ -25,12 +26,14 @@ const send = (method, path, { headers, body }) => fetch(SERVER + path, { method,
 /** What the plugin is given in Bulwark, with the proxy and vault-service stood in for. */
 const hostFor = (email, creator) => {
   const stored = new Map();
+  const who = { email, address: email };       // the account's address, and the directory's
   return {
+    who,
     storage: { get: async (k) => stored.get(k), set: async (k, v) => { stored.set(k, v); } },
     proxy: {
       accounts: async () => [{ credentialId: 'service', connected: true, origin: SERVER }],
       async fetch(_credential, url, init) {
-        if (url === `${SERVER}/me`) return { status: 200, body: JSON.stringify({ state: 'ready', email, creator }) };
+        if (url === `${SERVER}/me`) return { status: 200, body: JSON.stringify({ state: 'ready', ...who, creator }) };
         const headers = { ...init.headers };
         if (headers['x-vault-token']) { headers.authorization = headers['x-vault-token']; delete headers['x-vault-token']; }
         const res = await fetch(url, { method: init.method ?? 'GET', headers, body: init.body });
@@ -321,10 +324,74 @@ try {
   his = await latest(second, his);
   check('a deleted shared vault is gone for everyone', !mine.organisations.length && !mine.items.some((i) => i.organizationId) && !his.organisations.length && !his.items.length);
 
-  check('deleting the vault asks for the master password', await vault.destroy(`${PASSWORD}x`).then(() => false, (e) => e.code === 'integrity'));
-  await vault.destroy(PASSWORD);
-  const gone = await unlockWith(PASSWORD, EMAIL, kdf);
-  check('the deleted vault can\'t be signed in to', await api.signIn(EMAIL, gone.hash, newDeviceId()).then(() => false, (e) => e.status === 400));
+  // ── the account: master password, two-step sign-in, address ──
+  const NEW = `new ${PASSWORD}`;
+  const MOVED_TO = 'proof.moved@konbi.test';
+  const held = (await vault.refresh()) ?? mine;
+  check('the account says how it is set', await vault.account().then((a) => a.iterations === 600000 && !a.twoStep && a.email === EMAIL));
+  check('a new master password asks for the current one', await vault.changePassword(`${PASSWORD}x`, NEW, 700000).then(() => false, (e) => e.code === 'integrity'));
+  await vault.changePassword(PASSWORD, NEW, 700000);
+  check('the old password is refused', await vault.unlock(PASSWORD).then(() => false, (e) => e.code === 'integrity'));
+  mine = await vault.unlock(NEW);
+  check('the new one opens the same items, with more rounds', mine.items.length === held.items.length && mine.items.every((i) => !i.unreadable)
+    && (await api.prelogin(EMAIL)).kdfIterations === 700000, `${mine.items.length} ${held.items.length}`);
+  env.BW_PASSWORD = NEW;
+  bw('logout');
+  env.BW_SESSION = bw('login', EMAIL, '--passwordenv', 'BW_PASSWORD', '--raw');
+  check('their client signs in with the new password', JSON.parse(bw('list', 'items')).some((i) => i.name === 'Imported one'));
+
+  const step = async () => {
+    // Early in a 30-second window: the server takes the one before and the one after too.
+    while (Math.floor(Date.now() / 1000) % 30 > 8) await new Promise((r) => setTimeout(r, 1000));
+    return Math.floor(Date.now() / 30000);
+  };
+  const codeAt = async (key, at) => (await code(parseTotp(key), at * 30000)).code;
+  let prepared = await vault.prepareTwoStep(NEW);
+  let at = await step();
+  check('a wrong code turns nothing on', await vault.enableTwoStep(prepared, '000000').then(() => false, (e) => e.code === 'second-wrong') && !(await vault.account()).twoStep);
+  const recovery = await vault.enableTwoStep(prepared, await codeAt(prepared.key, at - 1));
+  check('two-step sign-in is on, with a recovery code', !!recovery && (await vault.account()).twoStep);
+  vault.lock();
+  check('unlocking then asks for a code', await vault.unlock(NEW).then(() => false, (e) => e.code === 'second-step'));
+  check('a wrong code is told from a wrong password', await vault.unlock(NEW, { code: '000000' }).then(() => false, (e) => e.code === 'second-wrong')
+    && await vault.unlock(`${NEW}x`, { code: '000000' }).then(() => false, (e) => e.code === 'integrity'));
+  mine = await vault.unlock(NEW, { code: await codeAt(prepared.key, at), remember: true });
+  check('the code opens it', mine.items.length === held.items.length);
+  vault.lock();
+  check('a remembered browser isn\'t asked again', !!(await vault.unlock(NEW)));
+  bw('logout');
+  const typedCode = await codeAt(prepared.key, at + 1);
+  env.BW_SESSION = bw('login', EMAIL, '--passwordenv', 'BW_PASSWORD', '--method', '0', '--code', typedCode, '--raw');
+  check('their client signs in with a code', !!env.BW_SESSION);
+  await vault.disableTwoStep(NEW);
+  vault.lock();
+  check('turned off, the password is enough', !!(await vault.unlock(NEW)) && !(await vault.account()).twoStep);
+
+  prepared = await vault.prepareTwoStep(NEW);
+  at = await step();
+  const second_ = await vault.enableTwoStep(prepared, await codeAt(prepared.key, at - 1));
+  check('the recovery code can be read again', (await vault.recoveryCode(NEW)) === second_);
+  vault.lock();
+  await host.storage.set('vault.remember', null);
+  mine = await vault.unlock(NEW, { code: second_, recovery: true });
+  check('the recovery code opens it and turns two-step off', mine.items.length === held.items.length && !(await vault.account()).twoStep);
+
+  host.who.address = MOVED_TO;
+  await vault.status();
+  check('a new konbi address is noticed', (await vault.account()).address === MOVED_TO);
+  await vault.changeAddress(NEW);
+  host.who.email = MOVED_TO;
+  await vault.status();
+  mine = await vault.unlock(NEW);
+  check('the vault moves to it and opens', mine.items.length === held.items.length && mine.items.every((i) => !i.unreadable));
+  bw('logout');
+  env.BW_SESSION = bw('login', MOVED_TO, '--passwordenv', 'BW_PASSWORD', '--raw');
+  check('their client signs in under the new address', JSON.parse(bw('list', 'items')).some((i) => i.name === 'Imported one'));
+
+  check('deleting the vault asks for the master password', await vault.destroy(`${NEW}x`).then(() => false, (e) => e.code === 'integrity'));
+  await vault.destroy(NEW);
+  const gone = await unlockWith(NEW, MOVED_TO, { type: 0, iterations: 700000 });
+  check('the deleted vault can\'t be signed in to', await api.signIn(MOVED_TO, gone.hash, newDeviceId()).then(() => false, (e) => e.status === 400));
 } catch (error) {
   // Their output may repeat what was typed: only the error text, without the secrets.
   const said = `${String(error.stderr || error.message).split(PASSWORD).join('***').slice(0, 600)} ${String(error.stack ?? '').split('\n').filter((l) => l.includes('/w/')).slice(0, 4).join(' | ')}`;

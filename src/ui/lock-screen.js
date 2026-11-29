@@ -16,7 +16,7 @@ function Centred({ icon, title, subtitle, children, testid }) {
 }
 
 const message = (t, error) => (error ? t(`error.${error}`) : undefined);
-const codeOf = (error) => ({ integrity: 'password', 'weak-kdf': 'weak', unsupported: 'unsupported', argon2: 'argon2' }[error?.code]
+const codeOf = (error) => ({ integrity: 'password', 'weak-kdf': 'weak', unsupported: 'unsupported', argon2: 'argon2', 'second-wrong': 'code' }[error?.code]
   ?? (error?.status === 429 ? 'slow' : error?.status === 403 ? 'refused' : 'unreachable'));
 
 export function UnlockScreen({ api, email, notice, onUnlock }) {
@@ -24,24 +24,36 @@ export function UnlockScreen({ api, email, notice, onUnlock }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [step, setStep] = useState(false);          // the authenticator's code is asked for
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const ready = !!password && (!step || !!code.trim());
   const submit = async (e) => {
     e.preventDefault();
-    if (!password || busy) return;
+    if (!ready || busy) return;
     setBusy(true);
     setError(null);
     try {
-      await onUnlock(password);
+      await onUnlock(password, step ? { code, recovery, remember } : undefined);
     } catch (failure) {
-      setError(codeOf(failure));
+      if (failure?.code === 'second-step') setStep(true);
+      else setError(codeOf(failure));
       setBusy(false);
     }
   };
   return h(Centred, { icon: 'lock', title: t('locked.title'), subtitle: email, testid: 'vault-locked' },
     notice ? h(Alert, { tone: 'info' }, notice) : null,
     h('form', { onSubmit: submit, style: { display: 'flex', flexDirection: 'column', gap: 12 } },
-      h(Field, { label: t('locked.password'), error: message(t, error) },
+      h(Field, { label: t('locked.password'), error: error === 'code' ? undefined : message(t, error) },
         h(Input, { type: 'password', value: password, autoFocus: true, autoComplete: 'off', 'data-testid': 'master-password', onChange: (e) => setPassword(e.target.value) })),
-      h(Button, { type: 'submit', icon: 'lock-open', busy, disabled: !password || busy }, t('locked.unlock'))));
+      step ? [
+        h(Field, { key: 'code', label: t(recovery ? 'step.recovery' : 'step.code'), hint: t(recovery ? 'step.recoveryHint' : 'step.codeHint'), error: error === 'code' ? t('error.code') : undefined },
+          h(Input, { value: code, autoFocus: true, autoComplete: 'one-time-code', inputMode: recovery ? 'text' : 'numeric', spellCheck: false, 'data-testid': 'step-code', onChange: (e) => setCode(e.target.value) })),
+        recovery ? null : h(Checkbox, { key: 'remember', checked: remember, onChange: setRemember, label: t('step.remember') }),
+        h(Button, { key: 'other', size: 'sm', variant: 'ghost', onClick: () => { setRecovery(!recovery); setCode(''); setError(null); } }, t(recovery ? 'step.useCode' : 'step.useRecovery')),
+      ] : null,
+      h(Button, { type: 'submit', icon: 'lock-open', busy, disabled: !ready || busy }, t('locked.unlock'))));
 }
 
 export function CreateScreen({ api, email, onCreate }) {

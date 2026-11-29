@@ -119,8 +119,24 @@ export function VaultPage({ active = true }) {
     // Says its own errors: a wrong master password belongs beside its field.
     destroy: async (org, master) => { setData(dataOf(await vault.shared.destroy(org, master))); },
   };
+  /** A change that ends every session: the vault is locked and says what happened. */
+  const ending = async (job, said) => { await job(); setData(null); api.toast.success(t(said)); await look(); };
+  const account = {
+    info: () => ask(() => vault.account()),
+    // These say their own errors, beside the field they are about.
+    changePassword: (current, next, iterations) => ending(() => vault.changePassword(current, next, iterations), 'password.done'),
+    changeAddress: (current) => ending(() => vault.changeAddress(current), 'address.done'),
+    prepareTwoStep: (master) => ask(() => vault.prepareTwoStep(master)),
+    enableTwoStep: (prepared, code) => ask(() => vault.enableTwoStep(prepared, code)),
+    disableTwoStep: (master) => ask(() => vault.disableTwoStep(master)),
+    recoveryCode: (master) => ask(() => vault.recoveryCode(master)),
+  };
+
   const actions = {
     shared: sharing,
+    account,
+    // Says its own error, beside the field.
+    checkMaster: (master) => vault.checkMaster(master),
     save: (item) => run(() => vault.save(item)),
     trash: (id) => done(() => vault.trash(id)),
     restore: (id) => done(() => vault.restore(id)),
@@ -140,7 +156,7 @@ export function VaultPage({ active = true }) {
   const { state, email, notice } = screen;
   if (state === 'loading') body = h(Page, null, h(Loading, { label: t('app.loading') }));
   else if (state === 'none') body = h(CreateScreen, { api, email, onCreate: async (p) => opened(await vault.create(p)) });
-  else if (state === 'locked') body = h(UnlockScreen, { api, email, notice, onUnlock: async (p) => opened(await vault.unlock(p)) });
+  else if (state === 'locked') body = h(UnlockScreen, { api, email, notice, onUnlock: async (p, second) => opened(await vault.unlock(p, second)) });
   else if (state === 'open' && data) body = h(OpenVault, { api, narrow, data, actions, settings, onLock: () => lock() });
   else {
     body = h(EmptyState, { icon: 'lock', title: t(state === 'disabled' ? 'app.disabled' : state === 'unavailable' ? 'app.none' : 'app.unreachable') });

@@ -9,6 +9,8 @@ import { Sidebar } from './shell.js';
 import { ItemView } from './item-view.js';
 import { ItemEdit, blank } from './item-edit.js';
 import { Tools } from './tools.js';
+import { Account } from './account.js';
+import { Reprompt } from './reprompt.js';
 import { SharedPage } from './shared-page.js';
 import { ItemSharing } from './sharing.js';
 import { writable } from '../model/shared.js';
@@ -28,6 +30,7 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   const [view, setView] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(null);
+  const [approved, setApproved] = useState(null);     // the item whose master password question was answered
   const [editing, setEditing] = useState(null);       // the item being changed, or a new one
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(null);       // 'item' | 'folder'
@@ -54,8 +57,8 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   for (const o of organisations) tallies[`org:${o.id}`] = data.items.filter((i) => !i.deletedDate && i.organizationId === o.id).length;
   for (const c of collections) tallies[`col:${c.id}`] = data.items.filter((i) => !i.deletedDate && (i.collectionIds ?? []).includes(c.id)).length;
 
-  const go = (next) => { setView(next); setSelected(null); setEditing(null); setConfirm(null); setRenaming(null); setMenu(false); };
-  const choose = (id) => { setSelected(id); setEditing(null); setConfirm(null); };
+  const go = (next) => { setView(next); setApproved(null); setSelected(null); setEditing(null); setConfirm(null); setRenaming(null); setMenu(false); };
+  const choose = (id) => { if (id !== selected) setApproved(null); setSelected(id); setEditing(null); setConfirm(null); };
   const create = (type) => {
     setSelected(null); setConfirm(null);
     const shared = here ? { organizationId: here.organizationId, collectionIds: [here.id] } : {};
@@ -110,7 +113,7 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
       title: t(query ? 'list.noMatch' : view === 'trash' ? 'list.trashEmpty' : 'list.empty'),
     })));
 
-  const close = () => { setSelected(null); setEditing(null); setConfirm(null); };
+  const close = () => { setApproved(null); setSelected(null); setEditing(null); setConfirm(null); };
   const back = narrow ? h(ToolbarButton, { icon: 'arrow-left', label: t('common.back'), compact: true, onClick: close }) : null;
   const title = (text) => h('div', { 'data-testid': 'pane-title', style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, text));
   let bar = null;
@@ -119,6 +122,11 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
     bar = h(Toolbar, null, back, title(editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`)), h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'x', label: t('common.cancel'), compact: true, onClick: () => setEditing(null) }));
     body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, data, generatorDefaults: settings.generator, onSave: save, onCancel: () => setEditing(null) });
+  } else if (item && item.reprompt === 1 && approved !== item.id) {
+    // Bitwarden's "ask for the master password again": nothing of the item before the answer.
+    bar = h(Toolbar, null, back, title(item.name), h(ToolbarSpacer, null),
+      narrow ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: close }));
+    body = h(Reprompt, { key: item.id, api, onConfirm: actions.checkMaster, onDone: () => setApproved(item.id) });
   } else if (item) {
     const trashed = !!item.deletedDate;
     const fixed = item.raw?.edit === false;           // shared with this person to read only
@@ -150,7 +158,9 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
     api, narrow, view, data, counts: tallies, folders: data.folders, folderCounts, onView: go, onClose: () => setMenu(false), onLock,
     onNewFolder: (name) => actions.saveFolder(name),
   });
-  const tools = view === 'tools'
+  const tools = view === 'account'
+    ? h(Account, { api, narrow, data, actions, onMenu: () => setMenu(true) })
+    : view === 'tools'
     ? h(Tools, { api, narrow, data, actions, onMenu: () => setMenu(true), onOpenItem: (id) => { go('all'); setSelected(id); } })
     : kind === 'setup' || kind === 'manage' || kind === 'waiting'
       ? h(SharedPage, { api, narrow, data: { ...data, organisations, collections, waiting: data.waiting ?? [] }, view, actions, onMenu: () => setMenu(true), onView: go,
@@ -158,5 +168,8 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
       : null;
   return h('div', { 'data-testid': 'vault-open', style: { display: 'flex', flex: 1, minHeight: 0, color: 'var(--color-foreground)' } },
     narrow ? (menu ? sidebar : null) : sidebar,
-    tools ?? (narrow ? (open ? pane : listColumn) : [h('div', { key: 'list', style: { display: 'contents' } }, listColumn), h('div', { key: 'pane', style: { display: 'contents' } }, pane)]));
+    // Both columns stay in the page at every width, one of them hidden on a phone: crossing
+    // that width (a turned tablet) then keeps what is being typed.
+    tools ?? [h('div', { key: 'list', style: { display: narrow && open ? 'none' : 'contents' } }, listColumn),
+      h('div', { key: 'pane', style: { display: narrow && !open ? 'none' : 'contents' } }, pane)]);
 }

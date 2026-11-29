@@ -4,8 +4,9 @@ A **Vault** app for [Bulwark](https://github.com/bulwarkmail/webmail): passwords
 identities, secure notes and one-time codes, encrypted in the browser and stored by
 [Vaultwarden](https://github.com/dani-garcia/vaultwarden).
 
-**Status: in development, on konbi's dev server. Test data only: backups are made by hand
-and, until someone copies them away, stay on the same server.** The server part
+**Status: 1.0.0, on konbi's dev server. Test data only: backups are made by hand and, until
+someone copies them away, stay on the same server. Reviewed by its author only
+([security review](docs/SECURITY-REVIEW.md)).** The server part
 (`vault-service` and Vaultwarden) is in konbi/infra. See [SPEC.md](SPEC.md) and
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -26,8 +27,10 @@ Node runs in a container on the konbi server (`node:24-bookworm-slim`).
 
 In konbi/infra: `tests/e2e_vault.py` (the app against the real services, in a browser),
 `tests/e2e_vault_moving.py` (import, files, export), `tests/run_vault_shared.sh` (shared
-vaults, two people), `tests/e2e_vault_preview.py` (the screens) and
-`tests/check_vault_service.py` (the services).
+vaults, two people; with `e2e_vault_tour.py`, every screen in French or German),
+`tests/e2e_vault_account.py` (master password, two-step sign-in),
+`tests/e2e_vault_preview.py` (the screens) and `tests/check_vault_service.py` (the
+services). Upgrading Vaultwarden: `scripts/upgrade-vaultwarden.sh`.
 
 Shared vaults need `VAULT_OWNER` (a konbi mail address) in the stack's `.env`.
 

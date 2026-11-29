@@ -69,6 +69,26 @@ export async function unlockWith(password, email, kdf, { argon2id } = {}) {
   };
 }
 
+/**
+ * What changing the master password, its derivation or the address sends: the account key
+ * stays the same and is wrapped anew. `wrappedKey` is the server's copy of it; a password
+ * that doesn't open it changes nothing.
+ */
+export async function rewrap(password, email, kdf, wrappedKey, { newPassword = password, newEmail = email, newKdf = kdf, argon2id } = {}) {
+  const old = await masterKey(password, email, kdf, argon2id);
+  const hash = await signInHash(old, password);
+  let raw;
+  try { raw = await decryptBytes(wrappedKey, await stretch(old)); } finally { old.fill(0); }
+  const salt = normalizeEmail(newEmail);
+  const next = await masterKey(newPassword, salt, newKdf, argon2id);
+  try {
+    return { hash, newHash: await signInHash(next, newPassword), key: await encryptBytes(raw, await stretch(next)), salt, kdf: kdfFields(newKdf) };
+  } finally {
+    next.fill(0);
+    raw.fill(0);
+  }
+}
+
 /** The keys of the shared vaults listed in a sync answer: { organisation id: key }. */
 export async function organisationKeys(privateKey, organisations = []) {
   const out = {};

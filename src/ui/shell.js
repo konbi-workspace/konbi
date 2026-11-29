@@ -71,6 +71,7 @@ export function Sidebar({ api, narrow, view, data, counts, folders, folderCounts
     h(Rule),
     row('trash', 'trash', '--color-muted-foreground', t('view.trash'), counts.trash)),
   h('div', { style: { flex: 'none', borderTop: '1px solid var(--color-border)', padding: '6px 0' } },
-    row('tools', 'settings', '--color-muted-foreground', t('nav.tools')),
+    row('tools', 'wand', '--color-muted-foreground', t('nav.tools')),
+    row('account', 'user', '--color-muted-foreground', t('nav.account')),
     h(NavRow, { icon: 'lock', label: t('nav.lock'), testid: 'nav-lock', onClick: onLock })));
 }

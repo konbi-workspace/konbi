@@ -6,7 +6,7 @@
 #   sh scripts/interop/run.sh
 set -eu
 cd "$(dirname "$0")/../.."
-VAULTWARDEN=vaultwarden/server:1.37.5
+VAULTWARDEN="${VAULTWARDEN:-vaultwarden/server:1.37.5}"
 BW_VERSION="${BW_VERSION:-latest}"
 tls=$(mktemp -d)
 net=vault-interop-$$
@@ -24,7 +24,7 @@ docker run -d --name "$net-vw" --network "$net" --network-alias vw -v "$tls:/tls
   -e ADMIN_TOKEN -e DOMAIN=https://vw -e ROCKET_PORT=443 -e 'ROCKET_TLS={certs="/tls/cert.pem",key="/tls/key.pem"}' \
   -e SIGNUPS_ALLOWED=false -e INVITATIONS_ALLOWED=false -e WEB_VAULT_ENABLED=false -e ENABLE_WEBSOCKET=false \
   -e ORG_CREATION_USERS=proof@konbi.test -e SENDS_ALLOWED=false -e DISABLE_ICON_DOWNLOAD=true -e PASSWORD_HINTS_ALLOWED=false \
-  -e I_REALLY_WANT_VOLATILE_STORAGE=true "$VAULTWARDEN" >/dev/null
+  -e LOGIN_RATELIMIT_SECONDS=1 -e LOGIN_RATELIMIT_MAX_BURST=100 -e I_REALLY_WANT_VOLATILE_STORAGE=true "$VAULTWARDEN" >/dev/null
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$net-vw")" = true ] || { docker logs "$net-vw" 2>&1 | tail -15; exit 1; }
 
