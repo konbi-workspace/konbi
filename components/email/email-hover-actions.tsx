@@ -180,7 +180,7 @@ export function EmailHoverActions({
   const pluginTarget = useRowActionTarget(useMessageActionTarget(email), usePluginRowBadges(email));
   const pluginActionCount = usePluginActions("message-row-actions", {
     mailboxRole, accountKind: pluginTarget.accountKind, keywords: pluginTarget.keywords, badges: pluginTarget.badges,
-  }).length;
+  }).filter((a) => !a.menuOnly).length;
   const pluginContext = useMemo(() => ({ emailId: email.id }), [email.id]);
 
   // The tag quick-action opens the same picker the context menu and the reading

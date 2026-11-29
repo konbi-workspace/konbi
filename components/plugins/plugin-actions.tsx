@@ -142,7 +142,8 @@ const PLUGIN_OVERFLOW_PRIORITY_BASE = 100;
  */
 export function PluginActions({ surface, context, variant = 'buttons', mailboxRole, mimeType, className, compact, overflow, onRan, target, accountKind, overflowItems, only }: PluginActionsProps) {
   const applicable = usePluginActions(surface, { mailboxRole, mimeType, ...targetFilter(target, accountKind) });
-  const actions = only ? applicable.filter((a) => only.has(`${a.pluginId}:${a.id}`)) : applicable;
+  const shown = variant === 'menu' ? applicable : applicable.filter((a) => !a.menuOnly);
+  const actions = only ? shown.filter((a) => only.has(`${a.pluginId}:${a.id}`)) : shown;
   const [busy, setBusy] = useState<string | null>(null);
   if (actions.length === 0) return null;
   if (overflow && variant === 'buttons') {

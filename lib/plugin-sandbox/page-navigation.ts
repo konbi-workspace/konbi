@@ -5,6 +5,7 @@
 // the handler PluginPageNavigator sets; without one (nothing mounted yet)
 // the request resolves to false and the plugin can open a tab instead.
 
+import { buildSettingsPath } from '@/lib/deep-links';
 import { findPage, pagePath } from './pages';
 
 /** The longest path a plugin may pass. */
@@ -38,6 +39,11 @@ export function pagePathHref(pluginId: string, pageId: unknown, path: unknown): 
 /** Checks the request and moves the tab: true when it went, false when nothing could take it. */
 export function requestPageNavigation(pluginId: string, pageId: unknown, path: unknown): boolean {
   return navigateInApp(pagePathHref(pluginId, pageId, path));
+}
+
+/** konbi: the plugin's own page in Settings (api.ui.openSettings), under its name. */
+export function requestSettingsNavigation(pluginId: string): boolean {
+  return navigateInApp(buildSettingsPath(`plugin:${pluginId}`));
 }
 
 /** Whether something can move the tab now (the router is mounted). */

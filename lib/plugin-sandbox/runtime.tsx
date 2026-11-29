@@ -934,6 +934,16 @@ function buildCoreApi(manifest: PluginManifest) {
       setPages: (pages: Array<{ id: string; title: string; icon?: string }>) =>
         callApi('ui.setPages', [pages]) as Promise<void>,
       /**
+       * konbi: this app's entries in the account menu, the avatar's (needs ui:app-page);
+       * null takes them away. A press arrives in the `onAccountMenu({ id })` hook, in
+       * the background instance. `presence` puts a dot on the avatar.
+       */
+      setAccountMenu: (menu: null | {
+        title?: string;
+        presence?: { dot: 'online' | 'away' | 'busy' | 'offline'; label: string };
+        items: Array<{ id: string; label: string; note?: string; emoji?: string; icon?: string; dot?: 'online' | 'away' | 'busy' | 'offline'; checked?: boolean; disabled?: boolean }>;
+      }) => callApi('ui.setAccountMenu', [menu]) as Promise<void>,
+      /**
        * Moves this tab to one of this plugin's own pages (set with setPages),
        * e.g. from a dialog's link to the record its page shows. `path` is
        * what the `app-page` slot gets as `path` (segments joined by "/").
@@ -942,6 +952,9 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       openPage: (pageId: string, path?: string) =>
         callApi('ui.openPage', [pageId, path]) as Promise<boolean>,
+      // konbi: this plugin's own page in Settings (needs ui:settings-section). Resolves
+      // to false when the app could not take it.
+      openSettings: () => callApi('ui.openSettings', []) as Promise<boolean>,
       // konbi: another plugin's page (the united app: a project page opens its folder in Drive).
       openAppPage: (pluginId: string, pageId: string, path?: string) =>
         callApi('ui.openAppPage', [pluginId, pageId, path]) as Promise<boolean>,

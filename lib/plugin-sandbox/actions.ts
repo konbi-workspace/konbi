@@ -44,6 +44,11 @@ export interface PluginAction {
   /** A danger action is drawn in red. */
   danger?: boolean;
   /**
+   * konbi: no button for it, only a menu entry: on message-row-actions, left out
+   * of the row's hover buttons and kept in its right-click menu.
+   */
+  menuOnly?: boolean;
+  /**
    * A key combination for the action ("Ctrl+Shift+A"), on surfaces that bind
    * one (composer-toolbar-actions: while the composer has focus). Needs Alt,
    * Ctrl/Cmd+Shift or Ctrl/Cmd+Alt, like plugin shortcuts.
@@ -152,6 +157,7 @@ export function checkActions(value: unknown): PluginAction[] {
       out[field] = a[field] as string;
     }
     if (a.danger !== undefined) out.danger = a.danger === true;
+    if (a.menuOnly !== undefined) out.menuOnly = a.menuOnly === true;
     if (a.checked !== undefined) {
       if (typeof a.checked !== 'boolean') throw new Error(`actions[${i}].checked must be true or false`);
       out.checked = a.checked;

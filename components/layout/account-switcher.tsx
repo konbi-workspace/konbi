@@ -19,6 +19,7 @@ import { cn, formatFileSize } from "@/lib/utils";
 import { useRouter } from "@/i18n/navigation";
 import { onRefusedLoginsChanged, siblingWaits, waitDate } from "@/lib/devices/wipe-state";
 import { Avatar } from "@/components/ui/avatar";
+import { ACCOUNT_DOT, AccountMenuEntries, useAccountMenus } from "./account-menu-entries";
 import { useMenuNavigation } from "@/hooks/use-menu-navigation";
 import { toUnicodeDomain, toUnicodeEmail } from "@/lib/idn";
 import { buildSettingsPath } from "@/lib/deep-links";
@@ -121,6 +122,9 @@ export function AccountSwitcher({
   const [, noteWaitsChanged] = useState(0);
   useEffect(() => onRefusedLoginsChanged(() => noteWaitsChanged((count) => count + 1)), []);
   const waiting = siblingWaits(activeAccountId);
+  // konbi: what apps add here, such as Chat's status, and a dot on the avatar.
+  const appMenus = useAccountMenus();
+  const presence = appMenus.find((menu) => menu.presence)?.presence;
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -321,8 +325,8 @@ export function AccountSwitcher({
             : "w-full px-2 py-1.5 hover:bg-muted text-start min-w-0",
           className
         )}
-        title={[displayName, displaySubtitle, variant !== "expanded" ? othersUnreadText : null].filter(Boolean).join("\n")}
-        aria-label={othersUnreadText ? `${t("switch_account")}, ${othersUnreadText}` : t("switch_account")}
+        title={[displayName, displaySubtitle, presence?.label, variant !== "expanded" ? othersUnreadText : null].filter(Boolean).join("\n")}
+        aria-label={[t("switch_account"), othersUnreadText, presence?.label].filter(Boolean).join(", ")}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
@@ -336,6 +340,14 @@ export function AccountSwitcher({
                   aria-hidden="true"
                   data-testid="other-accounts-unread"
                   className="absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-background"
+                />
+              )}
+              {presence && (
+                <span
+                  aria-hidden="true"
+                  data-testid="account-presence"
+                  data-dot={presence.dot}
+                  className={cn("absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-background", ACCOUNT_DOT[presence.dot])}
                 />
               )}
             </span>
@@ -368,7 +380,9 @@ export function AccountSwitcher({
             // Width and radius come from the layout's own tokens, keyed on the
             // attribute below. Under Mountain View it is Gmail's tinted card
             // holding a white one, with a close button in the corner.
-            mvPopover ? "shadow-xl bg-[var(--mv-search-bg)] p-3 max-h-[calc(100dvh-5rem)] overflow-y-auto" : "w-72 rounded-lg border border-border bg-background"
+            mvPopover ? "shadow-xl bg-[var(--mv-search-bg)] p-3 max-h-[calc(100dvh-5rem)] overflow-y-auto" : "w-72 rounded-lg border border-border bg-background",
+            // Apps' entries make the menu taller than a small window: it scrolls.
+            !mvPopover && appMenus.length > 0 && "max-h-[calc(100dvh-5rem)] overflow-y-auto"
           )}
           data-mv-account-popover={mvPopover ? "" : undefined}
           role="menu"
@@ -537,6 +551,18 @@ export function AccountSwitcher({
               </button>
             ))}
           </div>
+
+          <AccountMenuEntries
+            menus={appMenus}
+            onChoose={() => setOpen(false)}
+            className={mvPopover ? "bg-background border-t border-border/60 py-1" : "border-t border-border py-1"}
+            headingClassName={mvPopover ? "px-5" : "px-3"}
+            iconClassName={mvPopover ? "w-5 h-5" : "w-4 h-4"}
+            itemClassName={cn(
+              "w-full flex items-center pointer-coarse:min-h-11 text-sm text-start text-foreground hover:bg-muted transition-colors",
+              mvPopover ? "gap-4 px-5 py-2.5" : "gap-2 px-3 py-2"
+            )}
+          />
 
           {/* Mountain View: the account actions as rows closing the white card,
               then "Manage your account" and the storage in use as pills under it. */}

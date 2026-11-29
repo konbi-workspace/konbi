@@ -240,6 +240,18 @@ describe('message-row-actions', () => {
     expect(screen.getByRole('button', { name: 'Later' })).toBeInTheDocument();
   });
 
+  it('leaves a menu-only entry out of the hover buttons, and keeps it in the row menu', () => {
+    useSettingsStore.setState({ hoverActions: [] } as never);
+    act(() => setPluginActions('p', 'P', 'message-row-actions', [{ id: 'later', label: 'Later', menuOnly: true }]));
+    const { unmount } = render(row(mail('a')));
+    fireEvent.pointerEnter(screen.getByTestId('email-list-item'));
+    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    expect(document.querySelector('[data-plugin-actions="message-row-actions"]')).toBeNull();
+    unmount();
+    menu();
+    expect(screen.getByRole('menuitem', { name: 'Later' })).toBeInTheDocument();
+  });
+
   it('honours the folder roles the plugin asked for', () => {
     act(() => setPluginActions('p', 'P', 'message-row-actions', [{ id: 'later', label: 'Later', mailboxRoles: ['sent'] }]));
     render(row(mail('a')));

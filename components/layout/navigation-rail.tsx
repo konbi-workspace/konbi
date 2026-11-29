@@ -31,6 +31,7 @@ import { LazyKeyboardShortcutsModal } from "@/components/lazy-keyboard-shortcuts
 import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
+import { ACCOUNT_DOT, AccountMenuEntries, useAccountMenus } from "./account-menu-entries";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
@@ -269,6 +270,10 @@ export function NavigationRail({
   const supportsFiles = client?.supportsFiles() ?? false;
   const supportsContacts = client?.supportsContacts() ?? false;
   const showRailAccountList = useSettingsStore((s) => s.showRailAccountList);
+  // konbi: in the list, the account in use opens what apps add to the account menu.
+  const appMenus = useAccountMenus();
+  const appPresence = appMenus.find((menu) => menu.presence)?.presence;
+  const appMenu = useContextMenu<null>();
   const showAccessibilityButton = useSettingsStore((s) => s.showAccessibilityButton);
   const simpleMode = useSettingsStore((s) => s.simpleMode);
   const mountainView = useSettingsStore((s) => s.interfaceLayout === 'mountain-view');
@@ -889,16 +894,18 @@ export function NavigationRail({
               return (
                 <button
                   key={account.id}
-                  onClick={() => {
+                  onClick={(ev) => {
                     if (!isActive) switchAccount(account.id);
+                    else if (appMenus.length > 0) appMenu.openContextMenuFrom(ev.currentTarget, null, "start");
                   }}
+                  aria-haspopup={isActive && appMenus.length > 0 ? "menu" : undefined}
                   className={cn(
                     "relative w-8 h-8 rounded-full transition-all flex-shrink-0",
                     isActive
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "opacity-70 hover:opacity-100"
                   )}
-                  title={`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`}
+                  title={[`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`, isActive ? appPresence?.label : undefined].filter(Boolean).join("\n")}
                 >
                   <Avatar
                     name={accountAvatarName(account, accounts)}
@@ -911,6 +918,9 @@ export function NavigationRail({
                     <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full bg-primary flex items-center justify-center">
                       <Check className="w-2 h-2 text-primary-foreground" />
                     </span>
+                  )}
+                  {isActive && appPresence && (
+                    <span aria-hidden="true" data-testid="account-presence" data-dot={appPresence.dot} className={cn("absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-background", ACCOUNT_DOT[appPresence.dot])} />
                   )}
                 </button>
               );
@@ -926,6 +936,20 @@ export function NavigationRail({
               </button>
             )}
             </div>
+
+            <ContextMenu
+              ref={appMenu.menuRef}
+              isOpen={appMenu.contextMenu.isOpen}
+              position={appMenu.contextMenu.position}
+              onClose={appMenu.closeContextMenu}
+              label={appMenus[0]?.title ?? t("switch_account")}
+            >
+              <AccountMenuEntries
+                menus={appMenus}
+                onChoose={appMenu.closeContextMenu}
+                itemClassName="w-full flex items-center gap-2 px-3 py-2 pointer-coarse:min-h-11 text-sm text-start text-foreground hover:bg-muted transition-colors"
+              />
+            </ContextMenu>
 
             {/* Sign out, with a menu */}
             <button

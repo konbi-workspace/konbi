@@ -20,6 +20,7 @@ import { registerPrintTheme, unregisterPrintTheme } from './print-themes';
 import { refreshRowBadges } from './row-badges';
 import { checkListFilters, setPluginListFilters } from './list-filters';
 import { checkPages, setPluginPages } from './pages';
+import { checkAccountMenu, setAccountMenu } from './account-menu';
 import { dismissPluginToast, showPluginProgressToast, showPluginToast } from './host-api-toasts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -78,7 +79,7 @@ import { doAccountDataGet, doAccountDataSet, doUserFindPeople, doUserGetMailAcco
 import { setSectionTitle } from './section-titles';
 import { setSidePanel } from './side-panels';
 import { requestPanel } from './panel-requests';
-import { requestPageNavigation, requestAppPageNavigation } from './page-navigation';
+import { requestPageNavigation, requestSettingsNavigation, requestAppPageNavigation } from './page-navigation';
 import { requestCalendarView } from './calendar-navigation';
 import { requestOpenTask } from './open-task';
 import { requestOpenEmail } from './open-email';
@@ -283,6 +284,10 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.registerPrintTheme': null,
   'ui.unregisterPrintTheme': null,
   'ui.setPages': 'ui:app-page',
+  // konbi: an app's entries in the account menu, such as a status.
+  'ui.setAccountMenu': 'ui:app-page',
+  // konbi: the plugin's own page in Settings, nowhere else.
+  'ui.openSettings': 'ui:settings-section',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
   'ui.openAppPage': 'ui:app-page',
@@ -2132,6 +2137,8 @@ export async function dispatchApiCall(
     case 'ui.registerPrintTheme': return registerPrintTheme(plugin.id, plugin.name, args[0]);
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
+    case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
+    case 'ui.openSettings': return requestSettingsNavigation(plugin.id);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
     case 'ui.openAppPage': return requestAppPageNavigation(args[0], args[1], args[2]);
     case 'ui.runAppAction': return requestAppAction(args[0], args[1], args[2]);
