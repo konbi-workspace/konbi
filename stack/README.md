@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi19`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi20`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -144,10 +144,11 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
   authenticated), and replace a key the server refuses. Plugin pages follow the install
   order in the app bar (Drive before Photos), except one that asks for another place
-  (`order`, konbi19: Projects is last, decision 98). Mail's folder menu is headed like the other apps':
+  (`order`, konbi19: Projects is last, decision 98). An app's tooltip in the bar is its title
+  alone (konbi20, decision 104; `tests/e2e_menu_tooltips.py`). Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi19 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.21.2-konbi20 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
@@ -326,4 +327,4 @@ A complete invented project with data in every app: `sh example-project/run.sh a
 
 `sftpgo-hooks/mail_linker.py` adds new inbox and sent emails to projects by fixed rules (decision 56), reading mailboxes through the same `mail-sorter` account as mail sorting (`mail_access.py`); it needs no AI. State: `mail-link.json` in `hooks-state`.
 
-Tests: `tests/e2e_project_mail_state.py` (browser: emails' read/unread icons, decision 99), `tests/e2e_project_open_icons.py` (browser: one icon in every box of a project's page, decision 102), `tests/check_mail_linking.py` (live: the rules; command in the file), `tests/e2e_projects_screens.py` (browser: switch, folder, phone, languages; needs `LLDAP_PROJECTS_PASSWORD`), `tests/test_projects.py` (unit, command in the file), `tests/check_project_folders.py` (live: adopt and rename), `tests/check_linked_folders.py` (live: a project from a folder follows moves), `tests/check_shared_places.py` (live: a shared folder kept in one's own folder), `tests/e2e_projects.py` (browser), `tests/e2e_project_folders.py` (browser: from Drive, move, save an attachment, task and event from a project email; needs `LLDAP_PROJECTS_PASSWORD`).
+Tests: `tests/e2e_project_mail_state.py` (browser: emails' read/unread icons, decision 99), `tests/e2e_project_open_icons.py` (browser: one icon in every box of a project's page, decision 102), `tests/e2e_project_clicks.py` (browser: a project stays on screen after it is clicked), `tests/check_mail_linking.py` (live: the rules; command in the file), `tests/e2e_projects_screens.py` (browser: switch, folder, phone, languages; needs `LLDAP_PROJECTS_PASSWORD`), `tests/test_projects.py` (unit, command in the file), `tests/check_project_folders.py` (live: adopt and rename), `tests/check_linked_folders.py` (live: a project from a folder follows moves), `tests/check_shared_places.py` (live: a shared folder kept in one's own folder), `tests/e2e_projects.py` (browser), `tests/e2e_project_folders.py` (browser: from Drive, move, save an attachment, task and event from a project email; needs `LLDAP_PROJECTS_PASSWORD`).
