@@ -380,7 +380,7 @@ export function MvTopBar({
                       key={`plugin-page:${page.pluginId}:${page.id}`}
                       href={pluginPageHref(page)}
                       role="menuitem"
-                      title={page.pluginName}
+                      title={page.title}
                       data-plugin-page-link={`${page.pluginId}/${page.id}`}
                       onClick={(e) => {
                         const leave = () => { if (activeAppId) onCloseInlineApp?.(); };

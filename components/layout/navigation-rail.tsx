@@ -462,7 +462,7 @@ export function NavigationRail({
               onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
               data-plugin-page-link={`${page.pluginId}/${page.id}`}
               data-badge={(page.badge ?? 0) > 0 ? page.badge : undefined}
-              title={page.pluginName}
+              title={page.title}
               aria-label={(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' ? tShell("name_unread", { name: page.title, count: page.badge ?? 0 }) : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
@@ -710,7 +710,9 @@ export function NavigationRail({
               aria-current={isActive ? "page" : undefined}
               aria-label={(page.badge ?? 0) > 0 ? tShell("name_unread", { name: page.title, count: page.badge ?? 0 }) : collapsed ? page.title : undefined}
               data-badge={(page.badge ?? 0) > 0 ? page.badge : undefined}
-              title={collapsed && page.pluginName !== page.title ? `${page.title} (${page.pluginName})` : collapsed ? page.title : page.pluginName}
+              // konbi: an app's tooltip is its title and nothing else (a translated title
+              // beside the plugin's name would say the same app twice).
+              title={page.title}
               style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
               <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />

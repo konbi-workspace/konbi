@@ -53,14 +53,15 @@ describe.each(['vertical', 'horizontal'] as const)('navigation rail (%s)', (orie
   });
 });
 
-describe('collapsed rail tooltips', () => {
-  it('names the plugin only when the page is called something else', () => {
-    register();
-    act(() => pages.setPluginPages('drive', 'Drive', [{ id: 'files', title: 'Drive' }]));
-    const { container } = render(<NavigationRail orientation="vertical" collapsed />);
-    const title = (page: string) => container.querySelector(`[data-plugin-page-link="${page}"]`)!.getAttribute('title');
-    expect(title('drive/files')).toBe('Drive');
-    expect(title('kanban/board')).toBe('Board (Kanban)');
+describe('plugin page tooltips', () => {
+  it.each([
+    ['collapsed rail', () => render(<NavigationRail orientation="vertical" collapsed />)],
+    ['expanded rail', () => render(<NavigationRail orientation="vertical" />)],
+    ['phone tab bar', () => render(<NavigationRail orientation="horizontal" />)],
+  ])('names the page only, never the plugin beside it (%s)', (_, show) => {
+    act(() => pages.setPluginPages('projects', 'Projects', [{ id: 'projects', title: 'Projets' }]));
+    const { container } = show();
+    expect(container.querySelector('[data-plugin-page-link="projects/projects"]')!.getAttribute('title')).toBe('Projets');
   });
 });
 
