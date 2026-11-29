@@ -2,7 +2,7 @@
 editor opens it beside the list; unsaved changes are asked about; a narrow window keeps the
 buttons. Makes a folder and removes it.
 Usage: E2E_USER=alice python e2e_drive_pane.py"""
-import re, sys, time, urllib.parse
+import io, json, re, sys, time, urllib.parse, zipfile
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, "/tests")
 from e2e_plugin import sign_in, D
@@ -12,8 +12,21 @@ from e2e_view import dav, png, pdf
 TOP = f"pane check {int(time.time())}"
 LEAVE = "Close without saving"
 
+def docx(text):
+    """The smallest Word document with one line."""
+    ns = "http://schemas.openxmlformats.org"
+    parts = {"[Content_Types].xml": f'<Types xmlns="{ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+             "_rels/.rels": f'<Relationships xmlns="{ns}/package/2006/relationships"><Relationship Id="rId1" Type="{ns}/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+             "word/document.xml": f'<w:document xmlns:w="{ns}/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>'}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        for name, body in parts.items(): z.writestr(name, body)
+    return out.getvalue()
+
 def main():
     dav(TOP + "/", "MKCOL")
+    dav(f"{TOP}/letter.docx", "PUT", docx("Dear client"))
+    dav(f"{TOP}/board.excalidraw", "PUT", json.dumps({"type": "excalidraw", "version": 2, "elements": [], "appState": {}, "files": {}}).encode())
     dav(f"{TOP}/plain.txt", "PUT", b"first line\n"); dav(f"{TOP}/notes.md", "PUT", b"# Title\n\nSome text.\n")
     dav(f"{TOP}/pic.png", "PUT", png(400, 300)); dav(f"{TOP}/doc.pdf", "PUT", pdf()); dav(f"{TOP}/stuff.zip", "PUT", b"PK\x05\x06" + b"\0" * 18)
     url = f"https://mail.{D}/en/apps/drive/files/" + urllib.parse.quote(TOP)
@@ -49,6 +62,15 @@ def main():
             md = next((fr for fr in page.frames if fr.url.endswith("/md.html")), None)
             ok["markdown opens in its editor"] = bool(md) and md.locator(".toastui-editor-ww-container .ProseMirror h1").inner_text() == "Title"
             page.screenshot(path="/out/pane-md.png")
+            state = f.get_by_test_id("pane-state")
+            open_("letter.docx"); page.wait_for_timeout(5000)
+            word = next((fr for fr in page.frames if fr.url.startswith(f"https://docs.{D}/")), None)
+            ok["a Word document opens in its editor"] = bool(word) and "Dear client" in word.inner_text("body") and state.inner_text() == "Saved"
+            page.screenshot(path="/out/pane-docx.png")
+            open_("board.excalidraw"); page.wait_for_timeout(5000)
+            board = next((fr for fr in page.frames if fr.url.startswith(f"https://draw.{D}/?embed=1")), None)
+            ok["a whiteboard opens in its editor"] = bool(board) and board.locator("canvas").count() >= 1 and state.inner_text() == "Saved"
+            page.screenshot(path="/out/pane-board.png")
             open_("stuff.zip")
             ok["no preview, no pane"] = pane.count() == 0 and f.get_by_role("button", name="Extract").count() == 1
             # Unsaved changes.
@@ -95,7 +117,7 @@ def main():
     finally:
         dav(TOP + "/", "DELETE")
         for name, passed in ok.items(): print("PASS" if passed else "FAIL", name)
-        print("drive pane ok:", len(ok) == 22 and all(ok.values()))
+        print("drive pane ok:", len(ok) == 24 and all(ok.values()))
 
 if __name__ == "__main__":
     main()
