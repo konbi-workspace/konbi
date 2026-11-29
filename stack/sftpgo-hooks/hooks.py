@@ -5,8 +5,9 @@ POST /auth       external auth hook: checks the password with an LDAP bind (WebD
 POST /prelogin   pre-login hook: runs before every login, OIDC (Authelia) included.
                  Creates the user on first login, disables it when it left FILES_GROUP.
 
-Port 8000 is internal (SFTPGo calls it). connect.py serves the public "Connect SFTPGo"
-flow for the Bulwark plugin on port 8001.
+Port 8000 is internal (SFTPGo calls it). This is also the container's entry point: it
+starts the other services here (provision.py on 8003, caldav_tokens.py on 8004, the mail
+relay on 2525, the background loops). None has a public route.
 
 SFTPGo semantics: auth hook answers {"username": ""} to refuse; pre-login answers 204 to
 keep the user unchanged, or a user object to create/update it.
@@ -112,6 +113,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
+    def log_request(self, code="-", size="-"):
+        if self.path != "/healthz": super().log_request(code, size)
+
     def do_GET(self):
         self.reply(200, {"ok": True}) if self.path == "/healthz" else self.reply(404)
 
@@ -166,9 +170,7 @@ def sync_group_folders():
 if __name__ == "__main__":
     import sys, threading
     sys.modules["hooks"] = sys.modules[__name__]   # one copy: modules that "import hooks" share its folder cache
-    import connect
     threading.Thread(target=sync_group_folders, daemon=True).start()
-    threading.Thread(target=connect.serve, daemon=True).start()   # port 8001, see connect.py
     import provision
     threading.Thread(target=provision.serve, daemon=True).start() # port 8003: automatic keys for Bulwark
     if os.environ.get("IMMICH_URL"):

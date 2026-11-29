@@ -188,9 +188,9 @@ services:
       LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}
       LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
       FILES_GROUP: files
-      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py issues plugin API keys
+      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py: users, folders, plugin API keys
       PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
-      IMMICH_URL: http://immich-server:2283                  # immich_connect.py: Photos' connect (port 8002)
+      IMMICH_URL: http://immich-server:2283                  # immich_connect.py: Photos accounts and keys
       IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}          # adminUser.* only (scripts/setup-immich.py)
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
@@ -210,6 +210,11 @@ services:
       - hooks-state:/state
       - sftpgo-data:/srv/sftpgo:ro                           # project_folders.py: follow moved folders
     depends_on: [lldap]
+    healthcheck:                                             # sign-in hooks, key provisioning, plugin API, mail relay
+      test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]; socket.create_connection(('127.0.0.1', 2525), 5).close()"]
+      interval: 30s
+      timeout: 20s
+    mem_limit: 512m                                          # peaked under 100 MB on dev
 
   sftpgo:
     image: drakkan/sftpgo:v2.7.6

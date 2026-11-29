@@ -1,8 +1,9 @@
 """Tasks: phone passwords (Vikunja CalDAV tokens), port 8004.
 
-Bulwark provisions a "tasks/caldav" credential per user (provision.py, issue below): a
+Bulwark provisions a credential per user and plugin (provision.py, issue below): a
 random key, sent by the plugin as "Authorization: Bearer <key>" through Bulwark's proxy,
-which only forwards it here. The key names the user; this service then uses the user's
+which only forwards it here. The key names the user and the plugin it was made for, and
+opens that plugin's routes only (key_routes.py). For Tasks, this service uses the user's
 Vikunja login (vikunja_connect state) for what an API token can't do:
   GET    /caldav/tokens        [{id, created}]
   POST   /caldav/tokens        {id, created, token}   the password, shown once
@@ -19,6 +20,7 @@ Vikunja login (vikunja_connect state) for what an API token can't do:
 """
 import json, os, re, secrets, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import key_routes
 import vikunja_connect as vc
 import mail_relay
 import hooks
@@ -39,9 +41,10 @@ def _save(d):
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(d, f)
     os.replace(tmp, KEYS)
 
-def _owner(v):
-    """A stored key names "uid" (Tasks, before 2026-11-27) or "uid|purpose"."""
-    return str(v).split("|", 1)[0]
+def _named(v):
+    """(uid, purpose) of a stored key: "uid|purpose", or just "uid" (Tasks, before 2026-11-27)."""
+    uid, _, purpose = str(v).partition("|")
+    return uid, purpose or "tasks"
 
 def issue_for(purpose):
     """provision.py: a fresh key for uid and this plugin credential; only that
@@ -61,11 +64,12 @@ def ai_sort_categories():
     import ai_sort
     return ai_sort.CATEGORIES
 
-def _uid(header):
+def _holder(header):
+    """(uid, purpose) of the request's key, or (None, None)."""
     m = re.match(r"Bearer\s+(\S+)$", header or "")
-    if not m: return None
+    if not m: return None, None
     with _lock: v = _load().get(m.group(1))
-    return _owner(v) if v else None
+    return _named(v) if v else (None, None)
 
 def _mail(uid):
     """The person's address (LLDAP), the one their Vikunja account was registered with."""
@@ -143,6 +147,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-caldav"
 
     def log_request(self, code="-", size="-"):
+        if self.path == "/healthz": return                    # the container's health check
         self.log_message('"%s %s" %s', self.command, self.path.split("?", 1)[0], getattr(code, "value", code))
 
     def send(self, code, body=None):
@@ -159,8 +164,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(raw)
 
     def _who(self):
-        uid = _uid(self.headers.get("Authorization"))
-        if not uid: self.send(401, {"error": "unknown key"})
+        """The person whose key this is, if the key opens this route; else answers and None."""
+        uid, purpose = _holder(self.headers.get("Authorization"))
+        if not uid: return self.send(401, {"error": "unknown key"})
+        path = self.path.split("?", 1)[0]
+        if not key_routes.allowed(purpose, self.command, path):
+            self.log_message("refused: a %s key of %s for %s %s", purpose, uid, self.command, path)
+            return self.send(403, {"error": "not for this key"})
         return uid
 
     def _drive(self, method):

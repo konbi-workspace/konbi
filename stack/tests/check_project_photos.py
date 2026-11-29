@@ -8,7 +8,7 @@ sys.path.insert(0, "/app")
 import caldav_tokens as ct, hooks, projects as pr
 
 ok = {}
-keys = {u: ct.issue_for("drive-projects")(u, hooks.lookup(u)) for u in ("alice", "bob")}
+keys = {u: ct.issue_for("projects")(u, hooks.lookup(u)) for u in ("alice", "bob")}
 
 def get(user, path):
     req = urllib.request.Request("http://127.0.0.1:8004" + path, headers={"Authorization": "Bearer " + keys[user]})

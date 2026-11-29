@@ -28,8 +28,9 @@ check "webdav: alice uploads hello.txt" "$(echo hello | curl -s -o /dev/null -w 
 check "webdav: alice (files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "alice:$PW" -X PROPFIND https://dav.$D/)" 207
 check "webdav: bob (not in files)" "$(curl -s -o /dev/null -w '%{http_code}' -u "bob:$PW" -X PROPFIND https://dav.$D/)" 401
 check "ldap UI behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://ldap.$D/ | cut -d/ -f3)" "auth.$D"
-check "connect flow closed to the internet" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://files.$D/konbi-connect/flow)" 403
-check "connect page behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' "https://files.$D/konbi-connect/approve?flow=x" | cut -d/ -f3)" "auth.$D"
+check "no connect route on files" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://files.$D/konbi-connect/flow)" 404
+check "no connect route on photos" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://photos.$D/konbi-connect/flow)" 404
+check "konbi service healthy" "$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q sftpgo-hooks)")" healthy
 check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
 
 echo "browser tests..."

@@ -6,17 +6,21 @@ groups, folders and task lists it made.
 import json, sys, time, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, "/app")
 import caldav_tokens as ct, connect, hooks, projects as pr, vikunja_connect as vc
+import key_routes
 
 stamp = int(time.time())
 TOP, FOLDER, NAME = f"Linked check {stamp}", f"Client {stamp}", f"Check linked {stamp}"
 RENAMED = f"Check relinked {stamp}"
 ok = {}
 
-KEY = ct.issue_for("drive-projects")("alice", hooks.lookup("alice"))   # as the Drive plugin signs in
+KEYS = {p: ct.issue_for(p)("alice", hooks.lookup("alice")) for p in ("drive-projects", "projects")}   # as the plugins sign in
+
+def key_for(method, path):                          # Drive's key where Drive may, Projects' elsewhere
+    return KEYS["drive-projects" if key_routes.allowed("drive-projects", method, path.split("?", 1)[0]) else "projects"]
 
 def api(method, path, body=None):
     req = urllib.request.Request("http://127.0.0.1:8004" + path, method=method, data=body and json.dumps(body).encode(),
-                                 headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
+                                 headers={"Authorization": "Bearer " + key_for(method, path), "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r: return r.status, json.load(r)
     except urllib.error.HTTPError as e: return e.code, json.load(e)

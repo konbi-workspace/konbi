@@ -12,11 +12,12 @@ for line in open(os.path.join(HERE, "..", ".env")):
     if m: env[m.group(1)] = m.group(2)
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
-CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
+CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn": False,   # keys are handed out: no "Connect" page here
+                     "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}",   # SFTP and FTP are off in dev
                      "pdfUrl": "http://stirling-pdf:8080", "pdfApiKey": env["STIRLING_API_KEY"]},
-          # Photos (bulwark-immich): each person connects their own Immich account.
+          # Photos (bulwark-immich): each person's Immich key is handed out too.
           "photos": {"serverUrl": f"https://photos.{env['BASE_DOMAIN']}"},
           # Tasks (bulwark-vikunja): the public CalDAV address for phones.
           "tasks": {"davUrl": f"https://tasks.{env['BASE_DOMAIN']}/dav/"}}

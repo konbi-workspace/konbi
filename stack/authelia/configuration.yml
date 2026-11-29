@@ -27,17 +27,11 @@ access_control:
       subject: group:lldap_admin
       policy: two_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
-      resources: ['^/konbi-connect/approve([/?].*)?$']
-      policy: one_factor   # the Bulwark plugin's "Connect SFTPGo" page (sftpgo-hooks/connect.py)
-    - domain: files.{{ env "BASE_DOMAIN" }}
       resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
       subject: group:lldap_admin
       policy: two_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
-    - domain: photos.{{ env "BASE_DOMAIN" }}
-      resources: ['^/konbi-connect/approve([/?].*)?$']
-      policy: one_factor   # the Photos plugin's "Connect Photos" page (sftpgo-hooks/immich_connect.py)
     - domain: photos.{{ env "BASE_DOMAIN" }}
       policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
     - domain: news.{{ env "BASE_DOMAIN" }}

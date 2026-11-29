@@ -9,7 +9,8 @@ the signature and age, that the person may use the app (LLDAP), and answers
   photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
   tasks/vikunja  a Vikunja token for the Tasks plugin (vikunja_connect)
   tasks/caldav, ai/service, projects/service, drive/projects
-                 keys of the konbi service on port 8004 (caldav_tokens.py)
+                 keys of the konbi service on port 8004 (caldav_tokens.py), each for its
+                 plugin's routes only (key_routes.py)
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -47,6 +48,9 @@ def uid_of(username):
 class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-provision"
     table = None
+
+    def log_request(self, code="-", size="-"):
+        if self.path != "/healthz": super().log_request(code, size)
 
     def send(self, code, body):
         raw = json.dumps(body).encode()

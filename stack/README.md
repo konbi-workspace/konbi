@@ -66,7 +66,7 @@ docker compose logs -f <service>
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
-| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003, internal only: Drive's SFTPGo key, Photos' Immich key); the one-click connect fallback (`connect.py`, `immich_connect.py`, `/konbi-connect` on `files.` and `photos.`) |
+| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's SFTPGo key, Photos' Immich key, Tasks, AI and Projects keys); the plugins' API (port 8004), where each plugin's key opens only its own routes (`key_routes.py`). No public route. To be split by app: wiki page **Services** |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
 | `chat-service/`, `chat-relay/`, `chat/` | Chat's account service, live-update relay and settings (see Chat below) |
 | `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
@@ -75,15 +75,16 @@ docker compose logs -f <service>
 | `scripts/setup-listmonk.py` | listmonk: the **Newsletter plugin** role and the API user `bulwark`; prints its token for `.env` (run in the Docker network, see the script) |
 | `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written as alice in dev): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built) |
-| `scripts/sftpgo-apikey.sh <user>` | Issues a user's plugin key by hand, for when the one-click connect is off (replaces their previous one) |
+| `scripts/sftpgo-apikey.sh <user>` | Issues a user's Drive plugin key by hand, for a Bulwark without automatic keys (replaces their previous one) |
 
 ### Bulwark plugin (bulwark-sftpgo)
 
 1. Build it: `cd ~/konbi/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
 3. Nothing to connect: Bulwark gets each person's Drive key from `sftpgo-hooks/provision.py`
-   the first time they open Drive (members of `files` only). The **Connect** button in
-   Settings → Add-ons → Drive is only the fallback for a Bulwark without provisioning.
+   the first time they open Drive (members of `files` only), and a new one after
+   **Disconnect**. The plugin's "sign in" connect is off here (`signIn`): konbi runs no
+   service for it.
 4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
    (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
 5. **Drive** (the bulwark-sftpgo plugin) in the app bar opens the plugin's app: left menu with My files and Links (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
@@ -97,7 +98,7 @@ App bar order (Contacts, Tasks, Drive, Photos): `scripts/order-plugins.sh` after
 
 **Tasks** (bulwark-vikunja 0.2.0, M1): Vikunja 2.8 (API only, no public site). `sftpgo-hooks/vikunja_connect.py` registers every LLDAP person with a mail address (random password kept in the `hooks-state` volume, needed to issue keys), keeps a team "konbi" with everyone so anyone can be assigned, and disables accounts of people who leave. Keys: provisioning `tasks/vikunja`. Test: `e2e_tasks.py` (alice makes a project and a task, assigns bob, bob sees it). Since 0.11.0 also `e2e_tasks_details.py` (subtasks, links, repeats, reminders, notes; with the project id printed by `prepare_tasks_many.py`, all 55 tasks of a long list).
 
-**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, people, places, search, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota); `e2e_photos_connect.py` checks the fallback connect flow.
+**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, people, places, search, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
 
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
@@ -250,6 +251,8 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 
 | Command | What it checks (and changes) |
 |---|---|
+| `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_key_routes.py` | Which plugin key opens which route, unit tests |
+| `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_immich_keys.py` | Names of the Photos keys and accounts made for people, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
 | `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, usernames (own changes refused, others undone, a reused one), refused password routes (ends alice's and bob's Chat sessions) |
