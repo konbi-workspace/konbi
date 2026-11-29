@@ -4,8 +4,26 @@ A **Vault** app for [Bulwark](https://github.com/bulwarkmail/webmail): passwords
 identities, secure notes and one-time codes, encrypted in the browser and stored by
 [Vaultwarden](https://github.com/dani-garcia/vaultwarden).
 
-**Status: specification only.** Nothing is built. See [SPEC.md](SPEC.md); the work starts
-with the proofs of milestone M0, which end with a go or no-go.
+**Status: proofs (milestone M0). Test data only, there is no backup yet.** The encryption,
+the screens and the server part (`vault-service` and Vaultwarden, in konbi/infra) run on
+konbi's dev server. M0 ends with a go or no-go. See [SPEC.md](SPEC.md).
+
+## Build and check
+
+Node runs in a container on the konbi server (`node:24-bookworm-slim`).
+
+| Command | Does |
+|---|---|
+| `npm install` | dependencies |
+| `npm test` | encryption against a reference, items, search, passwords, one-time codes |
+| `npm run package` | `bulwark-vault.zip`, the plugin |
+| `npm run preview` | `bulwark-vault-preview.zip`: the screens on invented data, nothing saved |
+| `sh scripts/interop/run.sh` | Bitwarden's command-line client reads what the plugin writes and the reverse, on a throwaway Vaultwarden (Docker; a few minutes) |
+
+In konbi/infra: `tests/e2e_vault.py` (the app against the real services, in a browser),
+`tests/e2e_vault_preview.py` (the screens) and `tests/check_vault_service.py` (the services).
+
+Needs konbi-bulwark konbi21 to stay open across a change of app; on older builds it locks.
 
 Part of the [konbi](http://192.0.2.10:3000/konbi) stack. AGPL-3.0.
 

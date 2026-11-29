@@ -54,7 +54,7 @@ From the source (Vaultwarden `1.37.5`; `konbi-bulwark` in this repository's sibl
 | With `SSO_ONLY=true` the password sign-in is refused | `SSO_ONLY` stays off |
 | Account recovery by an organisation is refused while mail is off, and turning mail on changes how an invited person registers | Recovery and the simple account creation exclude each other as they are (5.6) |
 | Creating an organisation can be limited to named addresses (`ORG_CREATION_USERS`) | Only the vault's owner creates shared vaults |
-| A save from an out-of-date copy of an item is refused | The plugin reloads and says so instead of overwriting |
+| A save from an out-of-date copy of an item is refused, but only when the server's copy is at least 2 seconds newer | The plugin reloads and says so instead of overwriting; two saves within 2 seconds of each other can still overwrite, so the plugin saves one item at a time |
 | `vaultwarden backup` writes a consistent copy of its SQLite database | Used by the stack's backup |
 
 ## 3. Architecture
@@ -149,9 +149,11 @@ Locking forgets the keys, the session and every decrypted value. It happens on *
 after 15 minutes without use (setting: 1 to 60), on sign-out, on reload and when the tab
 is closed. Nothing survives it, and there is no offline use.
 
-**Changing app** also locks, because Bulwark destroys the page. Proposed: a small
-`konbi-bulwark` change that keeps the Vault page, hidden, until the time above has passed
-(open question 3, proof P4).
+**Changing app doesn't lock.** The page asks to be kept loaded (`keepAlive`, webmail
+konbi21), so it is there, still open, on return. Time spent in another app counts as time
+without use; out of sight the page asks the server nothing, and on return it locks at once if
+the time has passed, or else checks for changes. Signing out, switching account and the
+webmail's own app lock drop the page. On an older webmail every change of app locks.
 
 ### 5.5 Leaving
 
@@ -261,14 +263,20 @@ Three panes, as Mail; stacked on a phone.
 - **Middle:** search, then the list: name, user name or website, a type icon. New item.
 - **Right:** the item. Secrets hidden until revealed; a copy button on each value; the
   one-time code with its countdown; edit in place of the reading view.
-- **Password generator:** a dialog from any password field: length, character sets, or
-  words.
-- **Locked:** one centred field, the person's name, nothing of the vault behind it.
+- **Password generator:** opens under the password field being edited: length and
+  character sets; words in M2. It is not a dialog: Bulwark draws each dialog in a frame of
+  its own, which can't be handed a secret.
+- **Locked:** one centred field, the person's address, nothing of the vault behind it.
+- **Create:** the master password twice, an indication of strength, and the warning that
+  it can't be recovered, which has to be ticked.
+- **Confirmations** (delete forever, delete a folder) are asked inside the page.
 - **Settings:** under Settings → Applications → Extensions → Vault (lock time, defaults
   of the generator; from M5 master password and two-step).
 
 M0 shows the first screens with sample data for lip to judge, before anything is built
-on them.
+on them. They come from a separate **preview build** (`npm run preview`), named "Vault
+(preview)" and saying on every screen that nothing is saved. The normal build contains no
+sample data, and the build fails if it does.
 
 ## 9. Features by milestone
 
@@ -361,7 +369,8 @@ bulwark-vault/
   manifest.json            plugin "vault"
   src/crypto/              the format of section 7, no UI, no network
   src/api/                 requests through the proxy
-  src/model/               items, folders, search, import and export
+  src/model/               items, folders, search, passwords, one-time codes
+  src/lib/                 the open vault: real (session.js) or sample (preview build)
   src/ui/                  screens on @plugin-host/ui
   test/                    vectors, model, screens
   scripts/                 build, package
@@ -399,6 +408,17 @@ M0's proofs:
 | P5 | Argon2id: size in the bundle, time on a phone, accepted by the upload check unchanged | PBKDF2 only; accounts set to Argon2id are refused with an explanation |
 | P6 | locked screen, list and item with sample data, light, dark and phone | redesign before M1 |
 
+Results on the dev server, 2026-11-29:
+
+| | Result |
+|---|---|
+| P1 | **shown**: 20 of 20 checks against Bitwarden's command-line client, both ways (`scripts/interop/run.sh`) |
+| P2 | **shown**: 23 live checks of `vault-service` (infra `tests/check_vault_service.py`) and the app through the proxy (`tests/e2e_vault.py`, 16 checks) |
+| P3 | **shown**: sign-up closed, a half-made account recovers, a leaver is disabled and returns (same live checks) |
+| P4 | **partly**: stays unlocked across a change of app (browser check). The lock after 15 minutes is written but not checked in a browser |
+| P5 | **not tried**: the fallback applies. Accounts the app creates use PBKDF2; accounts set to Argon2id are refused with an explanation |
+| P6 | **shown**, waiting for lip's judgement: 16 screen checks, light, dark and phone (`tests/e2e_vault_preview.py`) |
+
 ## 16. Testing
 
 - Unit: fixed vectors for every format of section 7; import files; the model.
@@ -425,8 +445,8 @@ M0's proofs:
    is far less work, looks like Bitwarden, and needs a public address.
 2. **Public address** `vault.<domain>`, needed for autofill and phone apps: not now
    (proposed), or from the start?
-3. **Stay unlocked** across apps for up to 15 minutes, with a change to `konbi-bulwark`
-   (proposed), or lock on every change?
+3. ~~**Stay unlocked** across apps~~ Answered: lip asked for plugin pages to be kept loaded;
+   built in konbi21 (5.4). Say if the vault should lock on every change of app instead.
 4. **Forgotten master password**: no recovery in 1.0 (proposed)?
 5. **Who gets Vault**: everyone in `konbi` (proposed, as Chat)?
 6. **Who administers shared vaults**: lip (proposed)?

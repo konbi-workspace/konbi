@@ -1,0 +1,52 @@
+// The app's frame, laid out like Bulwark's other apps: a left menu (views, types, folders,
+// Trash, Lock at the foot) and the content on the right. On phones the menu covers the page
+// while open.
+import { createElement as h, useState } from 'react';
+import { ToolbarButton } from '@plugin-host/ui';
+import { NavRow, Rule, SectionLabel, inputStyle, tint } from './parts.js';
+
+const WIDTH = 232;
+const TYPE_ROWS = [['login', 'key', '--color-chart-1'], ['card', 'credit-card', '--color-chart-2'], ['identity', 'user', '--color-chart-4'], ['note', 'file-text', '--color-chart-5']];
+
+export function Sidebar({ api, narrow, view, counts, folders, folderCounts, onView, onClose, onNewFolder, onLock }) {
+  const t = api.i18n.t;
+  const [naming, setNaming] = useState(null);
+  const row = (id, icon, color, label, count) => h(NavRow, {
+    key: id, icon, color: tint(color), label, count, active: view === id, testid: `nav-${id}`, onClick: () => onView(id),
+  });
+  const submit = async (e) => {
+    e.preventDefault();
+    const name = naming?.trim();
+    setNaming(null);
+    if (name) await onNewFolder(name);
+  };
+  return h('nav', {
+    'aria-label': t('nav.menu'),
+    style: {
+      display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, background: 'var(--color-secondary, var(--color-background))',
+      borderInlineEnd: '1px solid var(--color-border)',
+      ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: WIDTH, flex: `0 0 ${WIDTH}px` }),
+    },
+  },
+  h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', padding: '0 8px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15, color: 'var(--color-foreground)' } },
+    narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) : null,
+    h('span', { style: { flex: 1 } }, t('page.title'))),
+  h('div', { style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0' } },
+    row('all', 'lock', '--color-chart-1', t('view.all'), counts.all),
+    row('favourites', 'star', '--color-warning', t('view.favourites'), counts.favourites),
+    h(SectionLabel, null, t('nav.types')),
+    TYPE_ROWS.map(([id, icon, color]) => row(id, icon, color, t(`view.${id}`), counts[id])),
+    h(SectionLabel, {
+      action: h(ToolbarButton, { icon: 'plus', label: t('folder.new'), compact: true, onClick: () => setNaming('') }),
+    }, t('nav.folders')),
+    folders.map((f) => row(`folder:${f.id}`, 'folder', '--color-warning', f.name || t('folder.unreadable'), folderCounts[f.id])),
+    naming === null ? null : h('form', { onSubmit: submit, style: { padding: '4px 14px' } },
+      h('input', {
+        autoFocus: true, value: naming, placeholder: t('folder.name'), 'aria-label': t('folder.name'), 'data-testid': 'new-folder', style: inputStyle,
+        onChange: (e) => setNaming(e.target.value), onBlur: submit, onKeyDown: (e) => { if (e.key === 'Escape') setNaming(null); },
+      })),
+    h(Rule),
+    row('trash', 'trash', '--color-muted-foreground', t('view.trash'), counts.trash)),
+  h('div', { style: { flex: 'none', borderTop: '1px solid var(--color-border)', padding: '6px 0' } },
+    h(NavRow, { icon: 'lock', label: t('nav.lock'), testid: 'nav-lock', onClick: onLock })));
+}
