@@ -57,7 +57,7 @@ function date(api, iso) {
   return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString(api.i18n.getLocale?.(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-export function ItemView({ api, item, folder, actions }) {
+export function ItemView({ api, item, folder, actions, sharing = null }) {
   const t = api.i18n.t;
   if (item.unreadable) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'warning' }, t('item.unreadable')));
   const rows = [];
@@ -97,5 +97,6 @@ export function ItemView({ api, item, folder, actions }) {
   rows.push(h(Files, { key: 'files', api, item, actions, editable: item.editable && !item.deletedDate }));
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, padding: 16, maxWidth: 720 } },
     rows,
+    sharing,
     h(Text, { tone: 'muted', size: 'xs' }, [folder?.name, item.revisionDate ? t('item.changed', { date: date(api, item.revisionDate) }) : ''].filter(Boolean).join(' · ')));
 }

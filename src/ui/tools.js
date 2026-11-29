@@ -1,6 +1,6 @@
 // Tools of the open vault: password check, import, export, and deleting the vault
 // (SPEC 9, M3). Everything is worked out in this browser.
-import { createElement as h, useMemo, useRef, useState } from 'react';
+import { createElement as h, useMemo, useRef, useState, useEffect } from 'react';
 import { Alert, Button, Card, Checkbox, Field, Input, ListRow, Icon, Page, Row, Text, Toolbar, ToolbarButton } from '@plugin-host/ui';
 import { health } from '../model/health.js';
 import { MAX_IMPORT_BYTES, fromBitwarden, importFolders, readImport } from '../model/import.js';
@@ -8,6 +8,7 @@ import { unprotect } from '../model/export.js';
 import { MASTER_MINIMUM, masterProblem } from '../model/password.js';
 import { subtitle } from '../model/list.js';
 import { TYPES } from '../model/items.js';
+import { Phrase } from './phrase.js';
 
 const column = { display: 'flex', flexDirection: 'column', gap: 12 };
 
@@ -154,7 +155,7 @@ function Delete({ api, actions }) {
     try {
       await actions.destroy(master);
     } catch (failure) {
-      setError(t(failure.code === 'integrity' ? 'error.password' : 'delete.failed'));
+      setError(t(failure.code === 'integrity' ? 'error.password' : /last owner/i.test(failure.message) ? 'delete.lastOwner' : 'delete.failed'));
       setBusy(false);
     }
   };
@@ -169,6 +170,14 @@ function Delete({ api, actions }) {
         : h(Row, null, h(Button, { size: 'sm', variant: 'secondary', onClick: () => setOpen(true) }, t('delete.open')))));
 }
 
+function MyPhrase({ api, actions }) {
+  const t = api.i18n.t;
+  const [phrase, setPhrase] = useState('');
+  useEffect(() => { actions.shared.myFingerprint().then(setPhrase, () => {}); }, []);
+  return h(Card, { title: t('phrase.title') },
+    h('div', { style: column, 'data-testid': 'tool-phrase' }, h(Text, { size: 'sm' }, t('phrase.intro')), h(Phrase, { value: phrase })));
+}
+
 export function Tools({ api, narrow, data, actions, onMenu, onOpenItem }) {
   const t = api.i18n.t;
   return h('section', { 'data-testid': 'vault-tools', style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%' } },
@@ -180,5 +189,6 @@ export function Tools({ api, narrow, data, actions, onMenu, onOpenItem }) {
         h(Check, { api, items: data.items, onOpen: onOpenItem }),
         h(Import, { api, actions }),
         h(Export, { api, actions }),
+        data.organisations?.length ? h(MyPhrase, { api, actions }) : null,
         h(Delete, { api, actions }))));
 }

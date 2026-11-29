@@ -54,7 +54,7 @@ export async function signInHash(key, password) {
 }
 
 // HKDF-Expand alone (RFC 5869), one block: WebCrypto's HKDF always extracts first.
-async function expand(key, info) {
+export async function expand(key, info) {
   const hmac = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', hmac, concat(utf8(info), new Uint8Array([1]))));
 }

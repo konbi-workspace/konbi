@@ -11,6 +11,8 @@ import { decryptFile, encryptFile } from '../crypto/file.js';
 import { protect, toBitwarden } from '../model/export.js';
 import { importFolders } from '../model/import.js';
 import { MAX_ATTACHMENT_BYTES } from './limits.js';
+import { decryptCollections, sharing } from './shared.js';
+import { OWNER, ADMIN, confirmedOwners } from '../model/shared.js';
 
 /** Vaultwarden refuses a longer encrypted note, and with it a whole import. */
 const MAX_ENCRYPTED_NOTE = 10000;
@@ -46,6 +48,8 @@ export function realVault(api) {
   let email = null;
   let data = null;        // { items, folders } decrypted
   let proof = null;       // what shows a typed password is the master password
+  let profile = null;     // the account as the last sync described it
+  let creator = false;    // may this person create a shared vault?
 
   async function connect() {
     if (!link) {
@@ -94,15 +98,27 @@ export function realVault(api) {
     keys = { ...keys, organisations };
     userId = sync.profile.id;
     revision = await withSession((v) => v.revision());
+    profile = sync.profile;
+    const vaults = await Promise.all((profile.organizations ?? []).map(async (o) => {
+      const entry = { id: o.id, name: o.name, type: o.type, manages: o.type === OWNER || o.type === ADMIN };
+      // How many owners it has decides whether it may be filled: only owners can count.
+      if (entry.manages) entry.owners = await withSession((v) => v.members(o.id)).then((m) => confirmedOwners(m.data), () => 0);
+      return entry;
+    }));
     data = {
       items: await Promise.all((sync.ciphers ?? []).map((c) => decryptItem(c, keys))),
       folders: await Promise.all((sync.folders ?? []).map((f) => decryptFolder(f, keys.userKey))),
+      organisations: vaults,
+      collections: await decryptCollections(sync.collections, keys.organisations),
+      waiting: (profile.organizationsNew ?? []).filter((o) => o.status === 1).map((o) => ({ id: o.id, name: o.name })),
+      creator,
+      userId,
     };
     return data;
   }
 
   function lock() {
-    keys = null; refreshToken = null; userId = null; revision = null; data = null; proof = null;
+    keys = null; refreshToken = null; userId = null; revision = null; data = null; proof = null; profile = null;
     link?.vault.forget();
   }
 
@@ -146,11 +162,22 @@ export function realVault(api) {
     return symmetricKey(await decryptBytes(attachment.key, outer));
   }
 
+  const shared = sharing({
+    call: (fn) => withSession(fn), keys: () => { if (!keys) throw new VaultError('locked'); return keys; },
+    userId: () => userId, profile: () => profile, service, reload: () => load(),
+  });
+
   return {
     sample: false,
+    shared: {
+      ...shared,
+      /** Deletes a shared vault and everything in it, after the master password. */
+      destroy: async (organizationId, masterPassword) => shared.destroy(organizationId, await confirm(masterPassword)),
+    },
     async status() {
       const me = await service('GET', '/me');
       email = me.email;
+      creator = !!me.creator;
       if (me.state === 'ready') return { state: keys ? 'open' : 'locked', email };
       return { state: me.state, email };
     },
@@ -169,7 +196,10 @@ export function realVault(api) {
     },
     async save(item) {
       const body = await encryptItem(item, keys, userId);
-      const saved = await withSession((v) => (item.id ? v.updateItem(item.id, body) : v.createItem(body)));
+      const saved = await withSession((v) => {
+        if (item.id) return v.updateItem(item.id, body);
+        return item.organizationId ? v.createSharedItem(body, item.collectionIds ?? []) : v.createItem(body);
+      });
       return { ...(await reload()), id: saved.id };
     },
     async trash(id) { await withSession((v) => v.trashItem(id)); return reload(); },

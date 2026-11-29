@@ -25,7 +25,11 @@ Node runs in a container on the konbi server (`node:24-bookworm-slim`).
 | `sh scripts/interop/run.sh` | Bitwarden's command-line client reads what the plugin writes and the reverse, on a throwaway Vaultwarden (Docker; a few minutes) |
 
 In konbi/infra: `tests/e2e_vault.py` (the app against the real services, in a browser),
-`tests/e2e_vault_preview.py` (the screens) and `tests/check_vault_service.py` (the services).
+`tests/e2e_vault_moving.py` (import, files, export), `tests/run_vault_shared.sh` (shared
+vaults, two people), `tests/e2e_vault_preview.py` (the screens) and
+`tests/check_vault_service.py` (the services).
+
+Shared vaults need `VAULT_OWNER` (a konbi mail address) in the stack's `.env`.
 
 Needs konbi-bulwark konbi21 to stay open across a change of app; on older builds it locks.
 

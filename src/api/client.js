@@ -95,6 +95,22 @@ export function client(send, { authHeader = sessionHeader } = {}) {
     },
     deleteAttachment: (id, attachmentId) => call('DELETE', `/api/ciphers/${encodeURIComponent(id)}/attachment/${encodeURIComponent(attachmentId)}`),
 
+    publicKey: (userId) => call('GET', `/api/users/${encodeURIComponent(userId)}/public-key`),
+    createOrganisation: (body) => call('POST', '/api/organizations', { json: body }),
+    deleteOrganisation: (org, hash) => call('DELETE', `/api/organizations/${encodeURIComponent(org)}`, { json: { masterPasswordHash: hash } }),
+    members: (org) => call('GET', `/api/organizations/${encodeURIComponent(org)}/users?includeCollections=true`),
+    invite: (org, body) => call('POST', `/api/organizations/${encodeURIComponent(org)}/users/invite`, { json: body }),
+    confirm: (org, member, key) => call('POST', `/api/organizations/${encodeURIComponent(org)}/users/${encodeURIComponent(member)}/confirm`, { json: { key } }),
+    editMember: (org, member, body) => call('PUT', `/api/organizations/${encodeURIComponent(org)}/users/${encodeURIComponent(member)}`, { json: body }),
+    removeMember: (org, member) => call('DELETE', `/api/organizations/${encodeURIComponent(org)}/users/${encodeURIComponent(member)}`),
+    collectionDetails: (org) => call('GET', `/api/organizations/${encodeURIComponent(org)}/collections/details`),
+    createCollection: (org, body) => call('POST', `/api/organizations/${encodeURIComponent(org)}/collections`, { json: body }),
+    updateCollection: (org, id, body) => call('PUT', `/api/organizations/${encodeURIComponent(org)}/collections/${encodeURIComponent(id)}`, { json: body }),
+    deleteCollection: (org, id) => call('DELETE', `/api/organizations/${encodeURIComponent(org)}/collections/${encodeURIComponent(id)}`),
+    createSharedItem: (cipher, collectionIds) => call('POST', '/api/ciphers/create', { json: { cipher, collectionIds } }),
+    shareItem: (id, body) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/share`, { json: body }),
+    itemCollections: (id, body) => call('PUT', `/api/ciphers/${encodeURIComponent(id)}/collections_v2`, { json: body }),
+
     deleteAccount: (hash) => call('DELETE', '/api/accounts', { json: { masterPasswordHash: hash } }),
 
     createFolder: (body) => call('POST', '/api/folders', { json: body }),

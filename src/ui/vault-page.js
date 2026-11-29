@@ -11,6 +11,8 @@ import { loadSettings } from '../lib/prefs.js';
 import { DEFAULT_SETTINGS } from '../model/settings.js';
 
 export const REFRESH = 60 * 1000;
+const DATA = ['items', 'folders', 'organisations', 'collections', 'waiting', 'creator', 'userId'];
+const dataOf = (result) => Object.fromEntries(DATA.map((k) => [k, result[k]]).filter(([, v]) => v !== undefined));
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
 export function VaultPage({ active = true }) {
@@ -91,14 +93,34 @@ export function VaultPage({ active = true }) {
   const queue = useRef(Promise.resolve());
   const run = useCallback((job) => {
     const next = queue.current.then(job).then(
-      (result) => { setData({ items: result.items, folders: result.folders }); return { ...result, ok: true }; },
+      (result) => { setData(dataOf(result)); return { ...result, ok: true }; },
       (error) => ({ ok: false, ...failed(error) }),
     );
     queue.current = next;
     return next;
   }, [failed]);
   const done = (job) => run(job).then((r) => r.ok);
+  /** A question to the server that changes nothing: an ended session still locks. */
+  const ask = (job) => job().catch((error) => { if (error.code === 'ended' || error.code === 'locked') lock(t('locked.ended')); throw error; });
+  const sharing = {
+    create: (name, collection) => run(() => vault.shared.create(name, collection)).then((r) => (r.ok ? r : null)),
+    invite: (org, email, access) => done(() => vault.shared.invite(org, email, access)),
+    confirm: (org, member, publicKey) => done(() => vault.shared.confirm(org, member, publicKey)),
+    setAccess: (org, member, access) => done(() => vault.shared.setAccess(org, member, access)),
+    removeMember: (org, member) => done(() => vault.shared.removeMember(org, member)),
+    saveCollection: (org, name, id) => done(() => vault.shared.saveCollection(org, name, id)),
+    removeCollection: (org, id) => done(() => vault.shared.removeCollection(org, id)),
+    move: (item, org, ids) => done(() => vault.shared.move(item, org, ids)),
+    setCollections: (item, ids) => done(() => vault.shared.setCollections(item, ids)),
+    members: (org) => ask(() => vault.shared.members(org)),
+    people: () => ask(() => vault.shared.people()),
+    myFingerprint: () => ask(() => vault.shared.myFingerprint()),
+    fingerprintOf: (userId) => ask(() => vault.shared.fingerprintOf(userId).catch((error) => { api.toast.error(t('error.save')); throw error; })),
+    // Says its own errors: a wrong master password belongs beside its field.
+    destroy: async (org, master) => { setData(dataOf(await vault.shared.destroy(org, master))); },
+  };
   const actions = {
+    shared: sharing,
     save: (item) => run(() => vault.save(item)),
     trash: (id) => done(() => vault.trash(id)),
     restore: (id) => done(() => vault.restore(id)),

@@ -1,6 +1,6 @@
 // See run.sh. Everything here is throwaway: the account, its password and the server.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { realVault } from '../../src/lib/session.js';
 import { fromBitwarden, fromCsv, readImport } from '../../src/model/import.js';
 import { unprotect } from '../../src/model/export.js';
@@ -23,14 +23,14 @@ for (let i = 0; ; i += 1) {
 const send = (method, path, { headers, body }) => fetch(SERVER + path, { method, headers, body });
 
 /** What the plugin is given in Bulwark, with the proxy and vault-service stood in for. */
-const host = (() => {
+const hostFor = (email, creator) => {
   const stored = new Map();
   return {
     storage: { get: async (k) => stored.get(k), set: async (k, v) => { stored.set(k, v); } },
     proxy: {
       accounts: async () => [{ credentialId: 'service', connected: true, origin: SERVER }],
       async fetch(_credential, url, init) {
-        if (url === `${SERVER}/me`) return { status: 200, body: JSON.stringify({ state: 'ready', email: EMAIL }) };
+        if (url === `${SERVER}/me`) return { status: 200, body: JSON.stringify({ state: 'ready', email, creator }) };
         const headers = { ...init.headers };
         if (headers['x-vault-token']) { headers.authorization = headers['x-vault-token']; delete headers['x-vault-token']; }
         const res = await fetch(url, { method: init.method ?? 'GET', headers, body: init.body });
@@ -39,7 +39,8 @@ const host = (() => {
       },
     },
   };
-})();
+};
+const host = hostFor(EMAIL, true);
 
 const api = client(send, { authHeader: 'authorization' });
 
@@ -209,13 +210,124 @@ try {
   const opened = fromBitwarden(await unprotect(theirExport.protected, FILE_PASSWORD));
   check('the app reads their protected export', opened.items.length >= exported.count && opened.items.some((i) => i.name === 'Imported three' && i.login.password === 'p3-new'));
 
+  // ── shared vaults: two people, their client as the reference ──
+  const SECOND = 'second@konbi.test';
+  const SECOND_PASSWORD = `second ${PASSWORD}`;
+  await plain('/admin/invite', JSON.stringify({ email: SECOND }), { cookie });
+  const secondToken = await (await verification(SECOND)).json();
+  const secondMade = await newAccount(SECOND_PASSWORD, SECOND);
+  await plain('/identity/accounts/register/finish', JSON.stringify({ ...secondMade.registration, emailVerificationToken: secondToken }));
+  const second = realVault(hostFor(SECOND, false));
+  await second.status();
+  let his = await second.unlock(SECOND_PASSWORD);
+  const latest = async (who, now) => (await who.refresh()) ?? now;
+  const refusedBy = (job) => job().then(() => false, () => true);
+
+  check('only the named address creates a shared vault', await refusedBy(() => second.shared.create('Mine', 'x')));
+  mine = await vault.shared.create('konbi', 'Équipe');
+  const org = mine.organisations[0];
+  const team = mine.collections[0];
+  check('a shared vault is made, with one owner and one collection', org?.name === 'konbi' && org.owners === 1 && team?.name === 'Équipe' && !team.readOnly);
+  bw('sync');
+  check('their client reads it', JSON.parse(bw('list', 'organizations')).some((o) => o.id === org.id) && JSON.parse(bw('list', 'collections')).some((c) => c.id === team.id && c.name === 'Équipe'));
+
+  check('the phrase of one\'s own key is theirs', (await vault.shared.myFingerprint()) === bw('get', 'fingerprint', 'me'));
+  const phrase = await second.shared.myFingerprint();
+  const proofOfSecond = await vault.shared.fingerprintOf(his.userId);
+  check('both sides and their client say the same phrase for someone', proofOfSecond.phrase === phrase && bw('get', 'fingerprint', his.userId) === phrase);
+  check('the only owner\'s vault can\'t be deleted', await vault.destroy(PASSWORD).then(() => false, (e) => /last owner/i.test(e.message)));
+
+  mine = await vault.shared.invite(org.id, SECOND, { roles: { [team.id]: 'edit' } });
+  let people = await vault.shared.members(org.id);
+  const member = people.find((p) => p.email === SECOND);
+  check('someone added waits to be confirmed', member?.status === 1 && member.userId === his.userId);
+  his = await latest(second, his);
+  check('and is told so, without the key', his.waiting.map((o) => o.name).join() === 'konbi' && his.organisations.length === 0);
+  check('confirming needs the compared key', await refusedBy(() => vault.shared.confirm(org.id, member)));
+  mine = await vault.shared.confirm(org.id, member, proofOfSecond.publicKey);
+  his = await latest(second, his);
+  check('once confirmed they have the vault and the collection', his.organisations[0]?.name === 'konbi' && !his.organisations[0].manages && his.collections.map((c) => c.name).join() === 'Équipe' && !his.waiting.length);
+
+  // The export came back as a second copy: take the one with the file.
+  const original = () => mine.items.find((i) => i.id === changed.id);
+  const moving = original();
+  const secretWas = moving.login.password;
+  mine = await vault.shared.move(moving, org.id, [team.id]);
+  const moved = original();
+  check('an item moves in, with its history and file', moved.organizationId === org.id && !moved.unreadable && moved.login.password === secretWas
+    && moved.history.length >= 1 && moved.attachments[0]?.name === 'plan é.txt' && same(await vault.download(moved, moved.attachments[0]), content));
+  his = await latest(second, his);
+  const hisCopy = () => his.items.find((i) => i.id === moved.id);
+  check('the other person reads it all', hisCopy()?.login.password === secretWas && hisCopy().history.length >= 1 && hisCopy().editable
+    && same(await second.download(hisCopy(), hisCopy().attachments[0]), content));
+  check('and nothing of the personal vault', his.items.length === 1);
+  bw('sync');
+  const theirView = JSON.parse(bw('get', 'item', moved.id));
+  rmSync('/tmp/out/plan é.txt');
+  bw('get', 'attachment', 'plan é.txt', '--itemid', moved.id, '--output', '/tmp/out/');
+  check('their client reads the moved item and its file', theirView.organizationId === org.id && theirView.login.password === secretWas
+    && theirView.passwordHistory?.length >= 1 && same(readFileSync('/tmp/out/plan é.txt'), content));
+
+  // an item with a key of its own
+  bw('create', 'item', encode({ type: 1, name: 'Their own-key item', login: { username: 'k', password: 'pw-own-key' } }));
+  mine = await latest(vault, mine);
+  mine = await vault.shared.move(of('Their own-key item'), org.id, [team.id]);
+  his = await latest(second, his);
+  check('an item made by their client moves too', his.items.find((i) => i.name === 'Their own-key item')?.login.password === 'pw-own-key');
+
+  const made2 = await second.save({ type: TYPES.login, name: 'Made by the second', notes: '', favorite: false, folderId: null, fields: [], organizationId: org.id, collectionIds: [team.id], login: { username: 's', password: 'pw-second', totp: '', uris: [] } });
+  his = made2;
+  mine = await latest(vault, mine);
+  bw('sync');
+  check('a member creates directly in a collection', of('Made by the second')?.login.password === 'pw-second' && JSON.parse(bw('get', 'item', made2.id)).login.password === 'pw-second');
+  await new Promise((r) => setTimeout(r, 2500));
+  his = await second.save({ ...hisCopy(), login: { ...hisCopy().login, password: 'pw-edited-by-second' } });
+  mine = await latest(vault, mine);
+  check('a member\'s change reaches the others', original().login.password === 'pw-edited-by-second' && original().history[0].password === secretWas);
+
+  mine = await vault.shared.saveCollection(org.id, 'Direction');
+  const direction = mine.collections.find((c) => c.name === 'Direction');
+  mine = await vault.shared.saveCollection(org.id, 'Bureau', team.id);
+  his = await latest(second, his);
+  check('a renamed collection keeps who sees it', his.collections.map((c) => c.name).join() === 'Bureau' && !!hisCopy());
+  await new Promise((r) => setTimeout(r, 2500));
+  mine = await vault.shared.setCollections(original(), [direction.id]);
+  his = await latest(second, his);
+  check('an item moved to a collection they don\'t have is gone for them', !hisCopy() && original()?.collectionIds.join() === direction.id);
+
+  people = await vault.shared.members(org.id);
+  mine = await vault.shared.setAccess(org.id, people.find((p) => p.email === SECOND), { roles: { [team.id]: 'read', [direction.id]: 'read' } });
+  his = await latest(second, his);
+  check('read access reads', hisCopy()?.login.password === 'pw-edited-by-second' && !hisCopy().editable);
+  check('and doesn\'t write', await refusedBy(() => second.save({ ...hisCopy(), editable: true, name: 'no' }))
+    && await refusedBy(() => second.save({ type: TYPES.note, name: 'no', notes: 'no', fields: [], organizationId: org.id, collectionIds: [team.id] })));
+  check('a member can\'t manage', await refusedBy(() => second.shared.members(org.id)) && await refusedBy(() => second.shared.saveCollection(org.id, 'no')));
+
+  mine = await vault.shared.removeCollection(org.id, direction.id);
+  mine = await vault.shared.removeMember(org.id, member.id);
+  his = await latest(second, his);
+  check('someone removed loses it all', !his.organisations.length && !his.collections.length && !his.items.length);
+
+  mine = await vault.shared.invite(org.id, SECOND, { owner: true });
+  people = await vault.shared.members(org.id);
+  const again = await vault.shared.fingerprintOf(his.userId);
+  mine = await vault.shared.confirm(org.id, people.find((p) => p.email === SECOND), again.publicKey);
+  his = await latest(second, his);
+  check('a second owner sees every item and manages', mine.organisations[0].owners === 2 && his.organisations[0].manages && his.items.filter((i) => i.organizationId).length === 3
+    && his.items.every((i) => !i.unreadable) && (await second.shared.members(org.id)).length === 2);
+
+  check('deleting a shared vault asks for the master password', await vault.shared.destroy(org.id, `${PASSWORD}x`).then(() => false, (e) => e.code === 'integrity'));
+  mine = await vault.shared.destroy(org.id, PASSWORD);
+  his = await latest(second, his);
+  check('a deleted shared vault is gone for everyone', !mine.organisations.length && !mine.items.some((i) => i.organizationId) && !his.organisations.length && !his.items.length);
+
   check('deleting the vault asks for the master password', await vault.destroy(`${PASSWORD}x`).then(() => false, (e) => e.code === 'integrity'));
   await vault.destroy(PASSWORD);
   const gone = await unlockWith(PASSWORD, EMAIL, kdf);
   check('the deleted vault can\'t be signed in to', await api.signIn(EMAIL, gone.hash, newDeviceId()).then(() => false, (e) => e.status === 400));
 } catch (error) {
   // Their output may repeat what was typed: only the error text, without the secrets.
-  const said = String(error.stderr || error.message).split(PASSWORD).join('***').slice(0, 600);
+  const said = `${String(error.stderr || error.message).split(PASSWORD).join('***').slice(0, 600)} ${String(error.stack ?? '').split('\n').filter((l) => l.includes('/w/')).slice(0, 4).join(' | ')}`;
   check('Bitwarden\'s client', false, said);
 }
 

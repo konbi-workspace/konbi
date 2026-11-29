@@ -3,13 +3,15 @@ import { TYPES } from './items.js';
 
 export const VIEWS = Object.freeze(['all', 'favourites', 'login', 'card', 'identity', 'note', 'trash']);
 
-/** Whether an item belongs to a view: one of VIEWS, or "folder:<id>". */
+/** Whether an item belongs to a view: one of VIEWS, "folder:<id>", "org:<id>" or "col:<id>". */
 export function inView(item, view) {
   if (view === 'trash') return !!item.deletedDate;
   if (item.deletedDate) return false;
   if (view === 'all') return true;
   if (view === 'favourites') return item.favorite;
   if (view.startsWith('folder:')) return item.folderId === view.slice(7);
+  if (view.startsWith('org:')) return item.organizationId === view.slice(4);
+  if (view.startsWith('col:')) return (item.collectionIds ?? []).includes(view.slice(4));
   return item.type === TYPES[view];
 }
 

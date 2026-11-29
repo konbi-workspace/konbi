@@ -23,7 +23,7 @@ docker network create "$net" >/dev/null
 docker run -d --name "$net-vw" --network "$net" --network-alias vw -v "$tls:/tls:ro" \
   -e ADMIN_TOKEN -e DOMAIN=https://vw -e ROCKET_PORT=443 -e 'ROCKET_TLS={certs="/tls/cert.pem",key="/tls/key.pem"}' \
   -e SIGNUPS_ALLOWED=false -e INVITATIONS_ALLOWED=false -e WEB_VAULT_ENABLED=false -e ENABLE_WEBSOCKET=false \
-  -e SENDS_ALLOWED=false -e DISABLE_ICON_DOWNLOAD=true -e PASSWORD_HINTS_ALLOWED=false \
+  -e ORG_CREATION_USERS=proof@konbi.test -e SENDS_ALLOWED=false -e DISABLE_ICON_DOWNLOAD=true -e PASSWORD_HINTS_ALLOWED=false \
   -e I_REALLY_WANT_VOLATILE_STORAGE=true "$VAULTWARDEN" >/dev/null
 sleep 3
 [ "$(docker inspect -f '{{.State.Running}}' "$net-vw")" = true ] || { docker logs "$net-vw" 2>&1 | tail -15; exit 1; }

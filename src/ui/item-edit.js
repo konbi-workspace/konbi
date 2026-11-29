@@ -6,6 +6,7 @@ import { Button, Field, Input, Row, Select, Switch, Text, Textarea, ToolbarButto
 import { SECTION_FIELDS, TYPES } from '../model/items.js';
 import { DEFAULTS } from '../model/password.js';
 import { Generator } from './generator.js';
+import { writable } from '../model/shared.js';
 
 const SECRET = new Set(['password', 'code', 'number', 'ssn', 'passportNumber', 'licenseNumber']);
 const SECTION = { [TYPES.login]: 'login', [TYPES.card]: 'card', [TYPES.identity]: 'identity' };
@@ -28,7 +29,7 @@ function SecretInput({ api, label, value, onChange, testid, extra }) {
       extra || null));
 }
 
-export function ItemEdit({ api, item, folders, generatorDefaults = DEFAULTS, onSave, onCancel }) {
+export function ItemEdit({ api, item, folders, data = {}, generatorDefaults = DEFAULTS, onSave, onCancel }) {
   const t = api.i18n.t;
   const [draft, setDraft] = useState(() => ({ ...item, fields: item.fields.map((f) => ({ ...f })) }));
   const [busy, setBusy] = useState(false);
@@ -93,6 +94,11 @@ export function ItemEdit({ api, item, folders, generatorDefaults = DEFAULTS, onS
           key, size: 'sm', variant: 'secondary', icon: 'plus',
           onClick: () => set({ fields: [...draft.fields, { type, name: '', value: type === 2 ? 'false' : '', linkedId: null }] }),
         }, t(`edit.${key}`))))),
+    // Where a new item is created; an existing one moves with "Move to a shared vault".
+    item.id || !writable(data).length ? null : h(Field, { label: t('field.vault') },
+      h(Select, { block: true, value: draft.collectionIds?.[0] ?? '', 'data-testid': 'edit-vault',
+        onChange: (v) => { const c = writable(data).find((x) => x.id === v); set({ organizationId: c?.organizationId ?? null, collectionIds: c ? [c.id] : [] }); },
+        options: [{ value: '', label: t('shared.mine') }, ...writable(data).map((c) => ({ value: c.id, label: `${data.organisations.find((o) => o.id === c.organizationId)?.name} / ${c.name}` }))] })),
     h(Field, { label: t('field.folder') },
       h(Select, { block: true, value: draft.folderId ?? '', 'data-testid': 'edit-folder', onChange: (v) => set({ folderId: v || null }),
         options: [{ value: '', label: t('folder.none') }, ...folders.map((f) => ({ value: f.id, label: f.name }))] })),

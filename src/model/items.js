@@ -5,7 +5,7 @@
 // per-item keys) survives.
 import { random, toBase64, utf8 } from '../crypto/bytes.js';
 import { VaultError } from '../crypto/errors.js';
-import { decryptBytes, decryptText, encryptText, symmetricKey } from '../crypto/symmetric.js';
+import { decryptBytes, decryptText, encryptBytes, encryptText, symmetricKey } from '../crypto/symmetric.js';
 
 export const TYPES = Object.freeze({ login: 1, note: 2, card: 3, identity: 4 });
 const SECTION = { 1: 'login', 3: 'card', 4: 'identity' };
@@ -33,7 +33,7 @@ export async function itemKey(raw, keys) {
 export async function decryptItem(raw, keys) {
   const base = {
     id: raw.id, type: raw.type, folderId: raw.folderId ?? null, organizationId: raw.organizationId ?? null,
-    favorite: !!raw.favorite, revisionDate: raw.revisionDate, deletedDate: raw.deletedDate ?? null,
+    favorite: !!raw.favorite, revisionDate: raw.revisionDate, deletedDate: raw.deletedDate ?? null, collectionIds: raw.collectionIds ?? [],
     editable: raw.edit !== false && Object.values(TYPES).includes(raw.type), reprompt: raw.reprompt ?? 0, raw,
   };
   try {
@@ -67,6 +67,28 @@ export async function decryptItem(raw, keys) {
   }
 }
 
+const SEALED = /^2\.[A-Za-z0-9+/=]+\|[A-Za-z0-9+/=]+\|[A-Za-z0-9+/=]+$/;
+const CARRIED = ['name', 'notes', 'fields', 'login', 'card', 'identity', 'secureNote', 'passwordHistory', 'attachments'];
+
+/**
+ * An item's server copy with every encrypted value moved from one key to another, including
+ * what this plugin doesn't show (passkeys, other clients' additions). Used when an item
+ * changes vaults.
+ */
+export async function reseal(raw, from, to) {
+  const walk = async (value) => {
+    if (typeof value === 'string') return SEALED.test(value) ? encryptBytes(await decryptBytes(value, from), to) : value;
+    if (Array.isArray(value)) return Promise.all(value.map(walk));
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([k, v]) => [k, await walk(v)])));
+    }
+    return value;
+  };
+  const out = { ...raw };
+  for (const part of CARRIED) if (raw[part] !== undefined && raw[part] !== null) out[part] = await walk(raw[part]);
+  return out;
+}
+
 async function checksum(uri) {
   return toBase64(await crypto.subtle.digest('SHA-256', utf8(uri)));
 }
@@ -79,6 +101,8 @@ export async function encryptItem(item, keys, userId, now = new Date()) {
   const raw = item.raw ?? {};
   if (!Object.values(TYPES).includes(item.type)) throw new VaultError('unsupported', `item type ${item.type}`);
   if (item.unreadable) throw new VaultError('unsupported', 'an unreadable item is never overwritten');
+  // An item changes vaults only through reseal (lib/shared.js), never through an edit.
+  if (item.id && (raw.organizationId ?? null) !== (item.organizationId ?? null)) throw new VaultError('unsupported', 'an edit never moves an item');
   const key = await itemKey({ ...raw, organizationId: item.organizationId ?? null }, keys);
   const seal = async (value) => (value ? encryptText(value, key) : null);
   const body = {

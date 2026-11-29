@@ -1,7 +1,7 @@
 // An account's keys: made once when the vault is created, opened at each unlock (SPEC 7).
 import { random } from './bytes.js';
 import { DEFAULT_KDF, masterKey, normalizeEmail, signInHash, stretch } from './kdf.js';
-import { decryptWith, generatePair, importPrivateKey } from './rsa.js';
+import { decryptWith, generatePair, importPrivateKey, publicFrom } from './rsa.js';
 import { decryptBytes, encryptBytes, symmetricKey } from './symmetric.js';
 
 /** The derivation settings as Vaultwarden writes them. */
@@ -58,8 +58,10 @@ export async function unlockWith(password, email, kdf, { argon2id } = {}) {
     async open({ key, privateKey }) {
       try {
         const userKey = await symmetricKey(await decryptBytes(key, await stretch(master)));
-        const rsa = privateKey ? await importPrivateKey(await decryptBytes(privateKey, userKey)) : null;
-        return { userKey, privateKey: rsa };
+        if (!privateKey) return { userKey, privateKey: null, publicKey: null };
+        const pkcs8 = await decryptBytes(privateKey, userKey);
+        const publicKey = await publicFrom(pkcs8);
+        return { userKey, privateKey: await importPrivateKey(pkcs8), publicKey };      // clears pkcs8
       } finally {
         master.fill(0);
       }

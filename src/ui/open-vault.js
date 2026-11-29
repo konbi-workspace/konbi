@@ -9,6 +9,9 @@ import { Sidebar } from './shell.js';
 import { ItemView } from './item-view.js';
 import { ItemEdit, blank } from './item-edit.js';
 import { Tools } from './tools.js';
+import { SharedPage } from './shared-page.js';
+import { ItemSharing } from './sharing.js';
+import { writable } from '../model/shared.js';
 
 const LIST_WIDTH = 340;
 const NEW = [['login', 'key'], ['card', 'credit-card'], ['identity', 'user'], ['note', 'file-text']];
@@ -30,18 +33,34 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   const [confirm, setConfirm] = useState(null);       // 'item' | 'folder'
   const [renaming, setRenaming] = useState(null);
   const conflict = useRef(null);                      // an item the server changed meanwhile
+  const [removed, setRemoved] = useState([]);         // who was taken off a shared vault, and what they could open
 
   const folder = view.startsWith('folder:') ? data.folders.find((f) => f.id === view.slice(7)) : null;
   const list = shown(data.items, view, query, api.i18n.getLocale?.());
   const item = data.items.find((i) => i.id === selected) ?? null;
   const folderCounts = {};
   for (const i of data.items) if (!i.deletedDate && i.folderId) folderCounts[i.folderId] = (folderCounts[i.folderId] ?? 0) + 1;
-  // A folder removed elsewhere: back to everything.
-  useEffect(() => { if (view.startsWith('folder:') && !folder) setView('all'); }, [view, folder]);
+  const organisations = data.organisations ?? [];
+  const collections = data.collections ?? [];
+  const [kind, of] = view.split(':');
+  const targets = writable(data);
+  const here = kind === 'col' ? targets.find((c) => c.id === of) : kind === 'org' ? targets.find((c) => c.organizationId === of) : null;
+  const known = kind === 'folder' ? !!folder : kind === 'org' || kind === 'manage' ? organisations.some((o) => o.id === of)
+    : kind === 'col' ? collections.some((c) => c.id === of) : kind === 'waiting' ? (data.waiting ?? []).some((o) => o.id === of)
+      : kind !== 'setup' || (!organisations.length && !!data.creator);
+  // A folder or a shared vault removed elsewhere: back to everything. (A confirmation ends the waiting.)
+  useEffect(() => { if (!known) setView('all'); }, [known]);
+  const tallies = counts(data.items);
+  for (const o of organisations) tallies[`org:${o.id}`] = data.items.filter((i) => !i.deletedDate && i.organizationId === o.id).length;
+  for (const c of collections) tallies[`col:${c.id}`] = data.items.filter((i) => !i.deletedDate && (i.collectionIds ?? []).includes(c.id)).length;
 
   const go = (next) => { setView(next); setSelected(null); setEditing(null); setConfirm(null); setRenaming(null); setMenu(false); };
   const choose = (id) => { setSelected(id); setEditing(null); setConfirm(null); };
-  const create = (type) => { setSelected(null); setConfirm(null); setEditing(blank(TYPES[type], folder?.id ?? null)); };
+  const create = (type) => {
+    setSelected(null); setConfirm(null);
+    const shared = here ? { organizationId: here.organizationId, collectionIds: [here.id] } : {};
+    setEditing({ ...blank(TYPES[type], folder?.id ?? null), ...shared });
+  };
 
   const save = async (next) => {
     const latest = conflict.current === next.id ? data.items.find((i) => i.id === next.id) : null;
@@ -65,7 +84,7 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
       { id: 'rename', label: t('folder.rename'), icon: 'pencil', onSelect: () => setRenaming(folder.name) },
       { id: 'delete', label: t('folder.delete'), icon: 'trash', onSelect: () => setConfirm('folder') },
     ] }) : null,
-    view === 'trash' ? null : h(Menu, { icon: 'plus', label: t('list.new'), testid: 'new-menu', items: NEW.map(([type, icon]) => ({ id: type, icon, label: t(`new.${type}`), onSelect: () => create(type) })) })),
+    view === 'trash' || ((kind === 'org' || kind === 'col') && !here) ? null : h(Menu, { icon: 'plus', label: t('list.new'), testid: 'new-menu', items: NEW.map(([type, icon]) => ({ id: type, icon, label: t(`new.${type}`), onSelect: () => create(type) })) })),
   folder && renaming !== null ? h('form', {
     onSubmit: (e) => { e.preventDefault(); const name = renaming.trim(); setRenaming(null); if (name && name !== folder.name) void actions.saveFolder(name, folder.id); },
     style: { padding: '8px 12px', borderBottom: '1px solid var(--color-border)' },
@@ -82,6 +101,7 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
         h(Icon, { name: i.unreadable ? 'alert-triangle' : ITEM_ICONS[i.type] ?? 'key', size: 'md' })),
       title: h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 } },
         h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, i.unreadable ? t('list.unreadable') : i.name),
+        i.organizationId ? h('span', { style: { color: 'var(--color-muted-foreground)', display: 'flex', flex: 'none' }, title: t('shared.title') }, h(Icon, { name: 'users', size: 'xs' })) : null,
         i.favorite ? h('span', { style: { color: 'var(--color-warning)', display: 'flex', flex: 'none' }, title: t('view.favourites') }, h(Icon, { name: 'star', size: 'xs' })) : null),
       subtitle: subtitle(i) || t(`type.${i.type}`),
     })),
@@ -98,11 +118,12 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   if (editing) {
     bar = h(Toolbar, null, back, title(editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`)), h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'x', label: t('common.cancel'), compact: true, onClick: () => setEditing(null) }));
-    body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, generatorDefaults: settings.generator, onSave: save, onCancel: () => setEditing(null) });
+    body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, data, generatorDefaults: settings.generator, onSave: save, onCancel: () => setEditing(null) });
   } else if (item) {
     const trashed = !!item.deletedDate;
+    const fixed = item.raw?.edit === false;           // shared with this person to read only
     bar = h(Toolbar, null, back, title(item.unreadable ? t('list.unreadable') : item.name), h(ToolbarSpacer, null),
-      trashed ? [
+      fixed ? null : trashed ? [
         h(ToolbarButton, { key: 'restore', icon: 'restore', label: t('item.restore'), onClick: () => void actions.restore(item.id) }),
         h(ToolbarButton, { key: 'remove', icon: 'trash-x', label: t('item.deleteForever'), compact: true, danger: true, onClick: () => setConfirm('item') }),
       ] : [
@@ -113,8 +134,9 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
       narrow ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: close }));
     body = [
       confirm === 'item' ? h(Confirm, { key: 'confirm', text: t('item.deleteQ', { name: item.name }), yes: t('item.deleteForever'), no: t('common.cancel'), onNo: () => setConfirm(null), onYes: async () => { if (await actions.remove(item.id)) close(); } }) : null,
-      !item.editable && !item.unreadable ? h('div', { key: 'ro', style: { padding: '12px 16px 0' } }, h(Alert, { tone: 'info' }, t('item.readOnly'))) : null,
-      h(ItemView, { key: item.id, api, item, actions, folder: data.folders.find((f) => f.id === item.folderId) }),
+      !item.editable && !item.unreadable ? h('div', { key: 'ro', style: { padding: '12px 16px 0' } }, h(Alert, { tone: 'info' }, t(fixed ? 'item.readOnlyShared' : 'item.readOnly'))) : null,
+      h(ItemView, { key: item.id, api, item, actions, folder: data.folders.find((f) => f.id === item.folderId),
+        sharing: item.unreadable ? null : h(ItemSharing, { api, item, data, actions }) }),
     ];
   }
 
@@ -125,12 +147,15 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
       body ?? h(EmptyState, { icon: 'lock-open', title: t('pane.nothing'), description: t('pane.hint') })));
 
   const sidebar = h(Sidebar, {
-    api, narrow, view, counts: counts(data.items), folders: data.folders, folderCounts, onView: go, onClose: () => setMenu(false), onLock,
+    api, narrow, view, data, counts: tallies, folders: data.folders, folderCounts, onView: go, onClose: () => setMenu(false), onLock,
     onNewFolder: (name) => actions.saveFolder(name),
   });
   const tools = view === 'tools'
     ? h(Tools, { api, narrow, data, actions, onMenu: () => setMenu(true), onOpenItem: (id) => { go('all'); setSelected(id); } })
-    : null;
+    : kind === 'setup' || kind === 'manage' || kind === 'waiting'
+      ? h(SharedPage, { api, narrow, data: { ...data, organisations, collections, waiting: data.waiting ?? [] }, view, actions, onMenu: () => setMenu(true), onView: go,
+        onOpenItem: (id) => { go('all'); setSelected(id); }, removed, onRemoved: (entry) => setRemoved((r) => [...r.filter((x) => x.name !== entry.name), entry]) })
+      : null;
   return h('div', { 'data-testid': 'vault-open', style: { display: 'flex', flex: 1, minHeight: 0, color: 'var(--color-foreground)' } },
     narrow ? (menu ? sidebar : null) : sidebar,
     tools ?? (narrow ? (open ? pane : listColumn) : [h('div', { key: 'list', style: { display: 'contents' } }, listColumn), h('div', { key: 'pane', style: { display: 'contents' } }, pane)]));

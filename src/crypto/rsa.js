@@ -16,6 +16,21 @@ export async function generatePair() {
   };
 }
 
+/**
+ * The public key belonging to a private one (PKCS#8 bytes), as base64 (SPKI): one's own
+ * public key is never taken from the server, which could answer with another.
+ */
+export async function publicFrom(bytes) {
+  try {
+    const whole = await crypto.subtle.importKey('pkcs8', bytes, OAEP, true, ['decrypt']);
+    const { kty, n, e } = await crypto.subtle.exportKey('jwk', whole);
+    const half = await crypto.subtle.importKey('jwk', { kty, n, e, ext: true }, OAEP, true, ['encrypt']);
+    return toBase64(await crypto.subtle.exportKey('spki', half));
+  } catch {
+    throw new VaultError('format', 'not a private key');
+  }
+}
+
 export async function importPrivateKey(bytes) {
   try {
     return await crypto.subtle.importKey('pkcs8', bytes, OAEP, false, ['decrypt']);
