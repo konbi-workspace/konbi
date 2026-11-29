@@ -106,7 +106,7 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
 
   const state = status === 'saving' ? t('editor.saving') : status === 'loading' ? t('editor.loading') : dirty ? t('editor.unsaved') : status === 'ready' ? t('editor.saved') : '';
   const buttons = [
-    ...editor.exports.map((f) => h(ToolbarButton, { key: f, icon: f === 'pdf' ? 'file-type-pdf' : 'photo', label: t(f === 'pdf' ? 'editor.pdf' : `draw.export.${f}`), compact: !!head || f === 'pdf', disabled: status !== 'ready', onClick: () => void exportAs(f) })),
+    ...editor.exports.map((f) => h(ToolbarButton, { key: f, icon: `file-type-${f}`, label: t(f === 'pdf' ? 'editor.pdf' : `draw.export.${f}`), compact: !!head || f === 'pdf', disabled: status !== 'ready', onClick: () => void exportAs(f) })),
     h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() }),
   ];
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
