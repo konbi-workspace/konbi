@@ -49,11 +49,10 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
         sign_in(page); page.wait_for_timeout(2000)
-        # The Preview button on a selected file.
+        # A selected file opens in the reading pane (e2e_drive_pane.py).
         page.goto(f"https://mail.{D}/en/apps/drive/files/" + urllib.parse.quote(f"{TOP}/plain.txt"), wait_until="load")
         page.wait_for_timeout(4000)
         f = page_frame(page, "My files")
-        f.get_by_role("button", name="Preview").click(); page.wait_for_timeout(2500)
         ed = f.locator("[data-testid=drive-text-editor]")
         ok["text"] = ed.input_value() == "héllo\n"
         ed.fill("changed\n"); f.get_by_role("button", name="Save").click(); page.wait_for_timeout(2500)
