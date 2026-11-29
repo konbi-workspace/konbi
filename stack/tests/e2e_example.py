@@ -35,6 +35,12 @@ with sync_playwright() as p:
 
     f = open_(f"apps/projects/p/{SLUG}", NAME, "project-overview", 9000)
     ok["overview lists files, tasks, mail and team"] = has(f, "Joinery quote.pdf", "Approve the beam calculation", "Beam delivery", "Bob Test")
+    if f:       # each document with its type's icon, as in Drive (bulwark-projects 0.11.1)
+        rows = f.get_by_test_id("project-file")
+        looks = {rows.nth(i).inner_text().split("\n")[0].rsplit(".", 1)[-1]: rows.nth(i).locator("svg").first.get_attribute("class") for i in range(rows.count())}
+        colours = {ext: next((c for c in (k or "").split() if c.startswith("text-")), None) for ext, k in looks.items()}
+        print("document icons:", colours)
+        ok["documents have their type's icon"] = {"pdf", "jpg", "csv"} <= set(colours) and len({colours[x] for x in ("pdf", "jpg", "csv")}) == 3
     # The summary's links (bulwark-projects 0.11.0). The last needs the local AI running.
     for name, testid, address, wait in (("task", "summary-link-task", "/apps/tasks/task/", 20), ("event", "summary-link-event", "/calendar/agenda", 20),
                                         ("document", "summary-link-file", "/apps/drive/files/~view", 20), ("email", "summary-link-mail", "/mail/", 300)):
