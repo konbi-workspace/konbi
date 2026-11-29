@@ -53,6 +53,17 @@ describe.each(['vertical', 'horizontal'] as const)('navigation rail (%s)', (orie
   });
 });
 
+describe('collapsed rail tooltips', () => {
+  it('names the plugin only when the page is called something else', () => {
+    register();
+    act(() => pages.setPluginPages('drive', 'Drive', [{ id: 'files', title: 'Drive' }]));
+    const { container } = render(<NavigationRail orientation="vertical" collapsed />);
+    const title = (page: string) => container.querySelector(`[data-plugin-page-link="${page}"]`)!.getAttribute('title');
+    expect(title('drive/files')).toBe('Drive');
+    expect(title('kanban/board')).toBe('Board (Kanban)');
+  });
+});
+
 describe('phone tab bar with plugin pages', () => {
   it('keeps Settings out of the part that scrolls and scrolls to the open page', () => {
     const scrollIntoView = vi.fn();

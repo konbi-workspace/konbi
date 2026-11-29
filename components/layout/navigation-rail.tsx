@@ -710,7 +710,7 @@ export function NavigationRail({
               aria-current={isActive ? "page" : undefined}
               aria-label={(page.badge ?? 0) > 0 ? tShell("name_unread", { name: page.title, count: page.badge ?? 0 }) : collapsed ? page.title : undefined}
               data-badge={(page.badge ?? 0) > 0 ? page.badge : undefined}
-              title={collapsed ? `${page.title} (${page.pluginName})` : page.pluginName}
+              title={collapsed && page.pluginName !== page.title ? `${page.title} (${page.pluginName})` : collapsed ? page.title : page.pluginName}
               style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
               <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
