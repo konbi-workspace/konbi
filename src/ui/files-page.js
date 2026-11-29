@@ -55,7 +55,8 @@ function useNarrow(media = NARROW) {
   return narrow;
 }
 
-export function FilesPage({ path = '' }) {
+/** `active` is false while the page is kept loaded and the user is in another app. */
+export function FilesPage({ path = '', active = true }) {
   const api = getApi();
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn.origin) : null), [connection.conn?.origin]);
@@ -70,11 +71,11 @@ export function FilesPage({ path = '' }) {
         : connection.status === 'waiting' ? h(Button, { variant: 'secondary', onClick: () => connection.cancel() }, t('common.cancel')) : null,
     }));
   }
-  return h(App, { api, client, connection, path });
+  return h(App, { api, client, connection, path, active });
 }
 
 /** The menu on the left, the place on the right. */
-function App({ api, client, connection, path }) {
+function App({ api, client, connection, path, active }) {
   const narrow = useNarrow();
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
@@ -83,6 +84,12 @@ function App({ api, client, connection, path }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
+  // Coming back to the page: list again, files may have changed meanwhile.
+  const seen = useRef(active);
+  useEffect(() => {
+    if (active && !seen.current) changed();
+    seen.current = active;
+  }, [active]);
   // Drag and drop onto a folder: move there (SPEC F11). A selected item that moves
   // is followed to its new place.
   const move = async (source, folder) => {

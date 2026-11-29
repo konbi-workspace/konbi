@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0 (2026-11-29)
+
+- Drive **stays as you left it** while you use another app (webmail konbi21 or later): an open document, the PDF page you were on, an upload under way. The folder is listed again when you come back. Clicking Drive in the menu still opens Home.
+
 ## 0.28.1 (2026-11-29)
 
 - Documents open with EdenText 0.16.0 on konbi's server. Its **dictation is switched off** (like its AI assistant): a speech service must not hear what is said about your documents.
