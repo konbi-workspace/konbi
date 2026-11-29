@@ -1,5 +1,5 @@
-// One's settings (SPEC 8, M3), in the conversation's place and laid out as the app's own
-// settings: titled sections, a label with its control beside it, saved as chosen. Only
+// One's settings (SPEC 8, M3), on Chat's page of the webmail's Settings and laid out as the
+// webmail's own: titled sections, a label with its control beside it, saved as chosen. Only
 // the profile's texts wait for "Save".
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, DetailList, DetailRow, Field, Input, Loading, Section, Select, SettingRow, Switch, Tabs, Textarea } from '@plugin-host/ui';
@@ -11,7 +11,6 @@ import { VoiceSettings } from './calls.js';
 import { useReactive, useSubscription } from './hooks.js';
 import { useWho } from './room.js';
 import { Rules } from './rules.js';
-import { Screen } from './screen.js';
 import { Face, muted } from './parts.js';
 
 const LABELS = { profile: 'Profile', account: 'Account', notifications: 'Notifications', composer: 'Writing', time: 'Time', voice: 'Voice and video' };
@@ -138,14 +137,14 @@ function Time({ server, services, me }) {
  * `route.tab` is one of SETTINGS; `all`: the menu's rooms, for the notification rules.
  * `onDevices`: opens the webmail's voice and video settings, where it has calls.
  */
-export function Settings({ server, services, route, all, narrow, onMenu, show, onDevices }) {
+export function Settings({ server, services, route, all, show, onDevices }) {
   const me = useReactive(() => {
     const user = server.viewerUser;
     return user && { ...user, settings: user.settings && { ...user.settings } };
   }, [server]);
   const offered = SETTINGS.filter((id) => id !== 'voice' || onDevices);
   const tab = offered.includes(route.tab) ? route.tab : 'profile';
-  const tabs = h('div', { style: { flex: 'none', padding: '0 8px' } }, h(Tabs, { label: 'Settings', value: tab, tabs: offered.map((id) => ({ id, label: LABELS[id] })), onChange: (to) => show(settingsPath(to)) }));
+  const tabs = h(Tabs, { label: 'Settings', value: tab, tabs: offered.map((id) => ({ id, label: LABELS[id] })), onChange: (to) => show(settingsPath(to)) });
   const pages = {
     profile: () => [h(Picture, { key: 'picture', server, services, me }), h(Details, { key: 'details', server, services, me })],
     account: () => h(Account, { server, services, me }),
@@ -154,7 +153,7 @@ export function Settings({ server, services, route, all, narrow, onMenu, show, o
     time: () => h(Time, { server, services, me }),
     voice: () => h(VoiceSettings, { onOpen: onDevices }),
   };
-  return h(Screen, { title: 'Settings', narrow, onMenu, toolbar: tabs },
-    h('div', { 'data-settings': tab, style: { maxWidth: 640, padding: '20px 16px 32px', display: 'flex', flexDirection: 'column', gap: 28 } },
+  return h('div', null, tabs,
+    h('div', { 'data-settings': tab, style: { padding: '20px 0 8px', display: 'flex', flexDirection: 'column', gap: 28 } },
       me ? pages[tab]() : h(Loading, { label: 'Reading your settings' })));
 }

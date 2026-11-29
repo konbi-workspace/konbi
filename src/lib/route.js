@@ -35,6 +35,9 @@ export function adminPath(what, id, room) {
   return ['admin', ADMIN_PANELS[what].section, what, ...(id ? [id, room].filter(Boolean).map(encodeURIComponent) : [])].join('/');
 }
 
+/** The form for a new room, in the group it was asked from. */
+export const newRoomPath = (groupId) => (groupId ? `new-room/${encodeURIComponent(groupId)}` : 'new-room');
+
 export const settingsPath = (tab = 'profile') => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
 
 export const notificationsPath = ({ status = 'all', type = 'all' } = {}) =>
@@ -47,6 +50,7 @@ export function parsePath(path = '') {
   const [kind, id, ...rest] = String(path).replace(/^\/+/, '').split('/');
   if (kind === 'design' || kind === 'proof') return { page: kind };
   if (kind === 'browse' || kind === 'new') return { page: 'chat', view: kind };
+  if (kind === 'new-room') return { page: 'chat', view: kind, ...(id ? { group: decodeURIComponent(id) } : {}) };
   const words = [id, ...rest];
   if (kind === 'notifications' && id === 'settings') {
     const [what, which] = rest;

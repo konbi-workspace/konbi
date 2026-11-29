@@ -4,7 +4,8 @@ A Bulwark plugin for team chat: every feature of [Chatto](https://chatto.run) (r
 threads, direct messages, files, search, calls, bots, moderation) inside Bulwark, in
 the same design as konbi's other apps. Part of konbi's stack (see `infra`).
 
-Status: **M5 Management** built (0.5.0): rooms, roles, members, moderation, bots, invite codes,
+Status: since 0.5.1 your status is set from the webmail's account menu, the avatar in the
+app bar (needs konbi-bulwark konbi18). **M5 Management** built (0.5.0): rooms, roles, members, moderation, bots, invite codes,
 server settings, system pages, event log and jobs, for those Chatto lets manage them. **M4 Calls** built (0.4.0); the call ports are open on the dev server, and a call
 from another network on real devices is still to try; M2 and M3 await a real day of use. The app "Chat"
 signs you in by itself, lists your rooms and direct messages with live unread marks, and
@@ -14,7 +15,8 @@ browsing, joining and leaving rooms, direct messages and notes to self, files, v
 link previews, in light, dark and phone layouts. Since 0.3.0 also:
 notifications with their rules, the app bar count and pop-ups, your presence and status,
 followed threads, search, the quick switcher (Ctrl/⌘ K), members and profiles, pinned
-messages, room notices, invitations and personal settings. Since 0.4.0 also calls:
+messages, room notices, invitations and personal settings (in the webmail's Settings,
+under Add-ons → Chat). Since 0.4.0 also calls:
 voice, camera and screen sharing, end-to-end encrypted, with a call bar across the
 webmail's apps (needs konbi-bulwark's call panel and `CHAT_CALLS_URL`). Management comes
 later. Plan, design and results: [SPEC.md](SPEC.md).

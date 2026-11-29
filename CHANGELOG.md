@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### 0.5.1
+
+- Your **status** is set from the webmail's account menu, the avatar at the foot of the
+  app bar (on a phone, at the top), from any app: Online, Away, Do not disturb, Look
+  offline, a status of your own and "Clear status". A dot on the avatar shows the choice.
+- Your **settings** of Chat are in the webmail's Settings, under **Add-ons → Chat**:
+  profile, account, notification rules, writing, time, and voice and video. A room's
+  "Notification rules" and the quick switcher's "Settings" lead there.
+- Chat's menu no longer ends with your picture and name, and has no Settings row: only
+  Administration, for those who have it.
+- **Anyone allowed to create a room** (on konbi: everyone) finds "New room" in Browse
+  rooms and a + beside each room group.
+- Needs konbi-bulwark konbi18; an older webmail offers no way to set a status, and no
+  way from Chat to its settings.
+
 ### 0.5.0 (M5 Management)
 
 - **Administration** (the shield beside your settings) for those who manage the server's

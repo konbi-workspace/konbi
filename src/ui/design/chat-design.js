@@ -28,8 +28,6 @@ function SampleMenu({ narrow, current, unread, open, close }) {
       { id: 'direct', label: 'Direct messages', action: add('New direct message'), rows: DIRECT.filter((d) => match(directName(d))).map((d) => row(d.id, { label: directName(d),
         lead: h(Face, { person: PEOPLE[d.people[0]], size: 'xs', presence: d.people.length === 1, ring: 'secondary' }) })) },
     ],
-    me: { person: { ...PEOPLE.you, presence: 'online' }, status: 'Sample content' },
-    meActions: h(ToolbarButton, { icon: 'settings', label: 'Chat settings', compact: true }),
   });
 }
 

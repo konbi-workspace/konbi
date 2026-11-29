@@ -3,12 +3,12 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, InfoBar, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { openSession, signedIn } from '../lib/session.js';
-import { conversationServices } from '../lib/services.js';
+import { openSettings } from '../lib/settings-link.js';
+import { Problem, useServer } from './server.js';
 import { person as toPerson } from '../lib/view.js';
 import { roomRules } from '../lib/actions.js';
 import { allRows, sidebar } from '../lib/rooms.js';
-import { adminPath, notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, settingsPath, threadsPath } from '../lib/route.js';
+import { adminPath, newRoomPath, notificationsPath, panelPath, parsePath, pathFor, plainPath, rowFor, threadsPath } from '../lib/route.js';
 import { timePreference } from '../lib/preferences.js';
 import { setTimePreference } from '../lib/timeline.js';
 import { pinPath } from '../lib/pins.js';
@@ -17,18 +17,17 @@ import { adminAccess, privilege } from '../lib/admin.js';
 import { sidebarTarget } from '../lib/links.js';
 import { activeCalls, roomCall } from '../lib/calls.js';
 import { CallBanner, callActions, useHostCall } from './calls.js';
-import { customStatus, presenceOf } from '../lib/status.js';
+import { customStatus } from '../lib/status.js';
 import { otherRelease, SERVER_RELEASE } from '../lib/version.js';
 import { AdminPanel, Administration } from './admin.js';
 import { BrowseRooms, NewMessage } from './browse.js';
+import { NewRoom } from './new-room.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
 import { Menu, RoomHeader } from './menu.js';
 import { Face, StatusMark } from './parts.js';
 import { Notifications } from './notifications.js';
-import { Settings } from './settings.js';
-import { StatusPopover } from './status.js';
 import { Threads } from './threads.js';
 import { nextUnread } from '../lib/next.js';
 import { catalogue } from '../lib/switcher.js';
@@ -42,37 +41,11 @@ import { PinsPanel } from './pins.js';
 import { RoomActions } from './room-actions.js';
 import { MessageStyles } from './styles.js';
 
-const PROBLEMS = {
-  'no-access': { icon: 'lock', title: 'Chat isn’t available', description: 'Your account may not have Chat, or the service can’t be reached. Try again in a minute.' },
-  unreachable: { icon: 'plug-connected-x', title: 'Chat can’t be reached', description: 'The server didn’t answer. Your messages are safe.' },
-  ended: { icon: 'lock', title: 'Chat isn’t available for your account', description: 'You were signed out of Chat.' },
-};
-
 const NOBODY = { subscribe: () => () => {} };
 
 const statusLine = (status) => (status ? `${status.emoji} ${status.text}` : undefined);
 
 const middle = (child) => h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 } }, child);
-
-/** The signed-in server, or what is wrong, and a way to try again. */
-function useServer() {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState({ server: null, problem: null });
-  useEffect(() => {
-    let live = true;
-    let stop = () => {};
-    setState({ server: null, problem: null });
-    (async () => {
-      const { server, ...session } = await openSession(getApi());
-      stop = server.onSessionEnded(() => live && setState({ server: null, problem: 'ended' }));
-      await signedIn(server);
-      const services = conversationServices(server, { storage: getApi().storage, ...session });
-      if (live) setState({ server, services, problem: null });
-    })().catch((error) => { if (live) setState({ server: null, problem: error?.message === 'no-access' ? 'no-access' : 'unreachable' }); });
-    return () => { live = false; stop(); };
-  }, [attempt]);
-  return { ...state, retry: () => setAttempt((n) => n + 1) };
-}
 
 export function ChatPage({ path }) {
   const { server, services, problem, retry } = useServer();
@@ -100,9 +73,6 @@ export function ChatPage({ path }) {
     // The live user carries the status; a member of the room list may lag behind.
     const statusOf = (id, known) => customStatus(server.projection.users.get(id)?.user ?? known);
     const statuses = new Map(members.map((m) => [m.id, statusOf(m.id, m)]));
-    const mine = me ? statusOf(me.id, me) : null;
-    const stored = (server.projection.users.get(server.viewerId)?.user ?? me)?.customStatus?.text;
-    const { preference } = services.presence;
     return {
       loading: server.roomList.isLoading,
       all: sidebar(common),
@@ -110,21 +80,20 @@ export function ChatPage({ path }) {
       rooms,
       faces,
       statuses,
-      mine: mine && { ...mine, raw: stored },
-      chosen: { ready: preference.ready, status: preference.status },
       attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
       maySend: !!server.permissions.canStartDMs,
       invites: route.panel === 'members' && !!roomRules(server.projection.rooms.get(route.id))?.invite,
       removes: route.panel === 'who' && !!roomRules(server.projection.rooms.get(route.id))?.remove,
       calls: activeCalls(server.projection.activeCalls),
       callRights: Object.fromEntries(rooms.map((r) => { const may = roomRules(server.projection.rooms.get(r.id)).may; return [r.id, `${may.callJoin ? 'j' : ''}${may.callStart ? 's' : ''}`]; })),
-      me: me ? person(me) : null,
       status: server.connection.status,
       version: server.serverInfo.version,
       admin: !!server.permissions.canManageServer,
       mode: privilege(server.projection.viewer),
       access: adminAccess(server.permissions, privilege(server.projection.viewer)),
       layout: route.view === 'admin' ? JSON.stringify(server.roomList.roomGroups) : '',
+      // Where one may create a room.
+      makes: server.roomList.roomGroups.filter((g) => g.viewerCanCreateRoom).map((g) => ({ id: g.id, name: g.name })),
     };
   }, [server, query, addresses, pictures, route.panel, route.id, route.view]);
 
@@ -140,7 +109,6 @@ export function ChatPage({ path }) {
     return () => clearTimeout(timer);
   }, [server, until]);
   const web = useSubscription(services?.people ?? NOBODY, () => services?.people.web);
-  const [mineAt, setMineAt] = useState(null);             // one's status: the button it opens at
   const [coming, setComing] = useState(null);             // a room just joined or started
   const [switching, setSwitching] = useState(false);      // the quick switcher is open
   const keys = useRef({});
@@ -163,14 +131,16 @@ export function ChatPage({ path }) {
   const openId = data ? rowFor(route, allRows(data.all))?.id : undefined;
   useEffect(() => { if (openId) services.recents.add(`room ${openId}`); }, [openId]);
 
-  if (problem) {
-    const text = PROBLEMS[problem];
-    return h('div', { 'data-testid': 'problem', style: { display: 'flex', height: '100%' } }, middle(h(EmptyState, { ...text, actions: h(Button, { icon: 'refresh', onClick: retry }, 'Retry') })));
-  }
+  if (problem) return h(Problem, { problem, retry });
   if (!data || data.loading) return h('div', { style: { display: 'flex', height: '100%' } }, middle(h(Loading, { label: 'Opening Chat' })));
 
   const open = rowFor(route, allRows(data.all));
-  const show = (to) => { setMenu(false); void getApi().ui.openPage('chat', to); };
+  // Chat's settings are in the webmail's Settings; everything else is a place of this page.
+  const show = (to) => {
+    setMenu(false);
+    if (parsePath(to).view === 'settings') void openSettings(getApi(), to);
+    else void getApi().ui.openPage('chat', to);
+  };
   const go = (row, thread) => show(pathFor(row, thread));
   const leave = async (row) => {
     const sure = await getApi().ui.confirm({ title: `Leave #${row.name}?`, message: 'You can join it again from “Browse rooms”.', confirmLabel: 'Leave' });
@@ -195,7 +165,9 @@ export function ChatPage({ path }) {
     else if (to) Promise.resolve(getApi().ui.openExternalUrl(to.external)).catch(() => getApi().toast.error('The link couldn’t be opened.'));
     else getApi().toast.error('The link couldn’t be opened.');
   } });
-  const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, rows: g.entries.map((e) => (e.kind === 'link' ? toLink(e) : toRow(e))) }));
+  const makes = new Set(data.makes.map((g) => g.id));
+  const make = (g) => (makes.has(g.id) && !query ? h(ToolbarButton, { icon: 'plus', label: `New room in ${g.name}`, compact: true, onClick: () => show(newRoomPath(g.id)) }) : null);
+  const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, action: make(g), rows: g.entries.map((e) => (e.kind === 'link' ? toLink(e) : toRow(e))) }));
   // An open direct message is listed before anything is written in it.
   const fresh = !query && open && data.all.hidden.some((r) => r.id === open.id) ? [open] : [];
   const directs = [...fresh, ...data.found.direct];
@@ -213,16 +185,9 @@ export function ChatPage({ path }) {
       { key: 'search', icon: 'search', label: 'Search', active: route.view === 'search', onClick: () => show('search') },
       { key: 'threads', icon: 'messages', label: 'Threads', active: route.view === 'threads', onClick: () => show(threadsPath()) },
     ],
-    // Your face shows what others see of you; the words, what you chose.
-    me: data.me ? {
-      person: { ...data.me, presence: data.chosen.ready ? presenceOf(data.chosen.status)?.dot : undefined },
-      status: away ? 'Reconnecting…' : [data.chosen.ready ? presenceOf(data.chosen.status)?.label : 'Connected', data.mine?.text].filter(Boolean).join(' · '),
-      mark: data.mine, onClick: (e) => setMineAt(e.currentTarget),
-    } : null,
-    meActions: [
-      data.access.offered ? h(ToolbarButton, { key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: 'Administration', compact: true, active: route.view === 'admin', onClick: () => show(adminPath()) }) : null,
-      h(ToolbarButton, { key: 'settings', icon: 'settings', label: 'Settings', compact: true, active: route.view === 'settings', onClick: () => show(settingsPath()) }),
-    ],
+    // One's status is in the webmail's account menu (lib/status-menu.js), one's settings
+    // in its Settings (ui/settings-section.js).
+    foot: data.access.offered ? [{ key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: 'Administration', active: route.view === 'admin', onClick: () => show(adminPath()) }] : [],
   });
 
   const calls = services ? callActions(services, refresh) : null;
@@ -257,11 +222,13 @@ export function ChatPage({ path }) {
         else services.rooms.startDM([item.person.id]).then((room) => screen.onOpen(room.id)).catch(() => getApi().toast.error('The direct message couldn’t be started.'));
       } });
   };
-  const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms })
+  const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms, onNew: data.makes.length ? () => show(newRoomPath()) : undefined })
+    : route.view === 'new-room' ? h(NewRoom, { ...screen, key: route.group ?? '', groups: data.makes, groupId: route.group })
     : route.view === 'new' ? h(NewMessage, screen)
     : route.view === 'notifications' ? h(Notifications, list)
     : route.view === 'threads' ? h(Threads, list)
-    : route.view === 'settings' ? h(Settings, { ...list, all: data.all, onDevices: host.available ? calls.settings : undefined })
+    // An address from before the settings moved. No redirect: the way back would lead here again.
+    : route.view === 'settings' ? middle(h(EmptyState, { icon: 'settings', title: 'Chat’s settings are in Settings', actions: h(Button, { icon: 'settings', onClick: () => void openSettings(getApi(), path) }, 'Open settings') }))
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
     : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout, rooms: data.rooms })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
@@ -314,6 +281,5 @@ export function ChatPage({ path }) {
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
       narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : aside ?? main)
         : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), aside]),
-    switching ? switcher() : null,
-    mineAt ? h(StatusPopover, { anchor: mineAt, narrow, services, presence: services.presence, chosen: data.chosen, current: data.mine, onClose: () => setMineAt(null) }) : null);
+    switching ? switcher() : null);
 }

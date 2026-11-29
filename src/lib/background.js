@@ -1,15 +1,17 @@
 // What runs while the webmail is open, on any of its pages (SPEC 7): the person is
-// present in Chat, the app bar counts what needs attention, and a new notification
-// pops up unless they chose "Do not disturb". No live connection: it reads every few
-// seconds.
-import { connectEndpoint } from '@chatto/client/api/connect';
+// present in Chat, the app bar counts what needs attention, the account menu holds their
+// status, and a new notification pops up unless they chose "Do not disturb". No live
+// connection: it reads every few seconds.
 import { createNotificationAPI, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { createPresenceAPI } from '@chatto/client/api/presence';
+import { deleteCustomStatus } from '@chatto/client/api/userStatus';
+import { getCurrentUserViaConnect } from '@chatto/client/api/viewer';
 import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { callChanged } from './calls.js';
 import { important, summary, targetPath } from './notify.js';
+import { createStatusMenu } from './status-menu.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
-import { API, SERVICE, proxyFetch, renewal, ticket } from './transport.js';
+import { connectChat } from './transport.js';
 
 export const POLL_MS = 15_000;
 export const SETTLE_MS = 3000;                            // time for an open conversation to read it
@@ -81,6 +83,11 @@ let voice = null;                                         // Chatto's calls, onc
 /** The webmail's word on a call of Chat's (api.calls): Chatto hears when one ends. */
 export const callEvent = (event) => (voice ? callChanged(voice, event) : Promise.resolve());
 
+let statusMenu = null;                                    // the account menu's, once started
+
+/** A press on one of Chat's entries in the account menu. */
+export const accountPressed = (id) => (statusMenu ? statusMenu.press(id) : Promise.resolve());
+
 export function opened(api, tag) {
   return api.ui.openPage('chat', targets.get(tag) ?? 'notifications');
 }
@@ -90,21 +97,24 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
   let stop = null;
   let again = null;
   const start = async () => {
-    const accounts = await api.proxy.accounts();
-    const origin = (id) => accounts.find((a) => a.credentialId === id && a.connected)?.origin;
-    const chat = origin(API);
-    const service = origin(SERVICE);
-    if (!chat || !service) throw new Error('no-access');
     // As in the page (lib/session.js): the library's requests go through the proxy.
-    const direct = scope.fetch.bind(scope);
-    scope.fetch = proxyFetch(api, chat, direct, renewal(() => ticket(api, service)));
-    const config = { baseUrl: connectEndpoint(chat), bearerToken: 'added-by-the-proxy' };
+    const { config, restore } = await connectChat(api, scope);
     // Reading first: someone Chat refuses is never reported present.
     const notifications = createNotificationAPI(config);
-    await notifications.listNotificationOccurrences(1);
+    try { await notifications.listNotificationOccurrences(1); } catch (error) { restore(); throw error; }
     voice = createVoiceCallAPI(config);
     const presence = trackPresence(createPresenceAPI(config), 'background');
-    const poll = createWatcher({
+    const status = createStatusMenu({
+      presence,
+      read: () => getCurrentUserViaConnect(config),
+      clear: () => deleteCustomStatus(config),
+      // A webmail without the account menu's entries (before konbi18) shows none.
+      show: (menu) => api.ui.setAccountMenu?.(menu),
+      edit: () => api.ui.openDialog({ title: 'Your status', slot: 'plugin-dialog', width: 420 }),
+      failed: (text) => api.toast.error(text),
+    });
+    statusMenu = status;
+    const watcher = createWatcher({
       list: () => notifications.listNotificationOccurrences(50),
       badge: (n) => setBadge(api, n),
       // Until the choice is known, nothing pops up.
@@ -114,8 +124,8 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
         return api.notifications.show(popup).catch(() => {});
       },
     });
-    const halt = repeat(poll);
-    stop = () => { halt(); presence.stop(); voice = null; scope.fetch = direct; };
+    const halt = repeat(async () => { await Promise.all([watcher(), status.refresh()]); });
+    stop = () => { halt(); status.stop(); statusMenu = null; presence.stop(); voice = null; restore(); };
   };
   const attempt = () => start().catch(() => { again = setTimeout(attempt, retryMs); });
   void attempt();

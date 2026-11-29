@@ -2,6 +2,8 @@
 // requests through the plugin proxy, which adds the person's token; live updates through
 // konbi's relay on the mail host, opened with a one-time ticket.
 
+import { connectEndpoint } from '@chatto/client/api/connect';
+
 export const API = 'api';
 export const SERVICE = 'tickets';
 const NO_BODY = new Set([101, 204, 205, 304]);
@@ -24,6 +26,22 @@ export function proxyFetch(api, origin, direct, renew) {
     if (!res || res.proxyError) throw new TypeError(res?.proxyError || 'Chat is unreachable');
     return new Response(NO_BODY.has(res.status) ? null : res.body, { status: res.status, headers: res.headers });
   };
+}
+
+/**
+ * Chat's API for code outside the page's own client (the background, a dialog): the
+ * library's requests of `scope` (the frame) to Chat go through the proxy until
+ * `restore()`. Throws "no-access" for someone without Chat.
+ */
+export async function connectChat(api, scope) {
+  const accounts = await api.proxy.accounts();
+  const origin = (id) => accounts.find((a) => a.credentialId === id && a.connected)?.origin;
+  const chat = origin(API);
+  const service = origin(SERVICE);
+  if (!chat || !service) throw new Error('no-access');
+  const direct = scope.fetch.bind(scope);
+  scope.fetch = proxyFetch(api, chat, direct, renewal(() => ticket(api, service)));
+  return { config: { baseUrl: connectEndpoint(chat), bearerToken: 'added-by-the-proxy' }, restore: () => { scope.fetch = direct; } };
 }
 
 /** A one-time ticket for the live connection. */

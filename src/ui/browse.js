@@ -13,7 +13,7 @@ function Searched({ query, onQuery, placeholder, children, ...screen }) {
 }
 
 /** Every room one may see: open the ones joined, join the others. */
-export function BrowseRooms({ services, rooms, narrow, onMenu, onOpen }) {
+export function BrowseRooms({ services, rooms, narrow, onMenu, onOpen, onNew }) {
   const [query, setQuery] = useState('');
   const [joining, setJoining] = useState(null);
   const found = matching(rooms, query);
@@ -22,7 +22,8 @@ export function BrowseRooms({ services, rooms, narrow, onMenu, onOpen }) {
     services.rooms.joinRoom(room.id).then(() => onOpen(room.id))
       .catch(() => { setJoining(null); getApi().toast.error(`#${room.name} couldn’t be joined.`); });
   };
-  return h(Searched, { title: 'Browse rooms', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search rooms…' },
+  const actions = onNew ? h(Button, { size: 'sm', icon: 'plus', onClick: onNew }, 'New room') : null;
+  return h(Searched, { title: 'Browse rooms', narrow, onMenu, actions, query, onQuery: setQuery, placeholder: 'Search rooms…' },
     found.length ? h(List, { label: 'Rooms' }, found.map((room) => h(ListRow, {
       key: room.id, icon: h(Icon, { name: 'hash' }), title: room.name, subtitle: room.description || undefined,
       onClick: room.viewerIsMember ? () => onOpen(room.id) : undefined,

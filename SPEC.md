@@ -341,6 +341,7 @@ frame), without the live connection:
 | It does | How |
 |---|---|
 | Keeps you present | A heartbeat every 30 s. It never changes your choice (Online, Away, Do not disturb, Look offline), which is the server's and follows you between devices |
+| Holds your status | In the account menu, the avatar at the foot of the app bar and at the end of a phone's header (K7): the four choices, your own line, "Set a status…" and "Clear status"; a dot on the avatar shows the choice |
 | Counts on the app bar | Reads the notifications every 15 s: unread ones that ask for attention. Chat's own page sets the count at once when you read |
 | Pops up what's new | Bulwark's notification (a toast, or the browser's if allowed): who did what and the room, never the message's text. Nothing for what was there already, for reactions, for what an open conversation read within 3 s, or during Do not disturb. At most 3 and a count |
 
@@ -354,10 +355,11 @@ then holds is still to check.
 | Surface | Used for |
 |---|---|
 | `app-page` (`fill`) "Chat" in the app bar, with an unread count | The app. Left menu like Drive: Notifications, Threads, room groups, rooms, direct messages |
-| Clean addresses | `/apps/chat/r/<room>`, `…/t/<thread>`, `…/m/<message>`, `/apps/chat/dm/<person>`, `/apps/chat/search`, `/apps/chat/settings/…`, `/apps/chat/admin/…` |
+| Clean addresses | `/apps/chat/r/<room>`, `…/t/<thread>`, `…/m/<message>`, `/apps/chat/dm/<person>`, `/apps/chat/search`, `/apps/chat/admin/…` |
 | Notifications | Bulwark notifications while open (6.7); push when closed (M6) |
+| Account menu (K7) | Your status, from any app; a dot on the avatar (7.1) |
 | Call bar and call view (K2) | The webmail's own: a row above every app while in a call, the people and screens over the app when opened (7.1) |
-| Settings | In Chat (`/apps/chat/settings/…`), where they take effect at once: profile, account, notifications, writing, time. The webmail's Settings → Chat leads there. Voice and video opens the webmail's own device settings (it holds the devices). Language comes with the three languages (M6); light or dark is the webmail's |
+| Settings | The webmail's Settings → Add-ons → Chat (`settings-section`), all of them: profile, account, notifications, writing, time, voice and video (which opens the webmail's own device settings, as it holds the devices). Chat's links open that page (K8); its menu has no Settings row. Language comes with the three languages (M6); light or dark is the webmail's |
 | Command palette | Open a room, start a direct message, search messages |
 
 Phone layout is part of each milestone's "done when", finished in M6.
@@ -368,7 +370,7 @@ sent (`src/ui/design/`). It has no entry in the app bar.
 
 | Part | Design |
 |---|---|
-| Menu (256 px) | As Mail's: app name and New message, a jump field, Notifications, Threads, folding groups with bold headings for rooms and direct messages; the open row with a blue edge; unread rows bold with a count; your own status at the bottom |
+| Menu (256 px) | As Mail's: app name and New message, a jump field, Notifications, Threads, folding groups with bold headings for rooms and direct messages; the open row with a blue edge; unread rows bold with a count; Settings (and Administration for those who manage) as rows at the bottom. Your status is in the webmail's account menu, not here (since 0.5.1) |
 | Room header (56 px) | Name and topic; Call, Search, Pinned, Members, More as the app's toolbar buttons |
 | Running call | The app's information bar with Join |
 | Conversation | Mail's avatar colours and initials, or the person's own picture; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone) |
@@ -384,23 +386,23 @@ initials and colours.
 Version 0.2.0 (M2) is the conversation part of that screen on real data: the menu,
 rooms to browse, join and leave, new direct messages, the timeline, threads, the message
 box with files, and the picture viewer. M3 adds Notifications, Search and Threads in the
-menu, your status and Settings at its foot, and Search, Pinned and Members in the room
-header.
+menu and Search, Pinned and Members in the room header.
 Nothing is drawn that does nothing yet: Drive and formatting buttons come with their
 milestones; Call appears only where calls are set up (M4).
 
 | Screen (M3) | Design |
 |---|---|
 | Notifications | Takes the conversation's place: All / Unread and kind (kept in the address), rows under day headings as Drive's lists, the writer's face with the reason on it, unread bold, delete on each row, "Dismiss read", rules |
-| Notification rules | As the app's settings: a place (everywhere, a group, a room, a direct message) and one choice per cause. Also from a room's menu |
+| New room (since 0.5.1) | For whoever may create one (konbi: everyone, set by the account service): "New room" in Browse rooms, + beside a room group's heading. A form in the conversation's place: name, description, group; the room is then joined and opened |
+| Notification rules | As the app's settings: a place (everywhere, a group, a room, a direct message) and one choice per cause. Also from a room's menu, which opens them there (Settings → Add-ons → Chat) |
 | Threads | Followed / Mine, All / Unread, order; the first message on one line, room and time; mark read and stop following on the row |
-| Your status | A menu at your name: the four presence choices; a status with an emoji, ready-made ones and a time to clear it |
+| Your status (since 0.5.1) | In the webmail's account menu, under the accounts: "Chat status", the four presence choices with their dots, a tick on the one chosen; then your line with its emoji ("Change status…") or "Set a status…", and "Clear status". The line is edited in a dialog of the webmail's: emoji, words, ready-made ones and a time to clear it |
 | Search | A page: words, conversation, writer, dates, "With a file", best match or newest. Results as list rows; what is searched stays while you read one, and out of the address. On a phone the filters open on request. The room header's button searches that room |
 | Beside a conversation | One column as the thread's, with its own address (on a phone in its place): pinned messages, members (Online, Bots, Offline, searchable), a profile, the room's notice, inviting |
 | Room notice | A tinted band under the header until dismissed; all of it, and its editor, beside the room |
 | Invitation | The invited room stands in the menu with an envelope; it opens on who invited you, how long it holds, Accept and Decline |
 | Quick switcher | Ctrl/⌘ K: places open lately, rooms, direct messages, people, `#` for rooms, `?` for messages, and "Next unread" |
-| Settings | As the webmail's settings: tabs, titled sections, a label with its control beside it, saved as chosen; only the profile's texts wait for "Save" |
+| Settings (since 0.5.1) | A page of the webmail's Settings, Add-ons → Chat: tabs, titled sections, a label with its control beside it, saved as chosen; only the profile's texts wait for "Save". An old address under `/apps/chat/settings` offers "Open settings" |
 
 | Screen (M4) | Design |
 |---|---|
@@ -413,7 +415,7 @@ milestones; Call appears only where calls are set up (M4).
 
 | Screen (M5) | Design |
 |---|---|
-| Administration | A shield beside Settings at the menu's foot (ticked while powers are on). A page like Settings: a band saying whether administrator powers are on, with the button to change it; the webmail's tabs for Rooms, Roles, Members, Moderation, Bots, Invites, Server, System, Events, Jobs (those one may use; they scroll on a narrow window); each list as Drive's lists, with a row of controls above it, menus per row, and badges. Rooms stand in their groups |
+| Administration | A row with a shield at the menu's foot (ticked while powers are on). A page with tabs: a band saying whether administrator powers are on, with the button to change it; the webmail's tabs for Rooms, Roles, Members, Moderation, Bots, Invites, Server, System, Events, Jobs (those one may use; they scroll on a narrow window); each list as Drive's lists, with a row of controls above it, menus per row, and badges. Rooms stand in their groups |
 | Editing | Beside the list, in the column a thread uses (on a phone in its place), with its own tabs where there is more than one view: a form with Save; switches and choices as setting rows; people with search to add |
 | Server and System | One page each, no side column: Server as the app's settings (titled sections, forms with their own Save, rows with a remove button); System a list of checks with a green or red sign, then counts and plain lists |
 | Keys and secrets | A bordered box with the value, "Copy", and that it isn't shown again |
@@ -530,6 +532,8 @@ Chatto's own (not rebuilt, see open question 2).
 | K4 | Larger plugin size limit | not needed (15.1) |
 | K5 | Whatever proofs show to be missing (clipboard images, downloads, shortcuts) | as found |
 | K6 | Avatar in the plugin UI kit (initials, colour, photo, status dot) | done, kit 4 (konbi16) |
+| K7 | A plugin's entries in the account menu: `api.ui.setAccountMenu` (permission `ui:app-page`; title, presence dot, up to 10 entries drawn by the webmail) and the hook `onAccountMenu({ id })` | done, konbi18 |
+| K8 | A plugin's way to its own page in Settings: `api.ui.openSettings()` (permission `ui:settings-section`); only its own page, no path | done, konbi18 |
 
 Bulwark's **privileged plugin mode is not used**: it would give the plugin the
 whole webmail.
