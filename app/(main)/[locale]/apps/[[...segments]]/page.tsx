@@ -7,9 +7,10 @@ import { generateLiteSegmentParams } from "@/lib/lite-static-params";
 // the "not available" note there (lib/lite-static-params.ts).
 export const generateStaticParams = generateLiteSegmentParams;
 
-// The page itself is drawn by ../layout.tsx (PluginPagesHost), which stays
-// mounted while the path below the plugin's page changes; this route only
-// exists so Next.js matches the URLs.
+// The page itself is drawn by PluginPagesHost (../plugin-pages-host.tsx) in the
+// localized layout, which stays mounted while the path below the plugin's page
+// changes and for pages kept loaded; this route only exists so Next.js matches
+// the URLs.
 export default function PluginPageRoute() {
   return null;
 }

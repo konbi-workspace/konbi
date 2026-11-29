@@ -18,6 +18,12 @@ export interface PluginPage {
    * install order among equals. A page that belongs at the end asks for 100.
    */
   order?: number;
+  /**
+   * konbi: keep the page's frame running, out of sight, when the user goes to another
+   * app, so it is there as they left it. Its `app-page` slot then gets `active`: false
+   * while out of sight, when it should mark nothing as read and may not move the tab.
+   */
+  keepAlive?: boolean;
 }
 
 export interface RegisteredPage extends PluginPage {
@@ -52,6 +58,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.order !== undefined) {
       if (typeof p.order !== 'number' || !Number.isInteger(p.order) || Math.abs(p.order) > 1000) throw new Error(`pages[${i}].order must be a whole number from -1000 to 1000`);
       out.order = p.order;
+    }
+    if (p.keepAlive !== undefined) {
+      if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);
+      if (p.keepAlive) out.keepAlive = true;
     }
     return out;
   });

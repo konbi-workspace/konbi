@@ -321,6 +321,8 @@ export class SandboxInstance {
   private propCallbackIds = new Set<string>();
   /** The init payload until it has been sent; props updates before that go into it. */
   private pendingInit: InitPayload | null;
+  /** konbi: a page kept loaded while the user is in another app (`active` false). */
+  private outOfSight = false;
 
   constructor(
     private plugin: InstalledPlugin,
@@ -507,6 +509,12 @@ export class SandboxInstance {
 
       case 'api-request': {
         const { id, method, args } = msg;
+        // konbi: a page out of sight must not take the user away from what they are
+        // doing. Answered as done: `false` would have the plugin open a browser tab.
+        if (this.outOfSight && (method === 'ui.openPage' || method === 'ui.openAppPage' || method === 'ui.openSettings')) {
+          this.send({ type: 'api-response', id, ok: true, result: true });
+          return;
+        }
         void (async () => {
           try {
             const result = await dispatchApiCall(this.plugin, method, args ?? [], { privileged: this.privileged, sink: this, toastSignal: this.toastLifetime.signal, frame: this.mode });
@@ -717,6 +725,7 @@ export class SandboxInstance {
 
   updateProps(props: Record<string, unknown>): void {
     if (this.destroyed) return;
+    this.outOfSight = props.active === false;
     // Callbacks from the props being replaced are dropped, so the table
     // holds only what the slot can currently reach.
     const fresh = new Map<string, (...args: unknown[]) => unknown>();

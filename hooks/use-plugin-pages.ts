@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 import { allPages, pagePath, resolvePage, subscribePages, type RegisteredPage } from '@/lib/plugin-sandbox/pages';
+import { resumePaths, subscribeResumePaths } from '@/lib/plugin-sandbox/kept-pages';
 import { usePluginStore } from '@/stores/plugin-store';
 
 /**
@@ -12,7 +13,12 @@ import { usePluginStore } from '@/stores/plugin-store';
 export function usePluginPages(): RegisteredPage[] {
   const pages = useSyncExternalStore(subscribePages, allPages, allPages);
   const plugins = usePluginStore((s) => s.plugins);
-  return useMemo(() => sortByInstallOrder(pages, plugins.map((p) => p.id)), [pages, plugins]);
+  // konbi: a new list when a kept page was left elsewhere, so links to it follow.
+  const resume = useSyncExternalStore(subscribeResumePaths, resumePaths, resumePaths);
+  return useMemo(() => {
+    void resume;
+    return sortByInstallOrder(pages, plugins.map((p) => p.id));
+  }, [pages, plugins, resume]);
 }
 
 export function sortByInstallOrder(pages: RegisteredPage[], order: string[]): RegisteredPage[] {
@@ -20,9 +26,13 @@ export function sortByInstallOrder(pages: RegisteredPage[], order: string[]): Re
   return pages.map((p, i) => ({ p, i })).sort((a, b) => (a.p.order ?? 0) - (b.p.order ?? 0) || rank(a.p.pluginId) - rank(b.p.pluginId) || a.i - b.i).map((x) => x.p);
 }
 
-/** The in-app route of a plugin page: /apps/<pluginId>[/<pageId>] (pagePath). */
+/**
+ * The in-app route of a plugin page: /apps/<pluginId>[/<pageId>] (pagePath), with the
+ * path where a page kept out of sight was left (konbi).
+ */
 export function pluginPageHref(page: Pick<RegisteredPage, 'pluginId' | 'id'>): string {
-  return pagePath(page.pluginId, page.id);
+  const left = resumePaths().get(`${page.pluginId}/${page.id}`);
+  return pagePath(page.pluginId, page.id, left ? left.split('/') : []);
 }
 
 /** Whether `pathname` (locale already stripped) shows this page. */

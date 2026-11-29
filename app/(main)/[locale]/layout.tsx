@@ -19,6 +19,7 @@ import { PluginFileViewerHost } from "@/components/plugins/plugin-file-viewer-ho
 import { ExternalRecipientConfirmHost } from "@/components/email/external-recipient-confirm";
 import { PhishingReportHost } from "@/components/email/phishing-report-host";
 import { PluginPageNavigator } from "@/components/plugins/plugin-page-navigator";
+import { PluginPagesHost } from "./apps/plugin-pages-host";
 import { PaneCycleHost } from "@/components/layout/pane-cycle";
 import { FocusRescueHost } from "@/components/layout/focus-rescue";
 import { CommandPaletteHost } from "@/components/command-palette/command-palette";
@@ -124,6 +125,8 @@ export default async function LocaleLayout({
                   <SessionTimeoutGuard />
                   <AccountTemplateSync />
                   {children}
+                  {/* konbi: plugin pages draw here, above the routes, so one can stay loaded. */}
+                  <PluginPagesHost />
                   <DeferredFileDropHost />
                   <PluginDialogHost />
                   {!IS_LITE && <PluginFileViewerHost />}

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { appSegments, shorterAppPath } from "../plugin-pages-host";
+import { appSegments, isAppsPath, shorterAppPath } from "../plugin-pages-host";
 import { pagePath, resetPages, resolvePage, setPluginPages } from "@/lib/plugin-sandbox/pages";
 import { isPluginPageActive } from "@/hooks/use-plugin-pages";
 
@@ -8,6 +8,16 @@ describe("appSegments", () => {
     expect(appSegments("/en/apps/sftpgo/files/My%20folder/a%2520b")).toEqual(["sftpgo", "files", "My folder", "a%20b"]);
     expect(appSegments("/apps/x/y")).toEqual(["x", "y"]);
     expect(appSegments("/en/mail")).toEqual([]);
+  });
+});
+
+describe("isAppsPath", () => {
+  it("knows a plugin page's address from the rest of the app", () => {
+    expect(isAppsPath("/apps/vault")).toBe(true);
+    expect(isAppsPath("/en/apps/drive/folder")).toBe(true);
+    expect(isAppsPath("/en/calendar")).toBe(false);
+    expect(isAppsPath("/en/files/apps")).toBe(false);
+    expect(isAppsPath("/")).toBe(false);
   });
 });
 
