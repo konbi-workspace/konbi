@@ -529,7 +529,10 @@ services:
       SHOW_PASSWORD_HINT: "false"
       IP_HEADER: X-Real-IP                           # one address per person, set by vault-service
       IP_HEADER_TRUSTED_PROXIES: local
-      ADMIN_RATELIMIT_MAX_BURST: "10"
+      # Only vault-service reaches the admin page; its scripts (deleting a vault, the checks)
+      # sign in anew each time.
+      ADMIN_RATELIMIT_SECONDS: "10"
+      ADMIN_RATELIMIT_MAX_BURST: "60"
       LOG_LEVEL: warn
     volumes:
       - vaultwarden-data:/data

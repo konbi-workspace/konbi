@@ -286,6 +286,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `python3 -I tests/test_vault_service.py` | vault-service's rules, unit tests (no container needed) |
 | `set -a; . ./.env; set +a; docker compose exec -T -e LLDAP_ADMIN_PASSWORD vault-service python3 - < tests/check_vault_service.py` | Live: keys, account creation with sign-up closed, others refused, the sign-in limit per person, a leaver disabled and back (temporary people, removed after) |
 | `sh tests/run_vault_restore.sh` | The vault's backup restored into a throwaway stack: account, item, stored file and owners come back (makes a check account, removed afterwards) |
+| `tests/e2e_vault_two.py`, then `python3 -I tests/check_vault_database.py <copy of vaultwarden's /data> <markers.txt>` | Two people apart, the lock time and generator settings; nothing of their items readable in the database (alice and bob must have no vault; delete them afterwards) |
 | `tests/e2e_vault_lock.py` | In a browser with the clock moved forward: the vault locks after 15 minutes without use, also from another app (alice must have no vault; delete the account afterwards) |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
 | `tests/e2e_vault.py`, `tests/e2e_vault_preview.py` | The Vault app in a browser: against the services (alice must have no vault; delete the account afterwards), and the screens on invented data with the preview build |
