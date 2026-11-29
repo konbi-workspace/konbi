@@ -124,8 +124,8 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 ## Vault (passwords)
 
 The Vault plugin ([bulwark-vault](http://192.0.2.10:3000/konbi/bulwark-vault), its
-SPEC.md) encrypts in the browser. **Proof stage (M0): there is no backup of the vault yet,
-so put nothing in it that you can't lose.**
+SPEC.md) encrypts in the browser. **Proof stage (M0): backups are made by hand and stay on
+this server until someone copies them away, so put nothing in it that you can't lose.**
 
 | Service | Is |
 |---|---|
@@ -136,6 +136,12 @@ Setting up on an existing install: add the empty `VAULT_*` and `LLDAP_VAULT_PASS
 lines of `.env.example` to `.env`, then `sh scripts/gen-secrets.sh`,
 `python3 -I scripts/seed-lldap.py`, `docker compose up -d --build vaultwarden vault-service
 bulwark` and install the plugin. Bulwark must be `konbi21` or later.
+
+**Backup**, while it runs: `sh scripts/backup-vault.sh [directory]` makes two encrypted files
+in `backups/vault/<time>/` (database, key and files; settings and accounts' owners). Keep
+them and a copy of `VAULT_BACKUP_PASSPHRASE` (`.env`) **off this server**.
+`sh scripts/restore-vault.sh <directory> --replace` puts one back and replaces every vault;
+then `sh scripts/up.sh`. Nothing runs on a schedule yet.
 
 A forgotten master password can't be recovered. To let the person start again with an
 empty vault, delete theirs, **for good**:
@@ -279,6 +285,8 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_immich_keys.py` | Names of the Photos keys and accounts made for people, unit tests |
 | `python3 -I tests/test_vault_service.py` | vault-service's rules, unit tests (no container needed) |
 | `set -a; . ./.env; set +a; docker compose exec -T -e LLDAP_ADMIN_PASSWORD vault-service python3 - < tests/check_vault_service.py` | Live: keys, account creation with sign-up closed, others refused, the sign-in limit per person, a leaver disabled and back (temporary people, removed after) |
+| `sh tests/run_vault_restore.sh` | The vault's backup restored into a throwaway stack: account, item, stored file and owners come back (makes a check account, removed afterwards) |
+| `tests/e2e_vault_lock.py` | In a browser with the clock moved forward: the vault locks after 15 minutes without use, also from another app (alice must have no vault; delete the account afterwards) |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
 | `tests/e2e_vault.py`, `tests/e2e_vault_preview.py` | The Vault app in a browser: against the services (alice must have no vault; delete the account afterwards), and the screens on invented data with the preview build |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
