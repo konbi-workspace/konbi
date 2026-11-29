@@ -61,9 +61,9 @@ services:
     depends_on: [lldap]
 
   bulwark:
-    # Our fork (konbi-bulwark, branch konbi/chat-calls): 1.21.2 plus what konbi's plugins
-    # need (frames kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.21.2-konbi18 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.21.2-konbi18
+    # Our fork (konbi-bulwark, branch konbi/page-order): 1.21.2 plus what konbi's plugins
+    # need (frames kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.21.2-konbi19 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.21.2-konbi19
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0

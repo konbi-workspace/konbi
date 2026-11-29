@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi16`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi19`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -143,10 +143,11 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
   authenticated), and replace a key the server refuses. Plugin pages follow the install
-  order in the app bar (Drive before Photos). Mail's folder menu is headed like the other apps':
+  order in the app bar (Drive before Photos), except one that asks for another place
+  (`order`, konbi19: Projects is last, decision 98). Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi16 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.21.2-konbi19 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
