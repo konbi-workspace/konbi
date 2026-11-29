@@ -1,14 +1,16 @@
 # Changelog
 
+## 0.28.0 (2026-11-29)
+
+- A **reading pane**, as in Mail: select a file that can be previewed (picture, PDF, text) or edited (document, Markdown, whiteboard) and it opens on the right, beside the list. Its name, Save and the file's actions are on top; "Open full size" and Close next to them.
+- **Unsaved changes** are asked about before you move to another file or place in Drive.
+- Drag the line between list and pane to size them (arrow keys too; double-click to reset).
+- Narrow windows and phones keep the selection buttons, as before. A file over 25 MB opens in the pane only when you ask.
+
 ## 0.27.0 (2026-11-29)
 
 - A better **PDF reader**: text can be **selected and copied**; **search** in the document (Ctrl+F); links work (web pages in a new tab, mail addresses in a new message, links within the document); go to a page by its number; zoom, fit the width or the whole page (Ctrl + wheel too). The controls are Drive's own, in the preview's toolbar.
 - Needs the konbi PDF viewer 0.4.0 or later (konbi/infra `stack/draw`).
-
-
-
-
-
 
 ## 0.26.0 (2026-11-27)
 

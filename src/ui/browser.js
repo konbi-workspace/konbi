@@ -67,7 +67,7 @@ export function browserBar({ api, browser, path, onNavigate }) {
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, before = null, empty = null, onMove = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const locale = api.i18n.getLocale?.();
@@ -89,10 +89,11 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       const tickable = mode === 'files' && !entry.isDir && !off;
       const item = h(ListRow, {
         title: entry.name,
-        subtitle: off && mode === 'files' ? disabledHint : undefined,
+        subtitle: off && mode === 'files' ? disabledHint
+          : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
         icon: entry.isDir ? 'folder' : entry.name,
         folder: entry.isDir,
-        meta: columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
+        meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected,
         disabled: off,
         checked: tickable ? isSelected : undefined,

@@ -1,6 +1,8 @@
 // What Drive can show in place: text (editable), pictures, PDFs (Markdown opens in
 // the konbi Markdown editor instead, see documents.js), (konbi PDF viewer, pdf.js). See ui/viewer-view.js.
 
+import { isEditable } from './documents.js';
+
 const ext = (name) => (/\.([^./]+)$/.exec(String(name || '').toLowerCase()) || [])[1] || '';
 
 export const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif', 'ico']);
@@ -33,6 +35,14 @@ export function previewKind(entry) {
 }
 
 export const canPreview = (entry) => previewKind(entry) !== null;
+
+/** What selecting a file opens beside the list (SPEC F19): 'view', 'edit' or nothing. */
+export const paneAction = (entry) => (!entry || entry.isDir ? null : canPreview(entry) ? 'view' : isEditable(entry) ? 'edit' : null);
+/** A larger file waits for a click before it is fetched into the pane. */
+export const PANE_AUTO_LIMIT = 25 * 1024 * 1024;
+/** The list beside the pane, in px; `both`: the least room for the two side by side. */
+export const PANE_LIST = { min: 240, start: 340, paneMin: 440, both: 760 };
+export const paneListWidth = (wanted, total) => Math.round(Math.min(Math.max(wanted, PANE_LIST.min), Math.max(PANE_LIST.min, (total || Infinity) - PANE_LIST.paneMin)));
 export const imageType = (name) => MIME[ext(name)] || 'application/octet-stream';
 
 /** Too big to open in place for its kind. */

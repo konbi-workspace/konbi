@@ -27,10 +27,12 @@ import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
-import { canPreview } from '../lib/preview.js';
+import { canPreview, paneAction, PANE_LIST } from '../lib/preview.js';
+import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
+import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
 import { isToolImage } from '../lib/images.js';
 import { sizeChange } from './image-dialog.js';
-import { projectButton, useFolderProject } from './folder-project.js';
+import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { HelpView } from './help-view.js';
 import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
@@ -86,12 +88,15 @@ function App({ api, client, connection, path }) {
   const move = async (source, folder) => {
     const to = moveTarget(source, folder);
     if (!to) return;
+    // The open file (or its folder) is about to move: unsaved changes first.
+    if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/')) && !(await mayLeave())) return;
     const name = to.split('/').pop();
     try {
       await moveItem(api, client, source, to);
       api.toast.success(api.i18n.t('move.done', { name, folder: folder === '/' ? api.i18n.t('browser.home') : folder.split('/').pop() }));
       if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/'))) void openRoute(api, pagePath(to + route.target.slice(source.length)));
     } catch (err) {
+      keepAsking();
       api.toast.error(isFixedFolder(source, err) ? api.i18n.t('move.shared', { name: source.split('/').pop() }) : errorText(api.i18n.t, err));
     }
     changed();
@@ -114,7 +119,7 @@ function App({ api, client, connection, path }) {
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, pdfUrl: config?.pdfUrl || '' })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, menu, setMenu }, main);
 }
@@ -151,8 +156,9 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, pdfUrl = '', onMove, appKey }) {
+function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, config = null, onMove, appKey }) {
   const t = api.i18n.t;
+  const pdfUrl = config?.pdfUrl || '';
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
@@ -165,6 +171,16 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     return hit ? new Map([[hit.path, hit]]) : new Map();
   }, [place.select, browser.entries]);
   const file = [...selected.values()][0] ?? null;
+  // The reading pane (F19): there is room, and the selected file has a preview or an editor.
+  // An open file with unsaved changes stays, whatever happens to the window or the list.
+  const [roomRef, room] = useWidth();
+  const kept = useRef(null);
+  const paneFile = (file && paneAction(file) && (room >= PANE_LIST.both || hasUnsaved()) ? file : null) || (hasUnsaved() ? kept.current : null);
+  kept.current = paneFile;
+  const [listWidth, setListWidth] = useListWidth(api, room);
+  const [dragging, setDragging] = useState(false);
+  const slim = narrow || !!paneFile;                    // the list's bar has little room
+  const [, redraw] = useState(0);
 
   /** Move the tab: the host updates the URL and hands us the new path. */
   const go = async (path) => {
@@ -290,7 +306,14 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     if (result?.id) { api.toast.success(t('share.made')); onChanged?.(); }
   });
 
-  const select = (entry) => void go(file?.path === entry.path ? folder : entry.path);
+  // Beside the pane, clicking the open file again keeps it, as in Mail.
+  const select = (entry) => { if (paneFile?.path !== entry.path) void go(file?.path === entry.path ? folder : entry.path); };
+  // The pane's ×, also when the address already moved on (the browser's Back button).
+  const closePane = async () => {
+    if (!(await mayLeave())) return;
+    kept.current = null; redraw((n) => n + 1);
+    await go(folder);
+  };
   // Projects (F17): "Create project" on a folder that isn't in one, else its project.
   const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
   const tight = useNarrow(TIGHT);
@@ -306,59 +329,14 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     ],
   });
 
-  let toolbar;
-  if (file) {
-    toolbar = h(Toolbar, null,
-      lead,
-      h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
-      narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
-      h(ToolbarSpacer, null),
-      canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
-      isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
-      pdf.available && isPdf(file) ? h(ToolbarButton, { icon: 'file-type-pdf', label: t('pdf.tools'), compact: narrow, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
-      isToolImage(file) ? h(ToolbarButton, { icon: 'photo-edit', label: t('img.tools'), compact: narrow, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
-      isZip(file) ? h(ToolbarButton, { icon: 'archive', label: t('zip.extract'), compact: narrow, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
-      canDownload(file) ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
-      h(NewMenu, {
-        label: t('files.fileActions'),
-        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'convert', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
-        items: [
-          ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void run('attach', () => attachToNewMessage(api, client, file)) }] : []),
-          ...(pdf.available && canConvert(file) ? [{ id: 'convert', icon: 'file-type-pdf', label: t('pdf.convert'), onSelect: () => void convert(file) }] : []),
-          { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
-          ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
-          { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }) },
-          { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }) },
-        ],
-      }));
-  } else if (narrow && filterOpen) {
-    // Phones: the filter takes the whole bar while it's open.
-    toolbar = h(Toolbar, null,
-      lead,
-      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[1],
-      h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
-  } else {
-    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) });
-    toolbar = h(Toolbar, null,
-      lead,
-      crumbs,
-      h(ToolbarSpacer, null),
-      narrow ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
-      projectButton({ api, project, compact: narrow || tight }),
-      h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: narrow, onClick: () => void openUpload() }),
-      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: narrow, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
-      folder !== '/' ? h(NewMenu, {
-        label: t('files.folderActions'),
-        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
-        items: [
-          { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
-          { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
-          { id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => void renameFolder() },
-        ],
-      }) : null,
-      folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)
-
-  }
+  // The folder's own actions; beside the pane, deleting it is in the menu too.
+  const folderItems = (withDelete) => [
+    { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
+    { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
+    // The open file moves with its folder: unsaved changes first.
+    { id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => { if (!unsaved()) void renameFolder(); } },
+    ...(withDelete ? [{ id: 'delete', icon: 'trash', label: t('files.deleteFolder'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void deleteFolder(); } }] : []),
+  ];
 
   // Rename or delete the folder being shown, from its own page.
   const here = { path: folder, name: baseName(folder), isDir: true };
@@ -366,6 +344,79 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const deleteFolder = () => run('folder-menu', async () => {
     if (await deleteEntry(api, client, here)) { api.toast.success(t('files.deleted', { name: here.name })); onChanged?.(); await go(parentPath(folder)); }
   });
+
+  // What can be done with the selected file: in the list's bar, or on top of the pane.
+  const unsaved = () => { if (!hasUnsaved()) return false; api.toast.error(t('pane.saveFirst')); return true; };
+  const fileActions = (small) => (!file ? null : [
+    pdf.available && isPdf(file) ? h(ToolbarButton, { key: 'pdf', icon: 'file-type-pdf', label: t('pdf.tools'), compact: small, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
+    isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
+    isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
+    canDownload(file) ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
+    h(NewMenu, {
+      key: 'more',
+      label: t('files.fileActions'),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'convert', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      items: [
+        ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void run('attach', () => attachToNewMessage(api, client, file)) }] : []),
+        ...(pdf.available && canConvert(file) ? [{ id: 'convert', icon: 'file-type-pdf', label: t('pdf.convert'), onSelect: () => void convert(file) }] : []),
+        { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
+        ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
+        { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }); } },
+        { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }); } },
+      ],
+    }),
+  ]);
+
+  let toolbar;
+  if (file && !paneFile) {
+    toolbar = h(Toolbar, null,
+      lead,
+      h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
+      narrow ? null : h(Text, { weight: 'medium', truncate: true }, file.name),
+      h(ToolbarSpacer, null),
+      canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
+      isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
+      fileActions(narrow));
+  } else if (slim && filterOpen) {
+    // Phones, and beside the pane: the filter takes the whole bar while it's open.
+    toolbar = h(Toolbar, null,
+      lead,
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[1],
+      h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
+  } else if (paneFile) {
+    const link = projectAction({ api, project });
+    toolbar = h(Toolbar, null,
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[0],
+      h(ToolbarSpacer, null),
+      h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      h(NewMenu, {
+        label: t('files.folderActions'),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['upload', 'zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        items: [
+          { id: 'upload', icon: 'upload', label: t('files.upload'), onSelect: () => void openUpload() },
+          ...(link ? [{ id: 'project', icon: 'layout-kanban', label: link.label, onSelect: link.open }] : []),
+          ...(folder !== '/' ? folderItems(true) : []),
+        ],
+      }));
+  } else {
+    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) });
+    toolbar = h(Toolbar, null,
+      lead,
+      crumbs,
+      h(ToolbarSpacer, null),
+      slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
+      projectButton({ api, project, compact: slim || tight }),
+      h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      folder !== '/' ? h(NewMenu, {
+        label: t('files.folderActions'),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        items: folderItems(false),
+      }) : null,
+      folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)
+
+  }
 
   const empty = h(EmptyState, {
     icon: 'upload', title: t('browser.empty'), description: t('files.uploadHint'),
@@ -375,13 +426,19 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     ],
   });
 
-  return h('div', { style: { height: '100%' } },
-  h(Page, { flush: true },
+  const list = h(Page, { flush: true },
     toolbar,
     place.resolving && !browser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
-      api, browser, mode: 'manage', selected, columns: true, empty, onMove,
+      api, browser, mode: 'manage', selected, columns: !paneFile, compact: !!paneFile, empty, onMove,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,
-    })));
+    }));
+
+  // The same elements with and without the pane, so opening it keeps the list as it was.
+  return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
+    h('div', { key: 'list', 'data-testid': 'drive-list', style: paneFile ? { flex: 'none', width: listWidth, minWidth: 0, height: '100%', overflow: 'auto' } : { flex: 1, minWidth: 0, height: '100%' } }, list),
+    paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
+    paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },
+      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), onChanged: reload, onClose: () => void closePane() })) : null);
 }

@@ -800,3 +800,26 @@ Asked by lip: folders have no fixed place; "Dupont villa" couldn't be put in "Pr
 - Known limits: share links made to files inside it stop working after a move; a file
   program that empties folders one file at a time (SFTP) can delete shared files inside a
   folder being deleted, as it can inside any shared folder.
+
+### F19 Reading pane (0.28.0; konbi, wiki decision 101)
+Asked by lip: "if there's a preview or an edit action, why not autoload the action on a right
+pane, like email".
+- Selecting a file Drive can preview (F14) opens the preview beside the list; one it can edit
+  (documents F9, Markdown F15, whiteboards F13) opens the editor there. Other files keep the
+  selection buttons above the list. The file's URL is unchanged
+  (`/apps/drive/files/<folder>/<file>`), so a link to a file opens it.
+- The pane's one bar: name, editor state, Save and exports, the file's actions (PDF and image
+  tools, download, "..."), **Open full size** (`~view/` or `~edit/`), Close. A PDF adds its
+  reader's controls on a second bar.
+- Beside the pane the list shows two lines per file (date and size under the name); its bar
+  keeps the path, Filter, New, and a menu (upload, the folder's project, share, zip, rename,
+  delete). Clicking the open file keeps it open.
+- The divider is dragged or moved with the arrow keys; double-click resets. The width is
+  remembered (plugin storage).
+- The pane needs 760 px for list and pane; narrower, selecting works as before and
+  Preview / Edit open the full view. A window made narrower keeps a file with unsaved
+  changes open.
+- **Unsaved changes:** moving to another file, folder or page of Drive asks "Close without
+  saving?"; rename, delete and moving the open file wait until it is saved. The browser's
+  Back button and closing the tab don't ask.
+- A file over 25 MB is fetched into the pane only after "Open it here".

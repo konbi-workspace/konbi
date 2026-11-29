@@ -5,12 +5,15 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
+import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
 import { createEditorChannel, editorFor } from '../lib/documents.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { planUpload } from '../lib/save.js';
 
-export function EditorView({ api, client, connection, path, editorUrl, drawUrl, lead = null, onChanged }) {
+// `head(state, buttons)`: in the reading pane, whose bar shows the name and the way out
+// and takes these.
+export function EditorView({ api, client, connection, path, editorUrl, drawUrl, lead = null, onChanged, head = null }) {
   const t = api.i18n.t;
   const name = baseName(path);
   const editor = editorFor(name, { editorUrl, drawUrl });
@@ -82,13 +85,8 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
     return () => { live = false; window.removeEventListener('message', onMessage); ch.close(); channel.current = null; };
   }, [path, origin]);
 
-  const close = async () => {
-    if (dirtyRef.current) {
-      const ok = await api.ui.confirm({ title: t('editor.leaveTitle', { name }), message: t('editor.leaveText'), confirmLabel: t('editor.leave'), cancelLabel: t('common.cancel'), danger: true });
-      if (!ok) return;
-    }
-    await openRoute(api, pagePath(path));
-  };
+  useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
+  const close = () => openRoute(api, pagePath(path));
   // Exports: a PDF of a document is downloaded; whiteboard pictures are saved
   // next to the drawing in Drive.
   const exportAs = async (format) => {
@@ -107,15 +105,18 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
   };
 
   const state = status === 'saving' ? t('editor.saving') : status === 'loading' ? t('editor.loading') : dirty ? t('editor.unsaved') : status === 'ready' ? t('editor.saved') : '';
+  const buttons = [
+    ...editor.exports.map((f) => h(ToolbarButton, { key: f, icon: f === 'pdf' ? 'file-type-pdf' : 'photo', label: t(f === 'pdf' ? 'editor.pdf' : `draw.export.${f}`), compact: !!head || f === 'pdf', disabled: status !== 'ready', onClick: () => void exportAs(f) })),
+    h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() }),
+  ];
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Toolbar, null,
+    head ? head(state, buttons) : h(Toolbar, null,
       lead,
       h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
       h(Text, { weight: 'medium', truncate: true }, name),
       h(Text, { tone: 'muted', size: 'sm' }, state),
       h(ToolbarSpacer, null),
-      editor.exports.map((f) => h(ToolbarButton, { key: f, icon: f === 'pdf' ? 'file-type-pdf' : 'photo', label: t(f === 'pdf' ? 'editor.pdf' : `draw.export.${f}`), compact: f === 'pdf', disabled: status !== 'ready', onClick: () => void exportAs(f) })),
-      h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() })),
+      buttons),
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('iframe', {
       ref: frameRef, key: path, src: `${origin}${editor.page}`, title: t('editor.frameTitle', { name }),

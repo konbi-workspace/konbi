@@ -22,15 +22,21 @@ export function useFolderProject(api, folder, reloadKey) {
 
 const short = (name, max = 24) => (name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name);
 
-export function projectButton({ api, project, compact }) {
+/** What the folder's project offers: {label, open()}, or null. */
+export function projectAction({ api, project }) {
   const t = api.i18n.t;
   const go = async (path) => {
     try { await api.ui.openAppPage('projects', 'projects', path); }
     catch { api.toast.error(t('project.unavailable')); }
   };
-  const button = (label, path) => h('span', { key: 'project', 'data-testid': 'folder-project', 'data-state': project.state },
-    h(ToolbarButton, { icon: 'layout-kanban', label, compact, onClick: () => void go(path) }));
-  if (project?.state === 'free') return button(t('project.create'), createPath(project.path));
-  if (project?.project) return button(t('project.open', { name: short(project.project.name) }), `p/${project.project.slug}`);
+  const action = (label, path) => ({ label, open: () => void go(path) });
+  if (project?.state === 'free') return action(t('project.create'), createPath(project.path));
+  if (project?.project) return action(t('project.open', { name: short(project.project.name) }), `p/${project.project.slug}`);
   return null;
+}
+
+export function projectButton({ api, project, compact }) {
+  const action = projectAction({ api, project });
+  return action ? h('span', { key: 'project', 'data-testid': 'folder-project', 'data-state': project.state },
+    h(ToolbarButton, { icon: 'layout-kanban', label: action.label, compact, onClick: action.open })) : null;
 }

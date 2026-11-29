@@ -7,6 +7,7 @@
 // "~" starts the link views; a top-level folder whose name starts with "~"
 // is still reachable from its parent's list, just not by typing its URL.
 
+import { mayLeave } from './leave.js';
 import { normalizePath } from './paths.js';
 
 export const PAGE_ID = 'files';
@@ -48,7 +49,9 @@ export function viewPath(path) {
   return `${SECTIONS.view}/${pagePath(path)}`;
 }
 
-/** Move the tab inside the app; false when the host couldn't. */
+/** Move the tab inside the app; false when the host couldn't. Unsaved changes are asked
+ * about first (leave.js): staying is not a failure. */
 export async function openRoute(api, path) {
+  if (!(await mayLeave())) return true;
   try { return (await api.ui.openPage(PAGE_ID, path)) !== false; } catch { return false; }
 }

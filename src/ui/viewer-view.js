@@ -5,12 +5,15 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
+import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName } from '../lib/paths.js';
 import { TEXT_EDIT_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
-export function ViewerView({ api, client, connection, path, size = 0, drawUrl, lead = null, onChanged }) {
+// `head(state, buttons)`: in the reading pane, whose bar shows the name and the way out
+// and takes these; only a PDF's controls need a second bar.
+export function ViewerView({ api, client, connection, path, size = 0, drawUrl, lead = null, onChanged, head = null }) {
   const t = api.i18n.t;
   const name = baseName(path);
   const kind = previewKind(name);
@@ -73,17 +76,15 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const close = async () => {
-    if (dirtyRef.current) {
-      const ok = await api.ui.confirm({ title: t('editor.leaveTitle', { name }), message: t('editor.leaveText'), confirmLabel: t('editor.leave'), cancelLabel: t('common.cancel'), danger: true });
-      if (!ok) return;
-    }
-    await openRoute(api, pagePath(path));
-  };
+  useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
+  const close = () => openRoute(api, pagePath(path));
 
   const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl });
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
+  const saveButton = editable
+    ? h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: saving, disabled: !dirty || saving, onClick: () => void save() })
+    : null;
   let body;
   if (state.status === 'loading') body = h(Loading, { label: t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
@@ -93,16 +94,17 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
   else body = h(TextEditor, { value: text, onChange: setText, readOnly: !editable, label: name });
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
-    h(Toolbar, null,
-      lead,
-      h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
-      h(Text, { weight: 'medium', truncate: true }, name),
-      status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
-      h(ToolbarSpacer, null),
-      pdf.controls,
-      editable
-        ? h(ToolbarButton, { icon: 'device-floppy', label: t('editor.save'), busy: saving, disabled: !dirty || saving, onClick: () => void save() })
-        : null),
+    head
+      ? [h('div', { key: 'head', style: { flex: 'none' } }, head(status, saveButton)),
+        pdf.controls ? h(Toolbar, { key: 'controls' }, h(ToolbarSpacer, null), pdf.controls) : null]
+      : h(Toolbar, null,
+        lead,
+        h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
+        h(Text, { weight: 'medium', truncate: true }, name),
+        status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
+        h(ToolbarSpacer, null),
+        pdf.controls,
+        saveButton),
     pdf.bar,
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' } }, body));
