@@ -109,8 +109,13 @@ Vaultwarden settings:
 Settings saved from Vaultwarden's admin page override these; `vault-service` never saves
 any, and nobody else can reach that page.
 
-**Backup.** The stack's backup takes the database (`vaultwarden backup`), `rsa_key.pem`
-and the attachments, encrypted as the rest. M1 is done only after a restore has worked.
+**Backup** (infra `scripts/backup-vault.sh`, while it runs): the database
+(`vaultwarden backup`), `rsa_key.pem` and the attachments in one encrypted file; the vault's
+lines of `.env` and `vault-service`'s state in another. Both use `VAULT_BACKUP_PASSPHRASE`,
+which must also be kept off the server. `scripts/restore-vault.sh` opens and checks both
+before it replaces anything. `tests/run_vault_restore.sh` restores into a throwaway stack
+and finds the account, its item, a stored file and the owners there. Not decided: a
+schedule, and where the copies go.
 
 ## 5. Accounts and access
 
@@ -415,9 +420,9 @@ Results on the dev server, 2026-11-29:
 | P1 | **shown**: 20 of 20 checks against Bitwarden's command-line client, both ways (`scripts/interop/run.sh`) |
 | P2 | **shown**: 23 live checks of `vault-service` (infra `tests/check_vault_service.py`) and the app through the proxy (`tests/e2e_vault.py`, 16 checks) |
 | P3 | **shown**: sign-up closed, a half-made account recovers, a leaver is disabled and returns (same live checks) |
-| P4 | **partly**: stays unlocked across a change of app (browser check). The lock after 15 minutes is written but not checked in a browser |
+| P4 | **shown**: stays unlocked across a change of app; the browser's clock moved forward shows use restarting the 15 minutes, the lock on screen and out of sight, and locked on return (`tests/e2e_vault_lock.py`, 7 checks) |
 | P5 | **not tried**: the fallback applies. Accounts the app creates use PBKDF2; accounts set to Argon2id are refused with an explanation |
-| P6 | **shown**, waiting for lip's judgement: 16 screen checks, light, dark and phone (`tests/e2e_vault_preview.py`) |
+| P6 | **shown** and judged good by lip (2026-11-29): 16 screen checks, light, dark and phone (`tests/e2e_vault_preview.py`) |
 
 ## 16. Testing
 
