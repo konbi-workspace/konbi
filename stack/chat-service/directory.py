@@ -1,4 +1,4 @@
-"""The people, read from LLDAP: the only place they are managed."""
+"""The people and the projects, read from LLDAP: the only place they are managed."""
 import os, re
 from dataclasses import dataclass
 from ldap3 import Server, Connection, SUBTREE
@@ -22,6 +22,14 @@ class Person:
     member: bool             # has Chat
     admin: bool = False
 
+@dataclass(frozen=True)
+class Project:
+    who: str                 # LLDAP's identifier of the group: another one for a new group of an old name
+    name: str
+    ref: str                 # "" without a reference
+    archived: bool
+    members: frozenset       # usernames
+
 def uid_of(username):
     """The directory username in "alice" or "alice@domain", or ""."""
     u = str(username or "").strip().lower().split("@", 1)[0]
@@ -39,6 +47,22 @@ def _search(query):
     with Connection(Server(LDAP_URL, connect_timeout=10), BIND_DN, BIND_PW, auto_bind=True, receive_timeout=20) as c:
         c.search(f"ou=people,{BASE_DN}", query, SUBTREE, attributes=ATTRIBUTES)
         return [person({name: e[name].values for name in e.entry_attributes}) for e in c.entries]
+
+def project(attributes):
+    """A Project from a group entry's attributes ({name: [values]}), names in any case."""
+    got = {name.lower(): values for name, values in attributes.items()}
+    one = lambda key: str((got.get(key) or [""])[0])
+    ref = one("konbiproject")
+    people = (str(dn).split(",", 1)[0].split("=", 1)[-1].lower() for dn in got.get("uniquemember") or [])
+    return Project(one("entryuuid"), one("cn"), "" if ref == "-" else ref, one("projectstatus") == "archived", frozenset(people))
+
+def projects():
+    """{who: Project} for every project (bulwark-projects: a group marked `konbiproject`)."""
+    with Connection(Server(LDAP_URL, connect_timeout=10), BIND_DN, BIND_PW, auto_bind=True, receive_timeout=20) as c:
+        c.search(f"ou=groups,{BASE_DN}", "(konbiproject=*)", SUBTREE,
+                 attributes=["cn", "konbiproject", "projectstatus", "entryUUID", "uniqueMember"])
+        found = [project({name: e[name].values for name in e.entry_attributes}) for e in c.entries]
+    return {p.who: p for p in found if p.who and p.name}
 
 def lookup(uid):
     found = _search(f"(uid={escape_filter_chars(uid)})")

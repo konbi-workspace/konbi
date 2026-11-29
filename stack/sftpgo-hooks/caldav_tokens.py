@@ -117,6 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(parts) == 2 and method == "GET": return self.send(200, pr.overview(uid, p)) or True
                 if parts[2:] == ["cover"] and method == "GET": return self.send_image(*pr.cover_image(uid, p)) or True
                 if parts[2:] == ["photos"] and method == "GET": return self.send(200, pr.photos(uid, p)) or True
+                if parts[2:] == ["chat"] and method == "GET": return self.send(200, pr.chat(uid, p)) or True
                 if len(parts) == 4 and parts[2] == "photos" and method == "GET": return self.send_image(*pr.photo_thumbnail(uid, p, parts[3])) or True
                 if parts[2:] == ["summary"] and method in ("GET", "POST"):     # the AI summary of my page
                     import ai_summary

@@ -177,7 +177,7 @@ Add-ons → Chat.
 | Service | What |
 |---|---|
 | `chatto`, `chat-nats`, `chat-init` | The chat server and its data (NATS) |
-| `chat-service/` | Lets everyone create rooms (set once; an administrator's later change stays). Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
+| `chat-service/` | Keeps the room group **Projects**: a room per project, for its team only (decision 91), and answers Projects with a room's latest messages (`/project-messages`, signed, port 8003). Lets everyone create rooms (set once; an administrator's later change stays). Accounts from LLDAP (read-only user `konbi-chat`), tokens for Bulwark's proxy (port 8003), live-update tickets and colleagues' mail addresses (8005), deactivation of people who leave. State: volume `chat-service-state` |
 | `chat-relay/` | Live updates: `/chat-relay` on the mail host |
 | `chat/subjects.sh` (`chat-subjects`) | Authelia identifiers for signing in to Chatto's own clients. **No network**; it holds Authelia's storage key and database |
 | `chat-livekit` | The call server (LiveKit); `calls.<domain>` leads to its signalling |
@@ -316,6 +316,10 @@ A project is an LLDAP group with the `konbiproject` attribute (wiki decisions 54
 A project can also be made from **any Drive folder** (decision 57): `sftpgo-hooks/project_folders.py` finds that folder again after a move by its inode and creation time, so `sftpgo-hooks` mounts `sftpgo-data` **read-only** at `/srv/sftpgo` (the paths SFTPGo uses). Such a project's group gets no shared folder (`hooks.drive_groups`). Drive asks about folders with its own provisioned credential `drive/projects` (`/project-folder`, `/project-folders`). After moving the data to another disk the stored paths are used again; a folder deleted, or restored on the same disk, shows as missing.
 
 **Where shared folders appear** (decision 58): at the top of Drive, or wherever each person moved them. `sftpgo-hooks/places.py` keeps that per person (`shared-places.json` in `hooks-state`) and sets it as the virtual path on their SFTPGo user; SFTPGo refuses those moves itself, so Drive asks `POST /drive/move` (and `GET /drive/shared`, credential `drive/projects`). No file moves and no permission changes. SFTPGo refuses to delete a folder that holds one.
+
+Each active project also has a **room in Chat** (group "Projects", decision 91), kept by `chat-service`. A project's page shows its latest messages (decision 92): `projects.py` asks `chat-service` (`CHAT_SERVICE_URL`, signed with `PROVISION_SECRET`).
+
+A complete invented project with data in every app: `sh example-project/run.sh add` (and `remove`), see [example-project/](example-project/README.md) and `tests/e2e_example.py`.
 
 `sftpgo-hooks/mail_linker.py` adds new inbox and sent emails to projects by fixed rules (decision 56), reading mailboxes through the same `mail-sorter` account as mail sorting (`mail_access.py`); it needs no AI. State: `mail-link.json` in `hooks-state`.
 

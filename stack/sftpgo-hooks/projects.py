@@ -27,7 +27,7 @@ the routes the Projects plugin uses (served by caldav_tokens.py, port 8004):
   GET  /people                            who can be added: [{uid, name, mail}]
   GET, PUT /linking {on}                  add my new emails to projects (mail_linker.py)
 Only members see a project. This module reads no mail (mail_linker.py labels it)."""
-import json, os, re, threading, time, unicodedata, urllib.parse, urllib.request
+import hashlib, hmac, json, os, re, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
 import hooks
 import places
 import project_folders as pf
@@ -471,6 +471,21 @@ def photo_thumbnail(uid, p, photo):
     found = ic.image(photo, ga.service_key(), size="thumbnail")
     if not found: raise Error(404, "not found")
     return found
+
+def chat(uid, p):
+    """The newest messages of my project's room in Chat (the Chat service reads them as me):
+    {access, room, messages}. access False: I don't have Chat. None: no Chat on this server."""
+    url, secret = os.environ.get("CHAT_SERVICE_URL", ""), os.environ.get("PROVISION_SECRET", "").encode()
+    if not url or not secret: return None
+    body = json.dumps({"username": uid, "project": p["name"], "ts": int(time.time())}).encode()
+    req = urllib.request.Request(url + "/project-messages", body, {"Content-Type": "application/json",
+                                 "X-Provision-Signature": hmac.new(secret, body, hashlib.sha256).hexdigest()})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r: return {"access": True, **json.load(r)}
+    except urllib.error.HTTPError as e:
+        if e.code == 403: return {"access": False, "room": None, "messages": []}
+        raise Error(502, "upstream")
+    except (OSError, ValueError): raise Error(502, "upstream")
 
 def loop():
     """Keep each project's Tasks sharing in line with LLDAP (members changed in the admin)."""

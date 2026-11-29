@@ -10,7 +10,7 @@
 """
 import hashlib, hmac, json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import accounts, chatto, directory
+import accounts, chatto, directory, project_rooms
 
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
@@ -47,8 +47,10 @@ class Handler(BaseHTTPRequestHandler):
             accounts.log(f"chat: {type(e).__name__}: {str(e)[:200]}"); self.send(502, {"error": "upstream"})
 
 class Provision(Handler):
+    """Calls signed with PROVISION_SECRET: Bulwark asking for a person's keys, and konbi's
+    Projects service for the messages on a project's page."""
     def answer(self, body):
-        if self.path != "/provision": return self.send(404, {"error": "not found"})
+        if self.path not in ("/provision", "/project-messages"): return self.send(404, {"error": "not found"})
         if len(PROVISION_SECRET) < 32: return self.send(503, {"error": "not configured"})
         want = hmac.new(PROVISION_SECRET, body, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(want.encode(), self.headers.get("X-Provision-Signature", "").encode()):
@@ -57,6 +59,10 @@ class Provision(Handler):
         try: age = abs(time.time() - float(req["ts"]))
         except (KeyError, TypeError, ValueError): return self.send(400, {"error": "bad json"})
         if age > MAX_AGE: return self.send(401, {"error": "stale"})
+        if self.path == "/project-messages":
+            uid = directory.uid_of(req.get("username"))
+            if not uid: return self.send(403, {"error": "no access"})
+            return self.send(200, project_rooms.messages(uid, str(req.get("project") or "")))
         kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
         issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN)}.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
@@ -85,6 +91,8 @@ def sync_loop():
     while True:
         try: accounts.sync_once()
         except Exception as e: accounts.log(f"chat sync: {e}")
+        try: project_rooms.sync()                          # after the accounts they take as members
+        except Exception as e: accounts.log(f"chat project rooms: {e}")
         time.sleep(SECONDS)
 
 def main():

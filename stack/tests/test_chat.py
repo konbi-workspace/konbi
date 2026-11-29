@@ -5,7 +5,7 @@ import hashlib, hmac, json, os, sys, tempfile, threading, time, unittest, urllib
 from http.server import ThreadingHTTPServer
 from unittest import mock
 sys.path.insert(0, "/app")
-import accounts, chatto, directory, server
+import accounts, chatto, directory, project_rooms, server
 
 # As Authelia 4.39 exports it.
 EXPORT = """# yaml-language-server: $schema=https://www.authelia.com/schemas/v4.40/json-schema/export.identifiers.json
@@ -262,6 +262,129 @@ class Directory(unittest.TestCase):
     def test_usernames(self):
         self.assertEqual([directory.uid_of(u) for u in ("Alice@konbi.test", "a", "x y", None)], ["alice", "", "", ""])
 
+class Rooms(Chatto):
+    """With Chatto's rooms and room groups: names of 30 characters at most, each once."""
+    def __init__(self):
+        super().__init__(); self.groups, self.rooms, self.refused = {"G0": "Lobby"}, {}, set()
+
+    def api(self, path, body, token=None):
+        method = path.split("/")[-1]
+        if method in self.refused: return 503, {"message": "no"}
+        if method == "ListRoomGroups":
+            return 200, {"groups": [{"id": g, "name": n, "items": [{"room": dict(r, id=i)} for i, r in self.rooms.items() if r["groupId"] == g]}
+                                    for g, n in self.groups.items()]}
+        if method == "CreateRoomGroup":
+            g = f"G{len(self.groups)}"; self.groups[g] = body["name"]; return 200, {"group": {"id": g}}
+        if method in ("CreateRoom", "UpdateRoom"):
+            name = body["name"]; assert len(name) <= 30, name
+            if any(r["name"].lower() == name.lower() and i != body.get("roomId") for i, r in self.rooms.items()): return 409, {"message": "taken"}
+            if method == "UpdateRoom": self.rooms[body["roomId"]].update(name=name, description=body["description"]); return 200, {}
+            i = f"R{len(self.rooms)}"
+            self.rooms[i] = {"name": name, "description": body["description"], "groupId": body["groupId"], "members": set(), "denied": set()}
+            return 200, {"room": dict(self.rooms[i], id=i)}
+        if method == "SetRolePermission" and body["scope"]["kind"].endswith("ROOM"):
+            self.rooms[body["scope"]["id"]]["denied"].add(body["permission"])
+        room = self.rooms.get(body.get("roomId"))
+        if method in ("ArchiveRoom", "UnarchiveRoom"): room["archived"] = method == "ArchiveRoom"; return 200, {}
+        if method == "ListMembers":
+            ids, at = sorted(room["members"]), body["page"]["offset"]
+            return 200, {"userIds": ids[at:at + 1], "page": {"hasMore": at + 1 < len(ids)}}       # a page of one
+        if method == "AddMember":
+            assert {"room.list", "room.join"} <= room["denied"], "someone in a room open to all"
+            room["members"].add(body["userId"]); return 200, {}
+        if method == "RemoveMember": room["members"].discard(body["userId"]); return 200, {}
+        return super().api(path, body, token)
+
+class ProjectRooms(unittest.TestCase):
+    def setUp(self):
+        Service.setUp(self)
+        self.chatto = Rooms(); self.projects = {}
+        patches = [mock.patch.object(chatto, name, getattr(self.chatto, name)) for name in ("operator", "find_user", "exists", "get_user", "api")]
+        patches.append(mock.patch.object(directory, "projects", lambda: dict(self.projects)))
+        for p in patches: p.start(); self.addCleanup(p.stop)
+        accounts.sync_once()
+
+    def project(self, who="p1", name="Dupont villa", ref="2026-014", archived=False, members=("alice",)):
+        self.projects[who] = directory.Project(who, name, ref, archived, frozenset(members))
+    def id(self, uid): return accounts.record(uid)["id"]
+    def only(self):
+        (room,) = self.chatto.rooms.values(); return room
+
+    def test_a_room_only_the_team_can_see(self):
+        self.project(members=("alice", "bob", "nobody")); project_rooms.sync(); project_rooms.sync()
+        room = self.only()
+        self.assertEqual((room["name"], room["description"], self.chatto.groups[room["groupId"]]),
+                         ("Dupont villa", "Dupont villa · 2026-014", "Projects"))
+        self.assertEqual((room["members"], room["denied"]), ({self.id("alice"), self.id("bob")}, {"room.list", "room.join"}))
+        self.assertIn(("everyone", "room.create", "PERMISSION_DECISION_DENY", "PERMISSION_SCOPE_KIND_GROUP"), self.chatto.permissions)
+
+    def test_the_group_is_there_without_projects(self):
+        project_rooms.sync(); project_rooms.sync()
+        self.assertEqual(list(self.chatto.groups.values()), ["Lobby", "Projects"])
+
+    def test_members_follow_the_team_and_bots_stay(self):
+        self.project(members=("alice", "bob")); project_rooms.sync(); self.only()["members"].add("a-bot")
+        self.project(members=("bob",)); project_rooms.sync()
+        self.assertEqual(self.only()["members"], {self.id("bob"), "a-bot"})
+
+    def test_renamed_archived_removed_and_back(self):
+        self.project(); project_rooms.sync()
+        self.only()["name"] = "ours"; project_rooms.sync()
+        self.assertEqual(self.only()["name"], "ours")                      # an administrator's name stays
+        self.project(name="Dupont house", ref=""); project_rooms.sync()
+        self.assertEqual((self.only()["name"], self.only()["description"]), ("Dupont house", "Dupont house"))
+        self.project(archived=True); project_rooms.sync(); self.assertTrue(self.only()["archived"])
+        self.project(); project_rooms.sync(); self.assertFalse(self.only()["archived"])
+        self.project("p2", "Other", members=("bob",)); del self.projects["p1"]; project_rooms.sync()
+        self.assertEqual([bool(r.get("archived")) for r in self.chatto.rooms.values()], [True, False])
+
+    def test_no_room_for_a_finished_project_and_none_changed_when_the_directory_is_empty(self):
+        self.project(archived=True); project_rooms.sync(); self.assertEqual(self.chatto.rooms, {})
+        self.project(); project_rooms.sync(); self.projects.clear(); project_rooms.sync()
+        self.assertFalse(self.only().get("archived"))
+
+    def test_long_and_taken_names(self):
+        long = "Renovation of the old school gymnasium"
+        self.project(name=long); self.project("p2", long + " annex"); project_rooms.sync()
+        self.assertEqual([r["name"] for r in self.chatto.rooms.values()],
+                         ["Renovation of the old school…", "Renovation of the old schoo… 2"])
+        self.assertEqual(self.chatto.rooms["R0"]["description"], long + " · 2026-014")
+
+    def test_a_new_project_under_an_old_name_starts_empty(self):
+        self.project(); project_rooms.sync(); self.projects.clear()
+        self.project("p9", members=("bob",)); project_rooms.sync()
+        self.assertEqual([(r["name"], r["members"]) for r in self.chatto.rooms.values()],
+                         [("Dupont villa", {self.id("alice")}), ("Dupont villa 2", {self.id("bob")})])
+
+    def test_nobody_joins_before_the_room_is_private(self):
+        self.project(); self.chatto.refused = {"SetRolePermission"}
+        with self.assertRaises(chatto.Error): project_rooms.sync()         # not even the group yet
+        self.chatto.refused = set(); project_rooms.sync()
+        self.assertEqual(self.only()["members"], {self.id("alice")})
+
+    def test_the_messages_on_a_projects_page(self):
+        self.project(members=("alice",)); project_rooms.sync()
+        said = lambda i, **m: {"messagePosted": {"message": {"id": i, "actorId": self.id("alice"), "createdAt": i, **m}}}
+        events = [said(f"m{n}", body=f"text {n}") for n in range(12)]
+        events += [{"userJoinedRoom": {}}, said("gone", deletedAt="now"),
+                   said("last", body="x" * 2100, attachments=[{"filename": "a.jpg"}], thread={"replyCount": 2})]
+        page = {"page": {"events": events, "includes": {"users": {self.id("alice"): {"login": "alice", "displayName": "Alice Test"}}}}}
+        answer = self.chatto.api
+        with mock.patch.object(chatto, "api", lambda path, body, token=None: (200, page) if path.endswith("GetRoomEvents") else answer(path, body, token)):
+            got = project_rooms.messages("alice", "Dupont villa")
+        self.assertEqual([m["id"] for m in got["messages"]], ["last"] + [f"m{n}" for n in range(11, 2, -1)])
+        self.assertEqual({k: got["messages"][0][k] for k in ("name", "mail", "files", "replies")},
+                         {"name": "Alice Test", "mail": "alice@konbi.test", "files": ["a.jpg"], "replies": 2})
+        self.assertEqual(len(got["messages"][0]["text"]), 2001)
+        for who, name in (("bob", "Dupont villa"), ("alice", "No such project")):
+            with self.assertRaises(chatto.Error) as e: project_rooms.messages(who, name)
+            self.assertEqual(e.exception.status, 403)
+
+    def test_a_directory_entry(self):
+        p = directory.project({"cn": ["Lumière"], "konbiproject": ["-"], "projectstatus": ["archived"], "entryuuid": ["u1"],
+                               "uniquemember": ["uid=Alice,ou=people,dc=x", "uid=bob,ou=people,dc=x"]})
+        self.assertEqual(p, directory.Project("u1", "Lumière", "", True, frozenset({"alice", "bob"})))
+
 class Http(unittest.TestCase):
     SECRET = b"p" * 40
 
@@ -292,6 +415,15 @@ class Http(unittest.TestCase):
             self.assertEqual(self.provision(ts=int(time.time()) - 600)[0], 401)
             self.assertEqual(self.provision(credential="other")[0], 404)
             self.assertEqual(self.provision(user="not a name")[0], 403)
+
+    def test_project_messages_need_the_same_signature(self):
+        def ask(secret):
+            body = json.dumps({"username": "alice", "project": "P", "ts": int(time.time())}).encode()
+            return self.post(0, "/project-messages", body, {"X-Provision-Signature": hmac.new(secret, body, hashlib.sha256).hexdigest()})
+        with mock.patch.object(server, "PROVISION_SECRET", self.SECRET), mock.patch.object(accounts, "log"), \
+             mock.patch.object(project_rooms, "messages", lambda uid, name: {"room": f"{uid}/{name}", "messages": []}):
+            self.assertEqual(ask(self.SECRET), (200, {"room": "alice/P", "messages": []}))
+            self.assertEqual(ask(b"x" * 40)[0], 401)
 
     def test_each_port_serves_its_own_calls(self):
         with mock.patch.object(server, "RELAY_SECRET", "r" * 40):

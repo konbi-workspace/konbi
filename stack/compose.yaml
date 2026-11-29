@@ -203,6 +203,7 @@ services:
       TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       MAIL_SORTER_PASSWORD: ${MAIL_SORTER_PASSWORD}
       LLDAP_PROJECTS_PASSWORD: ${LLDAP_PROJECTS_PASSWORD}   # projects.py: creates project groups
+      CHAT_SERVICE_URL: http://chat-service:8003            # projects.py: the messages on a project's page
       VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
       STATE_DIR: /state                                      # Vikunja passwords (needed to issue new keys)
     volumes:

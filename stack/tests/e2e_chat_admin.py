@@ -87,7 +87,7 @@ with sync_playwright() as p:
         ok["someone to add is found by name"] = bob.wait(lambda: found.count() == 1, 20)
         press(found, "Add")
         ok["and added"] = bob.wait(lambda: room.locator("[data-testid=members] [data-member=alice]").count() == 1, 30)
-        ok["the room appears in her menu, in its group"] = alice.wait(lambda: has(alice, ROOM) and alice.f.get_by_role("button", name=GROUP).count() == 1, 40)
+        ok["the room appears in her menu, in its group"] = alice.wait(lambda: has(alice, ROOM) and alice.f.get_by_role("button", name=GROUP, exact=True).count() == 1, 40)
 
         # Settings
         description = f"Changed {MARK}"
