@@ -2,7 +2,7 @@
   docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_projects.py"""
 import base64, json, os, shutil, sys, tempfile, time, unittest, urllib.parse
 sys.path.insert(0, "/app")
-import connect, hooks, mail_linker as ml, places, project_folders as pf, projects as pr, vikunja_connect as vc
+import connect, contact_categories as cc, hooks, mail_linker as ml, places, project_folders as pf, projects as pr, vikunja_connect as vc
 
 class Names(unittest.TestCase):
     def test_slug_keeps_ascii(self):
@@ -194,5 +194,71 @@ class Sessions(unittest.TestCase):
         vc.login = lambda u, p: (self.calls.append(u), token(time.time() + 5))[1]
         vc.session("lip", "one"); vc.session("lip", "one")
         self.assertEqual(len(self.calls), 2)
+
+class ContactCategories(unittest.TestCase):
+    """A project as a category on my contact cards (contact_categories.py)."""
+    def card(self, *emails, words=(), name="Claire"): return {"keywords": set(words), "emails": list(emails), "name": name}
+    def project(self, *emails, name="Villa"): return {"id": 1, "name": name, "contacts": [{"email": e, "name": "", "role": ""} for e in emails]}
+    def run_(self, card, project, known=None):
+        return cc.reconcile({"c": card}, [project], known or {})
+    def had(self, address="claire@x.fr", name="Villa"): return {"1": {"name": name, "cards": {"c": address}}}
+    def test_a_projects_contact_gets_the_category(self):
+        words, changes, now = self.run_(self.card("claire@x.fr", words={"Client"}), self.project("claire@x.fr"))
+        self.assertEqual((words, changes), ({"c": {"Client", "Villa"}}, {}))
+        self.assertEqual(now["1"]["cards"], {"c": "claire@x.fr"})
+    def test_the_second_address_counts_too(self):
+        self.assertEqual(self.run_(self.card("a@x.fr", "claire@x.fr"), self.project("claire@x.fr"))[0], {"c": {"Villa"}})
+    def test_nothing_to_do_once_they_agree(self):
+        words, changes, now = self.run_(self.card("claire@x.fr", words={"Villa"}), self.project("claire@x.fr"), self.had())
+        self.assertEqual((words, changes, now), ({}, {}, self.had()))
+    def test_the_category_put_on_adds_the_contact(self):
+        words, changes, now = self.run_(self.card("claire@x.fr", words={"Villa"}), self.project())
+        self.assertEqual(changes, {1: ([{"email": "claire@x.fr", "name": "Claire", "role": ""}], set())})
+        self.assertEqual((words, now["1"]["cards"]), ({}, {"c": "claire@x.fr"}))
+    def test_a_card_without_an_address_is_left_alone(self):
+        self.assertEqual(self.run_(self.card(words={"Villa"}), self.project())[:2], ({}, {}))
+    def test_the_category_taken_off_removes_the_contact(self):
+        words, changes, now = self.run_(self.card("claire@x.fr"), self.project("claire@x.fr", "marc@x.fr"), self.had())
+        self.assertEqual((words, changes, now["1"]["cards"]), ({}, {1: ([], {"claire@x.fr"})}, {}))
+    def test_removed_in_projects_takes_the_category_off(self):
+        words, changes, _ = self.run_(self.card("claire@x.fr", words={"Villa", "Client"}), self.project(), self.had())
+        self.assertEqual((words, changes), ({"c": {"Client"}}, {}))
+    def test_a_changed_address_keeps_the_card_in(self):
+        words, changes, now = self.run_(self.card("new@x.fr", words={"Villa"}), self.project("claire@x.fr"), self.had())
+        self.assertEqual((words, changes, now["1"]["cards"]), ({}, {}, {"c": "claire@x.fr"}))
+    def test_a_renamed_project_renames_the_category(self):
+        words, changes, now = self.run_(self.card("claire@x.fr", words={"Villa"}), self.project("claire@x.fr", name="Villa Roma"), self.had())
+        self.assertEqual((words, changes, now["1"]["name"]), ({"c": {"Villa Roma"}}, {}, "Villa Roma"))
+    def test_a_full_project_takes_no_more(self):
+        full = self.project(*[f"{n}@x.fr" for n in range(pr.MAX_CONTACTS)])
+        words, changes, now = self.run_(self.card("late@x.fr", words={"Villa"}), full)
+        self.assertEqual((changes, now["1"]["cards"]), ({}, {}))
+    def test_changes_apply_to_the_list_as_it_is_now(self):
+        now = [{"email": "marc@x.fr", "name": "Marc", "role": "Engineer"}, {"email": "claire@x.fr", "name": "", "role": ""}]
+        out = cc.changed_contacts(now, [{"email": "marc@x.fr", "name": "M", "role": ""}, {"email": "new@x.fr", "name": "N", "role": ""}], {"claire@x.fr"})
+        self.assertEqual([(c["email"], c["role"]) for c in out], [("marc@x.fr", "Engineer"), ("new@x.fr", "")])
+    def test_a_round_remembers_through_its_file(self):
+        """Two rounds as they really run: what the first saved is what the second compares with."""
+        project = self.project("claire@x.fr"); project.update(members=["alice"], status="active")
+        cards, saved, listed = {"c": self.card("claire@x.fr")}, [], []
+        class Book:
+            def __init__(self, uid): pass
+            def cards(self): return {k: dict(v, keywords=set(v["keywords"])) for k, v in cards.items()}
+            def set_keywords(self, changes):
+                for cid, words in changes.items(): cards[cid]["keywords"] = words
+        real = cc.AddressBook, pr.all_projects, pr.set_contacts
+        cc.AddressBook, pr.all_projects = Book, lambda: [dict(project)]
+        pr.set_contacts = lambda p, contacts: listed.append(contacts) or dict(p, contacts=contacts)
+        try:
+            state = {}
+            cc.sync_user("alice", [project], state); self.assertEqual(cards["c"]["keywords"], {"Villa"})
+            state = json.loads(json.dumps(state)); cards["c"]["keywords"] = set()      # I take it off
+            cc.sync_user("alice", [project], state)
+            self.assertEqual((listed, cards["c"]["keywords"]), ([[]], set()))
+        finally: cc.AddressBook, pr.all_projects, pr.set_contacts = real
+    def test_a_card_is_read(self):
+        card = {"name": {"components": [{"kind": "given", "value": "Claire"}, {"kind": "surname", "value": "Lambert"}]},
+                "emails": {"a": {"address": " Claire@X.fr "}}, "keywords": {"Client": True, "Old": False}}
+        self.assertEqual(cc.read_card(card), {"keywords": {"Client"}, "emails": ["claire@x.fr"], "name": "Claire Lambert"})
 
 if __name__ == "__main__": unittest.main()

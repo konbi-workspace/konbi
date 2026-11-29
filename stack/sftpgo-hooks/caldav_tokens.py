@@ -123,14 +123,21 @@ class Handler(BaseHTTPRequestHandler):
                     import ai_summary
                     if method == "GET": return self.send(200, ai_summary.current(uid, p["slug"])) or True
                     return self.send(200, ai_summary.request(uid, p, body)) or True
-                if parts[2:] == ["members"] and method == "PUT": return self.send(200, pr.public(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))) or True
-                if parts[2:] == ["contacts"] and method == "PUT": return self.send(200, pr.public(pr.set_contacts(p, body.get("contacts") or []))) or True
-                if parts[2:] == ["settings"] and method == "PUT": return self.send(200, pr.public(pr.rename(p, body.get("name", p["name"]), body.get("ref")))) or True
-                if parts[2:] == ["status"] and method == "PUT": return self.send(200, pr.public(pr.set_status(p, body.get("status")))) or True
+                if parts[2:] == ["members"] and method == "PUT": return self.send_project(pr.set_members(p, pr._known([str(m) for m in body.get("members") or []])))
+                if parts[2:] == ["contacts"] and method == "PUT": return self.send_project(pr.set_contacts(p, body.get("contacts") or []))
+                if parts[2:] == ["settings"] and method == "PUT": return self.send_project(pr.rename(p, body.get("name", p["name"]), body.get("ref")))
+                if parts[2:] == ["status"] and method == "PUT": return self.send_project(pr.set_status(p, body.get("status")))
             self.send(404, {"error": "not found"})
         except pr.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e:
             self.log_message("projects: %s", str(e)[:200]); self.send(502, {"error": "upstream"})
+        return True
+
+    def send_project(self, p):
+        """Answers a changed project; its members' contact categories follow (contact_categories.py)."""
+        import contact_categories, projects as pr
+        contact_categories.soon(p["members"])
+        self.send(200, pr.public(p))
         return True
 
     server_version = "konbi-caldav"

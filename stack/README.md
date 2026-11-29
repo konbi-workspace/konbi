@@ -12,7 +12,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | **Sign in with konbi** → Authelia (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
-| https://draw.dev.konbi.cc | konbi draw 0.4.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
+| https://draw.dev.konbi.cc | konbi draw 0.4.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.14.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
@@ -321,6 +321,8 @@ A project can also be made from **any Drive folder** (decision 57): `sftpgo-hook
 Each active project also has a **room in Chat** (group "Projects", decision 91), kept by `chat-service`. A project's page shows its latest messages (decision 92): `projects.py` asks `chat-service` (`CHAT_SERVICE_URL`, signed with `PROVISION_SECRET`).
 
 A complete invented project with data in every app: `sh example-project/run.sh add` (and `remove`), see [example-project/](example-project/README.md) and `tests/e2e_example.py`.
+
+`sftpgo-hooks/contact_categories.py` keeps a project's contacts and a category of the same name on their cards in step, in each member's address book (decision 100), through the same `mail-sorter` account. State: `contact-categories.json` in `hooks-state`; seconds between rounds: `CONTACT_SECONDS` (default 60). Tests: `tests/check_contact_categories.py` (live, command in the file; nobody should sign in as alice while it runs) and `tests/e2e_contact_categories.py` (browser: Contacts shows the category).
 
 `sftpgo-hooks/mail_linker.py` adds new inbox and sent emails to projects by fixed rules (decision 56), reading mailboxes through the same `mail-sorter` account as mail sorting (`mail_access.py`); it needs no AI. State: `mail-link.json` in `hooks-state`.
 

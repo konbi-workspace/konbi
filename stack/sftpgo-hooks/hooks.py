@@ -191,4 +191,6 @@ if __name__ == "__main__":
     if os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
         import mail_linker
         threading.Thread(target=mail_linker.loop, daemon=True).start()   # new mail into projects (decision 56)
+        import contact_categories
+        threading.Thread(target=contact_categories.loop, daemon=True).start()   # a project as a contacts category (decision 100)
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
