@@ -378,7 +378,7 @@ then holds is still to check.
 | Notifications | Bulwark notifications while open (6.7); push when closed (M6) |
 | Account menu (K7) | Your status, from any app; a dot on the avatar (7.1) |
 | Call bar and call view (K2) | The webmail's own: a row above every app while in a call, the people and screens over the app when opened (7.1) |
-| Settings | The webmail's Settings → Add-ons → Chat (`settings-section`), all of them: profile, account, notifications, writing, time, voice and video (which opens the webmail's own device settings, as it holds the devices). Chat's links open that page (K8); its menu has no Settings row. Language comes with the three languages (M6); light or dark is the webmail's |
+| Settings | The webmail's Settings → Add-ons → Chat (`settings-section`), notifications, writing, time, voice and video (no profile or account tab since 0.5.2, asked by lip) (which opens the webmail's own device settings, as it holds the devices). Chat's links open that page (K8); its menu has no Settings row. Language comes with the three languages (M6); light or dark is the webmail's |
 | Command palette | Open a room, start a direct message, search messages |
 
 Phone layout is part of each milestone's "done when", finished in M6.
@@ -421,7 +421,7 @@ milestones; Call appears only where calls are set up (M4).
 | Room notice | A tinted band under the header until dismissed; all of it, and its editor, beside the room |
 | Invitation | The invited room stands in the menu with an envelope; it opens on who invited you, how long it holds, Accept and Decline |
 | Quick switcher | Ctrl/⌘ K: places open lately, rooms, direct messages, people, `#` for rooms, `?` for messages, and "Next unread" |
-| Settings (since 0.5.1) | A page of the webmail's Settings, Add-ons → Chat: tabs, titled sections, a label with its control beside it, saved as chosen; only the profile's texts wait for "Save". An old address under `/apps/chat/settings` offers "Open settings" |
+| Settings (since 0.5.1) | A page of the webmail's Settings, Add-ons → Chat: tabs, titled sections, a label with its control beside it, saved as chosen. No profile or account tab since 0.5.2. An old address under `/apps/chat/settings` offers "Open settings" |
 
 | Screen (M4) | Design |
 |---|---|
@@ -742,7 +742,7 @@ Checks: `npm test` (113) and, in `infra/stack/tests`, browser checks run by
 | My threads | built, with search among them |
 | Search, quick switcher, next unread | built; search switched on in the stack (4) |
 | Members and profiles, pins, room notices, invitations | built |
-| Personal settings | built: profile and picture, account, notification rules, writing (what sends), time zone, format and sharing. Own pictures now show beside names |
+| Personal settings | built: notification rules (profile, picture and account were taken out in 0.5.2), writing (what sends), time zone, format and sharing. Own pictures now show beside names |
 
 Not built, in settings: Chatto's visual editor (messages are written as Markdown);
 deleting one's account (it would be made again while the person has Chat: a decision for

@@ -44,24 +44,3 @@ const CYCLES = { 2: 'h12', 3: 'h23' };
 
 /** The account's settings as lib/timeline.js's `setTimePreference` takes them. */
 export const timePreference = (settings) => ({ zone: settings?.timezone || undefined, cycle: CYCLES[settings?.timeFormat] });
-
-export const MAX_NAME = 32;
-export const MAX_BIO = 1000;
-const length = (text) => [...text].length;
-
-/**
- * What saving the profile would change: { change } with only the fields that differ,
- * and `problem` when it can't be saved.
- */
-export function profileChange(saved, draft) {
-  const name = draft.displayName.trim();
-  const bio = draft.bio.trim();
-  const change = {};
-  if (name !== (saved.displayName ?? '')) change.displayName = name;
-  if (bio !== (saved.bio ?? '')) change.bio = bio;
-  let problem = null;
-  if ('displayName' in change && !name) problem = 'Your name can’t be empty.';
-  else if ('displayName' in change && length(name) > MAX_NAME) problem = `Your name can have at most ${MAX_NAME} characters.`;
-  else if ('bio' in change && length(bio) > MAX_BIO) problem = `About can have at most ${MAX_BIO} characters.`;
-  return { change, problem, changed: Object.keys(change).length > 0 };
-}

@@ -14,15 +14,15 @@ describe('the settings page', () => {
     expect(await openSettings(api, 'notifications/settings/room/R1', 1000)).toBe(true);
     expect(api.ui.openSettings).toHaveBeenCalledOnce();
     expect(await takeSettingsPath(api.storage, 2000)).toBe('notifications/settings/room/R1');
-    expect(await takeSettingsPath(api.storage, 3000)).toBe('settings/profile');
+    expect(await takeSettingsPath(api.storage, 3000)).toBe('notifications/settings');
   });
   it('forgets a place that was asked for long ago', async () => {
     const api = webmail(vi.fn(async () => true));
     await openSettings(api, 'settings/time', 1000);
-    expect(await takeSettingsPath(api.storage, 60_000)).toBe('settings/profile');
+    expect(await takeSettingsPath(api.storage, 60_000)).toBe('notifications/settings');
   });
   it('opens on the first page without storage', async () => {
-    expect(await takeSettingsPath(undefined)).toBe('settings/profile');
+    expect(await takeSettingsPath(undefined)).toBe('notifications/settings');
   });
   it('says where the settings are when the webmail can’t go there', async () => {
     for (const open of [undefined, async () => false, async () => { throw new Error('no'); }]) {

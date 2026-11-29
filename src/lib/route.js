@@ -12,7 +12,7 @@
 // event/<number>; jobs with job/<id>.
 const TYPES = ['reactions', 'replies', 'mentions'];
 const PANELS = ['pins', 'members', 'who', 'notice', 'invite'];
-export const SETTINGS = ['profile', 'account', 'notifications', 'composer', 'time', 'voice'];
+export const SETTINGS = ['notifications', 'composer', 'time', 'voice'];
 
 export const ADMIN_SECTIONS = ['rooms', 'roles', 'members', 'moderation', 'bots', 'invites', 'server', 'system', 'events', 'jobs'];
 // What is edited beside a section's list; `named`: the address names which one.
@@ -38,7 +38,7 @@ export function adminPath(what, id, room) {
 /** The form for a new room, in the group it was asked from. */
 export const newRoomPath = (groupId) => (groupId ? `new-room/${encodeURIComponent(groupId)}` : 'new-room');
 
-export const settingsPath = (tab = 'profile') => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
+export const settingsPath = (tab = SETTINGS[0]) => (tab === 'notifications' ? 'notifications/settings' : `settings/${tab}`);
 
 export const notificationsPath = ({ status = 'all', type = 'all' } = {}) =>
   ['notifications', status === 'unread' ? 'unread' : null, TYPES.includes(type) ? type : null].filter(Boolean).join('/');
@@ -58,7 +58,7 @@ export function parsePath(path = '') {
     return { page: 'chat', view: 'settings', tab: 'notifications', scope: at };
   }
   if (kind === 'settings') {
-    const tab = SETTINGS.includes(id) ? id : 'profile';
+    const tab = SETTINGS.includes(id) ? id : SETTINGS[0];
     return { page: 'chat', view: 'settings', tab, ...(tab === 'notifications' ? { scope: { kind: 'server' } } : {}) };
   }
   if (kind === 'admin') {

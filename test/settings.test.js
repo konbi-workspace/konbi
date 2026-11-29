@@ -1,15 +1,16 @@
 // Personal settings (M3).
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAvatars } from '../src/lib/avatars.js';
-import { composerPrefs, profileChange, sends, timePreference } from '../src/lib/preferences.js';
+import { composerPrefs, sends, timePreference } from '../src/lib/preferences.js';
 import { parsePath, settingsPath, SETTINGS } from '../src/lib/route.js';
 import { clockLabel, dateTimeLabel, dayKey, dayLabel, setTimePreference, timeLabel } from '../src/lib/timeline.js';
 
 describe('addresses', () => {
   it('names each tab; the notifications tab keeps the rules’ address', () => {
     for (const tab of SETTINGS) expect(parsePath(settingsPath(tab))).toMatchObject({ view: 'settings', tab });
-    expect(parsePath('settings')).toMatchObject({ tab: 'profile' });
-    expect(parsePath('settings/nothing')).toMatchObject({ tab: 'profile' });
+    expect(SETTINGS).not.toContain('profile');
+    expect(SETTINGS).not.toContain('account');
+    for (const old of ['settings', 'settings/nothing', 'settings/profile', 'settings/account']) expect(parsePath(old)).toMatchObject({ tab: 'notifications', scope: { kind: 'server' } });
     expect(parsePath('notifications/settings/room/R')).toMatchObject({ view: 'settings', tab: 'notifications', scope: { kind: 'room', id: 'R' } });
     expect(parsePath('settings/notifications')).toMatchObject({ scope: { kind: 'server' } });
   });
@@ -34,21 +35,6 @@ describe('writing', () => {
     await early.set({ send: 'enter' });
     await early.ready;
     expect([early.get().send, values['composer:U'].send]).toEqual(['enter', 'enter']);
-  });
-});
-
-describe('the profile', () => {
-  const saved = { displayName: 'Alice', bio: '' };
-  it('sends only what changed', () => {
-    expect(profileChange(saved, { displayName: 'Alice ', bio: '' })).toMatchObject({ changed: false, change: {} });
-    expect(profileChange(saved, { displayName: 'Alice', bio: 'Hi' })).toMatchObject({ change: { bio: 'Hi' }, problem: null });
-    expect(profileChange({ ...saved, bio: 'Hi' }, { displayName: 'Alice', bio: '' }).change).toEqual({ bio: '' });
-  });
-  it('says what can’t be saved', () => {
-    expect(profileChange(saved, { displayName: ' ', bio: '' }).problem).toMatch(/empty/);
-    expect(profileChange(saved, { displayName: '🙂'.repeat(32), bio: '' }).problem).toBeNull();
-    expect(profileChange(saved, { displayName: 'a'.repeat(33), bio: '' }).problem).toMatch(/32/);
-    expect(profileChange(saved, { displayName: 'Alice', bio: 'a'.repeat(1001) }).problem).toMatch(/1000/);
   });
 });
 

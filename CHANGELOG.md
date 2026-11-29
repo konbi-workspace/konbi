@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 0.5.2
+
+- Chat's settings (**Add-ons → Chat**) no longer have the **Profile** and **Account** tabs.
+  They open on Notifications. Your Chat picture, name and "About" can no longer be changed
+  in the webmail; what was set stays.
+
 ### 0.5.1
 
 - Your **status** is set from the webmail's account menu, the avatar at the foot of the
