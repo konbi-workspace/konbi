@@ -826,3 +826,11 @@ pane, like email".
   saving?"; rename, delete and moving the open file wait until it is saved. The browser's
   Back button and closing the tab don't ask.
 - A file over 25 MB is fetched into the pane only after "Open it here".
+
+### F20 Drive stays loaded (0.29.0; konbi, wiki decision 113)
+Asked by lip: "keep plugin pages loaded if [the numbers] agree".
+- Drive's page asks to be kept (`keepAlive`, webmail konbi21): using another app and coming
+  back by the menu returns to the same place, with the open file, PDF page and uploads as
+  they were. The folder is listed again on return.
+- Choosing Drive while in Drive goes to Home. Signing out or switching account drops it.
+- Check: infra `tests/e2e_keep_pages.py`.
