@@ -78,6 +78,7 @@ with sync_playwright() as p:
     page.screenshot(path="/out/vault-moving-5-phone-tools.png")
     page.set_viewport_size({"width": 1400, "height": 900}); page.wait_for_timeout(1500)
 
+    alice.nav("account")
     tool("delete").get_by_role("button", name="Delete my vault…").click()
     f.get_by_test_id("delete-master").fill(alice.master + " no"); tool("delete").get_by_role("checkbox").click()
     tool("delete").get_by_role("button", name="Delete forever").click()

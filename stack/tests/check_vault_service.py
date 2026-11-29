@@ -104,6 +104,29 @@ try:
     ok["no list of people for someone who manages nothing"] = api(one, "GET", "/people")[0] == 403
     ok["unlisted routes"] = all(api(one, m, path, session=session)[0] == 404 for m, path in
                                 (("GET", "/admin/users"), ("GET", "/api/accounts/profile"), ("PUT", "/api/accounts"), ("POST", "/identity/accounts/register/finish")))
+    # The account: a new master password, then a new konbi address.
+    opaque = registration(ONE)["masterPasswordUnlock"]["masterKeyWrappedUserKey"]
+    kdf, second = {"kdf": 0, "kdfIterations": 600000, "kdfMemory": None, "kdfParallelism": None}, secrets.token_urlsafe(24)
+    change = lambda salt: {"masterPasswordHash": sign_in_hash(ONE), "authenticationData": {"salt": salt, "kdf": kdf, "masterPasswordAuthenticationHash": sign_in_hash(ONE, second)},
+                           "unlockData": {"salt": salt, "kdf": kdf, "masterKeyWrappedUserKey": opaque}}
+    ok["no password change for another address"] = api(one, "POST", "/api/accounts/kdf", change(MAILS[TWO]), session=session)[0] == 403
+    ok["a new master password"] = api(one, "POST", "/api/accounts/kdf", change(MAILS[ONE]), session=session)[0] == 200
+    PASSWORDS[ONE] = second
+    signed = sign_in(one, ONE)
+    session = (signed[1] or {}).get("access_token", "")
+    ok["signs in with it"] = signed[0] == 200
+    old_mail, new_mail = MAILS[ONE], "vault-check-moved@check.invalid"
+    gql("mutation($u: UpdateUserInput!) { updateUser(user: $u) { ok } }", u={"id": ONE, "email": new_mail})
+    ok["the new address is noticed"] = until(lambda: api(one, "GET", "/me")[1].get("address") == new_mail)
+    ok["the vault stays under the old one"] = api(one, "GET", "/me")[1]["email"] == old_mail
+    first = {"masterPasswordHash": sign_in_hash(ONE), "newEmail": new_mail}
+    ok["it moves to no other address"] = api(one, "POST", "/api/accounts/email-token", {**first, "newEmail": "else@check.invalid"}, session=session)[0] == 403
+    ok["asks to move"] = api(one, "POST", "/api/accounts/email-token", first, session=session)[0] == 200
+    MAILS[ONE] = new_mail
+    moved = sign_in_hash(ONE)
+    ok["moves"] = api(one, "POST", "/api/accounts/email", {**first, "newMasterPasswordHash": moved, "key": opaque, "token": "0"}, session=session)[0] == 200
+    ok["is under the new address"] = api(one, "GET", "/me")[1]["email"] == new_mail
+    ok["and signs in there"] = api(one, "POST", "/identity/accounts/prelogin", {"email": new_mail})[0] == 200 and sign_in(one, ONE)[0] == 200
     codes = [sign_in(one, ONE, "guess " + str(i))[0] for i in range(14)]
     ok["guessing is slowed"] = 429 in codes
     ok["the limit is per person"] = sign_in(two, TWO)[0] == 200
@@ -122,6 +145,6 @@ finally:
         try: gql("mutation($u: String!) { deleteUser(userId: $u) { ok } }", u=p)
         except RuntimeError: pass
 for name, passed in ok.items(): print("ok  " if passed else "FAIL", name)
-good = len(ok) == 24 and all(ok.values())
+good = len(ok) == 34 and all(ok.values())
 print("vault-service live ok:", good, f"({sum(ok.values())} of {len(ok)})")
 sys.exit(0 if good else 1)

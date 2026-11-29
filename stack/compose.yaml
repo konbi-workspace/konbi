@@ -511,7 +511,7 @@ services:
   # already encrypted. Its network is its own, with no way out, shared with vault-service
   # only; no published port, no web page of its own.
   vaultwarden:
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:${VAULTWARDEN_TRY:-1.37.5}   # change with scripts/upgrade-vaultwarden.sh
     restart: unless-stopped
     environment:
       DOMAIN: http://vaultwarden
@@ -541,7 +541,7 @@ services:
 
   vault-service:
     build: ./vault-service
-    image: konbi-vault-service:0.4.0
+    image: konbi-vault-service:1.0.0
     restart: unless-stopped
     environment:
       VAULT_OWNER: ${VAULT_OWNER:-}                  # their konbi mail address

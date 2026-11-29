@@ -124,8 +124,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 ## Vault (passwords)
 
 The Vault plugin ([bulwark-vault](http://192.0.2.10:3000/konbi/bulwark-vault), its
-SPEC.md) encrypts in the browser. **Proof stage (M0): backups are made by hand and stay on
-this server until someone copies them away, so put nothing in it that you can't lose.**
+SPEC.md) encrypts in the browser. Version 1.0.0, reviewed by its author only
+(`docs/SECURITY-REVIEW.md`). **Backups are made by hand and stay on this server until
+someone copies them away: put nothing in it that you can't lose.**
 
 | Service | Is |
 |---|---|
@@ -146,12 +147,18 @@ then `sh scripts/up.sh`. Nothing runs on a schedule yet.
 A forgotten master password can't be recovered. To let the person start again with an
 empty vault, delete theirs, **for good**:
 `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
+Do the same when a person is removed for good, before their konbi name is given to anyone.
 The only owner of a shared vault can't be deleted this way; `--with-shared` also deletes the
 shared vaults that depend on them, with everything in them.
 
 **Shared vaults:** set `VAULT_OWNER` in `.env` to the konbi mail address of who may create
 one, then `docker compose up -d --no-deps vaultwarden vault-service`. In the app they add a
 second owner first; each person added is confirmed by an owner who compares phrases.
+
+**Upgrading Vaultwarden:** read the release notes, then `sh scripts/upgrade-vaultwarden.sh
+<tag>` (backup, Bitwarden's client against the new release, a restore into a throwaway stack
+running it); add `--apply` to change the pinned tag and restart. To go back, restore that
+backup under the old tag.
 
 ## Known limits (dev)
 
@@ -295,6 +302,8 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `tests/e2e_vault_two.py`, then `python3 -I tests/check_vault_database.py <copy of vaultwarden's /data> <markers.txt>` | Two people apart, the lock time and generator settings; nothing of their items readable in the database (alice and bob must have no vault; delete them afterwards) |
 | `sh tests/run_vault_shared.sh` | Shared vaults in a browser, two people: set up, add, confirm by phrase, move, read access, someone who left, delete (alice and bob must have no vault; makes alice the owner for the run and deletes both after) |
 | `tests/e2e_vault_moving.py` | Vault in a browser: import, password check, files, earlier passwords, export and import back, deleting the vault (alice must have no vault) |
+| `tests/e2e_vault_account.py` | Vault in a browser: new master password, two-step sign-in and recovery code, an item that asks again, French and German (alice must have no vault; delete it afterwards; takes some minutes, for the sign-in limit) |
+| `out=$(mktemp -d); echo fr > $out/language; chmod 755 $out; sh tests/run_vault_shared.sh $out e2e_vault_tour.py` | Every Vault screen in French (or `de`), also at phone width: no English, nothing too wide (alice and bob must have no vault) |
 | `tests/e2e_vault_lock.py` | In a browser with the clock moved forward: the vault locks after 15 minutes without use, also from another app (alice must have no vault; delete the account afterwards) |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
 | `tests/e2e_vault.py`, `tests/e2e_vault_preview.py` | The Vault app in a browser: against the services (alice must have no vault; delete the account afterwards), and the screens on invented data with the preview build |

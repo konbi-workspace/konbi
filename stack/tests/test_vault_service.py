@@ -156,6 +156,62 @@ class Sharing(Case):
                              ("PUT", f"/api/organizations/{o}/users/{m}/recover-account"), ("POST", f"/api/organizations/{o}/api-key")):
             self.assertFalse(vs.api_route(method, path, ""), (method, path))
 
+class AccountChanges(Case):
+    def send(self, path, data): return self.call("ada", "POST", path, body=json.dumps(data).encode(), **self.session("ada"))
+
+    def derivation(self, salt="ada@example.org", **kdf):
+        kdf = {"kdf": 0, "kdfIterations": 600000, **kdf}
+        return {"masterPasswordHash": "h", "authenticationData": {"salt": salt, "kdf": kdf, "masterPasswordAuthenticationHash": "n"},
+                "unlockData": {"salt": salt, "kdf": dict(kdf), "masterKeyWrappedUserKey": "k"}}
+
+    def test_a_new_master_password_keeps_the_derivation_strong_and_the_address(self):
+        self.ready("ada")
+        self.assertEqual(self.send("/api/accounts/kdf", self.derivation())[0], 200)
+        self.assertEqual(self.code(self.send, "/api/accounts/kdf", self.derivation(kdfIterations=100000)), 400)
+        self.assertEqual(self.code(self.send, "/api/accounts/kdf", self.derivation("bo@example.org")), 403)
+        for bad in ({**self.derivation(), "key": "x"}, {}, [], {**self.derivation(), "unlockData": {"salt": "ada@example.org", "kdf": {"kdf": 0, "kdfIterations": 700000}}}):
+            self.assertEqual(self.code(self.send, "/api/accounts/kdf", bad), 400)
+        self.assertEqual(len(self.vw.sent), 1)
+
+    def test_an_address_changes_only_to_the_directorys(self):
+        self.ready("ada"); self.vault.me("ada")
+        self.dir.people["ada"] = ("Countess@example.org", "Ada"); self.vault.cache.clear()
+        first = {"masterPasswordHash": "h", "newEmail": "countess@example.org"}
+        second = {**first, "newMasterPasswordHash": "n", "key": "k", "token": "0"}
+        self.assertEqual(self.send("/api/accounts/email-token", first)[0], 200)
+        self.assertEqual(self.send("/api/accounts/email", second)[0], 200)
+        for path, data in (("/api/accounts/email-token", {**first, "newEmail": "bo@example.org"}), ("/api/accounts/email", {**second, "newEmail": "eve@example.org"})):
+            self.assertEqual(self.code(self.send, path, data), 403)
+        self.assertEqual(self.code(self.send, "/api/accounts/email", first), 400)
+        self.assertEqual(len(self.vw.sent), 2)
+
+    def test_only_the_offered_second_steps_sign_in(self):
+        self.ready("ada")
+        def sign_in(provider):
+            form = f"grant_type=password&username=ada@example.org&password=h&two_factor_provider={provider}&two_factor_token=123456"
+            return self.call("ada", "POST", "/identity/connect/token", body=form.encode())
+        self.vw.answer = (400, b"{}")
+        for provider in ("0", "5", "8"): self.assertEqual(sign_in(provider)[0], 400)
+        for provider in ("1", "7", "x"): self.assertEqual(self.code(sign_in, provider), 403)
+        for method, path in (("POST", "/api/accounts/password"), ("POST", "/api/two-factor/email"), ("PUT", "/api/two-factor/webauthn"), ("POST", "/api/accounts/security-stamp")):
+            self.assertFalse(vs.api_route(method, path, ""), path)
+
+class WhoIsSignedIn(Case):
+    def test_an_address_is_looked_up_as_an_address(self):
+        self.dir.people["ada"] = ("Countess@example.org", "Ada")
+        self.dir.people["countess"] = ("other@example.org", "Another")
+        self.assertEqual(self.vault.person_for("countess@example.org"), "ada")        # not the person named countess
+        self.assertEqual(self.vault.person_for("Ada"), "ada")
+        for unknown in ("ada@example.org", "countess@elsewhere.net", "@example.org", "x@y@z"):
+            self.assertEqual(self.vault.person_for(unknown), "", unknown)
+
+    def test_what_was_checked_is_what_is_sent(self):
+        self.ready("ada")
+        twice = b'{"masterPasswordHash":"h","newEmail":"eve@example.org","newEmail":"ada@example.org"}'
+        self.assertEqual(self.call("ada", "POST", "/api/accounts/email-token", body=twice, **self.session("ada"))[0], 200)
+        sent = self.vw.sent[-1]
+        self.assertNotIn(b"eve@", str(sent).encode())
+
 class Forwarding(Case):
     def test_only_listed_routes(self):
         self.ready("ada")
@@ -239,7 +295,7 @@ class Http(Case):
         self.assertEqual(ask(credential="other")[0], 404)
         first = ask()[1]["secret"]; second = ask("ada@example.org")[1]["secret"]
         self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + first})[0], 401)
-        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org", "creator": False}))
+        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org", "creator": False, "address": "ada@example.org"}))
         self.assertEqual(self.fetch(api + "/me")[0], 401)
         self.assertEqual(self.fetch(api + "/provision", b"{}")[0], 401)       # not served on the plugin's port
         with open(self.state.path) as f: self.assertNotIn(second, f.read())     # only its hash is kept

@@ -3,3 +3,4 @@ secrets/
 .cloudflare.env
 backups/
 *.before-restore
+__pycache__/

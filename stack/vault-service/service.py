@@ -59,10 +59,18 @@ API_ROUTES = [
     ("PUT DELETE", rf"/api/organizations/{ID}/collections/{ID}", ("",)),
     ("POST", r"/api/ciphers/create", ("",)),
     ("PUT", rf"/api/ciphers/{ID}/(share|collections_v2)", ("",)),
+    # The account: master password and its derivation, address (both checked below),
+    # two-step sign-in with an authenticator app.
+    ("POST", r"/api/accounts/(kdf|email-token|email)", ("",)),
+    ("GET", r"/api/two-factor", ("",)),
+    ("POST", r"/api/two-factor/(get-authenticator|get-recover)", ("",)),
+    ("POST DELETE", r"/api/two-factor/authenticator", ("",)),
 ]
 OWNER_TYPES = (0, 1)                          # an organisation's owner or administrator
 TOKEN_FIELDS = {"grant_type", "username", "password", "refresh_token", "scope", "client_id",
-                "deviceType", "deviceIdentifier", "deviceName"}
+                "deviceType", "deviceIdentifier", "deviceName",
+                "two_factor_provider", "two_factor_token", "two_factor_remember"}
+SECOND_STEPS = ("0", "5", "8")                # authenticator app, this browser remembered, recovery code
 
 
 class Refused(Exception):
@@ -101,6 +109,34 @@ def client_address(name):
     return str(ipaddress.IPv6Address(b"\xfd" + hashlib.sha256(name.encode()).digest()[:15]))
 
 
+def strong_enough(kdf):
+    if kdf["kdf"] == 0: return int(kdf["kdfIterations"]) >= MIN_PBKDF2
+    if kdf["kdf"] == 1: return all(int(kdf[k]) >= v for k, v in MIN_ARGON2.items())
+    raise ValueError("unknown derivation")
+
+
+def check_account_change(path, body, current, directory):
+    """A change of the master password's derivation, or of the address, refused unless it
+    keeps the derivation strong and the vault under the caller's own address: the one it is
+    under now (current), or the one the directory gives them (directory)."""
+    try:
+        data = json.loads(body)
+        if path == "/api/accounts/kdf":
+            if set(data) != {"masterPasswordHash", "authenticationData", "unlockData"}: raise ValueError("unexpected fields")
+            auth, unlock = data["authenticationData"], data["unlockData"]
+            if {auth["salt"], unlock["salt"]} != {current}: raise Refused(403, "not your address")
+            if auth["kdf"] != unlock["kdf"]: raise ValueError("two derivations")
+            if not strong_enough(auth["kdf"]): raise Refused(400, "derivation too weak")
+        else:
+            fields = {"masterPasswordHash", "newEmail"}
+            if path == "/api/accounts/email": fields |= {"newMasterPasswordHash", "key", "token"}
+            if set(data) != fields: raise ValueError("unexpected fields")
+            if data["newEmail"] != directory: raise Refused(403, "not your address")
+    except (KeyError, TypeError, AttributeError, ValueError) as e:
+        raise Refused(400, "bad request") from e
+    return json.dumps(data)             # what was checked is what is sent: no second reading of the original
+
+
 def check_registration(body, email):
     """The plugin's registration, refused unless it is for the caller's own address, holds
     only the expected parts and derives the keys strongly enough."""
@@ -112,10 +148,7 @@ def check_registration(body, email):
             raise Refused(403, "not your address")
         kdf = auth["kdf"]
         if kdf != unlock["kdf"]: raise ValueError("two derivations")
-        if kdf["kdf"] == 0: weak = int(kdf["kdfIterations"]) < MIN_PBKDF2
-        elif kdf["kdf"] == 1: weak = any(int(kdf[k]) < v for k, v in MIN_ARGON2.items())
-        else: raise ValueError("unknown derivation")
-        if weak: raise Refused(400, "derivation too weak")
+        if not strong_enough(kdf): raise Refused(400, "derivation too weak")
         for value in (auth["masterPasswordAuthenticationHash"], unlock["masterKeyWrappedUserKey"],
                       body["userAsymmetricKeys"]["publicKey"], body["userAsymmetricKeys"]["encryptedPrivateKey"]):
             if not isinstance(value, str) or not value: raise ValueError("missing key")
@@ -251,6 +284,15 @@ class Vault:
         state = "ready" if account.get("userEnabled", True) else "disabled"
         return {"state": state, "email": account["email"].lower(), "id": account["id"]}
 
+    def person_for(self, username):
+        """Whom the webmail says is signed in: a konbi name, or a member's own address. An
+        address is looked up as one: after an address change its first part is no longer
+        the person's name, and may be someone else's."""
+        name = str(username).strip().lower()
+        if "@" not in name: return name
+        found = [uid for uid, mail in self.directory.members().items() if mail.lower() == name]
+        return found[0] if len(found) == 1 else ""
+
     def may_create(self, person):
         info = self.member(person)
         return bool(self.creator and info and info[0].lower() == self.creator)
@@ -344,12 +386,16 @@ class Vault:
             grant = form.get("grant_type", [""])[0]
             if grant not in ("password", "refresh_token"): raise Refused(403, "grant not allowed")
             if grant == "password" and form.get("username", [""])[0].lower() != sign_in["email"]: raise Refused(403, "not your address")
+            if "two_factor_provider" in form and form["two_factor_provider"][0] not in SECOND_STEPS: raise Refused(403, "second step not allowed")
+            body = urllib.parse.urlencode({k: v[0] for k, v in form.items()}).encode()
             out["Content-Type"] = "application/x-www-form-urlencoded"
         elif api_route(method, path, query):
             me = self.ready(person)
             session = headers.get("X-Vault-Token", "")
             if not session.startswith("Bearer "): raise Refused(403, "session")
             if token_subject(session[7:]) != me["id"]: raise Refused(403, "session")
+            if method == "POST" and path.startswith("/api/accounts/") and path.rsplit("/", 1)[1] in ("kdf", "email-token", "email"):
+                body = check_account_change(path, body, me["email"], self.member(person)[0].lower())
             out["Authorization"] = session
         else:
             raise Refused(404, "not found")
@@ -373,6 +419,9 @@ class Base(BaseHTTPRequestHandler):
         if path != "/healthz":
             self.log_message("%s %s %s %s", getattr(self, "person", None) or "-", self.command, re.sub(ID, ":id", path[:80]), getattr(code, "value", code))
 
+    def log_error(self, form, *args):
+        self.log_message("bad request")                # the original line may hold a file's token
+
     def send(self, code, body, kind="application/json"):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(code); self.send_header("Content-Type", kind)
@@ -393,7 +442,8 @@ class Base(BaseHTTPRequestHandler):
         except Refused as e: self.send(e.code, {"error": e.error})
         except BrokenPipeError: pass
         except Exception as e:
-            self.log_message("failed: %s %s", type(e).__name__, str(e)[:200])
+            # Only this service's own messages: another's may quote a header or a body.
+            self.log_message("failed: %s %s", type(e).__name__, str(e)[:200] if type(e) is RuntimeError else "")
             self.send(502, {"error": "unavailable"})
 
 
@@ -415,7 +465,8 @@ def api_handler(vault):
             def respond(path, query, body):
                 if self.command == "GET" and path == "/me":
                     me = vault.me(self.person)
-                    return self.send(200, {"state": me["state"], "email": me["email"], "creator": vault.may_create(self.person)})
+                    return self.send(200, {"state": me["state"], "email": me["email"], "creator": vault.may_create(self.person),
+                                           "address": vault.member(self.person)[0].lower()})
                 if self.command == "GET" and path == "/people" and not query:
                     return self.send(200, {"people": vault.people(self.person)})
                 if self.command == "POST" and path == "/register":
@@ -446,10 +497,11 @@ def provision_handler(vault, secret, origin):
                     req = json.loads(body)
                     fresh = abs(time.time() - float(req["ts"])) <= MAX_AGE
                     kind = f"{req['pluginId']}/{req['credentialId']}"
-                    person = str(req["username"]).strip().lower().split("@", 1)[0]
+                    username = str(req["username"])
                 except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad request") from e
                 if not fresh: raise Refused(401, "stale")
                 if kind != "vault/service": raise Refused(404, "unknown credential")
+                person = vault.person_for(username)
                 if not re.fullmatch(r"[a-z0-9._-]{2,64}", person) or not vault.member(person): raise Refused(403, "no access")
                 self.person = person
                 self.send(200, {"secret": vault.state.issue(person), "origin": origin, "username": person})
