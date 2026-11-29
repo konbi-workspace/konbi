@@ -94,7 +94,7 @@ services:
   # EdenText: the browser word processor (.docx/.odt) the SFTPGo plugin embeds.
   # Static files only: documents never reach this server (embed mode).
   edentext:
-    image: ghcr.io/stffnb/edentext:v0.14.0
+    image: ghcr.io/stffnb/edentext:v0.16.0
     restart: unless-stopped
     volumes:
       # Storage shim for the sandboxed embed (edentext/konbi-storage-shim.js).
