@@ -182,6 +182,25 @@ refused by Authelia, a deactivated person by Chatto.
   is needed. Chatto keeps admin permissions off until asked ("privileged mode", 15
   minutes); the service asks each time.
 
+### 5.5 A room for every project (decision 91)
+The account service keeps the room group **Projects** with one room per active project
+(`chat-service/project_rooms.py`, each sync, after the accounts). Projects are read from
+LLDAP (groups with `konbiproject`).
+
+- A room is the team's only: `room.list` and `room.join` denied to everyone on the room,
+  before anyone is added. Members follow the group: added, and removed when they leave it.
+  Accounts not made from the directory (bots) are left alone.
+- `room.create` is denied to everyone in the group and allowed to `admin` (the service
+  account).
+- Rooms are found by the group's LLDAP identifier, kept in `chat.json`: a new project under
+  an old name starts empty.
+- A project's rename or new reference renames the room; a name an administrator gives it
+  stays until then. Names: 30 characters, unique (shortened, numbered).
+- Archived or removed project: the room is archived. Back to active: unarchived. No projects
+  at all in an answer of the directory changes nothing.
+- `POST /project-messages` (port 8003, signed like `/provision`): the 10 newest messages of
+  a project's room, read as a given team member, for the project's page in Projects.
+
 ## 6. How data moves
 
 ### 6.1 Requests
