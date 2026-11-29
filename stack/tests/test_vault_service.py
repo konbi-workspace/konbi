@@ -38,6 +38,7 @@ class FakeDirectory:
     def __init__(self): self.people = {"ada": ("Ada@Example.org", "Ada"), "bo": ("bo@example.org", "Bo")}
     def member(self, p): return self.people.get(p)
     def members(self): return {p: v[0] for p, v in self.people.items()}
+    def names(self): return {p: v[1] for p, v in self.people.items()}
 
 class Case(unittest.TestCase):
     def setUp(self):
@@ -117,13 +118,51 @@ class Leavers(Case):
         self.assertEqual(self.vault.check_leavers(), [])
         self.assertTrue(self.vw.accounts[AID["ada"]]["userEnabled"])
 
+class Sharing(Case):
+    def test_one_address_may_create_a_shared_vault(self):
+        self.assertFalse(self.vault.may_create("ada"))                     # nobody unless named
+        self.vault.creator = "ada@example.org"
+        self.assertTrue(self.vault.may_create("ada"))
+        self.assertFalse(self.vault.may_create("bo"))
+
+    def test_people_for_those_who_manage(self):
+        self.ready("ada", "bo"); self.vault.me("ada"); self.vault.me("bo")
+        self.assertEqual(self.code(self.vault.people, "ada"), 403)          # manages nothing
+        self.vw.accounts[AID["ada"]]["organizations"] = [{"type": 2}]
+        self.assertEqual(self.code(self.vault.people, "ada"), 403)          # a plain member
+        self.vw.accounts[AID["ada"]]["organizations"] = [{"type": 0}]
+        self.dir.people["cy"] = ("cy@example.org", "Cy")
+        self.assertEqual({p["name"]: p["state"] for p in self.vault.people("ada")}, {"Ada": "ready", "Bo": "ready", "Cy": "none"})
+        del self.dir.people["bo"]; self.vault.cache.clear(); self.vault.check_leavers()
+        left = [p for p in self.vault.people("ada") if p["state"] == "left"]
+        self.assertEqual([(p["email"], p["userId"]) for p in left], [("bo@example.org", AID["bo"])])
+
+    def test_an_empty_directory_says_nobody_left(self):
+        self.ready("ada"); self.vault.me("ada"); self.vault.creator = "ada@example.org"
+        self.dir.members = lambda: {}
+        self.assertEqual(self.code(self.vault.people, "ada"), 502)
+
+    def test_shared_vault_routes_and_nothing_beside_them(self):
+        o, m = ITEM, AID["bo"]
+        for method, path, query in (("GET", f"/api/users/{m}/public-key", ""), ("POST", "/api/organizations", ""), ("DELETE", f"/api/organizations/{o}", ""),
+                                    ("GET", f"/api/organizations/{o}/users", "includeCollections=true"), ("POST", f"/api/organizations/{o}/users/invite", ""),
+                                    ("POST", f"/api/organizations/{o}/users/{m}/confirm", ""), ("PUT", f"/api/organizations/{o}/users/{m}", ""),
+                                    ("DELETE", f"/api/organizations/{o}/users/{m}", ""), ("GET", f"/api/organizations/{o}/collections/details", ""),
+                                    ("POST", f"/api/organizations/{o}/collections", ""), ("PUT", f"/api/organizations/{o}/collections/{m}", ""),
+                                    ("DELETE", f"/api/organizations/{o}/collections/{m}", ""), ("POST", "/api/ciphers/create", ""),
+                                    ("PUT", f"/api/ciphers/{ITEM}/share", ""), ("PUT", f"/api/ciphers/{ITEM}/collections_v2", "")):
+            self.assertTrue(vs.api_route(method, path, query), (method, path))
+        for method, path in (("PUT", f"/api/organizations/{o}"), ("GET", f"/api/organizations/{o}/export"), ("PUT", f"/api/organizations/{o}/policies/1"),
+                             ("PUT", f"/api/organizations/{o}/users/{m}/recover-account"), ("POST", f"/api/organizations/{o}/api-key")):
+            self.assertFalse(vs.api_route(method, path, ""), (method, path))
+
 class Forwarding(Case):
     def test_only_listed_routes(self):
         self.ready("ada")
         for method, path, query in (("GET", "/admin", ""), ("GET", "/api/accounts/profile", ""), ("POST", "/api/accounts/register", ""),
                                     ("PUT", "/api/accounts", ""), ("GET", f"/attachments/{ITEM}/abc", ""), ("GET", f"/attachments/{ITEM}/abc", "token=a&x=1"),
                                     ("GET", f"/attachments/{ITEM}/../../x", "token=a"), ("GET", "/api/sync", "x=1"), ("DELETE", "/api/ciphers/../../admin", ""),
-                                    ("PUT", f"/api/ciphers/{ITEM}/share", ""), ("GET", "/api/ciphers", ""), ("POST", "/identity/accounts/register/finish", "")):
+                                    ("PUT", f"/api/ciphers/{ITEM}/admin", ""), ("GET", "/api/ciphers", ""), ("POST", "/identity/accounts/register/finish", "")):
             self.assertEqual(self.code(self.call, "ada", method, path, query), 404, path)
         self.assertEqual(self.vw.sent, [])
 
@@ -200,7 +239,7 @@ class Http(Case):
         self.assertEqual(ask(credential="other")[0], 404)
         first = ask()[1]["secret"]; second = ask("ada@example.org")[1]["secret"]
         self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + first})[0], 401)
-        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org"}))
+        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org", "creator": False}))
         self.assertEqual(self.fetch(api + "/me")[0], 401)
         self.assertEqual(self.fetch(api + "/provision", b"{}")[0], 401)       # not served on the plugin's port
         with open(self.state.path) as f: self.assertNotIn(second, f.read())     # only its hash is kept

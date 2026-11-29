@@ -80,7 +80,8 @@ try:
     keys = {p: provision(p)[1]["secret"] for p in MAILS}
     one, two = keys[ONE], keys[TWO]
     ok["no key, no answer"] = api("kv_wrong", "GET", "/me")[0] == 401
-    ok["no vault yet"] = api(one, "GET", "/me")[1] == {"state": "none", "email": MAILS[ONE]}
+    me = api(one, "GET", "/me")[1]
+    ok["no vault yet"] = (me["state"], me["email"]) == ("none", MAILS[ONE])
     ok["not for another address"] = api(one, "POST", "/register", registration(TWO))[0] == 403
     ok["sign-up stays closed"] = call("http://vaultwarden:80/identity/accounts/register/send-verification-email", "POST",
                                       json.dumps({"email": "stranger@check.invalid"}).encode(), {"Content-Type": "application/json"})[0] == 400
@@ -100,6 +101,7 @@ try:
     ok["can't sign in as another"] = sign_in(two, ONE)[0] == 403
     forged = session.rsplit(".", 1)[0] + "." + "A" * 342
     ok["Vaultwarden's 401 becomes 403"] = api(one, "GET", "/api/accounts/revision-date", session=forged)[0] == 403
+    ok["no list of people for someone who manages nothing"] = api(one, "GET", "/people")[0] == 403
     ok["unlisted routes"] = all(api(one, m, path, session=session)[0] == 404 for m, path in
                                 (("GET", "/admin/users"), ("GET", "/api/accounts/profile"), ("PUT", "/api/accounts"), ("POST", "/identity/accounts/register/finish")))
     codes = [sign_in(one, ONE, "guess " + str(i))[0] for i in range(14)]
@@ -120,6 +122,6 @@ finally:
         try: gql("mutation($u: String!) { deleteUser(userId: $u) { ok } }", u=p)
         except RuntimeError: pass
 for name, passed in ok.items(): print("ok  " if passed else "FAIL", name)
-good = len(ok) == 23 and all(ok.values())
+good = len(ok) == 24 and all(ok.values())
 print("vault-service live ok:", good, f"({sum(ok.values())} of {len(ok)})")
 sys.exit(0 if good else 1)

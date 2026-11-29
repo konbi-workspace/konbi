@@ -8,8 +8,9 @@ is answered as 403: the proxy reads a 401 as "the konbi key was revoked".
 Port 8001: POST /provision, which Bulwark calls (signed with VAULT_PROVISION_SECRET) to get
 a person's konbi key. It isn't among the proxy's allowed addresses, so no plugin reaches it.
 
-It also creates accounts while Vaultwarden's sign-up stays closed, and every few minutes
-disables the accounts of people who left the member group.
+It also creates accounts while Vaultwarden's sign-up stays closed, every few minutes
+disables the accounts of people who left the member group, and tells those who manage a
+shared vault who has a vault and who has left (GET /people).
 
 Nothing here can read a vault: what passes through is ciphertext, sign-in hashes and
 session tokens, and none of it is logged.
@@ -44,7 +45,22 @@ API_ROUTES = [
     ("GET", rf"/attachments/{ID}/{FILE}", (re.compile(r"token=[A-Za-z0-9_.-]+"),)),
     # Deleting one's own vault: Vaultwarden asks for the master password's hash.
     ("DELETE", r"/api/accounts", ("",)),
+    # Shared vaults. Vaultwarden checks the caller's rights in each; creating one is limited
+    # there to VAULT_OWNER (ORG_CREATION_USERS), and only people with a vault can be added.
+    ("GET", rf"/api/users/{ID}/public-key", ("",)),
+    ("POST", r"/api/organizations", ("",)),
+    ("DELETE", rf"/api/organizations/{ID}", ("",)),
+    ("GET", rf"/api/organizations/{ID}/users", ("includeCollections=true",)),
+    ("POST", rf"/api/organizations/{ID}/users/invite", ("",)),
+    ("POST", rf"/api/organizations/{ID}/users/{ID}/confirm", ("",)),
+    ("PUT DELETE", rf"/api/organizations/{ID}/users/{ID}", ("",)),
+    ("GET", rf"/api/organizations/{ID}/collections/details", ("",)),
+    ("POST", rf"/api/organizations/{ID}/collections", ("",)),
+    ("PUT DELETE", rf"/api/organizations/{ID}/collections/{ID}", ("",)),
+    ("POST", r"/api/ciphers/create", ("",)),
+    ("PUT", rf"/api/ciphers/{ID}/(share|collections_v2)", ("",)),
 ]
+OWNER_TYPES = (0, 1)                          # an organisation's owner or administrator
 TOKEN_FIELDS = {"grant_type", "username", "password", "refresh_token", "scope", "client_id",
                 "deviceType", "deviceIdentifier", "deviceName"}
 
@@ -203,9 +219,10 @@ class State:
 
 # ── Rules ───────────────────────────────────────────────────────────
 class Vault:
-    def __init__(self, vw, state, directory):
-        """directory: member(person) → (mail, name) or None; members() → {person: mail}."""
-        self.vw, self.state, self.directory = vw, state, directory
+    def __init__(self, vw, state, directory, creator=""):
+        """directory: member(person) → (mail, name) or None; members() → {person: mail};
+        names() → {person: name}. creator: the address that may create a shared vault."""
+        self.vw, self.state, self.directory, self.creator = vw, state, directory, creator.strip().lower()
         self.cache, self.creating = {}, threading.Lock()
 
     def member(self, person):
@@ -233,6 +250,35 @@ class Vault:
         if self.state.account(person) != account["id"]: self.state.bind(person, account["id"])
         state = "ready" if account.get("userEnabled", True) else "disabled"
         return {"state": state, "email": account["email"].lower(), "id": account["id"]}
+
+    def may_create(self, person):
+        info = self.member(person)
+        return bool(self.creator and info and info[0].lower() == self.creator)
+
+    def people(self, person):
+        """For whoever manages a shared vault: konbi's people with their vault, if any
+        (state none, ready or disabled), and the vaults of people who left (state left)."""
+        me = self.ready(person)
+        mine = self.vw.by_id(me["id"])
+        if not (self.may_create(person) or any(o.get("type") in OWNER_TYPES for o in mine.get("organizations") or [])):
+            raise Refused(403, "only for those who manage a shared vault")
+        members = self.directory.members()
+        if not members: raise Refused(502, "unavailable")          # never "everyone left"
+        names = self.directory.names()
+        accounts = {a["id"]: a for a in self.vw.users() if a.get("_status") != 1}
+        by_mail = {a["email"].lower(): a for a in accounts.values()}
+        out, seen = [], set()
+        for uid, mail in sorted(members.items()):
+            account = accounts.get(self.state.account(uid)) or by_mail.get(mail.lower())
+            if account and self.state.owner(account["id"]) not in (None, uid): account = None
+            if account: seen.add(account["id"])
+            state = "none" if not account else ("ready" if account.get("userEnabled", True) else "disabled")
+            out.append({"name": names.get(uid) or uid, "email": (account["email"] if account else mail).lower(),
+                        "userId": account["id"] if account else None, "state": state})
+        for aid, account in accounts.items():
+            if aid not in seen:
+                out.append({"name": account.get("name") or account["email"], "email": account["email"].lower(), "userId": aid, "state": "left"})
+        return out
 
     def register(self, person, body):
         with self.creating:
@@ -369,7 +415,9 @@ def api_handler(vault):
             def respond(path, query, body):
                 if self.command == "GET" and path == "/me":
                     me = vault.me(self.person)
-                    return self.send(200, {"state": me["state"], "email": me["email"]})
+                    return self.send(200, {"state": me["state"], "email": me["email"], "creator": vault.may_create(self.person)})
+                if self.command == "GET" and path == "/people" and not query:
+                    return self.send(200, {"people": vault.people(self.person)})
                 if self.command == "POST" and path == "/register":
                     try: data = json.loads(body)
                     except ValueError as e: raise Refused(400, "bad json") from e
@@ -434,6 +482,9 @@ class Directory:
     def members(self):
         return {uid: mail for uid, mail, _, groups in self._search("(uid=*)") if mail and self.group in groups}
 
+    def names(self):
+        return {uid: name for uid, mail, name, groups in self._search("(uid=*)") if mail and self.group in groups}
+
 
 def watch(vault):
     while True:
@@ -449,7 +500,8 @@ def main():
     admin = os.environ.get("VAULT_ADMIN_TOKEN", "")
     if len(secret) < 32 or len(admin) < 32: raise SystemExit("VAULT_PROVISION_SECRET and VAULT_ADMIN_TOKEN (32 characters or more) are required")
     vault = Vault(Vaultwarden(os.environ.get("VAULTWARDEN_URL", "http://vaultwarden:80"), admin),
-                  State(os.path.join(os.environ.get("STATE_DIR", "/state"), "vault.json")), Directory())
+                  State(os.path.join(os.environ.get("STATE_DIR", "/state"), "vault.json")), Directory(),
+                  os.environ.get("VAULT_OWNER", ""))
     origin = os.environ.get("VAULT_ORIGIN", "http://vault-service:8000")
     threading.Thread(target=watch, args=(vault,), daemon=True).start()
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(vault, secret, origin))

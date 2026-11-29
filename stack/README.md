@@ -146,6 +146,12 @@ then `sh scripts/up.sh`. Nothing runs on a schedule yet.
 A forgotten master password can't be recovered. To let the person start again with an
 empty vault, delete theirs, **for good**:
 `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
+The only owner of a shared vault can't be deleted this way; `--with-shared` also deletes the
+shared vaults that depend on them, with everything in them.
+
+**Shared vaults:** set `VAULT_OWNER` in `.env` to the konbi mail address of who may create
+one, then `docker compose up -d --no-deps vaultwarden vault-service`. In the app they add a
+second owner first; each person added is confirmed by an owner who compares phrases.
 
 ## Known limits (dev)
 
@@ -287,6 +293,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | `set -a; . ./.env; set +a; docker compose exec -T -e LLDAP_ADMIN_PASSWORD vault-service python3 - < tests/check_vault_service.py` | Live: keys, account creation with sign-up closed, others refused, the sign-in limit per person, a leaver disabled and back (temporary people, removed after) |
 | `sh tests/run_vault_restore.sh` | The vault's backup restored into a throwaway stack: account, item, stored file and owners come back (makes a check account, removed afterwards) |
 | `tests/e2e_vault_two.py`, then `python3 -I tests/check_vault_database.py <copy of vaultwarden's /data> <markers.txt>` | Two people apart, the lock time and generator settings; nothing of their items readable in the database (alice and bob must have no vault; delete them afterwards) |
+| `sh tests/run_vault_shared.sh` | Shared vaults in a browser, two people: set up, add, confirm by phrase, move, read access, someone who left, delete (alice and bob must have no vault; makes alice the owner for the run and deletes both after) |
 | `tests/e2e_vault_moving.py` | Vault in a browser: import, password check, files, earlier passwords, export and import back, deleting the vault (alice must have no vault) |
 | `tests/e2e_vault_lock.py` | In a browser with the clock moved forward: the vault locks after 15 minutes without use, also from another app (alice must have no vault; delete the account afterwards) |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |

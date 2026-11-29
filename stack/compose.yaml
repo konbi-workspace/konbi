@@ -518,7 +518,7 @@ services:
       ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN_HASH}         # Argon2 hash (scripts/vault-admin-hash.sh)
       SIGNUPS_ALLOWED: "false"                       # vault-service creates the accounts
       INVITATIONS_ALLOWED: "false"                   # never set SIGNUPS_DOMAINS_WHITELIST: it reopens sign-up
-      ORG_CREATION_USERS: none
+      ORG_CREATION_USERS: ${VAULT_OWNER:-none}      # who may create the shared vault
       WEB_VAULT_ENABLED: "false"
       ENABLE_WEBSOCKET: "false"
       PUSH_ENABLED: "false"
@@ -541,9 +541,10 @@ services:
 
   vault-service:
     build: ./vault-service
-    image: konbi-vault-service:0.3.0
+    image: konbi-vault-service:0.4.0
     restart: unless-stopped
     environment:
+      VAULT_OWNER: ${VAULT_OWNER:-}                  # their konbi mail address
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       LDAP_BIND_DN: uid=konbi-vault,ou=people,${LDAP_BASE_DN}   # read-only
       LDAP_BIND_PASSWORD: ${LLDAP_VAULT_PASSWORD}
