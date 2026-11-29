@@ -323,6 +323,8 @@ Each active project also has a **room in Chat** (group "Projects", decision 91),
 
 A complete invented project with data in every app: `sh example-project/run.sh add` (and `remove`), see [example-project/](example-project/README.md) and `tests/e2e_example.py`.
 
+An invented company talking in Chat (six people, eight rooms, about two weeks of conversation): `sh example-company/run.sh add` (and `remove`), see [example-company/](example-company/README.md).
+
 `sftpgo-hooks/contact_categories.py` keeps a project's contacts and a category of the same name on their cards in step, in each member's address book (decision 100), through the same `mail-sorter` account. State: `contact-categories.json` in `hooks-state`; seconds between rounds: `CONTACT_SECONDS` (default 60). Tests: `tests/check_contact_categories.py` (live, command in the file; nobody should sign in as alice while it runs) and `tests/e2e_contact_categories.py` (browser: Contacts shows the category).
 
 `sftpgo-hooks/mail_linker.py` adds new inbox and sent emails to projects by fixed rules (decision 56), reading mailboxes through the same `mail-sorter` account as mail sorting (`mail_access.py`); it needs no AI. State: `mail-link.json` in `hooks-state`.
