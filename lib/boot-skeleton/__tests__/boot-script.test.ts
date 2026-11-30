@@ -144,34 +144,22 @@ describe('boot script: layout settings', () => {
     expect(attr('preview')).toBeNull();
   });
 
-  it('marks where Compose sits, floating over the list unless set otherwise', () => {
+  it('marks where Compose sits, at the head of the sidebar unless set otherwise', () => {
     boot('/en/mail');
-    expect(attr('compose')).toBe('floating');
+    expect(attr('compose')).toBe('sidebar');
     settings({ composePlacement: 'rail' });
     boot('/en/mail');
     expect(attr('compose')).toBe('rail');
-    settings({ composePlacement: 'sidebar' });
-    boot('/en/mail');
-    expect(attr('compose')).toBe('sidebar');
-    settings({ composePlacement: 'somewhere' });
+    settings({ composePlacement: 'floating' });
     boot('/en/mail');
     expect(attr('compose')).toBe('floating');
+    settings({ composePlacement: 'somewhere' });
+    boot('/en/mail');
+    expect(attr('compose')).toBe('sidebar');
     // Mountain View has its own Compose button.
     settings({ composePlacement: 'rail', interfaceLayout: 'mountain-view' });
     boot('/en/mail');
     expect(attr('compose')).toBeNull();
-  });
-
-  it('marks Compose at the head of the sidebar only when it is set there and the account switcher is off', () => {
-    settings({ composePlacement: 'sidebar' });
-    boot('/en/mail');
-    expect(attr('sidebar-compose')).toBeNull();
-    settings({ composePlacement: 'sidebar', sidebarAccountSwitcher: false });
-    boot('/en/mail');
-    expect(attr('sidebar-compose')).toBe('on');
-    settings({ composePlacement: 'floating', sidebarAccountSwitcher: false });
-    boot('/en/mail');
-    expect(attr('sidebar-compose')).toBeNull();
   });
 
   it('falls back to regular for an unknown density', () => {

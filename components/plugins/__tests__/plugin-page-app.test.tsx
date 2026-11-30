@@ -32,6 +32,7 @@ const pages = await import('@/lib/plugin-sandbox/pages');
 const { useAuthStore } = await import('@/stores/auth-store');
 const { useCalendarStore } = await import('@/stores/calendar-store');
 const { usePluginStore } = await import('@/stores/plugin-store');
+const { pluginPageHref } = await import('@/hooks/use-plugin-pages');
 const { isFillableSlot } = await import('@/lib/plugin-sandbox/slot-layout');
 const { dispatchApiCall } = await import('@/lib/plugin-sandbox/host-api');
 const { clearSidePanel } = await import('@/lib/plugin-sandbox/side-panels');
@@ -122,6 +123,45 @@ describe('plugin pages', () => {
 
     expect(screen.queryByText('not_available_title')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent('loading');
+  });
+
+  it('keeps a page that asked for it out of sight, in the same frame, and tells it', async () => {
+    activate('kanban', ['app-page'], true);
+    act(() => pages.setPluginPages('kanban', 'Kanban', [{ id: 'board', title: 'Board', keepAlive: true }]));
+    const view = render(<PluginPageApp linkSegments={['kanban', 'board', 'cards']} />);
+    await waitFor(() => expect(createSlotInstance).toHaveBeenCalled());
+    const frame = createSlotInstance.mock.results[0].value as { destroy: ReturnType<typeof vi.fn>; updateProps: ReturnType<typeof vi.fn> };
+    expect((createSlotInstance.mock.calls[0][0] as { extraProps: unknown }).extraProps).toEqual({ pageId: 'board', path: 'cards', active: true });
+
+    view.rerender(<PluginPageApp linkSegments={[]} away />);
+    expect(screen.queryByTestId('rail-vertical')).toBeNull();
+    expect(view.container.querySelector('[data-plugin-pages-away]')).toHaveClass('invisible');
+    expect(view.container.querySelector('[data-plugin-page="kanban/board"]')).toHaveClass('invisible', 'absolute');
+    await waitFor(() => expect(frame.updateProps).toHaveBeenLastCalledWith({ pageId: 'board', path: 'cards', active: false }));
+    // The app's link goes back to where the page was left.
+    expect(pluginPageHref({ pluginId: 'kanban', id: 'board' })).toBe('/apps/kanban/board/cards');
+
+    view.rerender(<PluginPageApp linkSegments={['kanban', 'board', 'cards']} />);
+    await waitFor(() => expect(frame.updateProps).toHaveBeenLastCalledWith({ pageId: 'board', path: 'cards', active: true }));
+    expect(pluginPageHref({ pluginId: 'kanban', id: 'board' })).toBe('/apps/kanban/board');
+    expect(createSlotInstance).toHaveBeenCalledTimes(1);
+    expect(frame.destroy).not.toHaveBeenCalled();
+
+    // Signed out: nothing is kept.
+    view.rerender(<PluginPageApp linkSegments={[]} away />);
+    act(() => useAuthStore.setState({ isAuthenticated: false }));
+    expect(frame.destroy).toHaveBeenCalled();
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('draws nothing in another app for a page that did not ask to be kept', async () => {
+    activate('kanban', ['app-page']);
+    act(() => pages.setPluginPages('kanban', 'Kanban', [{ id: 'board', title: 'Board' }]));
+    const view = render(<PluginPageApp linkSegments={['kanban', 'board']} />);
+    await waitFor(() => expect(createSlotInstance).toHaveBeenCalled());
+    view.rerender(<PluginPageApp linkSegments={[]} away />);
+    expect(view.container).toBeEmptyDOMElement();
+    expect((createSlotInstance.mock.results[0].value as { destroy: ReturnType<typeof vi.fn> }).destroy).toHaveBeenCalled();
   });
 
   it('does not mount another plugin page under a wrong page id', () => {

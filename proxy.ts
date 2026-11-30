@@ -16,6 +16,7 @@ import { isNoThirdPartyTrafficOn } from "./lib/admin/third-party-mode";
 import { listReachableHosts, noThirdPartyCspSources } from "./lib/admin/reachable-hosts";
 import { getWopiEditorOrigins } from "./lib/wopi/discovery";
 import { detectSetupState } from "./lib/setup/state";
+import { chatCallsConnectSources, chatCallsUrl } from "./lib/chat-calls";
 import { isServedOverHttps } from "./lib/security/request-protocol";
 import { bootGateResponse } from "./lib/shared-store/boot-gate";
 import { IS_DESKTOP_BUILD } from "./lib/desktop/flag";
@@ -389,10 +390,14 @@ export async function proxy(request: NextRequest) {
       )
     : null;
   const own = (sources: string[]) => (sources.length > 0 ? ` ${sources.join(" ")}` : "");
+  // konbi: the call server, and with it the camera and microphone, for the
+  // webmail's own pages while CHAT_CALLS_URL is set (lib/chat-calls.ts).
+  const callsUrl = isSandboxPath ? null : chatCallsUrl();
+  const callsSrc = callsUrl ? own(chatCallsConnectSources(callsUrl)) : "";
   const connectSrc = isSandboxPath
     ? `'self'`
-    : ownHosts ? `'self'${own(ownHosts.connect)}`
-    : isDev ? `'self' http: https: ws: wss:` : `'self' https:`;
+    : ownHosts ? `'self'${own(ownHosts.connect)}${callsSrc}`
+    : isDev ? `'self' http: https: ws: wss:` : `'self' https:${callsSrc}`;
   const imgSrc = isSandboxPath ? `'self' data: blob:`
     : ownHosts ? `'self' data: blob:${own(ownHosts.other)}` : `'self' data: blob: https:`;
   const fontSrc = isSandboxPath ? `'self' data:`
@@ -554,10 +559,10 @@ export async function proxy(request: NextRequest) {
   // Camera and microphone are off. An inline app the operator granted them
   // (its policy entry's `allow`) is named here, as no frame's `allow` can
   // widen this header; a frame gets a feature only while this document has it
-  // too, so `self` comes with it.
+  // too, so `self` comes with it. konbi: calls need `self` as well.
   const mediaAllowlist = (feature: "camera" | "microphone") => {
     const origins = [...new Set(managedAppLists.flatMap((apps) => managedAppOriginsWith(apps, feature)))];
-    return origins.length > 0 ? ["self", ...origins.map((origin) => `"${origin}"`)].join(" ") : "";
+    return origins.length > 0 || callsUrl ? ["self", ...origins.map((origin) => `"${origin}"`)].join(" ") : "";
   };
   response.headers.set(
     "Permissions-Policy",

@@ -755,6 +755,23 @@ function buildCoreApi(manifest: PluginManifest) {
       show: (notification: NotificationInput) =>
         callApi('notifications.show', [notification]) as Promise<'system' | 'toast'>,
     },
+    // konbi: voice and video calls (permission: ui:calls). The webmail shows
+    // the call; the plugin brings its token and key.
+    calls: {
+      /** Whether calls are set up, and this plugin's call if it has one. */
+      state: () => callApi('calls.state', []) as Promise<{ available: boolean; call: { id: string | null; status: 'waiting' | 'joining' | 'connected' | 'reconnecting' } | null }>,
+      /** Asks the user to join; resolves to a ticket, or null when they decline. No timeout. */
+      prepare: (call: { title: string }) => callApi('calls.prepare', [call], 0) as Promise<{ ticket: string } | null>,
+      /** Joins with the ticket: the plugin's name for the call, its token and its end-to-end key. */
+      connect: (ticket: string, call: { id: string; token: string; key: string }) =>
+        callApi('calls.connect', [ticket, call], NETWORK_API_TIMEOUT_MS) as Promise<void>,
+      /** Leaves this plugin's call. */
+      leave: () => callApi('calls.leave', []) as Promise<void>,
+      /** Shows this plugin's call; false when it has none. */
+      show: () => callApi('calls.show', []) as Promise<boolean>,
+      /** Opens the voice and video settings: devices and their test. */
+      settings: () => callApi('calls.settings', []) as Promise<void>,
+    },
     // The message being written. `composerId` comes from the composer: the
     // context of a click on a composer action, or a composer slot's props.
     composer: {
@@ -989,6 +1006,16 @@ function buildCoreApi(manifest: PluginManifest) {
       setPages: (pages: Array<{ id: string; title: string; icon?: string }>) =>
         callApi('ui.setPages', [pages]) as Promise<void>,
       /**
+       * konbi: this app's entries in the account menu, the avatar's (needs ui:app-page);
+       * null takes them away. A press arrives in the `onAccountMenu({ id })` hook, in
+       * the background instance. `presence` puts a dot on the avatar.
+       */
+      setAccountMenu: (menu: null | {
+        title?: string;
+        presence?: { dot: 'online' | 'away' | 'busy' | 'offline'; label: string };
+        items: Array<{ id: string; label: string; note?: string; emoji?: string; icon?: string; dot?: 'online' | 'away' | 'busy' | 'offline'; checked?: boolean; disabled?: boolean }>;
+      }) => callApi('ui.setAccountMenu', [menu]) as Promise<void>,
+      /**
        * Moves this tab to one of this plugin's own pages (set with setPages),
        * e.g. from a dialog's link to the record its page shows. `path` is
        * what the `app-page` slot gets as `path` (segments joined by "/").
@@ -997,6 +1024,15 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       openPage: (pageId: string, path?: string) =>
         callApi('ui.openPage', [pageId, path]) as Promise<boolean>,
+      // konbi: this plugin's own page in Settings (needs ui:settings-section). Resolves
+      // to false when the app could not take it.
+      openSettings: () => callApi('ui.openSettings', []) as Promise<boolean>,
+      // konbi: another plugin's page (the united app: a project page opens its folder in Drive).
+      openAppPage: (pluginId: string, pageId: string, path?: string) =>
+        callApi('ui.openAppPage', [pluginId, pageId, path]) as Promise<boolean>,
+      // konbi: another plugin's message action (a project's summary adds an email's event).
+      runAppAction: (pluginId: string, actionId: string, message: { emailId: string; accountId?: string }) =>
+        callApi('ui.runAppAction', [pluginId, actionId, message]) as Promise<boolean>,
       /**
        * Moves this tab to a view of the calendar: 'month', 'week', 'day',
        * 'agenda' (needs ui:calendar-action or calendar:read) or 'tasks', the

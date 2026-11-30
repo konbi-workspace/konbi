@@ -5,13 +5,14 @@
 // responses), with size caps, a per-user rate limit and an audit line per
 // request that names no paths, headers or bodies.
 
+import { canProvision, provisionUserCredential } from './provision';
 import { getPlugin } from '@/lib/admin/plugin-registry';
 import { getPluginConfig } from '@/lib/admin/plugin-config';
 import { logger } from '@/lib/logger';
 import { DisallowedUrlError, fetchPublicUrl } from '@/lib/security/url-guard';
 import { observeUpstream } from '@/lib/metrics/upstream';
 import { authHeaderFor, credentialOrigin, privateProxyOrigins, type CredentialInject, type CredentialSpec } from './credentials';
-import { getUserCredential, setUserCredentialSecret, userKey, type VaultUser } from './vault';
+import { deleteUserCredentials, getUserCredential, setUserCredentialSecret, userKey, type VaultUser } from './vault';
 import { declaredUserCredential } from './known-plugins';
 import { declarationOf, settingForServer } from './sealed';
 import { isStoredDataUnavailable } from '@/lib/stored-data-errors';
@@ -23,8 +24,15 @@ export const MAX_PROXY_REQUEST_BYTES = 100 * 1024 * 1024;
 export const MAX_PROXY_RESPONSE_BYTES = 2 * 1024 * 1024 * 1024;
 /** Largest response it reads to capture a secret from. */
 export const MAX_CAPTURE_BYTES = 1024 * 1024;
-/** Requests per user and plugin per minute. */
-export const PROXY_RATE_LIMIT = 300;
+/**
+ * Requests per user and plugin per minute. PLUGIN_PROXY_RATE_LIMIT raises or lowers it
+ * (a photo grid fetches a thumbnail per picture); out-of-range values keep 300.
+ */
+export function proxyRateLimit(raw: string | undefined = process.env.PLUGIN_PROXY_RATE_LIMIT): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 10 && n <= 100000 ? n : 300;
+}
+export const PROXY_RATE_LIMIT = proxyRateLimit();
 /** Requests one user may have running at once. */
 export const PROXY_MAX_CONCURRENT = 8;
 const PROXY_TIMEOUT_MS = 10 * 60 * 1000;
@@ -77,7 +85,11 @@ export async function resolveCredential(user: VaultUser, pluginId: string, crede
   // A credential the admin set up never depends on the user's own vault: a
   // user can only store credentials a plugin declares for users, so there
   // is nothing of theirs to find under this id.
-  const stored = spec?.scope === 'admin' ? null : await getUserCredential(user, pluginId, credentialId);
+  let stored = spec?.scope === 'admin' ? null : await getUserCredential(user, pluginId, credentialId);
+  // konbi: an integrated stack hands out the user's key itself (provision.ts).
+  if (!stored && spec?.scope !== 'admin' && await provisionUserCredential(user, pluginId, credentialId)) {
+    stored = await getUserCredential(user, pluginId, credentialId);
+  }
   if (stored) {
     // Only for a plugin this server knows declares it, on the server the
     // manifest fixes (see declaredUserCredential).
@@ -362,7 +374,6 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout;
 
   try {
-    const headers = forwardHeaders(input.headers, credential);
     // Read the whole body first and send it with a Content-Length. Streamed
     // (chunked) uploads reach some servers empty: Paperless (Django) answers
     // "No file was submitted". proxy.ts doesn't run for /api/plugin-proxy,
@@ -371,19 +382,24 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
       ? await readBody(input.body, MAX_PROXY_REQUEST_BYTES)
       : null;
     sent = body?.byteLength ?? 0;
+    const original = body;
     let currentUrl = target.toString();
+    const run = async (cred: ResolvedCredential): Promise<Response | null> => {
+    const headers = forwardHeaders(input.headers, cred);
+    body = original;
+    currentUrl = target.toString();
     let currentMethod = method;
     let upstream: Response | null = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      upstream = await send(currentUrl, { method: currentMethod, headers, body, signal }, credential.trusted);
+      upstream = await send(currentUrl, { method: currentMethod, headers, body, signal }, cred.trusted);
       if (upstream.status < 300 || upstream.status >= 400 || upstream.status === 304) break;
       const location = upstream.headers.get('location');
       if (!location) break;
       await upstream.body?.cancel().catch(() => {});
       const next = new URL(location, currentUrl);
       // A redirect off the credential's server would take the secret along.
-      if (next.origin !== credential.origin) {
+      if (next.origin !== cred.origin) {
         throw new ProxyError('The server redirected to another address', 502, 'redirect_off_origin');
       }
       if (body && upstream.status !== 307 && upstream.status !== 308) {
@@ -393,6 +409,18 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
       }
       currentUrl = next.toString();
       upstream = null;
+    }
+    return upstream;
+    };
+    let upstream = await run(credential);
+    // konbi: a provisioned key the server refuses (revoked, replaced) is
+    // dropped and asked for again, once, then the request is sent again.
+    if (upstream && credential.scope === 'user' && canProvision(input.pluginId, input.credentialId) && await keyRefused(upstream)) {
+      await upstream.body?.cancel().catch(() => {});
+      await deleteUserCredentials(input.user, input.pluginId, input.credentialId);
+      const fresh = await resolveCredential(input.user, input.pluginId, input.credentialId);
+      if (fresh && fresh.origin === credential.origin) { credential = fresh; upstream = await run(fresh); }
+      else upstream = await run(credential);
     }
     if (!upstream) throw new ProxyError('Too many redirects', 502, 'too_many_redirects');
 
@@ -459,6 +487,18 @@ export async function proxyRequest(input: ProxyInput): Promise<Response> {
   } finally {
     if (input.capture) release();
   }
+}
+
+/**
+ * Whether the server refused the key itself: 401, or the 400 SFTPGo answers
+ * ("the provided api key is not valid"). Reads a clone, and only a short body.
+ */
+async function keyRefused(res: Response): Promise<boolean> {
+  if (res.status === 401) return true;
+  if (res.status !== 400) return false;
+  const length = Number(res.headers.get('content-length') ?? '0');
+  if (length > 2048) return false;
+  try { return /api[ _-]?key/i.test((await res.clone().text()).slice(0, 2048)); } catch { return false; }
 }
 
 async function readBody(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array> {

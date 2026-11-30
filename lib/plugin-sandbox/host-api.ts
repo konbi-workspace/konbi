@@ -16,12 +16,13 @@ import { mayOfferSlot, pluginHasPermission } from './permissions';
 import { doGetCheckText, doRecheck, doRegisterChecker, doSetAnnotations, doUnregisterChecker, doUpdateChecker } from './host-api-checker';
 import { closeEventStream, openEventStream, OUTSIDE_OFF_MESSAGE, type EventStreamSink } from './event-streams';
 import { proxyAccounts, proxyCancel, proxyConnect, proxyDisconnect, proxyFetch, type StreamSink } from './proxy-client';
-import { checkActions, isActionSurface, setPluginActions } from './actions';
+import { checkActions, isActionSurface, requestAppAction, setPluginActions } from './actions';
 import { checkDayLabels, setDayLabels } from './day-labels';
 import { registerPrintTheme, unregisterPrintTheme } from './print-themes';
 import { refreshRowBadges } from './row-badges';
 import { checkListFilters, setPluginListFilters } from './list-filters';
 import { checkPages, setPluginPages } from './pages';
+import { checkAccountMenu, setAccountMenu } from './account-menu';
 import { dismissPluginToast, showPluginProgressToast, showPluginToast } from './host-api-toasts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -76,12 +77,13 @@ import { doEmailForward } from './host-api-forward';
 import { doUiPrint } from './host-api-print';
 import { doUiOpenFile } from './host-api-file-viewer';
 import { doNotificationsShow } from './host-api-notify';
+import { doCallsConnect, doCallsLeave, doCallsPrepare, doCallsSettings, doCallsShow, doCallsState } from './host-api-calls';
 import { doAccountDataGet, doAccountDataSet, doUserFindPeople, doUserGetMailAccounts, doUserGetSelf } from './host-api-account';
 import { setSectionTitle } from './section-titles';
 import { setSidePanel } from './side-panels';
 import { closeNotice, showNotice } from './notices';
 import { requestPanel } from './panel-requests';
-import { requestPageNavigation } from './page-navigation';
+import { requestPageNavigation, requestSettingsNavigation, requestAppPageNavigation } from './page-navigation';
 import { requestCalendarView } from './calendar-navigation';
 import { requestOpenTask } from './open-task';
 import { requestOpenEmail } from './open-email';
@@ -293,8 +295,15 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.registerPrintTheme': null,
   'ui.unregisterPrintTheme': null,
   'ui.setPages': 'ui:app-page',
+  // konbi: an app's entries in the account menu, such as a status.
+  'ui.setAccountMenu': 'ui:app-page',
+  // konbi: the plugin's own page in Settings, nowhere else.
+  'ui.openSettings': 'ui:settings-section',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
+  'ui.openAppPage': 'ui:app-page',
+  // konbi: another plugin's action on a message; naming a message needs reading mail.
+  'ui.runAppAction': 'email:read',
   // A view of the calendar; the view's own permission is checked per call
   // (the task view: ui:tasks or tasks:read; the others: ui:calendar-action
   // or calendar:read).
@@ -365,6 +374,13 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'drafts.create': 'email:write',
   // A system notification (or a toast), naming the plugin, 5 a minute.
   'notifications.show': 'ui:notifications',
+  // konbi: voice and video calls (host-api-calls.ts); the user agrees to each.
+  'calls.state': 'ui:calls',
+  'calls.prepare': 'ui:calls',
+  'calls.connect': 'ui:calls',
+  'calls.leave': 'ui:calls',
+  'calls.show': 'ui:calls',
+  'calls.settings': 'ui:calls',
   // The message being written, in a composer that handed the plugin its id.
   'composer.getBody': 'compose:read',
   'composer.getSnapshot': 'compose:read',
@@ -2214,7 +2230,11 @@ export async function dispatchApiCall(
     case 'ui.registerPrintTheme': return registerPrintTheme(plugin.id, plugin.name, args[0]);
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
+    case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
+    case 'ui.openSettings': return requestSettingsNavigation(plugin.id);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
+    case 'ui.openAppPage': return requestAppPageNavigation(args[0], args[1], args[2]);
+    case 'ui.runAppAction': return requestAppAction(args[0], args[1], args[2]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
     case 'ui.openEmail': return requestOpenEmail(plugin, args[0]);
@@ -2565,6 +2585,13 @@ export async function dispatchApiCall(
     case 'drafts.create': return doDraftsCreate(plugin, args[0]);
 
     case 'notifications.show': return doNotificationsShow(plugin, args[0]);
+
+    case 'calls.state': return doCallsState(plugin);
+    case 'calls.prepare': return doCallsPrepare(plugin, args[0]);
+    case 'calls.connect': return doCallsConnect(plugin, args[0], args[1]);
+    case 'calls.leave': return doCallsLeave(plugin);
+    case 'calls.show': return doCallsShow(plugin);
+    case 'calls.settings': return doCallsSettings();
 
     case 'composer.getBody': return doComposerGetBody(plugin, args[0]);
     case 'composer.getSnapshot': return doComposerGetSnapshot(plugin, args[0]);

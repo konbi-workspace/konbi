@@ -41,7 +41,8 @@ ENV BULWARK_BUILD_SEED=$BULWARK_BUILD_SEED
 # --build-arg BUILD_HEAP_MB=<MB>. A --max-old-space-size that a swapped-in
 # base image sets in NODE_OPTIONS still wins. Only the build step gets it:
 # the image runs with Node's default.
-ARG BUILD_HEAP_MB=4096
+# konbi: 6 GB, as the build ran out of memory at about 4 GB.
+ARG BUILD_HEAP_MB=6144
 # The mock JMAP server (DEV_MOCK_JMAP) accepts any password and is for
 # `npm run dev` only; images ship without it.
 # `next build` type-checks every .ts file, and some unit tests import the

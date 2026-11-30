@@ -44,6 +44,11 @@ export interface PluginAction {
   /** A danger action is drawn in red. */
   danger?: boolean;
   /**
+   * konbi: no button for it, only a menu entry: on message-row-actions, left out
+   * of the row's hover buttons and kept in its right-click menu.
+   */
+  menuOnly?: boolean;
+  /**
    * A key combination for the action ("Ctrl+Shift+A"), on surfaces that bind
    * one (composer-toolbar-actions: while the composer has focus). Needs Alt,
    * Ctrl/Cmd+Shift or Ctrl/Cmd+Alt, like plugin shortcuts.
@@ -152,6 +157,7 @@ export function checkActions(value: unknown): PluginAction[] {
       out[field] = a[field] as string;
     }
     if (a.danger !== undefined) out.danger = a.danger === true;
+    if (a.menuOnly !== undefined) out.menuOnly = a.menuOnly === true;
     if (a.checked !== undefined) {
       if (typeof a.checked !== 'boolean') throw new Error(`actions[${i}].checked must be true or false`);
       out.checked = a.checked;
@@ -310,4 +316,22 @@ export async function runAction(action: RegisteredAction, surface: string, conte
 export async function runPluginAction(pluginId: string, surface: string, actionId: string, context: Record<string, unknown>): Promise<void> {
   if (!dispatcher) return;
   await dispatcher(pluginId, surface, actionId, context);
+}
+
+/**
+ * konbi: a message action another plugin offers on the open message, run for a message
+ * the calling plugin names (api.ui.runAppAction: the united app, e.g. a project's summary
+ * offers "add to calendar" next to what an email says). Only an action that plugin put in
+ * the reader itself, so this opens nothing the person couldn't open from the message.
+ * False when it isn't offered. Doesn't wait for the other plugin's dialog.
+ */
+export function requestAppAction(pluginId: unknown, actionId: unknown, message: unknown): boolean {
+  const { emailId, accountId } = (message ?? {}) as { emailId?: unknown; accountId?: unknown };
+  if (typeof pluginId !== 'string' || typeof actionId !== 'string') throw new Error('ui.runAppAction: give a plugin id and an action id');
+  if (typeof emailId !== 'string' || !emailId || emailId.length > 512 || (accountId !== undefined && (typeof accountId !== 'string' || accountId.length > 512))) {
+    throw new Error('ui.runAppAction: give the message as { emailId, accountId? }');
+  }
+  if (!actionsFor('reader-actions').some((a) => a.pluginId === pluginId && a.id === actionId)) return false;
+  void runPluginAction(pluginId, 'reader-actions', actionId, { emailId, ...(accountId ? { accountId } : {}) });
+  return true;
 }

@@ -1,12 +1,29 @@
 // Full pages plugins add to the app (`api.ui.setPages`): each gets an entry
 // in the navigation rail and its own route, /apps/<pluginId>/<pageId>, where
-// the plugin's `app-page` slot fills the content area.
+// the plugin's `app-page` slot fills the content area. konbi: the page a plugin
+// names after itself has the shorter route /apps/<pluginId>.
 
 export interface PluginPage {
   id: string;
   title: string;
   /** Name of a host icon (see components/icons). */
   icon?: string;
+  /**
+   * A count on the page's rail entry, drawn like Mail's unread count (konbi): e.g. new
+   * updates. 0 or absent shows none; the plugin calls setPages again to change it.
+   */
+  badge?: number;
+  /**
+   * Where the entry comes among the plugin pages (konbi): lower first, 0 unless set,
+   * install order among equals. A page that belongs at the end asks for 100.
+   */
+  order?: number;
+  /**
+   * konbi: keep the page's frame running, out of sight, when the user goes to another
+   * app, so it is there as they left it. Its `app-page` slot then gets `active`: false
+   * while out of sight, when it should mark nothing as read and may not move the tab.
+   */
+  keepAlive?: boolean;
 }
 
 export interface RegisteredPage extends PluginPage {
@@ -33,6 +50,18 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.icon !== undefined) {
       if (typeof p.icon !== 'string' || !ICON_RE.test(p.icon)) throw new Error(`pages[${i}].icon is invalid`);
       out.icon = p.icon;
+    }
+    if (p.badge !== undefined) {
+      if (typeof p.badge !== 'number' || !Number.isInteger(p.badge) || p.badge < 0 || p.badge > 99999) throw new Error(`pages[${i}].badge must be a whole number from 0`);
+      if (p.badge > 0) out.badge = p.badge;
+    }
+    if (p.order !== undefined) {
+      if (typeof p.order !== 'number' || !Number.isInteger(p.order) || Math.abs(p.order) > 1000) throw new Error(`pages[${i}].order must be a whole number from -1000 to 1000`);
+      out.order = p.order;
+    }
+    if (p.keepAlive !== undefined) {
+      if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);
+      if (p.keepAlive) out.keepAlive = true;
     }
     return out;
   });
@@ -64,15 +93,50 @@ export function clearPluginPages(pluginId: string): void {
   if (byPlugin.delete(pluginId)) changed();
 }
 
-/** Every page, plugins in install order. Stable between changes. */
+let pluginOrder: string[] = [];
+
+/**
+ * The installed plugins' order. Plugins activate in parallel inside their sandboxes,
+ * so setPages calls arrive in any order; pages follow this list instead.
+ */
+export function setPluginPageOrder(ids: string[]): void {
+  pluginOrder = [...ids];
+  changed();
+}
+
+/** Every page by its `order`, then plugins in install order. Stable between changes. */
 export function allPages(): RegisteredPage[] {
   if (snapshot) return snapshot;
-  snapshot = [...byPlugin.values()].flat();
+  const rank = (id: string) => { const i = pluginOrder.indexOf(id); return i < 0 ? pluginOrder.length : i; };
+  snapshot = [...byPlugin.entries()]
+    .map(([id, pages], i) => ({ r: rank(id), i, pages }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .flatMap((x) => x.pages)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   return snapshot;
 }
 
 export function findPage(pluginId: string, pageId: string): RegisteredPage | null {
   return byPlugin.get(pluginId)?.find((p) => p.id === pageId) ?? null;
+}
+
+/**
+ * konbi: which page the segments after `/apps` name, and the path below it. A second
+ * segment that is one of the plugin's pages names it (so the long address of the page
+ * named after the plugin still works); anything else is a path of that page.
+ */
+export function resolvePage(segments: string[]): { pluginId: string; pageId: string; path: string[] } {
+  const [pluginId = '', second, ...rest] = segments;
+  if (second !== undefined && (second === pluginId || findPage(pluginId, second))) return { pluginId, pageId: second, path: rest };
+  if (second === undefined || findPage(pluginId, pluginId)) return { pluginId, pageId: pluginId, path: segments.slice(1) };
+  return { pluginId, pageId: second, path: rest };
+}
+
+/** konbi: the in-app route of a plugin's page and the segments below it (not yet encoded). */
+export function pagePath(pluginId: string, pageId: string, path: string[] = []): string {
+  // The short route, unless the path starts like a page's id and would be read as one.
+  const short = pageId === pluginId && !(path.length > 0 && (path[0] === pluginId || findPage(pluginId, path[0])));
+  return ['/apps', ...[pluginId, ...(short ? [] : [pageId]), ...path].map(encodeURIComponent)].join('/');
 }
 
 /** Test helper. */

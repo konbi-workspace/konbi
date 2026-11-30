@@ -37,7 +37,6 @@ import {
   AlertTriangle,
   NotebookPen,
   Pencil,
-  PenSquare,
   Plus,
   CalendarClock,
   BellOff,
@@ -87,7 +86,7 @@ import { trashAndJunkIds, unifiedRoleMailboxIds } from "@/lib/unified-mailbox";
 import { toast } from "@/stores/toast-store";
 import { toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
 import { debug } from "@/lib/debug";
-import { AccountSwitcher } from "./account-switcher";
+import { AccountScopeLabel } from "./account-scope-label";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { buildSettingsPath, SCHEDULED_MAILBOX_ID, scopedScheduledMailboxId } from "@/lib/deep-links";
 import { useTour } from "@/components/tour/tour-provider";
@@ -211,7 +210,6 @@ const SIDEBAR_HEAD_BUTTON = "text-muted-foreground hover:bg-muted hover:text-for
 
 // Compose in the folder sidebar: pill corners for the main action, in a tint
 // of the primary colour so it doesn't outshine the folders.
-const SIDEBAR_COMPOSE = "min-w-0 h-9 justify-start gap-2 px-3 rounded-full bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary";
 
 /** Keeps Tab and Shift+Tab inside `root`, wrapping at either end. */
 function trapTab(e: React.KeyboardEvent, root: HTMLElement | null) {
@@ -1772,10 +1770,10 @@ function SidebarImpl({
   const selectedKeywordAccountId = useEmailStore(s => s.selectedKeywordAccountId);
   const personalSelectedKeyword = selectedKeywordAccountId ? null : selectedKeyword;
   const isEmbedded = useIsEmbedded();
-  const sidebarAccountSwitcher = useSettingsStore(s => s.sidebarAccountSwitcher);
-  // Compose is in this column only when the setting puts it here; by default
-  // it floats over the message list, or it heads the app rail.
-  const composeHere = useSettingsStore(s => s.composePlacement === 'sidebar') && !isDrawer && !!onCompose;
+  // Compose heads this column when the setting puts it here (konbi's
+  // default), and always in the phone's drawer.
+  const composePlacement = useSettingsStore(s => s.composePlacement);
+  const composeHere = !!onCompose && (isDrawer || composePlacement === 'sidebar');
   const enableUnifiedMailbox = useSettingsStore(s => s.enableUnifiedMailbox);
   const includeGroupInUnified = useSettingsStore(s => s.includeGroupInUnified);
   const showSharedMailAccounts = useSettingsStore(s => s.showSharedMailAccounts);
@@ -1788,10 +1786,6 @@ function SidebarImpl({
   const tagCounts = useEmailStore(s => s.tagCounts);
   const accounts = useAccountStore(s => s.accounts);
   const connectedAccounts = accounts.filter(a => a.isConnected);
-  const activeAccountEntry = accounts.find((a) => a.id === activeAccountId);
-  const accountLine = !isCollapsed && !sidebarAccountSwitcher && !mvShell && accounts.length > 1 && activeAccountEntry
-    ? activeAccountEntry.email || activeAccountEntry.username
-    : "";
   const hasGroupInboxes = useMemo(() => mailboxes.some(m => m.isShared), [mailboxes]);
   // Pro shell treats the unified mailbox as a core part of the multi-account
   // UI, so it ignores the user-facing `enableUnifiedMailbox` toggle. With a
@@ -2717,13 +2711,16 @@ function SidebarImpl({
       )}
     >
       {/* Header - hidden in the Pro shell, which owns its own chrome and
-          would otherwise render an empty strip (no collapse, no switcher). */}
+          would otherwise render an empty strip. */}
       {!isEmbedded && !mvShell && (
         // Border lives on the wrapper (outside the h-14 box) so the bar's total
         // height matches the search/reply toolbars, which border-b their wrapper too.
         <div className="border-b border-border" data-sidebar-head="">
-          {/* Folded, the buttons keep to the column's folded width, also while it shows its names. */}
-          <div className={cn("flex items-center h-14", isCollapsed ? "justify-center px-2" : "gap-1 px-2", railLabels && "w-[calc(100%-13rem)]")}>
+          {/* The app's name and "+" for a new message, as Contacts and the
+              plugin apps head their menus. Accounts switch from the app rail
+              (a phone: from the list's header).
+              Folded, the buttons keep to the column's folded width, also while it shows its names. */}
+          <div className={cn("flex items-center h-14", isCollapsed ? "justify-center px-2" : "gap-2 px-3", railLabels && "w-[calc(100%-13rem)]")}>
             <Button
               variant="ghost"
               size="icon"
@@ -2734,69 +2731,55 @@ function SidebarImpl({
               <X className="w-5 h-5" />
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              // In the drawer it closes the drawer, as the phone's X does;
-              // docking the folders is the folded column's expand button.
-              onClick={isFolderDrawer ? closeRailPeek : toggleSidebarCollapsed}
-              className={cn("hidden desk:flex h-8 w-8 flex-shrink-0", SIDEBAR_HEAD_BUTTON)}
-              data-testid="sidebar-collapse"
-              title={isCollapsed ? t("expand_tooltip") : t("collapse_tooltip")}
-            >
-              {/* The arrows point the way the column goes; the app's global RTL mirror turns them in RTL. */}
-              {isCollapsed ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
-            </Button>
-
-            {/* The account switcher heads the folders by default. With
-                Compose set to the sidebar it sits under the switcher, or in
-                its place with the switcher off, where the rail's avatar is
-                the one account switcher (usability test 2026-11-04,
-                mail-27). Phones keep the round button over the list, since
-                this pane is a drawer there. */}
-            {!isCollapsed && sidebarAccountSwitcher && (
-              <AccountSwitcher variant="expanded" className="flex-1" />
-            )}
-            {!isCollapsed && !sidebarAccountSwitcher && composeHere && (
+            {/* A full desktop's open column has no fold button; the folded
+                column, its drawer and a compact desktop need one. */}
+            {(isCollapsed || isFolderDrawer || isCompact) && (
               <Button
-                onClick={onCompose}
                 variant="ghost"
-                className={cn("flex-1", SIDEBAR_COMPOSE)}
+                size="icon"
+                // In the drawer it closes the drawer, as the phone's X does;
+                // docking the folders is the folded column's expand button.
+                onClick={isFolderDrawer ? closeRailPeek : toggleSidebarCollapsed}
+                className={cn("hidden desk:flex h-8 w-8 flex-shrink-0", SIDEBAR_HEAD_BUTTON)}
+                data-testid="sidebar-collapse"
+                title={isCollapsed ? t("expand_tooltip") : t("collapse_tooltip")}
+              >
+                {/* The arrows point the way the column goes; the app's global RTL mirror turns them in RTL. */}
+                {isCollapsed ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
+              </Button>
+            )}
+
+            {!isCollapsed && (
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="text-sm font-semibold truncate">{t("mail")}</span>
+                {/* Which account the folders are, when there are several. */}
+                <AccountScopeLabel />
+              </div>
+            )}
+            {!isCollapsed && composeHere && (
+              <IconButton
+                onClick={onCompose}
+                className="flex-shrink-0"
                 data-sidebar-compose=""
-                data-tour="compose-button"
+                // On a phone the tour points at the round button over the list.
+                data-tour={isDrawer ? undefined : "compose-button"}
+                label={t("compose")}
                 title={t("compose_hint")}
               >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t("compose")}</span>
-              </Button>
+                <Plus />
+              </IconButton>
             )}
           </div>
-          {!isCollapsed && sidebarAccountSwitcher && composeHere && (
-            <div className="px-2 pb-2">
-              <Button
-                onClick={onCompose}
-                variant="ghost"
-                className={cn("w-full", SIDEBAR_COMPOSE)}
-                data-sidebar-compose=""
-                data-tour="compose-button"
-                title={t("compose_hint")}
-              >
-                <PenSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t("compose")}</span>
-              </Button>
-            </div>
-          )}
-          {isCollapsed && composeHere && (
+          {isCollapsed && !isDrawer && composeHere && (
             <div className={cn("flex justify-center pb-2", railLabels && "w-[calc(100%-13rem)]")}>
               <IconButton
                 onClick={onCompose}
-                className="bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
                 data-sidebar-compose=""
                 data-tour="compose-button"
                 label={t("compose")}
                 title={t("compose_hint")}
               >
-                <PenSquare />
+                <Plus />
               </IconButton>
             </div>
           )}
@@ -2826,13 +2809,6 @@ function SidebarImpl({
       {/* No rule under it on Mountain View's canvas, which has none. */}
       {!isCollapsed && <DemoBanner ruled={!mvShell} />}
       {!isCollapsed && <VacationBanner />}
-
-      {/* With the switcher off and several accounts, which one the folders are (settings-p3-19). */}
-      {accountLine && (
-        <p data-testid="sidebar-account-line" className="px-4 pt-1 pb-1.5 text-xs text-muted-foreground truncate" title={accountLine}>
-          {accountLine}
-        </p>
-      )}
 
       {/* Mailbox List */}
       <RailLabelsContext.Provider value={railLabels}>

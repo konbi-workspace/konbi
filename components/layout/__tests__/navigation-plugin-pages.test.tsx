@@ -53,6 +53,18 @@ describe.each(['vertical', 'horizontal'] as const)('navigation rail (%s)', (orie
   });
 });
 
+describe('plugin page tooltips', () => {
+  it.each([
+    ['collapsed rail', () => render(<NavigationRail orientation="vertical" collapsed />)],
+    ['expanded rail', () => render(<NavigationRail orientation="vertical" />)],
+    ['phone tab bar', () => render(<NavigationRail orientation="horizontal" />)],
+  ])('names the page only, never the plugin beside it (%s)', (_, show) => {
+    act(() => pages.setPluginPages('projects', 'Projects', [{ id: 'projects', title: 'Projets' }]));
+    const { container } = show();
+    expect(container.querySelector('[data-plugin-page-link="projects/projects"]')!.getAttribute('title')).toBe('Projets');
+  });
+});
+
 describe('phone tab bar with plugin pages', () => {
   it('keeps Settings out of the part that scrolls and scrolls to the open page', () => {
     const scrollIntoView = vi.fn();

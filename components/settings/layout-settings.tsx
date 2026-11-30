@@ -125,8 +125,7 @@ export function LayoutSection() {
 /** The Appearance page's Sidebar section: what the folder sidebar and rail show. */
 export function SidebarSection() {
   const t = useTranslations('settings.appearance');
-  const tP3 = useTranslations('mail_p3_conv');
-  const { sidebarAccountSwitcher, composePlacement, showRailAccountList, colorfulSidebarIcons, showFolderTotalCount, interfaceLayout, updateSetting } = useSettingsStore();
+  const { composePlacement, showRailAccountList, colorfulSidebarIcons, showFolderTotalCount, interfaceLayout, updateSetting } = useSettingsStore();
   const accounts = useAccountStore(s => s.accounts);
   const multiAccount = accounts.length > 1;
 
@@ -142,13 +141,6 @@ export function SidebarSection() {
           />
         </SettingItem>
       )}
-
-      <SettingItem label={t('sidebar_account_switcher.label')} description={tP3('sidebar_account_switcher_description')}>
-        <ToggleSwitch
-          checked={sidebarAccountSwitcher}
-          onChange={(checked) => updateSetting('sidebarAccountSwitcher', checked)}
-        />
-      </SettingItem>
 
       <SettingItem label={t('colorful_sidebar_icons.label')} description={t('colorful_sidebar_icons.description')}>
         <ToggleSwitch

@@ -4,10 +4,10 @@
 // plugin-ui-kit.test.ts checks this list against the kit.
 
 /** Bumped when a component is added or its props change in a way plugins can see. */
-export const KIT_VERSION = 3;
+export const KIT_VERSION = 4;
 
 export const KIT_NAMES: readonly string[] = Object.freeze([
-  'Alert', 'Badge', 'BarButton', 'Breadcrumbs', 'Button', 'Card', 'Checkbox', 'Chip', 'ColorDot', 'Combobox',
+  'Alert', 'Avatar', 'Badge', 'BarButton', 'Breadcrumbs', 'Button', 'Card', 'Checkbox', 'Chip', 'ColorDot', 'Combobox',
   'DetailHeading', 'DetailList', 'DetailRow', 'DialogButtons', 'DiffView', 'Divider', 'EmptyState', 'Field',
   'FileIcon', 'Heading', 'Icon', 'InfoBar', 'Input', 'KIT_VERSION', 'Link', 'LinkButton', 'List', 'ListRow',
   'Loading', 'Page', 'PageHeader', 'Panel', 'ProgressBar', 'Row', 'RowAction', 'SearchInput', 'Section',

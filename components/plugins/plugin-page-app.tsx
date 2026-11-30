@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Puzzle } from "@/components/icons";
@@ -21,28 +21,76 @@ import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { useDocumentTitle } from "@/hooks/use-document-title";
-import { findPage, subscribePages } from "@/lib/plugin-sandbox/pages";
+import { allPages, findPage, resolvePage, subscribePages } from "@/lib/plugin-sandbox/pages";
+import { nextFrames, setResumePaths, type PageFrame, type ShownPage } from "@/lib/plugin-sandbox/kept-pages";
 import { offersForSlot, subscribe as subscribeSlots } from "@/lib/plugin-sandbox/registry";
 import { cn } from "@/lib/utils";
 import { PluginPageSkeleton, PluginPageSkeletonBody } from "@/components/boot-skeleton/plugin-page-skeleton";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
 
 export interface PluginPageAppProps {
-  /** Path segments after `/apps`: `[pluginId, pageId, ...subPath]`. */
+  /** Path segments after `/apps`: `[pluginId, ...]`, read by resolvePage. */
   linkSegments?: string[];
+  /** konbi: the user is in another app. Only pages kept loaded stay, out of sight. */
+  away?: boolean;
+}
+
+const offered = () => offersForSlot("app-page").map((o) => `${o.pluginId}:${o.fill ? 1 : 0}`).join(",");
+
+/** konbi: the frames to hold: the page on screen, and those kept loaded (kept-pages.ts). */
+function usePageFrames(segments: string[] | null): { frames: PageFrame[]; currentKey: string | null } {
+  useSyncExternalStore(subscribePages, allPages, allPages);
+  useSyncExternalStore(subscribeSlots, offered, () => "");
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const account = useAuthStore((s) => s.activeAccountId) ?? "";
+  const offer = (pluginId: string) => offersForSlot("app-page").find((o) => o.pluginId === pluginId);
+
+  let current: ShownPage | null = null;
+  if (segments && isAuthenticated) {
+    const { pluginId, pageId, path } = resolvePage(segments);
+    const page = findPage(pluginId, pageId);
+    const slot = offer(pluginId);
+    if (page && slot) {
+      current = { key: `${account}/${pluginId}/${pageId}`, pluginId, pageId, path: path.join("/"), fill: !!slot.fill, keep: page.keepAlive === true };
+    }
+  }
+  const [frames, setFrames] = useState<PageFrame[]>([]);
+  const next = nextFrames(frames, current, (f) => {
+    if (!isAuthenticated || f.key !== `${account}/${f.pluginId}/${f.pageId}` || !offer(f.pluginId)) return null;
+    const page = findPage(f.pluginId, f.pageId);
+    return page ? { keep: page.keepAlive === true } : null;
+  });
+  if (next !== frames) setFrames(next);
+  const currentKey = current?.key ?? null;
+  useEffect(() => { setResumePaths(next.filter((f) => f.keep && f.key !== currentKey)); }, [next, currentKey]);
+  useEffect(() => () => setResumePaths([]), []);
+  return { frames: next, currentKey };
+}
+
+/** Only drawn while the page is on screen: the title belongs to the app in view. */
+function PageTitle({ title }: { title: string | null }) {
+  useDocumentTitle(title);
+  return null;
 }
 
 /**
- * A page a plugin added with api.ui.setPages, at /apps/<pluginId>/<pageId>.
+ * A page a plugin added with api.ui.setPages, at /apps/<pluginId>[/<pageId>].
  * The app's own frame (navigation rail, or Mountain View's top bar, and the
  * phone navigation) stays around it; the plugin's `app-page` slot fills the
  * content area and gets the rest of the path as `path`.
  */
-export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
+export function PluginPageApp({ linkSegments = [], away = false }: PluginPageAppProps) {
+  const { frames, currentKey } = usePageFrames(away ? null : linkSegments);
+  if (away && frames.length === 0) return null;
+  return <PluginPageShell linkSegments={away ? [] : linkSegments} away={away} frames={frames} currentKey={currentKey} />;
+}
+
+function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<PluginPageAppProps> & { frames: PageFrame[]; currentKey: string | null }) {
   const t = useTranslations("plugin_pages");
   const skeleton = useSkeletonLabels();
-  const [pluginId = "", pageId = "", ...rest] = linkSegments;
-  const subPath = rest.join("/");
+  // Which page the address names depends on the pages registered so far.
+  useSyncExternalStore(subscribePages, allPages, allPages);
+  const { pluginId, pageId } = resolvePage(linkSegments);
 
   const { isAuthenticated, logout, checkAuth, isLoading: authLoading } = useAuthStore();
   const [initialCheckDone, setInitialCheckDone] = useState(
@@ -60,41 +108,29 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
     () => findPage(pluginId, pageId),
     () => null,
   );
-  const offersPage = useSyncExternalStore(
-    subscribeSlots,
-    () => offersForSlot("app-page").some((o) => o.pluginId === pluginId),
-    () => false,
-  );
-  const fillsPage = useSyncExternalStore(
-    subscribeSlots,
-    () => offersForSlot("app-page").some((o) => o.pluginId === pluginId && o.fill),
-    () => false,
-  );
-  useDocumentTitle(page?.title ?? null);
 
   useEffect(() => {
+    if (away) return;
     const state = useAuthStore.getState();
     if (state.isAuthenticated && state.client) {
       setInitialCheckDone(true);
       return;
     }
     checkAuth().finally(() => setInitialCheckDone(true));
-  }, [checkAuth]);
+  }, [away, checkAuth]);
 
   useEffect(() => {
-    if (initialCheckDone && !isAuthenticated && !authLoading) {
+    if (!away && initialCheckDone && !isAuthenticated && !authLoading) {
       saveRedirectAfterLogin();
       redirectToLogin();
     }
-  }, [initialCheckDone, isAuthenticated, authLoading]);
+  }, [away, initialCheckDone, isAuthenticated, authLoading]);
 
   // Opened straight from a link or a reload: the plugins have not been
   // started yet on this page load (mail and settings do the same).
   useEffect(() => {
-    if (isAuthenticated) void usePluginStore.getState().initializePlugins();
-  }, [isAuthenticated]);
-
-  const extraProps = useMemo(() => ({ pageId, path: subPath }), [pageId, subPath]);
+    if (!away && isAuthenticated) void usePluginStore.getState().initializePlugins();
+  }, [away, isAuthenticated]);
 
   // Until the session is restored: the page skeleton the server drew.
   if (!isAuthenticated) {
@@ -103,24 +139,20 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
       : <PluginPageSkeleton label={skeleton.label} labels={skeleton.labels} />;
   }
 
-  const available = !!page && offersPage;
-  let content: React.ReactNode;
-  if (available) {
-    content = (
-      <div className={cn("flex-1 min-h-0", fillsPage ? "flex flex-col overflow-hidden" : "overflow-y-auto")} data-plugin-page={`${pluginId}/${pageId}`}>
-        <PluginIframeSlot key={`${pluginId}/${pageId}`} pluginId={pluginId} slot="app-page" extraProps={extraProps} fill={fillsPage} />
-      </div>
-    );
+  // What to draw where the page has no frame of its own.
+  let notice: React.ReactNode = null;
+  if (away || currentKey) {
+    notice = null;
   } else if (!pluginsReady) {
     // The plugins are starting: the same empty area the page skeleton drew,
     // so nothing moves before the page (or the "not available" note) arrives.
-    content = (
+    notice = (
       <div className="flex flex-1 min-h-0" role="status" data-plugin-page-loading="">
         <span className="sr-only">{t("loading")}</span>
       </div>
     );
   } else {
-    content = (
+    notice = (
       <div className="flex flex-1 items-center justify-center p-4">
         <div className="max-w-sm text-center space-y-3">
           <Puzzle className="w-10 h-10 text-muted-foreground mx-auto" />
@@ -135,9 +167,10 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
   }
 
   return (
-    <div className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
-      <AppTopBannerSlot />
-      {mvShell && (
+    <div className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh", away && "invisible fixed inset-0 -z-10 pointer-events-none")} data-plugin-pages-away={away ? "" : undefined}>
+      {!away && <PageTitle title={page?.title ?? null} />}
+      {!away && <AppTopBannerSlot />}
+      {!away && mvShell && (
         <MvTopBar
           showMenuButton={false}
           onManageApps={handleManageApps}
@@ -148,7 +181,7 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
       )}
       <div className="flex flex-1 min-h-0 overflow-hidden">
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-w-0 min-h-0 overflow-hidden", mvShell && "mb-4 mx-4")}>
-        {!isMobile && !isEmbedded && !mvShell && (
+        {!away && !isMobile && !isEmbedded && !mvShell && (
           <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: "1px solid rgba(128, 128, 128, 0.3)" }}>
             <NavigationRail
               collapsed
@@ -163,12 +196,31 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
           </div>
         )}
         <div className="flex flex-col flex-1 min-w-0">
-          {!isEmbedded && <PhoneAppHeader title={page?.title ?? ""} below="md" />}
-          {inlineApp && <InlineAppView app={inlineApp} onClose={closeInlineApp} />}
-          <div className={cn("flex flex-col flex-1 min-h-0", inlineApp && "hidden")}>
-            {content}
+          {!away && !isEmbedded && <PhoneAppHeader title={page?.title ?? ""} below="md" />}
+          {!away && inlineApp && <InlineAppView app={inlineApp} onClose={closeInlineApp} />}
+          <div className={cn("relative flex flex-col flex-1 min-h-0", inlineApp && "hidden")}>
+            {frames.map((f) => (
+              // konbi: out of sight is invisible, never display:none. The frame keeps its
+              // size, so the plugin doesn't lay itself out again (or close a side pane).
+              <div
+                key={f.key}
+                className={cn(
+                  f.fill ? "flex flex-col overflow-hidden" : "overflow-y-auto",
+                  f.key === currentKey ? "flex-1 min-h-0" : "invisible absolute inset-0 -z-10",
+                )}
+                data-plugin-page={`${f.pluginId}/${f.pageId}`}
+              >
+                <PluginIframeSlot
+                  pluginId={f.pluginId}
+                  slot="app-page"
+                  extraProps={{ pageId: f.pageId, path: f.path, ...(f.keep ? { active: f.key === currentKey } : {}) }}
+                  fill={f.fill}
+                />
+              </div>
+            ))}
+            {notice}
           </div>
-          {isMobile && !isEmbedded && (
+          {!away && isMobile && !isEmbedded && (
             <NavigationRail
               orientation="horizontal"
               onManageApps={handleManageApps}
@@ -183,10 +235,10 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
           beside the mail: the page narrows by the panel's width. One open
           state with the mail's, and api.ui.openPanel('side-panel') answered
           here too. */}
-      {mvShell && !inlineApp && <MvSidePanel pluginsOnly />}
-      {!mvShell && !isMobile && !isEmbedded && !inlineApp && <PluginSidePanel />}
+      {!away && mvShell && !inlineApp && <MvSidePanel pluginsOnly />}
+      {!away && !mvShell && !isMobile && !isEmbedded && !inlineApp && <PluginSidePanel />}
       </div>
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {!away && <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />}
     </div>
   );
 }

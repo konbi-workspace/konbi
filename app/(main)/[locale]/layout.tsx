@@ -20,6 +20,7 @@ import { PluginFileViewerHost } from "@/components/plugins/plugin-file-viewer-ho
 import { ExternalRecipientConfirmHost } from "@/components/email/external-recipient-confirm";
 import { PhishingReportHost } from "@/components/email/phishing-report-host";
 import { PluginPageNavigator } from "@/components/plugins/plugin-page-navigator";
+import { PluginPagesHost } from "./apps/plugin-pages-host";
 import { PaneCycleHost } from "@/components/layout/pane-cycle";
 import { SidebarAppFramesHost } from "@/components/layout/sidebar-app-frames-host";
 import { FocusRescueHost } from "@/components/layout/focus-rescue";
@@ -29,6 +30,8 @@ import { TotpReauthDialog } from "@/components/totp-reauth-dialog";
 import { PluginConnectDialog } from "@/components/plugins/plugin-connect-dialog";
 import { QuickRuleHost } from "@/components/filters/quick-rule-host";
 import { PluginConsentDialog } from "@/components/plugins/plugin-consent-dialog";
+import { CallHost } from "@/components/calls/call-host";
+import { chatCallsUrl } from "@/lib/chat-calls";
 import { PluginAppEvents } from "@/components/providers/plugin-app-events";
 import { PluginOAuthCallbackListener } from "@/components/providers/plugin-oauth-callback-listener";
 import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
@@ -126,6 +129,8 @@ export default async function LocaleLayout({
                   <SessionTimeoutGuard />
                   <AccountTemplateSync />
                   {children}
+                  {/* konbi: plugin pages draw here, above the routes, so one can stay loaded. */}
+                  <PluginPagesHost />
                   {/* After the page, so the open app's frame lies over its pane. */}
                   <MainWindowOnly>
                     <SidebarAppFramesHost />
@@ -153,6 +158,8 @@ export default async function LocaleLayout({
                   <PluginAppEvents />
                   <MainWindowOnly>
                     <PluginPageNavigator />
+                    {/* konbi: calls go on above every app; nothing without CHAT_CALLS_URL. */}
+                    <CallHost url={chatCallsUrl()} />
                     <PWAInstallPrompt />
                     <AppUpdatePrompt />
                   </MainWindowOnly>

@@ -22,7 +22,6 @@ import {
   Reply,
   ReplyAll,
   ChevronDown,
-  ChevronsLeft,
   ChevronsRight,
   Filter,
   Mail,
@@ -123,34 +122,25 @@ function SidebarSkeleton({ embedded }: { embedded: boolean }) {
         !embedded && "desk:mv:bg-[var(--mv-canvas)] desk:mv:border-transparent",
       )}
     >
-      {/* Header: collapse button and account switcher. Hidden in a Pro pane and under Mountain View. */}
+      {/* Header: the title and "+". Hidden in a Pro pane and under Mountain View. */}
       {!embedded && (
         <div className="border-b border-border desk:mv:hidden">
-          <div className="flex items-center h-14 gap-1 px-2 desk:max-lg:justify-center">
-            <span className="hidden desk:flex items-center justify-center h-8 w-8 flex-shrink-0 text-muted-foreground">
-              <ChevronsLeft className="w-4 h-4 desk:max-lg:hidden" />
-              {/* A compact desktop folds the sidebar to its icons (sidebarFolded). */}
-              <ChevronsRight className="w-4 h-4 hidden desk:max-lg:block" />
+          <div className="flex items-center h-14 gap-2 px-3 desk:max-lg:justify-center desk:max-lg:px-2">
+            {/* A compact desktop folds the sidebar to its icons (sidebarFolded). */}
+            <span className="hidden desk:max-lg:flex items-center justify-center h-8 w-8 flex-shrink-0 text-muted-foreground">
+              <ChevronsRight className="w-4 h-4" />
             </span>
-            <span className="flex flex-1 min-w-0 items-center gap-2 px-2 py-1.5 desk:max-lg:hidden desk:boot-sidebar-compose:hidden">
-              <Circle className="w-9 h-9" />
-              <span className="min-w-0 flex-1">
-                <TextLine className="text-sm" w="70%" />
-                <TextLine className="text-xs" w="85%" bar="h-2.5" />
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+            <span className="flex-1 min-w-0 desk:max-lg:hidden">
+              <TextLine className="text-sm font-semibold w-16" w="100%" />
             </span>
-            {/* Compose in place of the account switcher (sidebarAccountSwitcher off). */}
-            <Block className="hidden desk:boot-sidebar-compose:block desk:max-lg:hidden flex-1 min-w-0 h-9 rounded-md" />
+            <span className="hidden boot-compose-sidebar:contents">
+              <Block className="w-8 h-8 rounded-md desk:max-lg:hidden" />
+            </span>
           </div>
-          {/* With Compose set to the sidebar: under the account switcher, and
-              the folded sidebar's own button. */}
+          {/* The folded sidebar's "+". */}
           <div className="hidden boot-compose-sidebar:contents">
-            <div className="hidden desk:block desk:max-lg:hidden desk:boot-sidebar-compose:hidden px-2 pb-2">
-              <Block className="w-full h-9 rounded-full" />
-            </div>
             <div className="hidden desk:max-lg:flex justify-center pb-2">
-              <Block className="w-10 h-10 rounded-md" />
+              <Block className="w-8 h-8 rounded-md" />
             </div>
           </div>
         </div>
