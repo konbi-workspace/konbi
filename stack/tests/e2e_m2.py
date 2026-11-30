@@ -69,6 +69,7 @@ def main():
         # --- F4: open it, save the attachment and the message
         page.goto(f"https://mail.{D}/en/mail/inbox", wait_until="load"); page.wait_for_timeout(5000)
         page.get_by_text(SUBJECT).first.click(); page.wait_for_timeout(1000); page.wait_for_timeout(4000); shot(page, "6-open")
+        page.get_by_test_id("attachment").last.hover()   # 1.22: a tile's other actions show on hover
         page.get_by_role("button", name="More actions", exact=True).last.click(); page.wait_for_timeout(800)
         shot(page, "7-att-menu")
         page.get_by_text("Save to Drive").first.click()

@@ -92,6 +92,7 @@ def main():
         # Save one attachment, then all pictures of the message.
         page.goto(f"https://mail.{D}/en/mail/inbox", wait_until="load"); page.wait_for_timeout(5000)
         page.get_by_text(SUBJECT).first.click(); page.wait_for_timeout(5000)
+        page.get_by_test_id("attachment").last.hover()   # 1.22: a tile's other actions show on hover
         page.get_by_role("button", name="More actions", exact=True).last.click(); page.wait_for_timeout(800)
         page.get_by_text("Save to Photos").first.click()
         ok["save attachment"] = toast(page, r"1 uploaded|already there")

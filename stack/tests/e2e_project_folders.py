@@ -127,6 +127,7 @@ try:
         ok["email joined"] = any(arrived() for _ in range(12))
 
         open_email(page)
+        page.get_by_test_id("attachment").last.hover()   # 1.22: a tile's other actions show on hover
         page.get_by_role("button", name="More actions", exact=True).last.click(); page.wait_for_timeout(800)
         page.get_by_text("Save to Drive").first.click()
         f = page_frame(page, "This email is in a project", 30)        # the buttons are the host's

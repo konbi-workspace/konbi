@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.21.2 + konbi patches (webmail; our image `konbi-bulwark:1.21.2-konbi21`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.22.0 + konbi patches (webmail; our image `konbi-bulwark:1.22.0-konbi22`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -178,7 +178,7 @@ backup under the old tag.
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
 - **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
-  `konbi/page-order`): plugin pages keep their frame while their path
+  `main`, upstream 1.22.0 plus our changes; wiki decisions 120 and 121): plugin pages keep their frame while their path
   changes, so moving between folders in Drive doesn't restart it. Its proxy limit per user and plugin is set by `PLUGIN_PROXY_RATE_LIMIT` (1500 here; 300
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
@@ -190,9 +190,11 @@ backup under the old tag.
   app, its menu entry returns to the same place, and it is told it is out of sight (`active`),
   when it may not move the tab. At most 4 are kept; signing out or switching account drops them
   (`tests/e2e_keep_pages.py`). A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
-  the title and "+" for a new message (wiki decision 60). A page a plugin names after itself
+  the title and "+" for a new message (wiki decision 60). That is upstream's
+  *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
+  sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.21.2-konbi21 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.22.0-konbi22 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
