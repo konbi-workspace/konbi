@@ -1,6 +1,7 @@
 """Immich for the Photos plugin (bulwark-immich): the admin account (first run) and the
 connect service's admin API key, limited to adminUser.* (prints IMMICH_ADMIN_API_KEY=...
-when it makes one; a key is shown once). Idempotent.
+when it makes one; a key is shown once). Face recognition is off unless .env says
+PHOTOS_FACES=on (README, "Optional parts"). Idempotent.
 Usage: python3 -I scripts/setup-immich.py   (reads ../.env; calls https://photos.<domain>)"""
 import json, os, re, sys, urllib.error, urllib.request
 
@@ -39,8 +40,11 @@ try:
             "storageLabelClaim": "preferred_username", "mobileOverrideEnabled": False,
         })
         cfg.setdefault("server", {})["externalDomain"] = f"https://photos.{env['BASE_DOMAIN']}"
+        faces = env.get("PHOTOS_FACES") == "on"      # its models are for non-commercial use
+        cfg["machineLearning"]["facialRecognition"]["enabled"] = faces
         status, res = call("PUT", "/system-config", cfg, token=token)
         print("oauth:", "set" if status == 200 else f"failed {status} {res}", file=sys.stderr)
+        if status == 200: print("face recognition:", "on" if faces else "off", file=sys.stderr)
     _, keys = call("GET", "/api-keys", token=token)
     mine = [k for k in keys or [] if k.get("name") == NAME]
     if mine and env.get("IMMICH_ADMIN_API_KEY"):

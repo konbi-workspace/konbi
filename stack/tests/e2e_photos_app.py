@@ -49,7 +49,7 @@ def main():
 
         f = goto()
         nav = f.locator("[data-testid=photos-nav]").inner_text()
-        ok["menu"] = all(w in nav for w in ("Photos", "Albums", "People", "Places", "Favorites", "Archive", "Shared links", "Trash"))
+        ok["menu"] = all(w in nav for w in ("Photos", "Albums", "Places", "Favorites", "Archive", "Shared links", "Trash"))
         total = count(f); tiles(f, 3)
         print("timeline items:", total)
         if SHOTS: page.screenshot(path="/out/app-1-timeline.png")
@@ -162,7 +162,8 @@ def main():
         n = f.locator("[data-testid=photo-tile]").count()
         print("search 'red':", n, "results")
         ok["search"] = n > 0
-        for name_ in ("People", "Places"):
+        faces = "People" in nav     # face recognition is optional (README, "Optional parts")
+        for name_ in (("People", "Places") if faces else ("Places",)):
             f.locator("[data-testid=photos-nav]").get_by_role("button", name=name_).click(); page.wait_for_timeout(2500)
             print(name_.lower() + ":", f.locator("main").inner_text()[:100].replace("\n", " | "))
         print(ok)

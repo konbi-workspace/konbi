@@ -133,7 +133,7 @@ App bar order (Contacts, Tasks, Drive, Photos): `scripts/order-plugins.sh` after
 
 **Tasks** (bulwark-vikunja 0.2.0, M1): Vikunja 2.8 (API only, no public site). `sftpgo-hooks/vikunja_connect.py` registers every LLDAP person with a mail address (random password kept in the `hooks-state` volume, needed to issue keys), keeps a team "konbi" with everyone so anyone can be assigned, and disables accounts of people who leave. Keys: provisioning `tasks/vikunja`. Test: `e2e_tasks.py` (alice makes a project and a task, assigns bob, bob sees it). Since 0.11.0 also `e2e_tasks_details.py` (subtasks, links, repeats, reminders, notes; with the project id printed by `prepare_tasks_many.py`, all 55 tasks of a long list).
 
-**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, people, places, search, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
+**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, places, search, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
 
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
@@ -207,6 +207,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 
 ## Optional parts
 
+Face recognition in Photos is optional too, and **off as the stack comes**: see
+[Face recognition](#face-recognition) below.
+
 AI, Projects, Tasks, Chat and Newsletters are optional, and **off as the stack comes**. All five
 are off on konbi's dev server since 2026-11-30 (wiki decisions 126 to 128 and 131).
 
@@ -235,6 +238,18 @@ restarts the services the part changes. It signs in to the webmail as administra
 webmail allows 5 times in 15 minutes; refused, the command changes nothing. A stack from before 2026-11-30 loses these parts at
 its next `docker compose up -d` unless they are switched on (data stays; where `.env` names
 `compose.calls.yaml` without Chat, compose refuses to start). Checks of a part need it on.
+
+### Face recognition
+
+Off unless `.env` says `PHOTOS_FACES=on`; `python3 -I scripts/setup-immich.py` applies it
+either way. Off: Immich looks for no faces and loads no face model, and Photos has no
+**People**. Search by content and text in pictures stay. Switching off keeps the faces and
+names already found.
+
+Before switching it on: Immich's face models (`buffalo_l`, from InsightFace) are offered for
+**non-commercial research only**. Commercial use needs a licence from InsightFace. Photos
+added while it was off are examined after you run Immich's **Face detection** job
+(`photos.<domain>`, Administration → Job queues).
 
 ## Chat
 
