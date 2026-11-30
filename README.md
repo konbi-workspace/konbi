@@ -18,8 +18,8 @@ followed threads, search, the quick switcher (Ctrl/⌘ K), members and profiles,
 messages, room notices, invitations and personal settings (in the webmail's Settings,
 under Add-ons → Chat). Since 0.4.0 also calls:
 voice, camera and screen sharing, end-to-end encrypted, with a call bar across the
-webmail's apps (needs konbi-bulwark's call panel and `CHAT_CALLS_URL`). Management comes
-later. Plan, design and results: [SPEC.md](SPEC.md).
+webmail's apps (needs konbi-bulwark's call panel and `CHAT_CALLS_URL`).
+Plan, design and results: [SPEC.md](SPEC.md).
 Matching Bulwark's design comes first.
 
 Two more addresses exist for development: `/apps/chat/design` (the accepted screen on

@@ -5,10 +5,12 @@ Draft, 2026-11-28. A **Chat** app inside Bulwark with every feature of
 its screens are rebuilt as a Bulwark plugin.
 
 Written from reading the source of Chatto `v0.6.0` and of `konbi-bulwark`.
-Milestone M0 ended on 2026-11-28 with lip's **go** (section 15.1). **M1 Base**
-(section 15.2) and **M2 Conversations** (section 15.3) are built and passed their checks
-the same day; M2's own test, a day of conversation without Chatto's client, is still to
-be done. Statements marked *(to prove)* are still open.
+
+Status (2026-11-30): **M0 to M5 are built**, Chat 0.5.2 on konbi's dev server, merged
+into `main`. M0 (lip's **go**) and M1 are closed. M2 to M5 wait for their own tests
+(section 15): real days of use, a call from another network on real devices, and an
+administrator's use; deleting a room isn't possible (#19). M6 is not started.
+Statements marked *(to prove)* are still open.
 
 ## 1. Goal and rules
 
@@ -868,7 +870,7 @@ a neighbour that is a real server; French and German.
 
 Unit tests (vitest) in the repo, run by CI on each push; service and relay tests
 in `infra/stack/tests`. On the dev server only quick, targeted browser checks with
-alice and bob; full runs on the testing server (`infra#22`). Interoperability: each
+alice and bob; no testing server (konbi/infra#22, closed). Interoperability: each
 conversation feature is also checked against Chatto's own client.
 
 ## 17. Risks
@@ -889,12 +891,12 @@ tasks and events from a message, AI summaries of a thread.
 1. **Who gets Chat**: everyone in `konbi` (decided 2026-11-28).
 2. **Not rebuilt** (marked C in section 9): Chatto's desktop and mobile apps and
    installable web app, several servers at once, its sign-in and setup pages,
-   AT Protocol sign-in, history import and export. Agreed?
-3. **Calls inside Bulwark** (K2, proposed), or another way?
-4. **Upgrade pace**: monthly (proposed) or every release?
+   AT Protocol sign-in, history import and export. Agreed? (#25)
+3. **Calls inside Bulwark** (K2): built that way in M4; lip to confirm (#26).
+4. **Upgrade pace**: monthly (proposed) or every release? (#27)
 5. **Public ports** 7881/TCP, 7882/UDP, 3478/UDP on the server for calls: yes (decided
    2026-11-28). TURN over TLS, for networks that allow only 443, is not set up.
-6. **Name** in the app bar: "Chat"?
-7. **Public address** `chat.<domain>`, for Chatto's own web, mobile and desktop apps?
+6. **Name** in the app bar: "Chat"? (#29)
+7. **Public address** `chat.<domain>`, for Chatto's own web, mobile and desktop apps? (#31)
 8. **Ask upstream** (Chatto) for supported interfaces in place of the adaptations in
    6.1? It opens an issue in their name for konbi: lip's decision.
