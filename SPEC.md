@@ -1,6 +1,7 @@
 # bulwark-immich: specification
 
-Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped).
+Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped). 1.0.4 on konbi's dev
+server (2026-11-30); one open bug, a video's length (konbi/bulwark-immich#16).
 
 Written 2026-11-27. A **Photos** app inside Bulwark, driving [Immich](https://immich.app)
 3.4 through its API: the team's photos and videos, albums, people, search, sharing,
