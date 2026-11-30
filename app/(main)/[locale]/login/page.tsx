@@ -56,6 +56,7 @@ import { loginHintFrom, serverOfSignedInDomain } from "@/lib/auth/login-hint";
 import { askAndChangeConnection, changeConnectionAvailable } from "@/lib/desktop/change-connection";
 import { HelpLinks } from "@/components/layout/help-links";
 import { LoginFrame } from "@/components/auth/login-frame";
+import { KonbiSignIn } from "@/components/auth/konbi-sign-in";
 import { LoginLanguagePicker } from "@/components/auth/login-language-picker";
 import { LoginSkeleton } from "@/components/boot-skeleton/login-skeleton";
 import { Block } from "@/components/boot-skeleton/kit";
@@ -276,7 +277,7 @@ function LoginPageContent() {
   usePrefetchMailView(!isMobileHandoff);
   const { login, loginWithToken, loginDemo, isLoading, error, clearError, isAuthenticated } = useAuthStore();
   const { theme, setTheme, initializeTheme } = useThemeStore(useShallow((s) => ({ theme: s.theme, setTheme: s.setTheme, initializeTheme: s.initializeTheme })));
-  const { appName, jmapServerUrl: configuredServerUrl, oauthEnabled, oauthOnly, oauthPasswordFallbackEnabled, oauthClientId: globalOauthClientId, oauthIssuerUrl: globalOauthIssuerUrl, oauthScopes, oauthResource, rememberMeEnabled, devMode, demoMode, loginLogoLightUrl, loginLogoDarkUrl, loginCompanyName, loginImprintUrl, loginPrivacyPolicyUrl, loginWebsiteUrl, loginUsernamePlaceholder, loginForgotPasswordUrl, loginLogoMaxHeight, loginLogoMaxWidth, loginShowHeading, loginShowSubtitle, loginShowTotp, loginShowTokenLogin, loginShowRememberMe, loginShowVersion, isLoading: configLoading, error: configError, autoSsoEnabled, embeddedMode: _embeddedMode, allowCustomJmapEndpoint: configAllowsCustomEndpoint, jmapServers: configuredServers, jmapServerAutoPickByDomain } = useConfig();
+  const { appName, konbiSignInUrl, jmapServerUrl: configuredServerUrl, oauthEnabled, oauthOnly, oauthPasswordFallbackEnabled, oauthClientId: globalOauthClientId, oauthIssuerUrl: globalOauthIssuerUrl, oauthScopes, oauthResource, rememberMeEnabled, devMode, demoMode, loginLogoLightUrl, loginLogoDarkUrl, loginCompanyName, loginImprintUrl, loginPrivacyPolicyUrl, loginWebsiteUrl, loginUsernamePlaceholder, loginForgotPasswordUrl, loginLogoMaxHeight, loginLogoMaxWidth, loginShowHeading, loginShowSubtitle, loginShowTotp, loginShowTokenLogin, loginShowRememberMe, loginShowVersion, isLoading: configLoading, error: configError, autoSsoEnabled, embeddedMode: _embeddedMode, allowCustomJmapEndpoint: configAllowsCustomEndpoint, jmapServers: configuredServers, jmapServerAutoPickByDomain } = useConfig();
   // The device's OS policy narrows what the server offers. A forced Bulwark server hides
   // the field for a server of one's own, unless that field is the only way to sign in there.
   const allowCustomJmapEndpoint = configAllowsCustomEndpoint && (customServerAllowedByDesktopPolicy(desktopPolicy) || !configuredServerUrl);
@@ -838,6 +839,8 @@ function LoginPageContent() {
   const autoSsoTriggered = useRef(false);
   // Read once per mount: a ref survives the effect re-runs, the flag does not.
   const signedOutOnPurpose = useRef<boolean | null>(null);
+  // konbi: its sign-in may mount before or after the effect below reads the flag.
+  const wasSignedOut = useCallback(() => (signedOutOnPurpose.current ??= consumeSignedOut()), []);
 
   const startServerSideSso = useCallback(async () => {
     // The device's OS policy, as for a password: nothing starts towards a refused server.
@@ -959,6 +962,12 @@ function LoginPageContent() {
         </p>
       </LoginFrame>
     );
+  }
+
+  // konbi: Authelia is the sign-in. Adding a further account and the apps'
+  // hand-offs keep the form.
+  if (konbiSignInUrl && !isAddAccountMode && !isMobileHandoff && !isDesktopHandoff) {
+    return <KonbiSignIn autheliaUrl={konbiSignInUrl} signedOut={wasSignedOut} />;
   }
 
   if (!serverUrl && !demoMode && !allowCustomJmapEndpoint) {

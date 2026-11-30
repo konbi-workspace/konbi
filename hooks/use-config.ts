@@ -14,6 +14,8 @@ import { configureErrorReporting, type ClientSettings } from '@/lib/error-report
 export interface ConfigData {
   appName: string;
   jmapServerUrl: string;
+  /** konbi: Authelia's address when it is the only sign-in; '' or absent otherwise. */
+  konbiSignInUrl?: string;
   oauthEnabled: boolean;
   oauthOnly: boolean;
   oauthPasswordFallbackEnabled: boolean;
@@ -186,6 +188,7 @@ function configState(data: ConfigData): AppConfig {
     state = {
       appName: data.appName,
       jmapServerUrl: data.jmapServerUrl,
+      konbiSignInUrl: data.konbiSignInUrl,
       oauthEnabled: data.oauthEnabled,
       oauthOnly: data.oauthOnly,
       oauthPasswordFallbackEnabled: data.oauthPasswordFallbackEnabled,
@@ -257,6 +260,7 @@ export function useConfig(): AppConfig {
   const [config, setConfig] = useState<AppConfig>(() => fromCache.current ? configState(fromCache.current) : {
     appName: configCache?.appName || 'Webmail',
     jmapServerUrl: configCache?.jmapServerUrl || '',
+    konbiSignInUrl: configCache?.konbiSignInUrl || '',
     oauthEnabled: configCache?.oauthEnabled || false,
     oauthOnly: configCache?.oauthOnly || false,
     oauthPasswordFallbackEnabled: configCache?.oauthPasswordFallbackEnabled || false,

@@ -50,7 +50,8 @@ function pickAccountId(primaryAccounts: Record<string, string> | undefined): str
   );
 }
 
-async function callStalwart(
+// konbi: exported for lib/konbi/sign-in.ts.
+export async function callStalwart(
   serverUrl: string,
   authHeader: string,
   methodCall: [string, Record<string, unknown>, string],

@@ -83,6 +83,8 @@ const configValidators = {
   // Lite only (lib/lite-config.ts); the server's response leaves it out.
   oauthRevokeOnSignOut: (value): value is boolean | undefined => value === undefined || typeof value === 'boolean',
   // Absent from Lite's config and from servers before 1.20.
+  // konbi
+  konbiSignInUrl: (value): value is string | undefined => value === undefined || isString(value),
   errorReporting: (value): value is ConfigData['errorReporting'] => value === undefined || (
     isRecord(value)
     && typeof value.dsn === 'string'

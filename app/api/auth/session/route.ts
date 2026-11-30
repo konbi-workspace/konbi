@@ -27,6 +27,8 @@ import { revokeImpersonationGrant } from '@/lib/impersonation/revoke-grant';
 import { discardRestore } from '@/lib/impersonation/restore';
 import { IMPERSONATION_GRANT_COOKIE, openImpersonationGrant } from '@/lib/impersonation/grant-cookie';
 import { revokeWopiTokens, type WopiSignIn } from '@/lib/wopi/revocation';
+import { readKonbiSignInConfig } from '@/lib/konbi/sign-in';
+import { revokeKonbiGrantOf } from '@/lib/konbi/revoke-grant';
 import { clearPairReauthInStore } from '@/lib/auth/pair-reauth';
 import { loginClientAddress } from '@/lib/auth/client-address';
 import { LOGIN_BUDGET_RETRY_AFTER_SECONDS, reserveLoginAttempt } from '@/lib/auth/verify-budget';
@@ -57,7 +59,10 @@ function sessionCookieOptions(remember = true) {
  */
 function holdsMasterPassword(credentials: SessionCredentials): boolean {
   const config = readImpersonationConfig();
-  return !!config && credentials.password === config.masterPassword;
+  // konbi: the sign-in's master account too. A token session has no password.
+  const konbi = readKonbiSignInConfig();
+  return (!!config && credentials.password === config.masterPassword)
+    || (!!konbi && credentials.password === konbi.masterPassword);
 }
 
 /**
@@ -443,6 +448,8 @@ export async function DELETE(request: NextRequest) {
     const slots = all ? Array.from({ length: MAX_ACCOUNT_SLOTS }, (_, i) => i) : [getSlot(request)];
     await revokeWopiTokens(cookieStore, all ? 'all' : slots[0], await signInsIn(cookieStore, slots));
     await endAdminSessionOf(request, slots);
+    // konbi: while the slots still hold their sessions.
+    await revokeKonbiGrantOf(cookieStore, slots, all);
 
     if (all) {
       // Delete all session cookies across every slot.

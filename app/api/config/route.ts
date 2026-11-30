@@ -14,6 +14,7 @@ import {
 import { isNoThirdPartyTrafficOn } from '@/lib/admin/third-party-mode';
 import { browserErrorSettings } from '@/lib/error-reporting/settings';
 import { parseTrustedAuthservIds } from '@/lib/trusted-authserv';
+import { readKonbiSignInConfig } from '@/lib/konbi/sign-in';
 
 /**
  * Runtime configuration endpoint
@@ -65,6 +66,8 @@ export async function GET(request: NextRequest) {
     {
       appName,
       jmapServerUrl,
+      // konbi: Authelia's public address when it is the sign-in (lib/konbi/sign-in.ts).
+      konbiSignInUrl: readKonbiSignInConfig()?.autheliaPublicUrl ?? '',
       oauthEnabled,
       oauthOnly,
       oauthPasswordFallbackEnabled,
