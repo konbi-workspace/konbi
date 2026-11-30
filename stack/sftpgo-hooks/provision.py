@@ -35,9 +35,10 @@ def backends():
         out["tasks/vikunja"] = (vc.issue, lambda info: bool(info[1]), vc.ORIGIN)   # anyone with a mail address
         import caldav_tokens as ct
         out["tasks/caldav"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)    # phone passwords, see caldav_tokens.py
-        out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
-        out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
-        out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
+    import caldav_tokens as ct                           # port 8004, with or without Tasks
+    out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
+    out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
+    out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
     return out
 
 def uid_of(username, owners=uids_of_mail):

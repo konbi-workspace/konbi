@@ -5,8 +5,7 @@ from playwright.sync_api import sync_playwright
 D = os.environ["BASE_DOMAIN"]; USER = os.environ.get("E2E_USER", "bob"); PW = os.environ["TEST_USER_PASSWORD"]
 with sync_playwright() as p:
     page = p.chromium.launch().new_page()
-    page.goto(f"https://photos.{D}/auth/login", wait_until="networkidle")
-    page.get_by_role("button", name=re.compile("konbi", re.I)).click()
+    page.goto(f"https://photos.{D}/auth/login")      # Photos goes to Authelia by itself
     page.wait_for_url(re.compile(r"auth\."), timeout=30000)
     page.locator("#username-textfield").fill(USER); page.locator("#password-textfield").fill(PW)
     page.locator("#sign-in-button").click(); page.wait_for_timeout(6000)

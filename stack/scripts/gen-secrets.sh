@@ -3,6 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -f .env ] || cp .env.example .env
+# Added after some .env files were made.
+grep -q '^WEBMAIL_SIGN_IN_PASSWORD=' .env || printf '\nWEBMAIL_SIGN_IN_PASSWORD=\n' >> .env
 for key in $(grep -E '^[A-Z_]+=$' .env | cut -d= -f1); do
   val=$(openssl rand -base64 33 | tr -d '/+=\n' | cut -c1-40)
   sed -i "s|^$key=\$|$key=$val|" .env

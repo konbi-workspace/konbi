@@ -1,0 +1,28 @@
+# Local AI (bulwark-ai), an optional part of the stack: off unless this file is named in .env.
+# Turn it on or off with: python3 -I scripts/modules.py on|off ai  (README, "Optional parts").
+# Off, no model runs: no mail sorting, no draft from an email, no sentence on a project's
+# page. The model files (volume) and each person's choice stay.
+services:
+  # What sftpgo-hooks is told when AI is on: without it, it asks no model.
+  sftpgo-hooks:
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      AI_MODEL: ministral-3:3b
+
+  # Local AI (wiki decisions 46, 51): internal only, no port published. Small models on CPU.
+  ollama:
+    image: ollama/ollama:0.40.16
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 5m     # then the model leaves memory (3.5 GB); loading it again takes about 8 s
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 5g
+
+volumes:
+  ollama-models:

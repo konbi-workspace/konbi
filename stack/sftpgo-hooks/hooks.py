@@ -182,21 +182,21 @@ if __name__ == "__main__":
     if os.environ.get("IMMICH_URL"):
         import group_albums
         threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
-    if os.environ.get("VIKUNJA_URL"):
+    import caldav_tokens   # port 8004, konbi's service for Drive's moves and the optional parts
+    threading.Thread(target=caldav_tokens.serve, daemon=True).start()
+    if os.environ.get("VIKUNJA_URL"):                                      # Tasks is on
         import vikunja_connect
         threading.Thread(target=vikunja_connect.loop, daemon=True).start() # Tasks: accounts, team "konbi"
-        import caldav_tokens
-        threading.Thread(target=caldav_tokens.serve, daemon=True).start()  # port 8004: phone passwords
-        if os.environ.get("LLDAP_PROJECTS_PASSWORD"):
+        if os.environ.get("PROJECTS_APP") == "on" and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
             import projects
             threading.Thread(target=projects.loop, daemon=True).start()   # Projects: Tasks sharing (decision 54)
         if os.environ.get("TASKS_MAIL_PASSWORD"):
             import mail_relay
             threading.Thread(target=mail_relay.serve, daemon=True).start()  # port 2525: Tasks emails to Stalwart
-    if os.environ.get("MAIL_SORTER_PASSWORD"):
+    if os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("OLLAMA_URL"):      # AI is on
         import mail_sorter
         threading.Thread(target=mail_sorter.loop, daemon=True).start()   # AI labels on new mail (decision 52)
-    if os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
+    if os.environ.get("PROJECTS_APP") == "on" and os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
         import mail_linker
         threading.Thread(target=mail_linker.loop, daemon=True).start()   # new mail into projects (decision 56)
         import contact_categories

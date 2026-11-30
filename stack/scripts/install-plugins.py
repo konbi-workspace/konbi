@@ -4,6 +4,8 @@ and sets its admin config. Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
 Default: ../../bulwark-sftpgo/bulwark-sftpgo.zip (build it with `npm run package` there)."""
 import http.cookiejar, json, os, re, sys, urllib.request, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I leaves it out
+import calendar_tasks
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 env = {}
@@ -11,6 +13,8 @@ for line in open(os.path.join(HERE, "..", ".env")):
     m = re.match(r"^([A-Z_][A-Z0-9_]*)=([^#\s]*)", line)
     if m: env[m.group(1)] = m.group(2)
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
+OPTIONAL = ("ai", "projects", "tasks", "chat")     # parts of the stack (scripts/modules.py)
+LISTED = env.get("COMPOSE_FILE", "").split(":")
 # plugin id -> admin config (configSchema values)
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn": False,   # keys are handed out: no "Connect" page here
                      "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
@@ -41,14 +45,8 @@ policy = policy.get("policy", policy)
 changed = []
 if not policy["features"].get("pluginsEnabled"):
     policy["features"]["pluginsEnabled"] = True; changed.append("plugins turned on")
-# Tasks live in the Tasks plugin (Vikunja): the calendar's own task list is off for
-# everyone (wiki decision 48), so there is one place for tasks.
-if policy["features"].get("calendarTasksEnabled", True):
-    policy["features"]["calendarTasksEnabled"] = False; changed.append("calendar tasks off")
-off = {"locked": True, "value": False, "hidden": True}
-for key in ("enableCalendarTasks", "showTasksOnCalendar"):
-    if policy.setdefault("restrictions", {}).get(key) != off:
-        policy["restrictions"][key] = off; changed.append(f"{key} locked off")
+# The calendar's own tasks: hidden with the Tasks part on, back without it.
+changed += calendar_tasks.apply(policy, "compose.tasks.yaml" in LISTED)
 # tasks@ only sends Tasks' emails: not a person to pick in the address book.
 hidden = policy.setdefault("directoryHiddenLocalparts", [])
 if "tasks" not in hidden:
@@ -66,10 +64,13 @@ for z in zips:
     res = call("POST", "/api/admin/plugins", body, f"multipart/form-data; boundary={boundary}")
     plugin = res.get("plugin", res)
     pid, version = plugin["id"], plugin.get("version")
-    call("PATCH", "/api/admin/plugins", {"id": pid, "enabled": True, "forceEnabled": True})
+    # An optional part's app is off with its part, and never forced, so people may switch it
+    # off; except Tasks, without which they would have no tasks at all.
+    on = pid not in OPTIONAL or f"compose.{pid}.yaml" in LISTED
+    call("PATCH", "/api/admin/plugins", {"id": pid, "enabled": on, "forceEnabled": on and (pid not in OPTIONAL or pid == "tasks")})
     for key, value in CONFIG.get(pid, {}).items():
         call("PUT", f"/api/admin/plugins/{pid}/config", {"key": key, "value": value})
-    print(f"plugin {pid} {version}: installed, enabled for everyone")
+    print(f"plugin {pid} {version}: installed, " + ("enabled for everyone" if on else f"left off (the {pid} part is off)"))
 # Drive was installed as "sftpgo" before 0.16.0 (its URLs said /apps/sftpgo): remove that copy.
 if any((p.get("id") == "sftpgo") for p in (lambda r: r if isinstance(r, list) else r.get("plugins", []))(call("GET", "/api/admin/plugins") or [])):
     call("DELETE", "/api/admin/plugins", {"id": "sftpgo"})

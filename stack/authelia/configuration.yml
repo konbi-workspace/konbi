@@ -23,6 +23,8 @@ access_control:
   rules:
     - domain: auth.{{ env "BASE_DOMAIN" }}
       policy: bypass
+    - domain: mail.{{ env "BASE_DOMAIN" }}
+      policy: one_factor   # asked by the webmail's login page: who holds this session?
     - domain: ldap.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
       policy: two_factor
@@ -39,6 +41,10 @@ access_control:
       policy: two_factor   # listmonk's own admin UI and API (Caddy sends only /admin and /api here)
 
 session:
+  # A working day, as long as the webmail's own session; "Remember me" keeps it a month.
+  expiration: 12h
+  inactivity: 12h
+  remember_me: 1M
   cookies:
     - domain: {{ env "BASE_DOMAIN" }}
       authelia_url: https://auth.{{ env "BASE_DOMAIN" }}
@@ -94,6 +100,7 @@ identity_providers:
         client_name: Photos
         client_secret: {{ secret "/secrets/immich-oidc-secret.hash" }}
         authorization_policy: files-only
+        consent_mode: implicit   # our own app: signing in once is enough, no "allow?" page
         claims_policy: id-token-profile
         redirect_uris:
           - https://photos.{{ env "BASE_DOMAIN" }}/auth/login

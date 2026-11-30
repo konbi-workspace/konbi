@@ -91,6 +91,9 @@ photos.{$BASE_DOMAIN} {
 	request_body {
 		max_size 50GB
 	}
+	# One app, one sign-in: the web starts in the webmail. The mobile app, shared links and
+	# a single photo or video (Drive and Photos open the large ones here) keep working.
+	redir / https://mail.{$BASE_DOMAIN}/apps/photos 302
 	handle {
 		reverse_proxy immich-server:2283
 	}
@@ -120,6 +123,11 @@ draw.{$BASE_DOMAIN} {
 
 files.{$BASE_DOMAIN} {
 	encode zstd gzip
+	# One app, one sign-in: people's files are in the webmail. SFTPGo's own web client and
+	# its password form are closed; shared links (/web/client/pubshares), the API and the
+	# admin pages stay.
+	@webclient path / /web /web/client /web/client/ /web/client/login /web/client/files /web/client/oidclogin
+	redir @webclient https://mail.{$BASE_DOMAIN}/apps/drive/files 302
 	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
 	# SFTPGo's X-SFTPGO-API-KEY), so the bulwark-sftpgo plugin sends X-API-Key and we rename it.
 	# Remove once Bulwark lists X-SFTPGO-API-KEY (konbi-bulwark issue).

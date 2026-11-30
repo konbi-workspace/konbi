@@ -72,6 +72,9 @@ SEED = [
     # Creates and changes project groups (sftpgo-hooks projects.py): LLDAP admin.
     ("konbi-projects", f"projects@service.{MAIL}", "konbi projects", [], ["lldap_admin"], "LLDAP_PROJECTS_PASSWORD"),
     ("mail-sorter", f"sorter@{MAIL}", "konbi mail sorting", [], ["mail"], "MAIL_SORTER_PASSWORD"),
+    # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
+    # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
+    ("webmail-signin", f"webmail@{MAIL}", "konbi webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD"),
 ]
 PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:

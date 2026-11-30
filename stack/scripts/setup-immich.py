@@ -35,7 +35,7 @@ try:
             "enabled": True, "issuerUrl": f"https://auth.{env['BASE_DOMAIN']}",
             "clientId": "immich", "clientSecret": env["IMMICH_OIDC_CLIENT_SECRET"],
             "scope": "openid email profile", "tokenEndpointAuthMethod": "client_secret_post",
-            "autoRegister": True, "autoLaunch": False, "buttonText": "Sign in with konbi",
+            "autoRegister": True, "autoLaunch": True, "buttonText": "Sign in with konbi",
             "storageLabelClaim": "preferred_username", "mobileOverrideEnabled": False,
         })
         cfg.setdefault("server", {})["externalDomain"] = f"https://photos.{env['BASE_DOMAIN']}"

@@ -9,6 +9,7 @@ set -eu
 here=$(pwd); cd "$(dirname "$0")/.."
 [ $# = 2 ] && [ "$2" = --replace ] || { echo "usage: sh scripts/restore-chat.sh <backup directory> --replace" >&2; exit 2; }
 from=$1; case $from in /*) ;; *) from=$here/$from ;; esac
+[ -n "${COMPOSE:-}" ] || grep -qE '^COMPOSE_FILE=([^#]*:)?compose\.chat\.yaml(:|$)' .env || { echo "Chat is off: python3 -I scripts/modules.py on chat" >&2; exit 1; }
 COMPOSE=${COMPOSE:-docker compose}
 ENV_FILE=${ENV_FILE:-.env}
 [ -n "${CHAT_BACKUP_PASSPHRASE:-}" ] || { printf 'passphrase of the backup: '; stty -echo; read -r CHAT_BACKUP_PASSPHRASE; stty echo; echo; }

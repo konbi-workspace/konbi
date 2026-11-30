@@ -1,5 +1,6 @@
-# Calls from outside the server (konbi/bulwark-chatto#28). Added to compose.yaml by .env:
-#   COMPOSE_FILE=compose.yaml:compose.calls.yaml
+# Calls from outside the server (konbi/bulwark-chatto#28). Needs Chat (compose.chat.yaml);
+# added after it by .env:
+#   COMPOSE_FILE=compose.yaml:compose.chat.yaml:compose.calls.yaml
 #   CALLS_PUBLIC_IP=<this server's public IPv4 address>
 # It publishes 7881/TCP and 7882/UDP (sound and video) and 3478/UDP (TURN), puts the
 # signalling of calls.<domain> on port 443, and turns calls on in the webmail.

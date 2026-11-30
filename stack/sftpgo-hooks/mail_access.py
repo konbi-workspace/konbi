@@ -9,7 +9,7 @@ import hooks
 HOST = os.environ.get("SORTER_IMAP_HOST", "stalwart")
 USER = os.environ.get("MAIL_SORTER_USER", "sorter")
 PASSWORD = os.environ.get("MAIL_SORTER_PASSWORD", "")
-SKIP = {"tasks-mail", "mail-sorter"}
+SKIP = {"tasks-mail", "mail-sorter", "webmail-signin"}
 
 def mail_users():
     c = Connection(Server(hooks.LDAP_URL), hooks.BIND_DN, hooks.BIND_PW, auto_bind=True)

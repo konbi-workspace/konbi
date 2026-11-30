@@ -62,22 +62,23 @@ services:
 
   bulwark:
     # Our fork (konbi-bulwark, branch main): 1.22.0 plus what konbi's plugins
-    # need (frames and pages kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.22.0-konbi22 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.22.0-konbi22
+    # need (frames and pages kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.22.0-konbi24 ~/konbi/konbi-bulwark
+    image: konbi-bulwark:1.22.0-konbi24
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
       APP_NAME: konbi mail (dev)
       JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
-      OAUTH_ENABLED: "true"
-      OAUTH_ISSUER_URL: https://stalwart.${BASE_DOMAIN}
-      OAUTH_CLIENT_ID: bulwark
-      # Chat's calls (our fork): the LiveKit server, as wss://calls.<domain>[:port]. Empty:
-      # no calls. Set it once the call ports are open (konbi/bulwark-chatto#28); until
-      # then only tests/run_chat_calls.sh sets it, inside the Docker network.
-      CHAT_CALLS_URL: ${CHAT_CALLS_URL:-}
-      OAUTH_CLIENT_SECRET: ${BULWARK_OAUTH_CLIENT_SECRET}
+      # One sign-in: Authelia (README, "Signing in"). The login page checks the Authelia
+      # session and opens that person's mailbox with the webmail@ account (Stalwart
+      # permission `impersonate`, scripts/setup-stalwart.sh). That password can open every
+      # mailbox: it stays on the server.
+      KONBI_AUTHELIA_URL: http://authelia:9091
+      KONBI_AUTHELIA_PUBLIC_URL: https://auth.${BASE_DOMAIN}
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      KONBI_SIGN_IN_MASTER_USER: webmail@${MAIL_DOMAIN}
+      KONBI_SIGN_IN_MASTER_PASSWORD: ${WEBMAIL_SIGN_IN_PASSWORD:?run scripts/gen-secrets.sh}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
       PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005
@@ -89,7 +90,7 @@ services:
       STALWART_ADMIN_ACCESS: "off"
     volumes:
       - bulwark-data:/app/data
-    depends_on: [stalwart]
+    depends_on: [stalwart, authelia]
 
   # EdenText: the browser word processor (.docx/.odt) the SFTPGo plugin embeds.
   # Static files only: documents never reach this server (embed mode).
@@ -106,44 +107,6 @@ services:
     build: ./draw
     image: konbi-draw:0.5.0
     restart: unless-stopped
-
-  # listmonk: newsletters (lists, subscribers, campaigns). The Newsletter plugin drives it
-  # through its API (internal http://listmonk:9000); news.<domain> serves only the public
-  # pages recipients need (subscribe, unsubscribe, links, archive); its admin UI is behind Authelia.
-  listmonk-db:
-    image: postgres:17.6-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: listmonk
-      POSTGRES_PASSWORD: ${LISTMONK_DB_PASSWORD}
-      POSTGRES_DB: listmonk
-    volumes:
-      - listmonk-db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U listmonk"]
-      interval: 5s
-      retries: 20
-
-  listmonk:
-    image: listmonk/listmonk:v6.2.0
-    restart: unless-stopped
-    depends_on:
-      listmonk-db:
-        condition: service_healthy
-    # Install (idempotent: creates tables and the admin only the first time), then run.
-    command: [sh, -c, "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && ./listmonk --config ''"]
-    environment:
-      LISTMONK_app__address: 0.0.0.0:9000
-      LISTMONK_app__root_url: https://news.${BASE_DOMAIN}
-      LISTMONK_db__host: listmonk-db
-      LISTMONK_db__port: 5432
-      LISTMONK_db__user: listmonk
-      LISTMONK_db__password: ${LISTMONK_DB_PASSWORD}
-      LISTMONK_db__database: listmonk
-      LISTMONK_db__ssl_mode: disable
-      LISTMONK_ADMIN_USER: admin
-      LISTMONK_ADMIN_PASSWORD: ${LISTMONK_ADMIN_PASSWORD}
-      TZ: UTC
 
   # Stirling-PDF: PDF tools for the SFTPGo plugin (compress, merge, convert...).
   # Internal only: Bulwark's plugin proxy calls its API with STIRLING_API_KEY;
@@ -173,7 +136,6 @@ services:
       AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
       AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
       AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET: ${AUTHELIA_OIDC_HMAC_SECRET}
-      CHAT_OIDC_ORIGIN: https://chat.${BASE_DOMAIN}${CHAT_PORT_SUFFIX-:8443}     # adds Chat's client (configuration.yml)
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./secrets:/secrets:ro
@@ -196,22 +158,17 @@ services:
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
-      VIKUNJA_URL: http://vikunja:3456                       # vikunja_connect.py: Tasks accounts and keys
-      OLLAMA_URL: http://ollama:11434
-      AI_MODEL: ministral-3:3b
       TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
       TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
       MAIL_SORTER_PASSWORD: ${MAIL_SORTER_PASSWORD}
       LLDAP_PROJECTS_PASSWORD: ${LLDAP_PROJECTS_PASSWORD}   # projects.py: creates project groups
-      CHAT_SERVICE_URL: http://chat-service:8003            # projects.py: the messages on a project's page
-      VIKUNJA_SYNC_SECONDS: "60"                             # dev: quick; default 300
       STATE_DIR: /state                                      # Vikunja passwords (needed to issue new keys)
     volumes:
       - hooks-state:/state
       - sftpgo-data:/srv/sftpgo:ro                           # project_folders.py: follow moved folders
     depends_on: [lldap]
     healthcheck:                                             # sign-in hooks, key provisioning, plugin API, mail relay
-      test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]; socket.create_connection(('127.0.0.1', 2525), 5).close()"]
+      test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]"]
       interval: 30s
       timeout: 20s
     mem_limit: 512m                                          # peaked under 100 MB on dev
@@ -245,74 +202,6 @@ services:
     depends_on: [sftpgo-hooks, authelia]
 
   # Immich 3.4.2 (photos), versions as in its release compose. Spike for the Photos plugin
-  # Tasks (bulwark-vikunja SPEC): API only, reached through Bulwark's proxy; no public site
-  # in v1. Accounts and keys come from sftpgo-hooks (vikunja_connect.py).
-  # Local AI (wiki decisions 46, 51): internal only, no port published. Small models on CPU.
-  ollama:
-    image: ollama/ollama:0.40.16
-    restart: unless-stopped
-    environment:
-      OLLAMA_KEEP_ALIVE: 5m     # then the model leaves memory (3.5 GB); loading it again takes about 8 s
-      OLLAMA_NUM_PARALLEL: "1"
-    volumes:
-      - ollama-models:/root/.ollama
-    deploy:
-      resources:
-        limits:
-          cpus: "4"
-          memory: 5g
-
-  vikunja:
-    image: vikunja/vikunja:2.8.0
-    restart: unless-stopped
-    environment:
-      VIKUNJA_SERVICE_PUBLICURL: https://tasks.${BASE_DOMAIN}/
-      # Tasks emails (wiki decision 50): through the sftpgo-hooks relay (opt-outs) to Stalwart.
-      VIKUNJA_MAILER_ENABLED: "true"
-      VIKUNJA_MAILER_HOST: sftpgo-hooks
-      VIKUNJA_MAILER_PORT: "2525"
-      VIKUNJA_MAILER_AUTHTYPE: plain
-      VIKUNJA_MAILER_USERNAME: ""
-      VIKUNJA_MAILER_PASSWORD: ""
-      VIKUNJA_MAILER_FORCESSL: "false"
-      VIKUNJA_MAILER_SKIPTLSVERIFY: "true"
-      VIKUNJA_MAILER_FROMEMAIL: tasks@${MAIL_DOMAIN}
-      VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SECRET}
-      VIKUNJA_SERVICE_ENABLEREGISTRATION: "true"        # only sftpgo-hooks can reach it (no public route)
-      VIKUNJA_SERVICE_TIMEZONE: Europe/Paris
-      VIKUNJA_DATABASE_TYPE: postgres
-      VIKUNJA_DATABASE_HOST: vikunja-db
-      VIKUNJA_DATABASE_USER: vikunja
-      VIKUNJA_DATABASE_PASSWORD: ${VIKUNJA_DB_PASSWORD}
-      VIKUNJA_DATABASE_DATABASE: vikunja
-    volumes:
-      - vikunja-files:/app/vikunja/files
-    depends_on:
-      vikunja-db: { condition: service_healthy }
-      vikunja-files-owner: { condition: service_completed_successfully }
-
-  # Vikunja runs as uid 1000; a new volume belongs to root.
-  vikunja-files-owner:
-    image: busybox:1.37.0
-    command: ["chown", "1000", "/files"]
-    volumes:
-      - vikunja-files:/files
-    restart: "no"
-
-  vikunja-db:
-    image: postgres:17.6-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: vikunja
-      POSTGRES_PASSWORD: ${VIKUNJA_DB_PASSWORD}
-      POSTGRES_DB: vikunja
-    volumes:
-      - vikunja-db:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vikunja"]
-      interval: 5s
-      retries: 20
-
   # (bulwark-immich SPEC): API only from Bulwark; web and mobile app at photos.
   immich-server:
     image: ghcr.io/immich-app/immich-server:v3.4.2
@@ -350,190 +239,11 @@ services:
     shm_size: 128mb
     restart: unless-stopped
 
-  # Chat (bulwark-chatto SPEC): Chatto and what it needs. People and groups come from LLDAP
-  # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
-  chat-nats:
-    image: nats:2.14.10-alpine
-    restart: unless-stopped
-    command: ["--config", "/etc/nats/nats-server.conf"]
-    environment:
-      CHAT_NATS_TOKEN: ${CHAT_NATS_TOKEN}
-    volumes:
-      - ./chat/nats-server.conf:/etc/nats/nats-server.conf:ro
-      - chat-nats-data:/data
-    mem_limit: 512m
-
-  # The operator socket is root over Chatto's accounts: its directory must belong to the
-  # user Chatto runs as and be closed to everyone else. 65534 is also chat-service's user.
-  chat-init:
-    image: ghcr.io/chattocorp/chatto:0.6.0
-    # chat-subjects: written by chat-service (user 65534) and chat-subjects (root, group 0).
-    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:0 /run/chat-subjects && chmod 770 /run/chat-subjects && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
-    volumes:
-      - chat-operator:/run/chat-op
-      - chat-subjects:/run/chat-subjects
-      - chat-search:/var/chat-search
-
-  chatto:
-    image: ghcr.io/chattocorp/chatto:0.6.0
-    restart: unless-stopped
-    environment:
-      PUID: "65534"
-      PGID: "65534"
-      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}${CHAT_PORT_SUFFIX-:8443}
-      CHATTO_LIVEKIT_ENABLED: "true"
-      CHATTO_LIVEKIT_URL: wss://calls.${BASE_DOMAIN}:8443
-      CHATTO_LIVEKIT_API_KEY: ${CHAT_LIVEKIT_API_KEY}
-      CHATTO_LIVEKIT_API_SECRET: ${CHAT_LIVEKIT_API_SECRET}
-      CHATTO_WEBSERVER_PORT: "4000"
-      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
-      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
-      CHATTO_CORE_SECRET_KEY: ${CHAT_SECRET_KEY}
-      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${CHAT_ASSETS_SECRET}
-      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
-      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
-      CHATTO_AUTH_DIRECT_LOGIN: "true"          # for chat-service only; Caddy refuses it from outside
-      # Chatto's own apps sign in with Authelia (SPEC 5.3): accounts are linked, never created.
-      CHATTO_AUTH_PROVIDERS_0_ID: authelia
-      CHATTO_AUTH_PROVIDERS_0_TYPE: oidc
-      CHATTO_AUTH_PROVIDERS_0_LABEL: konbi
-      CHATTO_AUTH_PROVIDERS_0_ISSUER_URL: https://auth.${BASE_DOMAIN}
-      CHATTO_AUTH_PROVIDERS_0_CLIENT_ID: chat
-      CHATTO_AUTH_PROVIDERS_0_CLIENT_SECRET: ${CHAT_OIDC_SECRET}
-      CHATTO_AUTH_PROVIDERS_0_AUTO_PROVISION: "false"
-      # Usernames are the directory's: nobody renames their own linked account, or unlinks
-      # it to do so (chat-service finds accounts by username).
-      CHATTO_AUTH_PROVIDERS_0_MANAGE_USERNAMES: "true"
-      CHATTO_AUTH_PROVIDERS_0_ALLOW_UNLINKING: "false"
-      # Browser push, with Chat's own key. The subject is a contact the push services can see.
-      CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
-      CHATTO_ASSET_PROCESSING_ENABLED: "true"
-      CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS: "1"
-      CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE: "25MiB"            # the most Bulwark's plugin proxy passes back in one piece
-      CHATTO_PUSH_ENABLED: "true"
-      CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
-      CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
-      CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
-      # Message search (bulwark-chatto SPEC 4). The index holds message text in the clear:
-      # it is rebuilt from the messages when empty, and is not backed up.
-      CHATTO_SEARCH_ENABLED: "true"
-      CHATTO_SEARCH_PROVIDER_ENABLED: "true"
-      CHATTO_SEARCH_PROVIDER_DIRECTORY: /var/chat-search
-      CHATTO_SEARCH_PROVIDER_LANGUAGES: ${CHAT_SEARCH_LANGUAGES:-en,fr,de}
-      CHATTO_NATS_EMBEDDED_ENABLED: "false"
-      CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
-      CHATTO_NATS_CLIENT_AUTH_METHOD: token
-      CHATTO_NATS_CLIENT_TOKEN: ${CHAT_NATS_TOKEN}
-      CHATTO_OPERATOR_API_ENABLED: "true"
-      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
-    volumes:
-      - chat-operator:/run/chat-op
-      - chat-search:/var/chat-search
-    healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4000/healthz"]
-      interval: 10s
-      retries: 12
-    depends_on:
-      chat-nats: {condition: service_started}
-      chat-init: {condition: service_completed_successfully}
-    mem_limit: 1g
-
-  # Calls. As written here, no port is published and calls.<domain> answers only inside the
-  # Docker network. compose.calls.yaml opens them (README, "Calls").
-  chat-livekit:
-    image: livekit/livekit-server:v1.13.11
-    restart: unless-stopped
-    environment:
-      LIVEKIT_KEYS: "${CHAT_LIVEKIT_API_KEY}: ${CHAT_LIVEKIT_API_SECRET}"
-      LIVEKIT_CONFIG: |
-        port: 7880
-        rtc:
-          tcp_port: 7881
-          udp_port: 7882
-          use_external_ip: false
-        webhook:
-          api_key: ${CHAT_LIVEKIT_API_KEY}
-          urls:
-            - http://chatto:4000/webhooks/livekit
-    mem_limit: 512m
-
-  # Authelia's identifiers for Chat's members (chat/subjects.sh). It can read and write
-  # Authelia's database, so it gets no network and no capabilities.
-  chat-subjects:
-    image: authelia/authelia:4.39.28
-    restart: unless-stopped
-    entrypoint: ["sh", "/etc/chat/subjects.sh"]
-    environment:
-      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
-      CHAT_SYNC_SECONDS: "60"                                # dev: quick; default 300
-    volumes:
-      - authelia-data:/config
-      - chat-subjects:/run/chat-subjects
-      - ./chat/subjects.sh:/etc/chat/subjects.sh:ro
-      - ./chat/authelia-storage.yml:/etc/chat/authelia-storage.yml:ro
-    network_mode: none
-    cap_drop: [ALL]
-    init: true
-    healthcheck: {disable: true}
-    depends_on:
-      chat-init: {condition: service_completed_successfully}
-    mem_limit: 256m
-
-  # Chat's accounts, tokens and live-update tickets (chat-service/). Holds only Chat's
-  # secrets; its state (account passwords) is in the chat backup.
-  chat-service:
-    build: ./chat-service
-    image: konbi-chat-service:0.1.0
-    restart: unless-stopped
-    environment:
-      LDAP_BASE_DN: ${LDAP_BASE_DN}
-      LDAP_BIND_DN: uid=konbi-chat,ou=people,${LDAP_BASE_DN}   # read-only
-      LDAP_BIND_PASSWORD: ${LLDAP_CHAT_BIND_PASSWORD}
-      PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
-      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
-      CHAT_SYNC_SECONDS: "60"                                  # dev: quick; default 300
-      CHAT_OIDC_PROVIDER: authelia                             # link accounts to Authelia
-      CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}${CHAT_PORT_SUFFIX-:8443}   # as CHATTO_WEBSERVER_URL
-    volumes:
-      - chat-service-state:/state
-      - chat-operator:/run/chat-op
-      - chat-subjects:/run/chat-subjects
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/healthz', timeout=5)"]
-      interval: 30s
-    depends_on:
-      lldap: {condition: service_started}
-      chatto: {condition: service_healthy}
-    mem_limit: 256m
-
-  # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
-  chat-relay:
-    build: ./chat-relay
-    image: konbi-chat-relay:0.1.0
-    restart: unless-stopped
-    environment:
-      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
-      CHAT_SERVICE_URL: http://chat-service:8005
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
-      interval: 30s
-    depends_on: [chatto, chat-service]
-    mem_limit: 256m
-
 volumes:
-  chat-nats-data:
-  chat-operator:
-  chat-subjects:
-  chat-service-state:
-  chat-search:
-  ollama-models:
-  vikunja-files:
-  vikunja-db:
   hooks-state:
   immich-data:
   immich-db:
   immich-models:
-  listmonk-db:
   authelia-data:
   stirling-config:
   sftpgo-data:

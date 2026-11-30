@@ -5,13 +5,13 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.0 + konbi patches (webmail; our image `konbi-bulwark:1.22.0-konbi22`) | **Sign in with SSO** → Stalwart's login page, LLDAP password |
-| https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, OAuth provider) | LLDAP password |
-| https://files.dev.konbi.cc | SFTPGo 2.7.6 web client | **Sign in with OpenID** → Authelia, LLDAP password |
+| https://mail.dev.konbi.cc | Bulwark 1.22.0 + konbi patches (webmail; our image `konbi-bulwark:1.22.0-konbi24`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
+| https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
+| https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
-| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | **Sign in with konbi** → Authelia (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
-| https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
+| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
+| https://news.dev.konbi.cc (off: [optional](#optional-parts)) | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
 | https://draw.dev.konbi.cc | konbi draw 0.5.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
@@ -26,10 +26,10 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 ```
            LLDAP  ── the only place accounts, aliases and groups are created
           /  |  \
- Stalwart    |   Authelia ── OIDC ──► SFTPGo web client
+ Stalwart    |   Authelia ── the sign-in ──► Bulwark, Photos
  (LDAP dir)  |   (LDAP)    └─ forward-auth ─► LLDAP UI, SFTPGo admin
      │       └─ sftpgo-hooks ─► SFTPGo (WebDAV passwords, auto-create users in `files`)
-     └─ OAuth provider ──► Bulwark
+     └─ JMAP ──► Bulwark (opens the signed-in person's mailbox)
 ```
 
 - **Stalwart** uses LLDAP as its only directory, and checks passwords by LDAP bind.
@@ -38,8 +38,9 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 - **Groups with a `mail` attribute** (e.g. `konbi@konbi.test`, the whole team) are Stalwart group accounts.
   Mail sent to them lands in a **shared mailbox** that every member can open. It isn't
   copied into each member's inbox.
-- **Bulwark** signs in through Stalwart's built-in OAuth provider. Stalwart 1.x can use only
-  one directory, and it uses LLDAP, so Bulwark doesn't go through Authelia.
+- **Bulwark** has no password form: Authelia signs people in (see [Signing in](#signing-in)).
+  Stalwart 1.x can use only one directory, and it uses LLDAP, so mail programs keep signing
+  in with the LLDAP password.
 - **Stalwart's file storage is off.** Its built-in `User` role has every `jmapFileNode*` and
   `davFile*` permission disabled. SFTPGo is the file store.
 - **SFTPGo** accounts are created on first login for members of `files`, by `sftpgo-hooks`
@@ -49,12 +50,40 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
   (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hooks keep them in line
   with LLDAP at each login and every minute (Drive's API key skips the login hooks).
 
+## Signing in
+
+People sign in once, on Authelia's page, and use one app: the webmail, with Mail, Drive and
+Photos in it.
+
+1. `https://mail.<domain>` has no form of its own. Its login page asks the webmail's server
+   who holds the browser's Authelia session; without one it goes to `https://auth.<domain>`
+   and comes back.
+2. The server asks Authelia itself (`/api/authz/forward-auth` with the session cookie; it
+   trusts no header from outside), then uses the `webmail@` account once to make an app
+   password for that person's mailbox. The browser signs in with it. It opens that mailbox
+   only and expires after 12 hours; so does the Authelia session ("Remember me": a month,
+   and the webmail then renews by itself).
+3. Signing out deletes the app password and ends the Authelia session.
+
+- **The `webmail@` account can open every mailbox** (Stalwart permission `impersonate`,
+  granted by `scripts/setup-stalwart.sh`). Its password, `WEBMAIL_SIGN_IN_PASSWORD` in
+  `.env`, reaches only the webmail's server. Treat it like a root password.
+- A mailbox keeps up to 20 app passwords; sign-in removes its own expired ones, and at the
+  limit its own oldest. A person removed from LLDAP keeps an open session for up to 12 hours.
+- `files.` and `photos.` send their web start pages to the webmail. Shared links, WebDAV,
+  CalDAV, mail programs (IMAP, SMTP) and the Photos mobile app work as before.
+- Admin pages (`ldap.`, SFTPGo's `/web/admin`, `news./admin`) stay behind Authelia with 2FA
+  and then their own login. The webmail's plugin admin (`/admin`) and `stalwart.` keep their
+  own passwords.
+- Code: the fork's `lib/konbi/sign-in.ts` and `app/api/auth/konbi/`; off unless the five
+  `KONBI_*` settings of `bulwark` in `compose.yaml` are set. Check: `tests/e2e_login.py`.
+
 ## Usage
 
 ```sh
 cd ~/konbi/infra/stack
 ./scripts/up.sh        # first run or re-converge: secrets, LLDAP seed, Stalwart config, all services
-./scripts/test.sh      # end-to-end checks (SMTP, JMAP, WebDAV, browser sign-in to Bulwark and SFTPGo)
+./scripts/test.sh      # end-to-end checks (SMTP, JMAP, WebDAV, browser sign-in)
 docker compose logs -f <service>
 ```
 
@@ -65,9 +94,9 @@ docker compose logs -f <service>
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
-| `authelia/configuration.yml` | Authelia: LDAP backend, access rules, OIDC client for SFTPGo |
+| `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's SFTPGo key, Photos' Immich key, Tasks, AI and Projects keys); the plugins' API (port 8004), where each plugin's key opens only its own routes (`key_routes.py`). No public route. To be split by app: wiki page **Services** |
-| `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
+| `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
 | `chat-service/`, `chat-relay/`, `chat/` | Chat's account service, live-update relay and settings (see Chat below) |
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
@@ -82,8 +111,7 @@ docker compose logs -f <service>
 1. Build it: `cd ~/konbi/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
 3. Nothing to connect: Bulwark gets each person's Drive key from `sftpgo-hooks/provision.py`
-   the first time they open Drive (members of `files` only), and a new one after
-   **Disconnect**. The plugin's "sign in" connect is off here (`signIn`): konbi runs no
+   the first time they open Drive (members of `files` only). The plugin's "sign in" connect is off here (`signIn`): konbi runs no
    service for it.
    For every automatic key (here and in `chat-service`), the person is the one the webmail
    says is signed in: a username, or their own address, looked up in LLDAP. An address is
@@ -163,7 +191,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
   sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
   is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.22.0-konbi22 ~/konbi/konbi-bulwark` (the Dockerfile
+  `docker build -t konbi-bulwark:1.22.0-konbi24 ~/konbi/konbi-bulwark` (the Dockerfile
   sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
@@ -176,6 +204,37 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   there: the old `team@` group is still listed.
 - **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
   tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
+
+## Optional parts
+
+AI, Projects, Tasks, Chat and Newsletters are optional, and **off as the stack comes**. All five
+are off on konbi's dev server since 2026-11-30 (wiki decisions 126 to 128 and 131).
+
+```sh
+python3 -I scripts/modules.py status
+python3 -I scripts/modules.py off ai projects tasks chat news # or on, with any of the five
+```
+
+| Part | Off: what goes | Off: what stays |
+|---|---|---|
+| `ai` (`compose.ai.yaml`) | the model server, mail sorting, the draft of a task or event from an email, the sentences on a project's page; the AI app | model files, each person's choice, labels already put on mail |
+| `projects` (`compose.projects.yaml`) | the Projects app, mail added to projects by itself, the sync of their task lists and contact categories, Drive's project button | projects' groups, folders, task lists, tagged mail |
+| `tasks` (`compose.tasks.yaml`) | Vikunja and its database, the Tasks app, its phone passwords, address (`tasks.<domain>/dav/`) and emails. **The calendar's own tasks come back** | Tasks' lists and tasks (not shown meanwhile, and not copied to the calendar) |
+| `chat` (`compose.chat.yaml`) | Chat's services (about 0.45 GB idle), its app, calls and their ports, the conversation on a project's page | messages, accounts, settings |
+| `news` (`compose.news.yaml`) | listmonk and its database, so `news.<domain>` and its pages for recipients. No webmail app yet | lists, subscribers, campaigns |
+
+A part's switch is its file in `.env`'s `COMPOSE_FILE`, and its app in the webmail: off with
+it, and never forced on, so each person may also switch it off (Settings → Add-ons), except
+Tasks. Projects needs Tasks: switch them off together, or Tasks on first.
+
+Tasks are in one place at a time. Without the Tasks part they are the webmail's own: in the
+calendar, kept by Stalwart, and synced by phones and desktop apps over CalDAV at
+`https://stalwart.<domain>/dav/`. Switching moves nothing across, in either direction.
+ A command
+restarts the services the part changes. It signs in to the webmail as administrator, which the
+webmail allows 5 times in 15 minutes; refused, the command changes nothing. A stack from before 2026-11-30 loses these parts at
+its next `docker compose up -d` unless they are switched on (data stays; where `.env` names
+`compose.calls.yaml` without Chat, compose refuses to start). Checks of a part need it on.
 
 ## Chat
 
@@ -190,6 +249,8 @@ their settings page)
 or newer. Since 0.5.1 people set their Chat status from the webmail's account menu (the avatar
 in the app bar). Their Chat settings are in the webmail's Settings, under
 Add-ons → Chat.
+
+Chat is one of the [optional parts](#optional-parts), off unless switched on.
 
 | Service | What |
 |---|---|
@@ -213,20 +274,19 @@ call media port is published. Setting `CHAT_PORT_SUFFIX=` (empty) in `.env`, the
 decision. Caddy refuses every password route there (Authelia sign-in only); check that list
 (`caddy/Caddyfile`) at every Chatto upgrade.
 
-`up.sh` includes Chat. Its secrets come from `scripts/gen-chat-secrets.sh`; set
+`up.sh` starts Chat only where it is on. Its secrets come from `scripts/gen-chat-secrets.sh`; set
 `CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use. Plugin:
 `cd ~/konbi/bulwark-chatto && npm run package`, then
 `python3 -I scripts/install-plugins.py ~/konbi/bulwark-chatto/bulwark-chatto.zip`.
 
 ### Calls
 
-Off as the stack comes: `CHAT_CALLS_URL` is empty, so the webmail offers no call, and no call
-port is published. [`compose.calls.yaml`](compose.calls.yaml) opens calls to the outside
-([agreed](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/28) for the dev server, where
-it is on). Two lines in `.env`, then `docker compose up -d`:
+Calls are Chat's, so they need it on. As the stack comes no call port is published and the
+webmail offers no call. [`compose.calls.yaml`](compose.calls.yaml) opens calls to the outside
+([agreed](http://192.0.2.10:3000/konbi/bulwark-chatto/issues/28) for the dev server). Set the
+address in `.env`, then run `python3 -I scripts/modules.py on chat`:
 
 ```sh
-COMPOSE_FILE=compose.yaml:compose.calls.yaml
 CALLS_PUBLIC_IP=<the server's public IPv4 address>
 ```
 
@@ -247,8 +307,9 @@ CALLS_PUBLIC_IP=<the server's public IPv4 address>
 - Networks that allow only 443/TCP can't call: TURN over TLS is not set up.
 - LiveKit warns that the host's UDP receive buffer is small for production
   (`net.core.rmem_max`, 5 MB suggested); not changed.
-- To close: remove the two lines, then `docker compose up -d` and
-  `docker network rm konbi_calls`.
+- To close calls and keep Chat: remove `compose.calls.yaml` from `COMPOSE_FILE` and the
+  address, then `docker compose up -d` and `docker network rm konbi_calls`.
+- Run `docker compose` here without `-f`, or `.env`'s files are left out (calls go silent).
 
 ### Backup and restore
 
@@ -266,6 +327,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 | Command | What it checks (and changes) |
 |---|---|
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_key_routes.py` | Which plugin key opens which route, unit tests |
+| `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_optional.py` | What Tasks and Drive are answered while Projects or AI is off, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_immich_keys.py` | Names of the Photos keys and accounts made for people, unit tests |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
@@ -315,7 +377,7 @@ Vikunja's mailer sends to a small relay in `sftpgo-hooks` (`mail_relay.py`, port
 
 ## Local AI
 
-The box has about 12 GB of RAM: while coding or building images, `docker compose stop ollama immich-machine-learning`, and start them again to test AI features (until then mail waits unsorted and drafts get no AI suggestion). `docker compose up -d` without service names starts them too.
+AI is one of the [optional parts](#optional-parts). The box has about 12 GB of RAM: while coding or building images, `docker compose stop immich-machine-learning` (and `ollama` where AI is on), and start them again to test AI features (until then mail waits unsorted and drafts get no AI suggestion). `docker compose up -d` without service names starts them too.
 
 `ollama` (ollama/ollama:0.40.16, internal only, 4 CPUs / 5 GB max) runs small models on the CPU; the model files are in the `ollama-models` volume (`docker compose exec ollama ollama pull ministral-3:3b` after a fresh install). The model is `AI_MODEL` in `compose.yaml` (`ministral-3:3b`, wiki decision 59); it leaves memory after 5 idle minutes. `sftpgo-hooks` uses it: `ai_drafts.py` (task from an email: title, deadline words, urgency) with `ai_dates.py` (French/English deadline words to a date, in code, never by the model), served at `POST /ai/task-draft` on port 8004 (the plugin's `caldav` credential). Nothing is logged but the user name. Wiki decisions 46 and 51.
 

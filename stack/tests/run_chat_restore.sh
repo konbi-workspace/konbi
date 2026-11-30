@@ -6,7 +6,7 @@ set -eu
 cd "$(dirname "$0")/.."
 . ./.env
 work=$(mktemp -d); chmod 700 "$work"
-throwaway() { docker compose -p chatrestore --env-file "$work/env" "$@"; }
+throwaway() { docker compose -p chatrestore --env-file "$work/env" -f compose.yaml -f compose.chat.yaml "$@"; }
 cleanup() { [ -f "$work/env" ] && throwaway down -v >/dev/null 2>&1; rm -rf "$work"; }
 trap cleanup EXIT
 mark="restore check $(date -u +%s)"
@@ -21,7 +21,7 @@ backup=$(ls -d "$work"/backups/*/)
 grep -vE '^(CHAT_|LLDAP_CHAT_|CALLS_|COMPOSE_FILE=)' .env > "$work/env"
 unset $(grep -oE '^(CHAT_|LLDAP_CHAT_)[A-Z_]*' .env)
 export CHAT_BACKUP_PASSPHRASE="$(sed -n 's/^CHAT_BACKUP_PASSPHRASE=//p' .env)"
-COMPOSE="docker compose -p chatrestore --env-file $work/env" ENV_FILE="$work/env" sh scripts/restore-chat.sh "$backup" --replace
+COMPOSE="docker compose -p chatrestore --env-file $work/env -f compose.yaml -f compose.chat.yaml" ENV_FILE="$work/env" sh scripts/restore-chat.sh "$backup" --replace
 set -a; . "$work/env"; set +a
 throwaway up -d --no-deps chatto >/dev/null 2>&1
 until [ "$(docker inspect -f '{{.State.Health.Status}}' chatrestore-chatto-1)" = healthy ]; do

@@ -8,6 +8,7 @@
 set -eu
 here=$(pwd); cd "$(dirname "$0")/.."
 . ./.env
+case ":${COMPOSE_FILE:-}:" in *:compose.chat.yaml:*) ;; *) echo "Chat is off: python3 -I scripts/modules.py on chat" >&2; exit 1 ;; esac
 [ -n "${CHAT_BACKUP_PASSPHRASE:-}" ] || { echo "no CHAT_BACKUP_PASSPHRASE in .env: run scripts/gen-chat-secrets.sh" >&2; exit 1; }
 export CHAT_BACKUP_PASSPHRASE
 umask 077

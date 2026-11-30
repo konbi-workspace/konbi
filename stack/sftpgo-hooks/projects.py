@@ -474,9 +474,10 @@ def photo_thumbnail(uid, p, photo):
 
 def chat(uid, p):
     """The newest messages of my project's room in Chat (the Chat service reads them as me):
-    {access, room, messages}. access False: I don't have Chat. None: no Chat on this server."""
+    {access, room, messages}. access False: I don't have Chat. {}: no Chat on this server
+    (the page then shows no conversation)."""
     url, secret = os.environ.get("CHAT_SERVICE_URL", ""), os.environ.get("PROVISION_SECRET", "").encode()
-    if not url or not secret: return None
+    if not url or not secret: return {}
     body = json.dumps({"username": uid, "project": p["name"], "ts": int(time.time())}).encode()
     req = urllib.request.Request(url + "/project-messages", body, {"Content-Type": "application/json",
                                  "X-Provision-Signature": hmac.new(secret, body, hashlib.sha256).hexdigest()})

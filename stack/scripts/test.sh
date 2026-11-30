@@ -1,5 +1,5 @@
 #!/bin/sh
-# End-to-end checks against the running stack: mail delivery, Bulwark SSO, WebDAV, SFTPGo OIDC.
+# End-to-end checks against the running stack: mail delivery, WebDAV, the one sign-in.
 set -u
 cd "$(dirname "$0")/.."
 . ./.env
@@ -31,10 +31,13 @@ check "ldap UI behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' htt
 check "no connect route on files" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://files.$D/konbi-connect/flow)" 404
 check "no connect route on photos" "$(curl -s -o /dev/null -w '%{http_code}' -X POST https://photos.$D/konbi-connect/flow)" 404
 check "konbi service healthy" "$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q sftpgo-hooks)")" healthy
+check "files web client sends to Drive" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/client/login)" "https://mail.$D/apps/drive/files"
+check "photos start page sends to Photos" "$(curl -s -o /dev/null -w '%{redirect_url}' https://photos.$D/)" "https://mail.$D/apps/photos"
+check "webmail sign-in needs Authelia" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Remote-User: alice' -H "Remote-Email: alice@$MAIL_DOMAIN" -d '{}' https://mail.$D/api/auth/konbi)" 401
 check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
 
 echo "browser tests..."
-for t in "e2e_login.py alice" "e2e_files.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_pdf.py alice" "e2e_tree.py alice" "e2e_move.py alice" "e2e_zip.py alice" "e2e_draw.py alice" "e2e_sheet.py alice" "e2e_view.py alice" "e2e_image.py alice" "e2e_photos.py alice" "e2e_photos_app.py alice" "e2e_photos_mail.py alice" "e2e_photos_access.py bob" "e2e_photos_upload_menu.py alice" "e2e_tasks.py alice" "e2e_tasks_from_email.py alice" "e2e_tasks_caldav.py alice" "e2e_calendar_no_tasks.py alice" "e2e_ai_sorting.py alice" "e2e_ai_event.py alice" "e2e_projects.py alice" "e2e_projects_screens.py alice" "e2e_project_folders.py alice" "e2e_projects_grid.py alice" "e2e_app_urls.py alice"; do
+for t in "e2e_login.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_pdf.py alice" "e2e_tree.py alice" "e2e_move.py alice" "e2e_zip.py alice" "e2e_draw.py alice" "e2e_sheet.py alice" "e2e_view.py alice" "e2e_image.py alice" "e2e_photos.py alice" "e2e_photos_app.py alice" "e2e_photos_mail.py alice" "e2e_photos_access.py bob" "e2e_photos_upload_menu.py alice" "e2e_tasks.py alice" "e2e_tasks_from_email.py alice" "e2e_tasks_caldav.py alice" "e2e_calendar_no_tasks.py alice" "e2e_ai_sorting.py alice" "e2e_ai_event.py alice" "e2e_projects.py alice" "e2e_projects_screens.py alice" "e2e_project_folders.py alice" "e2e_projects_grid.py alice" "e2e_app_urls.py alice"; do
   set -- $t
   docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
     -e LLDAP_PROJECTS_PASSWORD="$LLDAP_PROJECTS_PASSWORD" \

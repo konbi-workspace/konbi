@@ -7,6 +7,7 @@ set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in add|remove) ;; *) echo "usage: sh example-company/run.sh add|remove"; exit 2 ;; esac
 inside=/tmp/example-company
+docker compose ps --status running --services | grep -qx chat-service || { echo "Chat is off: python3 -I scripts/modules.py on chat"; exit 1; }
 copy() { docker compose cp "$1" "chat-service:$2" >/dev/null 2>&1 || { echo "could not copy $1 into chat-service"; exit 1; }; }
 docker compose exec -T chat-service mkdir -p $inside/assets
 for f in story.py chat.py; do copy "example-company/$f" "$inside/$f"; done

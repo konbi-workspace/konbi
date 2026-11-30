@@ -1,4 +1,5 @@
-"""Tasks: phone passwords (Vikunja CalDAV tokens), port 8004.
+"""konbi's own service for its plugins, port 8004; first made for Tasks' phone passwords
+(Vikunja CalDAV tokens). It runs whatever optional parts are on.
 
 Bulwark provisions a credential per user and plugin (provision.py, issue below): a
 random key, sent by the plugin as "Authorization: Bearer <key>" through Bulwark's proxy,
@@ -81,6 +82,13 @@ def _jwt(uid):
     if uid not in st: raise RuntimeError("no account")
     return vc.session(uid, st[uid])
 
+# AI, Projects and Tasks are optional (compose.ai.yaml, compose.projects.yaml, compose.tasks.yaml).
+def tasks_on(): return bool(os.environ.get("VIKUNJA_URL"))
+def ai_on(): return bool(os.environ.get("OLLAMA_URL"))
+def projects_on(): return os.environ.get("PROJECTS_APP") == "on"
+# Without Projects, what Tasks and Drive ask about them: there are none.
+NO_PROJECTS = {"/projects": [], "/project-folders": [], "/project-folder": {}}
+
 class Handler(BaseHTTPRequestHandler):
     def _projects(self, method):
         """Projects routes (projects.py): True when handled."""
@@ -88,6 +96,10 @@ class Handler(BaseHTTPRequestHandler):
         if not (path == "/projects" or path.startswith("/projects/") or path in ("/people", "/linking", "/project-folder", "/project-folders", "/project-covers")): return False
         uid = self._who()
         if not uid: return True
+        if not projects_on():
+            if method == "GET" and path in NO_PROJECTS: self.send(200, NO_PROJECTS[path])
+            else: self.send(404, {"error": "no projects"})
+            return True
         import projects as pr
         body = {}
         if method in ("POST", "PUT"):
@@ -124,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[2:] == ["chat"] and method == "GET": return self.send(200, pr.chat(uid, p)) or True
                 if len(parts) == 4 and parts[2] == "photos" and method == "GET": return self.send_image(*pr.photo_thumbnail(uid, p, parts[3])) or True
                 if parts[2:] == ["summary"] and method in ("GET", "POST"):     # the AI summary of my page
+                    if not ai_on(): return self.send(200, {"state": "ready", "items": [], "at": None}) or True   # the facts only
                     import ai_summary
                     if method == "GET": return self.send(200, ai_summary.current(uid, p["slug"])) or True
                     return self.send(200, ai_summary.request(uid, p, body)) or True
@@ -171,6 +184,8 @@ class Handler(BaseHTTPRequestHandler):
         if not key_routes.allowed(purpose, self.command, path):
             self.log_message("refused: a %s key of %s for %s %s", purpose, uid, self.command, path)
             return self.send(403, {"error": "not for this key"})
+        if not tasks_on() and (path == "/mail-prefs" or path.startswith("/caldav/")):
+            return self.send(404, {"error": "no tasks"})
         return uid
 
     def _drive(self, method):
@@ -205,6 +220,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/sort-prefs":
             uid = self._who()
             if not uid: return
+            if not ai_on(): return self.send(501, {"error": "no ai"})
             import mail_sorter
             return self.send(200, {"sort": mail_sorter.enabled(uid), "labels": [{"id": k, "label": v[0], "color": v[1]} for k, v in ai_sort_categories().items()]})
         if self.path != "/caldav/tokens": return self.send(404, {"error": "not found"})
@@ -235,6 +251,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(201, {"id": t["id"], "created": t["created"], "token": t["token"]})
 
     def _ai_draft(self, uid, kind="task"):
+        if not ai_on(): return self.send(501, {"error": "no ai"})
         try: req = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 64 * 1024)) or b"{}")
         except ValueError: return self.send(400, {"error": "bad json"})
         try: today = dt.date.fromisoformat(str(req.get("today") or ""))
@@ -259,6 +276,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/sort-prefs":
             uid = self._who()
             if not uid: return
+            if not ai_on(): return self.send(501, {"error": "no ai"})
             try: on = bool(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)) or b"{}").get("sort"))
             except ValueError: return self.send(400, {"error": "bad json"})
             import mail_sorter
