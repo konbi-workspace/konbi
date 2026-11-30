@@ -30,3 +30,8 @@ export function routePath(kind, id) {
 export async function openRoute(api, kind, id) {
   try { return (await api.ui.openPage(PAGE_ID, routePath(kind, id))) !== false; } catch { return false; }
 }
+
+/** The menu's rows: People only where the server looks for faces. */
+export function visibleNav(rows, faces) {
+  return rows.filter((row) => faces || row?.kind !== 'people');
+}

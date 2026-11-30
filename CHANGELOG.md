@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (2026-11-30)
+
+- **People** appears only where the server looks for faces, which konbi now leaves off (SPEC F4;
+  infra README, "Optional parts"). Elsewhere an address of People leads to the timeline.
+
 ## 1.2.0 (2026-11-30)
 
 - Photos has **no settings** any more (SPEC F16): its page under Settings → Add-ons (the connected account, **Open Photos**, the phone steps) is gone. The phone guide stays in the app, **Phone & apps**.

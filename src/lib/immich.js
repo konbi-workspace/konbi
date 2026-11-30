@@ -107,6 +107,8 @@ export function createImmich(api, base, { onWait } = {}) {
     createLink: (body) => request('/shared-links', { method: 'POST', body }),
     updateLink: (id, body) => request(`/shared-links/${id}`, { method: 'PATCH', body }),
     deleteLink: (id) => request(`/shared-links/${id}`, { method: 'DELETE' }),
+    // what this server does ({ facialRecognition, ... })
+    features: () => request('/server/features'),
     // people, places, search, memories
     people: () => request('/people?withHidden=false&size=500'),
     person: (id) => request(`/people/${id}`),

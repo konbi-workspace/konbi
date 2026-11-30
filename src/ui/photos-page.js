@@ -9,7 +9,7 @@ import { getApi } from '../lib/host.js';
 import { createImmich, supportedVersion, toItem } from '../lib/immich.js';
 import { connect, getConnection, serverOf } from '../lib/connection.js';
 import { createThumbs } from '../lib/thumbs.js';
-import { openRoute, parseRoute } from '../lib/routes.js';
+import { openRoute, parseRoute, visibleNav } from '../lib/routes.js';
 import { fileName } from '../lib/format.js';
 import { uploadFiles } from '../lib/upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
@@ -83,6 +83,11 @@ function App({ api, origin, user, path, onExpired }) {
   const [narrow, setNarrow] = useState(false);
   const [menu, setMenu] = useState(false);
   useEffect(() => { immich.version().then(setVersion, () => setVersion({})); }, [immich]);
+  // People exists only where the server looks for faces (optional, off as konbi comes).
+  const [features, setFeatures] = useState(null);
+  useEffect(() => { immich.features().then((f) => setFeatures(f || {}), () => setFeatures({})); }, [immich]);
+  const faces = features?.facialRecognition === true;
+  useEffect(() => { if (features && !faces && ['people', 'person'].includes(route.kind)) go('photos'); }, [features, route.kind]);
   useEffect(() => {
     const f = () => setNarrow(window.innerWidth < 760);
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
@@ -115,7 +120,7 @@ function App({ api, origin, user, path, onExpired }) {
       h(ToolbarButton, { icon: 'upload', label: t('upload.button'), compact: true, onClick: () => fileRef.current?.click(), 'data-testid': 'photos-upload' }),
       h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
-    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
+    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, visibleNav(NAV, faces).map((n, i) => (n
       ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
 

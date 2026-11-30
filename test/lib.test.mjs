@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseRoute, routePath } from '../src/lib/routes.js';
+import { parseRoute, routePath, visibleNav } from '../src/lib/routes.js';
 import { selectRange, toggle } from '../src/lib/selection.js';
 import { expiryDate, fileName, formatBytes, linkUrl } from '../src/lib/format.js';
 import { isMedia, multipart, uploadFiles } from '../src/lib/upload.js';
@@ -114,4 +114,12 @@ describe('memories', () => {
 
 describe('apps route', () => {
   it('has its own address', () => { expect(parseRoute('apps')).toEqual({ kind: 'apps' }); expect(routePath('apps')).toBe('apps'); });
+});
+
+describe('menu', () => {
+  const rows = [{ kind: 'photos' }, { kind: 'people' }, null, { kind: 'places' }];
+  it('has People only where the server looks for faces', () => {
+    expect(visibleNav(rows, true)).toEqual(rows);
+    expect(visibleNav(rows, false)).toEqual([{ kind: 'photos' }, null, { kind: 'places' }]);
+  });
 });

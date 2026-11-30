@@ -1,7 +1,7 @@
 # bulwark-immich: specification
 
-Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped). 1.0.4 on konbi's dev
-server (2026-11-30); one open bug, a video's length (konbi/bulwark-immich#16).
+Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped). 1.3.0 on konbi's dev
+server (2026-11-30), face recognition off; one open bug, a video's length (konbi/bulwark-immich#16).
 
 Written 2026-11-27. A **Photos** app inside Bulwark, driving [Immich](https://immich.app)
 3.4 through its API: the team's photos and videos, albums, people, search, sharing,
@@ -35,7 +35,7 @@ settings (they stay in Immich, behind Authelia), duplicates, workflows.
 | Sign-in | OIDC with Authelia: auto register, auto launch, `preferred_username` as storage label, quota from a claim (§3). Password login stays on, for the plugin's connect service only (§3) |
 | Config | An `IMMICH_CONFIG_FILE` (YAML, in `infra/stack/immich/`): OAuth, machine learning, storage template, external domain, scans. It locks those settings in Immich's UI: config as code like Stalwart's plans |
 | Storage | Uploads in the `immich-data` volume (Immich's own layout, storage template `{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}`). Drive's storage mounted read-only at `/drive` for external libraries (F10) |
-| Machine learning | CLIP smart search (`ViT-B-32__openai`), faces (`buffalo_l`), OCR (`PP-OCRv5_mobile`) on CPU. First indexing of a large library takes hours; the dev server has 6 cores and 11 GB (Immich uses about 2 GB idle) |
+| Machine learning | CLIP smart search (`ViT-B-32__openai`), faces (`buffalo_l`, **off by default** since 2026-11-30: non-commercial models), OCR (`PP-OCRv5_mobile`) on CPU. First indexing of a large library takes hours; the dev server has 6 cores and 11 GB (Immich uses about 2 GB idle) |
 | Backups | Immich's database dumps (admin) plus the `immich-data` volume |
 
 **Resources:** the ML container can take 2–4 GB while indexing. A production server needs
@@ -112,6 +112,10 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
 - **Group albums** (F15) are marked and can't be deleted from here.
 
 ### F4 People
+Only where the server looks for faces (`facialRecognition` in `/server/features`): optional,
+and off as konbi comes (infra README, "Optional parts"). Off: no menu row, and People's
+addresses lead to the timeline.
+
 - Faces Immich found, by number of photos; name a person (offer names from Contacts),
   hide, merge two people; a person's photos as a timeline.
 - Searching "Alice" also finds photos of the person named Alice.
