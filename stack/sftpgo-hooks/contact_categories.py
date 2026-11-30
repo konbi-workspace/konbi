@@ -74,7 +74,7 @@ def read_card(card):
 class AddressBook:
     """uid's own contact cards."""
     def __init__(self, uid):
-        self.auth = {"Authorization": "Basic " + base64.b64encode(f"{uid}%{mail_access.USER}:{mail_access.PASSWORD}".encode()).decode()}
+        self.auth = {"Authorization": "Basic " + base64.b64encode(f"{mail_access.sign_in(uid)}:{mail_access.PASSWORD}".encode()).decode()}
         self.account = self._send("/jmap/session")["primaryAccounts"][CONTACTS]
 
     def _send(self, path, body=None):

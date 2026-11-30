@@ -1,6 +1,6 @@
 """What the services that label mail share (mail_sorter.py, mail_linker.py): the list of
 mailboxes, an IMAP sign-in to any of them, a message's text, and each person's on/off switch.
-The sign-in is "<user>%sorter": the mail-sorter account may act for users (Stalwart
+The sign-in is "<address>%sorter": the mail-sorter account may act for users (Stalwart
 permission "impersonate"), so nobody's password is stored."""
 import datetime as dt, imaplib, json, os, re, ssl, threading
 from ldap3 import Connection, Server, SUBTREE
@@ -16,10 +16,19 @@ def mail_users():
     c.search(hooks.BASE_DN, f"(&(objectClass=person)(memberOf=cn=mail,ou=groups,{hooks.BASE_DN}))", SUBTREE, attributes=["uid"])
     return sorted({str(e.uid) for e in c.entries} - SKIP)
 
+def sign_in(uid, lookup=None):
+    """The name to act for uid with. Stalwart reads what stands before % as an address (a bare
+    name means that name at the mail domain), which after an address change is not uid's
+    mailbox and may be someone else's: so it is uid's own address, from LLDAP."""
+    info = (lookup or hooks.lookup)(uid)
+    mail = info[1].strip().lower() if info else ""
+    if "@" not in mail or "%" in mail: raise LookupError(f"no address for {uid}")
+    return f"{mail}%{USER}"
+
 def connect(uid):
     ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE   # internal network
     m = imaplib.IMAP4_SSL(HOST, 993, ssl_context=ctx, timeout=60)
-    m.login(f"{uid}%{USER}", PASSWORD)
+    m.login(sign_in(uid), PASSWORD)
     return m
 
 def close(m):
