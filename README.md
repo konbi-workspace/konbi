@@ -7,7 +7,7 @@ Scaffolded from the official
 [plugin-template](https://github.com/bulwarkmail/plugins/tree/main/plugin-template).
 See [SPEC.md](SPEC.md) and [CHANGELOG.md](CHANGELOG.md).
 
-**Status: 0.29.0 on konbi's dev server** (2026-11-30). Attaching, saving, sharing, the
+**Status: 0.30.0 on konbi's dev server** (2026-11-30). Attaching, saving, sharing, the
 Drive app and its editors work; 1.0.0 isn't released (SPEC.md §10). English and German.
 
 ## Connecting
@@ -52,6 +52,9 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   page numbers, watermark, OCR, password. Needs a Stirling-PDF (`pdfUrl`, `pdfApiKey`).
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
   writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).
+- **Spreadsheets:** New spreadsheet, and .xlsx/.xlsm files, open in
+  [open-xlsx-editor](https://github.com/janderson12345/open-xlsx-editor) inside the app. Needs
+  konbi draw 0.5.0 (`drawUrl`, and its origin in `frameOrigins`).
 
 - **Command palette** (Ctrl+K): "SFTPGo: Open files", "SFTPGo: Shares", and "SFTPGo: Connect"
   while not connected.

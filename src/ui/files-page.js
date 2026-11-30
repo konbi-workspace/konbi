@@ -35,7 +35,7 @@ import { sizeChange } from './image-dialog.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { HelpView } from './help-view.js';
 import { ViewerView } from './viewer-view.js';
-import { documentName, drawingName, isEditable, markdownName } from '../lib/documents.js';
+import { documentName, drawingName, isEditable, markdownName, sheetName } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
 import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
 
@@ -233,6 +233,16 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     const dest = await planUpload(client, folder, cleanName(documentName(answer.name, t('editor.newPlaceholder'))));
     await openRoute(api, editPath(dest));
   });
+  // New spreadsheet: same flow, a .xlsx file opened in konbi sheet.
+  const newSheet = () => run('sheet', async () => {
+    const answer = await api.ui.prompt({
+      title: t('sheet.newTitle'), confirmLabel: t('save.create'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'name', label: t('editor.newName'), placeholder: t('sheet.newPlaceholder'), required: true }],
+    });
+    if (answer?.name == null) return;
+    const dest = await planUpload(client, folder, cleanName(sheetName(answer.name, t('sheet.newPlaceholder'))));
+    await openRoute(api, editPath(dest));
+  });
   // New whiteboard: same flow, a .excalidraw file opened in konbi draw.
   const newDrawing = () => run('drawing', async () => {
     const answer = await api.ui.prompt({
@@ -331,6 +341,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     items: [
       { id: 'folder', icon: 'folder-plus', color: 'color-mix(in srgb, var(--color-warning) 80%, transparent)', label: t('new.folder'), onSelect: () => void newFolder() },
       { id: 'document', icon: 'file-text', color: 'color-mix(in srgb, var(--color-chart-1) 80%, transparent)', label: t('new.document'), onSelect: () => void newDocument() },
+      { id: 'sheet', icon: 'table', color: 'color-mix(in srgb, var(--color-chart-2) 80%, transparent)', label: t('new.sheet'), onSelect: () => void newSheet() },
       { id: 'markdown', icon: 'markdown', color: 'color-mix(in srgb, var(--color-chart-3) 80%, transparent)', label: t('new.markdown'), onSelect: () => void newMarkdown() },
       { id: 'whiteboard', icon: 'brush', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('new.whiteboard'), onSelect: () => void newDrawing() },
     ],
@@ -396,7 +407,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[0],
       h(ToolbarSpacer, null),
       h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
-      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       h(NewMenu, {
         label: t('files.folderActions'),
         trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['upload', 'zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
@@ -415,7 +426,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       projectButton({ api, project, compact: slim || tight }),
       h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
-      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {
         label: t('files.folderActions'),
         trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),

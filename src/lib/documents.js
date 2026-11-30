@@ -50,8 +50,35 @@ export function isMarkdown(entry) {
   return !!entry && !entry.isDir && MARKDOWN_EXT.includes(extOf(entry.name ?? baseName(entry.path ?? '')));
 }
 
+// Spreadsheets with konbi sheet (open-xlsx-editor), a page served beside konbi draw
+// (infra/stack/draw/sheet.html), same request/event shape under `konbisheet`.
+export const SHEET_EXT = ['xlsx', 'xlsm'];
+
+/** A workbook the spreadsheet editor opens. */
+export function isSheet(entry) {
+  return !!entry && !entry.isDir && SHEET_EXT.includes(extOf(entry.name ?? baseName(entry.path ?? '')));
+}
+
 /** Anything Drive opens in an editor. */
-export const isEditable = (entry) => isDocument(entry) || isDrawing(entry) || isMarkdown(entry);
+export const isEditable = (entry) => isDocument(entry) || isDrawing(entry) || isMarkdown(entry) || isSheet(entry);
+
+/** A new spreadsheet's file name from what the user typed. */
+export function sheetName(raw, fallback = 'Spreadsheet') {
+  const name = String(raw ?? '').trim().replace(/[\/\\:\u0000-\u001f]/g, '-') || fallback;
+  return extOf(name) === 'xlsx' ? name : `${name}.xlsx`;
+}
+
+// What the spreadsheet editor's "Save As" may hand over to be downloaded.
+const DOWNLOADS = {
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', csv: 'text/csv', txt: 'text/plain',
+};
+
+/** The name and type to download an editor's file as, or null: the frame doesn't choose freely. */
+export function downloadAs(raw) {
+  const name = String(raw ?? '').split(/[\/\\]/).pop().replace(/[:\u0000-\u001f]/g, '-');
+  return DOWNLOADS[extOf(name)] ? { filename: name, contentType: DOWNLOADS[extOf(name)] } : null;
+}
 
 /** A new Markdown file's name from what the user typed. */
 export function markdownName(raw, fallback = 'Notes') {
@@ -70,6 +97,9 @@ export function drawingName(raw, fallback = 'Whiteboard') {
  * format Save writes, and the extra exports offered in the toolbar.
  */
 export function editorFor(name, { editorUrl, drawUrl } = {}) {
+  if (SHEET_EXT.includes(extOf(name))) {
+    return { kind: 'sheet', key: 'konbisheet', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), page: '/sheet.html', save: 'xlsx', exports: [] };
+  }
   if (DRAW_EXT.includes(extOf(name))) {
     return { kind: 'draw', key: 'konbidraw', origin: editorOrigin(drawUrl, DEFAULT_DRAW_URL), page: '/?embed=1', save: 'excalidraw', exports: ['png', 'svg'] };
   }

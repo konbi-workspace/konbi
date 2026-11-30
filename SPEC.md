@@ -1,6 +1,6 @@
 # bulwark-sftpgo: specification
 
-Status (2026-11-30): built up to 0.29.0 and on konbi's dev server; M1 to M5 done, 1.0.0
+Status (2026-11-30): built up to 0.30.0 and on konbi's dev server; M1 to M5 done, 1.0.0
 not released (section 10) · Owner: konbi · Plugin id: `sftpgo` · First draft 2026-11-26
 
 ## 1. Goal
@@ -840,3 +840,23 @@ Asked by lip: "keep plugin pages loaded if [the numbers] agree".
   they were. The folder is listed again on return.
 - Choosing Drive while in Drive goes to Home. Signing out or switching account drops it.
 - Check: infra `tests/e2e_keep_pages.py`.
+
+### F21 Spreadsheets (0.30.0; konbi, wiki decision 124)
+Asked by lip: "ok create the xlsx plugin", after a trial of open-xlsx-editor against IronCalc.
+Built into Drive like the other editors, not as a plugin of its own: Drive holds the files.
+- `.xlsx` and `.xlsm` open in the reading pane or full size; **New > Spreadsheet** makes an
+  empty `.xlsx`. Save or Ctrl+S writes the file back; what is still being typed in a cell is
+  entered first. Unsaved changes are asked about as for documents.
+- The editor is `open-xlsx-editor` 0.9.1 (MIT) on the page `sheet.html` of konbi draw, in
+  Drive's sandboxed frame. The page may load only its own files and sends nothing
+  (Content-Security-Policy). Only the reviewed files of the package are built (checksums).
+- Carlito, which has Calibri's widths, comes with the page.
+- Saving rewrites only the parts that changed. Formulas a file stores with an empty result
+  are worked out on opening.
+- Look: one-line ribbon in the webmail's colours; on a phone, cells and formula bar only.
+- **Save As** (F12) downloads a copy (xlsx, xlsm, csv or txt).
+- Limits: the editor's menus are English only; charts not held by two cells (as some
+  programs write them, not Excel) are kept but not shown; `.xls` and `.ods` aren't edited;
+  two people saving the same file overwrite each other; the package is weeks old, reviewed
+  only for what it can reach (network, storage, links, markup).
+- Check: infra `tests/e2e_sheet.py`.

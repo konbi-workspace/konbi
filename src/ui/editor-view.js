@@ -1,5 +1,6 @@
-// A document open in EdenText, a whiteboard in konbi draw (Excalidraw) or a Markdown file
-// in the konbi Markdown editor (Toast UI), inside Drive (/apps/drive/files/~edit/<path>).
+// A document open in EdenText, a whiteboard in konbi draw (Excalidraw), a Markdown file
+// in the konbi Markdown editor (Toast UI) or a spreadsheet in konbi sheet, inside Drive
+// (/apps/drive/files/~edit/<path>).
 // The file stays in SFTPGo: loaded from there, saved back there (Save or Ctrl+S).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
@@ -7,9 +8,16 @@ import { Alert, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
-import { createEditorChannel, editorFor } from '../lib/documents.js';
+import { createEditorChannel, downloadAs, editorFor } from '../lib/documents.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { planUpload } from '../lib/save.js';
+
+/** The webmail's colours, for an editor that takes them (the spreadsheet). */
+function themeColours() {
+  const style = getComputedStyle(document.documentElement);
+  const of = (name) => style.getPropertyValue(name).trim() || undefined;
+  return { primary: of('--color-primary'), muted: of('--color-muted'), foreground: of('--color-foreground'), border: of('--color-border') };
+}
 
 // `head(state, buttons)`: in the reading pane, whose bar shows the name and the way out
 // and takes these.
@@ -55,11 +63,16 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
     const ch = createEditorChannel(post, async (ev) => {
       if (ev.type === 'dirty') setDirty(!!ev.dirty);
       else if (ev.type === 'saveRequest') void saveRef.current();
+      else if (ev.type === 'download' && editor.kind === 'sheet') {
+        const file = downloadAs(ev.name);
+        if (file && ev.bytes) void api.ui.downloadFile({ content: new Uint8Array(ev.bytes), ...file });
+      }
       else if (ev.type === 'refused') { setError(new Error(t('editor.refused'))); setStatus('error'); }
       else if (ev.type === 'ready') {
         try {
           await ch.request({ type: 'init', theme: document.documentElement.classList.contains('dark') ? 'dark' : undefined, locale: api.i18n.getLocale?.(), user: connection.conn?.username ? { name: connection.conn.username } : undefined, name,
-            ai: false, dictation: false });                       // documents and voices stay here
+            ai: false, dictation: false,                          // documents and voices stay here
+            ...(editor.kind === 'sheet' ? { colors: themeColours() } : {}) });
           let bytes = null;
           try { bytes = await client.download({ path, name, size: 0 }); } catch (err) {
             if (!(err instanceof SftpgoError && err.code === 'not_found')) throw err;

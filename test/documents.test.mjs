@@ -46,7 +46,7 @@ describe('documents', () => {
   });
 });
 
-import { drawingName, editorFor, isDrawing, isEditable } from '../src/lib/documents.js';
+import { downloadAs, drawingName, editorFor, isDrawing, isEditable, isSheet, sheetName } from '../src/lib/documents.js';
 describe('whiteboards', () => {
   it('names and kinds', () => {
     expect(drawingName('Plan')).toBe('Plan.excalidraw');
@@ -57,5 +57,30 @@ describe('whiteboards', () => {
   it('picks the editor by extension', () => {
     expect(editorFor('x.excalidraw', {})).toMatchObject({ kind: 'draw', key: 'konbidraw', origin: 'https://draw.dev.konbi.cc', save: 'excalidraw' });
     expect(editorFor('x.odt', { editorUrl: 'https://docs.example.com/x' })).toMatchObject({ kind: 'docs', key: 'edentext', origin: 'https://docs.example.com', save: 'odt' });
+  });
+});
+
+describe('spreadsheets', () => {
+  it('opens .xlsx and .xlsm in konbi sheet, not .csv or old .xls', () => {
+    expect(isSheet({ name: 'a.XLSX' })).toBe(true);
+    expect(isSheet({ name: 'macros.xlsm' })).toBe(true);
+    expect(isSheet({ name: 'a.csv' })).toBe(false);
+    expect(isSheet({ name: 'old.xls' })).toBe(false);
+    expect(isSheet({ name: 'folder.xlsx', isDir: true })).toBe(false);
+    expect(isEditable({ name: 'a.xlsx' })).toBe(true);
+    expect(editorFor('x.xlsx', { drawUrl: 'https://draw.example.com' })).toMatchObject({ kind: 'sheet', key: 'konbisheet', origin: 'https://draw.example.com', page: '/sheet.html' });
+  });
+  it('names new spreadsheets .xlsx', () => {
+    expect(sheetName('Budget')).toBe('Budget.xlsx');
+    expect(sheetName('Budget.xlsx')).toBe('Budget.xlsx');
+    expect(sheetName('  ', 'Spreadsheet')).toBe('Spreadsheet.xlsx');
+    expect(sheetName('a/b:c')).toBe('a-b-c.xlsx');
+  });
+  it('downloads only spreadsheet and text files, under a plain name', () => {
+    expect(downloadAs('Budget.csv')).toEqual({ filename: 'Budget.csv', contentType: 'text/csv' });
+    expect(downloadAs('../../x/Budget.xlsx').filename).toBe('Budget.xlsx');
+    expect(downloadAs('page.html')).toBe(null);
+    expect(downloadAs('run.exe')).toBe(null);
+    expect(downloadAs(undefined)).toBe(null);
   });
 });

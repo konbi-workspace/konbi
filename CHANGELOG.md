@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.0 (2026-11-30)
+
+- **Spreadsheets**: `.xlsx` and `.xlsm` files open and are edited in Drive, in the reading pane or full size; **New > Spreadsheet** creates one (F21). Saving rewrites only what changed: page setup, drawings, pictures and macros stay.
+- Needs konbi draw 0.5.0 or later (konbi/infra `stack/draw`). The editor's own menus are in English.
+
 ## 0.29.0 (2026-11-29)
 
 - Drive **stays as you left it** while you use another app (webmail konbi21 or later): an open document, the PDF page you were on, an upload under way. The folder is listed again when you come back. Clicking Drive in the menu still opens Home.
