@@ -1,6 +1,7 @@
 # bulwark-sftpgo: specification
 
-Status: draft 2 (2026-11-26) · Owner: konbi · Plugin id: `sftpgo`
+Status (2026-11-30): built up to 0.29.0 and on konbi's dev server; M1 to M5 done, 1.0.0
+not released (section 10) · Owner: konbi · Plugin id: `sftpgo` · First draft 2026-11-26
 
 ## 1. Goal
 
@@ -127,7 +128,12 @@ S3 (§10) lifts this in our fork.
 Drawback: SFTPGo only lets admins create API keys, so every user needs an
 admin to issue one.
 
-### v1.5: one-click sign-in through konbi-connect (built, default)
+### v1.5: one-click sign-in through konbi-connect (built, then removed)
+
+**Not used any more** (konbi wiki decisions 37 and 111): each person's key is issued by
+itself (`sftpgo-hooks/provision.py`), so the connect service and its `/konbi-connect`
+routes were removed on 2026-11-29. The plugin keeps its side, with the admin setting
+`signIn` off. What follows is how it worked.
 
 The same result as v2 below, without patching SFTPGo. A small service next to
 SFTPGo (`connect.py` in konbi/infra `stack/sftpgo-hooks`, served under
@@ -261,7 +267,7 @@ find recipients, aliases and groups.
   - Existing API keys would keep working, so a nightly sync job (`P2`)
     disables SFTPGo users who aren't in LLDAP's `files` group and deletes
     their API keys.
-  - Their data is kept for a retention period chosen by the admin.
+  - Their data is kept: konbi never deletes it (lip, 2026-11-26).
 - **Bulwark:** the stored plugin credential is useless once the SFTPGo key is gone.
 
 ### Platform work items
@@ -269,7 +275,7 @@ find recipients, aliases and groups.
 | # | Content | Status |
 |---|---|---|
 | P1 | SFTPGo hooks: WebDAV passwords against LLDAP; create users in `files` on first login, disable those who left | done (`konbi/infra` `stack/sftpgo-hooks`) |
-| P2 | Sync job LLDAP → SFTPGo: disable or remove users, revoke API keys | open |
+| P2 | Sync job LLDAP → SFTPGo: disable users, revoke API keys | open (konbi/infra#8) |
 | P3 | Authelia: LLDAP backend, OIDC client for SFTPGo, 2FA for admin pages | done (`stack/authelia`) |
 | P4 | Stalwart: LDAP directory on LLDAP, OAuth client for Bulwark, file storage off | done (`stack/stalwart`) |
 | P5 | Compose for the whole stack behind Caddy with TLS, plus end-to-end tests | done (`stack/`, dev on `*.dev.konbi.cc`) |
@@ -636,7 +642,7 @@ Other rules:
 | M4 | F6 page + shares tab, F8 | **done 2026-11-26**: page usable on desktop and phone (`tests/e2e_page.py` checks 400 px) |
 | M5 | F5 request files | **done 2026-11-26**: upload link accepts a file from a logged-out browser (`tests/e2e_request.py`) |
 | M6 | 1.0.0 release | zip attached to a Forgejo release, README with screenshots |
-| S1 | konbi-sftpgo: login flow + self-revoke (v2 auth) | separate PR in `konbi/konbi-sftpgo` |
+| S1 | konbi-sftpgo: login flow + self-revoke (v2 auth) | not needed: keys are issued automatically (konbi-sftpgo#1, closed) |
 | S2 | konbi-sftpgo: chunked or resumable upload API | uploads over 100 MB possible |
 | S3 | konbi-sftpgo: allow read-only `GET /user/profile` with a user API key | settings show username, quota and restrictions |
 
@@ -658,21 +664,21 @@ Other rules:
 
 ## 12. Open questions
 
-1. **Auth:** with Authelia in front of SFTPGo, do we build S1 (login flow) before 1.0
-   and keep admin-issued keys only as a fallback? (Recommended.)
-2. **LLDAP groups:** are `mail` and `files` the right groups? Should quota
-   tiers be groups (`files-10g`, `files-100g`)?
-3. **LLDAP fork:** fork LLDAP into konbi as well, or run upstream images
-   unchanged? (Nothing in this spec needs LLDAP changes.)
-4. **Deprovisioning:** how long do we keep SFTPGo data after a user is
-   removed?
-5. **Deployment:** will Bulwark and SFTPGo share a domain or host? If so,
-   the admin needs `PLUGIN_PROXY_PRIVATE_ORIGINS`.
-6. **Publishing:** do we publish to the Bulwark extension directory
-   (needs a GitHub repo and `publish.json`) or only install our own zip?
-7. **Languages:** beyond `en` and `de` (e.g. `fr`, `ja`)?
-8. **Share URL:** should share links use SFTPGo's `/web/client/pubshares/<id>`
-   page, or our own branded landing page?
+Answered, or settled by what was built:
+
+1. **Auth:** keys are issued automatically (konbi wiki decision 37); no S1.
+2. **LLDAP groups:** `mail` and `files`; no quota tiers (lip, bulwark-sftpgo#17).
+3. **LLDAP fork:** `konbi-lldap` exists; the stack runs the upstream image unchanged.
+4. **Deprovisioning:** konbi doesn't delete a removed person's data (lip, #18).
+6. **Publishing:** not to the Bulwark extension directory (lip, #20).
+7. **Languages:** English and French are enough (lip, #21). French isn't built yet (#55).
+8. **Share URL:** no link out to another app's page; share links get a konbi page (lip,
+   #22). Not built yet (#56): today they open SFTPGo's share page.
+
+Still open:
+
+5. **Deployment:** the dev server's hosts are settled (`*.dev.konbi.cc`); production
+   ones are not (#19).
 
 ### F12 Zip and unzip, built in 0.13.0
 

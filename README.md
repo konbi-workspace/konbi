@@ -5,24 +5,19 @@ A [Bulwark Mail](https://github.com/bulwarkmail/webmail) plugin for
 
 Scaffolded from the official
 [plugin-template](https://github.com/bulwarkmail/plugins/tree/main/plugin-template).
-See [SPEC.md](SPEC.md) for what it will do.
+See [SPEC.md](SPEC.md) and [CHANGELOG.md](CHANGELOG.md).
 
-**Status: M1.** The plugin connects to SFTPGo and shows the connection under
-**Settings → Add-ons → SFTPGo**. Attaching, saving and sharing files come in M2–M4
-(see the milestones in SPEC.md §10).
+**Status: 0.29.0 on konbi's dev server** (2026-11-30). Attaching, saving, sharing, the
+Drive app and its editors work; 1.0.0 isn't released (SPEC.md §10). English and German.
 
 ## Connecting
 
-In Bulwark: **Settings → Add-ons → SFTPGo → Connect SFTPGo**, confirm the server,
-and click **Allow** in the tab that opens (you sign in through Authelia if you
-aren't already). Bulwark and the page show the same code. SFTPGo then issues a
-key that goes straight to Bulwark's server; nobody copies it. **Disconnect**
-deletes the key in SFTPGo. This needs konbi's connect service next to SFTPGo
-(SPEC §4, v1.5).
+In konbi's stack there is nothing to connect: Bulwark gets each person's key by itself
+the first time they open Drive (members of `files`), and a new one after **Disconnect**.
 
-Without that service (admin setting **Connect by signing in** off), use **Use an
-API key** and paste a key an admin issued: in the konbi dev stack,
-`~/konbi/infra/stack/scripts/sftpgo-apikey.sh <username>`.
+Elsewhere, use **Use an API key** in **Settings → Add-ons → SFTPGo** and paste a key an
+admin issued. The sign-in flow of SPEC §4 v1.5 needs a service konbi no longer runs
+(setting **Connect by signing in**, off).
 
 The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
 credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the
@@ -32,7 +27,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 ## Using it
 
 - **Attach > From SFTPGo** in the composer: tick files, **Attach copies**. Files over
-  24 MB are greyed out (share links for those come in M3).
+  24 MB are greyed out: send those as share links.
 - **Save to SFTPGo** in an attachment's **More actions** menu, and **Save message to
   SFTPGo** in the open message's toolbar (saved as `<subject>.eml`). Pick a folder or
   make one; an existing name gets " (2)". The notification links to the folder.
