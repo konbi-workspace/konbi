@@ -1,0 +1,10 @@
+html, body, #sheet { height: 100%; margin: 0; }
+/* konbi's look over the editor's own: the webmail's blue instead of a spreadsheet green.
+   Drive sends the theme's colours when it opens a file (sheet.js). */
+#sheet .oxe-root {
+  --oxe-sel: #2563eb;
+  --oxe-accent: #2563eb;
+  --oxe-sel-fill: rgba(37, 99, 235, 0.12);
+  --oxe-focus: #2563eb;
+  --oxe-ui-font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

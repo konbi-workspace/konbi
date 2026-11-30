@@ -12,7 +12,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | **Sign in with konbi** → Authelia (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://news.dev.konbi.cc | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
-| https://draw.dev.konbi.cc | konbi draw 0.4.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
+| https://draw.dev.konbi.cc | konbi draw 0.5.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
@@ -69,7 +69,7 @@ docker compose logs -f <service>
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's SFTPGo key, Photos' Immich key, Tasks, AI and Projects keys); the plugins' API (port 8004), where each plugin's key opens only its own routes (`key_routes.py`). No public route. To be split by app: wiki page **Services** |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages |
 | `chat-service/`, `chat-relay/`, `chat/` | Chat's account service, live-update relay and settings (see Chat below) |
-| `draw/` | konbi draw: Excalidraw embed page (Vite build, nginx image), the protocol Drive speaks to it |
+| `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/setup-listmonk.py` | listmonk: the **Newsletter plugin** role and the API user `bulwark`; prints its token for `.env` (run in the Docker network, see the script) |
@@ -107,6 +107,7 @@ App bar order (Contacts, Tasks, Drive, Photos): `scripts/order-plugins.sh` after
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
 K. **New > Whiteboard** and Edit on a `.excalidraw` file open konbi draw in place; Save as PNG/SVG next to it. `tests/e2e_draw.py` checks it.
+L. **New > Spreadsheet** and Edit on `.xlsx`/`.xlsm` open `draw/sheet.html` (open-xlsx-editor 0.9.1) in place; Save writes the file back. A workbook goes to third-party code, so the page's policy lets it load only its own files and send nothing, and the image build accepts only the reviewed files of the package (checksums in `draw/Dockerfile`: review a new version before changing them). `tests/e2e_sheet.py` checks it.
 
 Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
 
