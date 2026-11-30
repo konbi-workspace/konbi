@@ -129,45 +129,6 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 `/config/notification.txt` in the `authelia` container:
 `docker compose exec authelia cat /config/notification.txt`.
 
-## Vault (passwords)
-
-The Vault plugin ([bulwark-vault](http://192.0.2.10:3000/konbi/bulwark-vault), its
-SPEC.md) encrypts in the browser. Version 1.0.0, reviewed by its author only
-(`docs/SECURITY-REVIEW.md`). **Backups are made by hand and stay on this server until
-someone copies them away: put nothing in it that you can't lose.**
-
-| Service | Is |
-|---|---|
-| `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port |
-| `vault-service` | between Bulwark's plugin proxy and Vaultwarden (`vault-service/service.py`): each person's konbi key (port 8001, signed with a secret of the vault's own), a list of allowed routes (port 8000), account creation with sign-up closed, and disabling who left the `konbi` group |
-
-Setting up on an existing install: add the empty `VAULT_*` and `LLDAP_VAULT_PASSWORD`
-lines of `.env.example` to `.env`, then `sh scripts/gen-secrets.sh`,
-`python3 -I scripts/seed-lldap.py`, `docker compose up -d --build vaultwarden vault-service
-bulwark` and install the plugin. Bulwark must be `konbi21` or later.
-
-**Backup**, while it runs: `sh scripts/backup-vault.sh [directory]` makes two encrypted files
-in `backups/vault/<time>/` (database, key and files; settings and accounts' owners). Keep
-them and a copy of `VAULT_BACKUP_PASSPHRASE` (`.env`) **off this server**.
-`sh scripts/restore-vault.sh <directory> --replace` puts one back and replaces every vault;
-then `sh scripts/up.sh`. Nothing runs on a schedule yet.
-
-A forgotten master password can't be recovered. To let the person start again with an
-empty vault, delete theirs, **for good**:
-`docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
-Do the same when a person is removed for good, before their konbi name is given to anyone.
-The only owner of a shared vault can't be deleted this way; `--with-shared` also deletes the
-shared vaults that depend on them, with everything in them.
-
-**Shared vaults:** set `VAULT_OWNER` in `.env` to the konbi mail address of who may create
-one, then `docker compose up -d --no-deps vaultwarden vault-service`. In the app they add a
-second owner first; each person added is confirmed by an owner who compares phrases.
-
-**Upgrading Vaultwarden:** read the release notes, then `sh scripts/upgrade-vaultwarden.sh
-<tag>` (backup, Bitwarden's client against the new release, a restore into a throwaway stack
-running it); add `--apply` to change the pinned tag and restart. To go back, restore that
-backup under the old tag.
-
 ## Known limits (dev)
 
 - **LLDAP can't filter on list attributes**, so aliases use five single-value slots
@@ -194,7 +155,7 @@ backup under the old tag.
   order in the app bar (Drive before Photos), except one that asks for another place
   (`order`, konbi19: Projects is last, decision 98). An app's tooltip in the bar is its title
   alone (konbi20, decision 104; `tests/e2e_menu_tooltips.py`). A page may ask to be **kept
-  loaded** (`keepAlive`, konbi21; Vault and Drive do): it stays as it was while you use another
+  loaded** (`keepAlive`, konbi21; Drive does): it stays as it was while you use another
   app, its menu entry returns to the same place, and it is told it is out of sight (`active`),
   when it may not move the tab. At most 4 are kept; signing out or switching account drops them
   (`tests/e2e_keep_pages.py`). A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
@@ -306,17 +267,7 @@ off this server**; without the passphrase they can't be opened. Nothing runs it 
 |---|---|
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_key_routes.py` | Which plugin key opens which route, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_immich_keys.py` | Names of the Photos keys and accounts made for people, unit tests |
-| `python3 -I tests/test_vault_service.py` | vault-service's rules, unit tests (no container needed) |
-| `set -a; . ./.env; set +a; docker compose exec -T -e LLDAP_ADMIN_PASSWORD vault-service python3 - < tests/check_vault_service.py` | Live: keys, account creation with sign-up closed, others refused, the sign-in limit per person, a leaver disabled and back (temporary people, removed after) |
-| `sh tests/run_vault_restore.sh` | The vault's backup restored into a throwaway stack: account, item, stored file and owners come back (makes a check account, removed afterwards) |
-| `tests/e2e_vault_two.py`, then `python3 -I tests/check_vault_database.py <copy of vaultwarden's /data> <markers.txt>` | Two people apart, the lock time and generator settings; nothing of their items readable in the database (alice and bob must have no vault; delete them afterwards) |
-| `sh tests/run_vault_shared.sh` | Shared vaults in a browser, two people: set up, add, confirm by phrase, move, read access, someone who left, delete (alice and bob must have no vault; makes alice the owner for the run and deletes both after) |
-| `tests/e2e_vault_moving.py` | Vault in a browser: import, password check, files, earlier passwords, export and import back, deleting the vault (alice must have no vault) |
-| `tests/e2e_vault_account.py` | Vault in a browser: new master password, two-step sign-in and recovery code, an item that asks again, French and German (alice must have no vault; delete it afterwards; takes some minutes, for the sign-in limit) |
-| `out=$(mktemp -d); echo fr > $out/language; chmod 755 $out; sh tests/run_vault_shared.sh $out e2e_vault_tour.py` | Every Vault screen in French (or `de`), also at phone width: no English, nothing too wide (alice and bob must have no vault) |
-| `tests/e2e_vault_lock.py` | In a browser with the clock moved forward: the vault locks after 15 minutes without use, also from another app (alice must have no vault; delete the account afterwards) |
 | `tests/e2e_keep_pages.py` | In a browser: Drive stays loaded while Calendar and Mail are open, and the menu returns to the same place |
-| `tests/e2e_vault.py`, `tests/e2e_vault_preview.py` | The Vault app in a browser: against the services (alice must have no vault; delete the account afterwards), and the screens on invented data with the preview build |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-service python3 /tests/test_chat.py` | Account service, unit tests |
 | `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" chat-relay python3 /tests/test_chat_relay.py` | Relay, unit tests |
 | `. ./.env && docker compose exec -T -e CHAT_CHECK_HOST=chat.$BASE_DOMAIN chat-service python - < tests/check_chat_accounts.py` | Accounts, leaving, usernames (own changes refused, others undone, a reused one), refused password routes (ends alice's and bob's Chat sessions) |
