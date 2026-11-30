@@ -260,7 +260,23 @@ class Directory(unittest.TestCase):
         self.assertEqual((p.uid, p.name, p.who, p.member, p.admin), ("alice", "alice", "u-1", True, True))
         self.assertFalse(directory.person({"uid": ["x"], "memberOf": ["cn=konbi,ou=groups,dc=x"]}).member)   # no address
     def test_usernames(self):
-        self.assertEqual([directory.uid_of(u) for u in ("Alice@konbi.test", "a", "x y", None)], ["alice", "", "", ""])
+        self.assertEqual([directory.uid_of(u) for u in ("Alice", "alice@konbi.test", "a", "x y", None)], ["alice", "", "", "", ""])
+
+    def test_whom_the_webmail_names(self):
+        # ada's address starts with another person's username (an address change).
+        owners = {"countess@example.org": ["ada"], "twice@example.org": ["ada", "bob"]}
+        with mock.patch.object(directory, "uids_of_mail", lambda mail: owners.get(mail, [])):
+            self.assertEqual(directory.signed_in("Countess@example.org"), "ada")       # not the person named countess
+            self.assertEqual(directory.signed_in("Ada"), "ada")
+            for unknown in ("ada@example.org", "nobody@example.org", "twice@example.org", "x y", "", None):
+                self.assertEqual(directory.signed_in(unknown), "", unknown)
+
+    def test_an_address_is_matched_whole(self):
+        entries = [directory.Person("ada", "Countess@example.org", "Ada", "u-1", True)]
+        with mock.patch.object(directory, "_search", return_value=entries) as search:
+            self.assertEqual(directory.uids_of_mail("countess@example.org"), ["ada"])
+            self.assertEqual(directory.uids_of_mail("*@example.org"), [])
+        self.assertEqual(search.call_args.args[0], r"(mail=\2a@example.org)")             # nothing in it is a wildcard
 
 class Rooms(Chatto):
     """With Chatto's rooms and room groups: names of 30 characters at most, each once."""
@@ -409,8 +425,10 @@ class Http(unittest.TestCase):
 
     def test_provision_needs_a_fresh_signed_request(self):
         with mock.patch.object(server, "PROVISION_SECRET", self.SECRET), mock.patch.object(accounts, "log"), \
-             mock.patch.object(accounts, "issue_api", lambda uid: f"token of {uid}"):
+             mock.patch.object(accounts, "issue_api", lambda uid: f"token of {uid}"), \
+             mock.patch.object(directory, "uids_of_mail", lambda mail: ["alice"] if mail == "alice@konbi.test" else []):
             self.assertEqual(self.provision()[1], {"secret": "token of alice", "origin": chatto.URL, "username": "alice"})
+            self.assertEqual(self.provision(user="alice@example.org")[0], 403)           # nobody's address
             self.assertEqual(self.provision(secret=b"x" * 40)[0], 401)
             self.assertEqual(self.provision(ts=int(time.time()) - 600)[0], 401)
             self.assertEqual(self.provision(credential="other")[0], 404)

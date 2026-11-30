@@ -15,7 +15,7 @@ the signature and age, that the person may use the app (LLDAP), and answers
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from hooks import USERNAME_RE, lookup
+from hooks import USERNAME_RE, lookup, uids_of_mail
 
 SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 MAX_AGE = 120
@@ -40,10 +40,15 @@ def backends():
         out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
     return out
 
-def uid_of(username):
-    u = str(username or "").strip().lower()
-    u = u.split("@", 1)[0]
-    return u if USERNAME_RE.match(u) else ""
+def uid_of(username, owners=uids_of_mail):
+    """Whom the webmail says is signed in: a directory username, or a person's own address.
+    An address is looked up as one: its first part need not be that person's username, and
+    may be someone else's. "" when it is nobody's, or more than one person's."""
+    name = str(username or "").strip().lower()
+    if "@" in name:
+        found = owners(name)
+        name = found[0] if len(found) == 1 else ""
+    return name if USERNAME_RE.match(name) else ""
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-provision"

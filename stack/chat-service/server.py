@@ -66,7 +66,7 @@ class Provision(Handler):
         kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
         issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN)}.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
-        uid = directory.uid_of(req.get("username"))
+        uid = directory.signed_in(req.get("username"))
         if not uid: return self.send(403, {"error": "no access"})
         self.send(200, {"secret": issue[0](uid), "origin": issue[1], "username": uid})
         accounts.log(f"chat: {kind} issued to {uid}")

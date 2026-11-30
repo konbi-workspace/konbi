@@ -31,9 +31,19 @@ class Project:
     members: frozenset       # usernames
 
 def uid_of(username):
-    """The directory username in "alice" or "alice@domain", or ""."""
-    u = str(username or "").strip().lower().split("@", 1)[0]
+    """A directory username in lower case, or "". An address isn't one: see signed_in."""
+    u = str(username or "").strip().lower()
     return u if USERNAME_RE.match(u) else ""
+
+def signed_in(username):
+    """Whom the webmail says is signed in: a directory username, or a person's own address.
+    An address is looked up as one: its first part need not be that person's username, and
+    may be someone else's. "" when it is nobody's, or more than one person's."""
+    name = str(username or "").strip().lower()
+    if "@" in name:
+        found = uids_of_mail(name)
+        name = found[0] if len(found) == 1 else ""
+    return uid_of(name)
 
 def person(attributes):
     """A Person from an entry's attributes ({name: [values]})."""
@@ -67,6 +77,10 @@ def projects():
 def lookup(uid):
     found = _search(f"(uid={escape_filter_chars(uid)})")
     return found[0] if found else None
+
+def uids_of_mail(mail):
+    """The usernames of the people whose own address this is (lower case)."""
+    return [p.uid for p in _search(f"(mail={escape_filter_chars(mail)})") if p.mail.lower() == mail]
 
 def members():
     """{uid: Person} for everyone with Chat."""

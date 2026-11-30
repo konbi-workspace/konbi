@@ -54,6 +54,12 @@ def lookup(uid):
                 f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in [d.lower() for d in dns], team_groups(dns),
                 str(e.cn) if "cn" in e and str(e.cn) else uid)
 
+def uids_of_mail(mail):
+    """The usernames of the people whose own address this is (lower case)."""
+    with Connection(server, BIND_DN, BIND_PW, auto_bind=True) as c:
+        c.search(f"ou=people,{BASE_DN}", f"(mail={escape_filter_chars(mail)})", SUBTREE, attributes=["uid", "mail"])
+        return [str(e.uid).lower() for e in c.entries if "mail" in e and str(e.mail).lower() == mail]
+
 def check_password(dn, password):
     if not password: return False
     c = Connection(server, dn, password)

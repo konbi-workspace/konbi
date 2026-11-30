@@ -85,6 +85,10 @@ docker compose logs -f <service>
    the first time they open Drive (members of `files` only), and a new one after
    **Disconnect**. The plugin's "sign in" connect is off here (`signIn`): konbi runs no
    service for it.
+   For every automatic key (here and in `chat-service`), the person is the one the webmail
+   says is signed in: a username, or their own address, looked up in LLDAP. An address is
+   never cut at `@`, and one that is nobody's gets no key (`tests/test_provision.py`,
+   `tests/test_chat.py`).
 4. Then: **Attach > From SFTPGo** in the composer, **Save to SFTPGo** on attachments
    (More actions), **Save message to SFTPGo** in the reader. `tests/e2e_m2.py` checks these.
 5. **Drive** (the bulwark-sftpgo plugin) in the app bar opens the plugin's app: left menu with My files and Links (`/apps/sftpgo/files/...`). `tests/e2e_page.py` checks it.
