@@ -3,7 +3,7 @@
 // Every request goes through Bulwark's secret proxy with the "immich" credential, each
 // person's own Immich key (given automatically by konbi's provisioning service).
 // The app (app-page), and mail: attach from Photos, share an album in a message,
-// save pictures from a message to Photos.
+// save pictures from a message to Photos. No settings (SPEC F16).
 
 import { getApi, setApi } from './lib/host.js';
 import { getConnection, serverOf } from './lib/connection.js';
@@ -13,7 +13,6 @@ import { isMedia } from './lib/upload.js';
 import { PAGE_ID, openRoute } from './lib/routes.js';
 import { PhotosPage } from './ui/photos-page.js';
 import { PluginDialog } from './ui/dialog.js';
-import { SettingsSection } from './ui/settings-section.js';
 
 export async function activate(api) {
   setApi(api);
@@ -103,7 +102,6 @@ export const hooks = {
 export const slots = {
   'app-page': { component: PhotosPage, fill: true },
   'plugin-dialog': { component: PluginDialog },
-  'settings-section': { component: SettingsSection },
 };
 
 // Inside the plugin frame, form controls would use the browser's default font.

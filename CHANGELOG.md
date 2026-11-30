@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (2026-11-30)
+
+- Photos has **no settings** any more (SPEC F16): its page under Settings → Add-ons (the connected account, **Open Photos**, the phone steps) is gone. The phone guide stays in the app, **Phone & apps**.
+- The account settings of 1.1.0-1.1.2 (never pushed) are removed too, and the plugin's key is back to the rights it had.
+
 ## 1.0.4 (2026-11-27)
 
 - Search sits on the right of the view header, like Drive.

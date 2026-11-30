@@ -81,7 +81,6 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
 | `reader-actions` | F13 **Save all pictures to Photos** |
 | `file-actions` (Drive) | F10 **Add to Photos** on pictures in Drive |
 | `sidebar-widget` (mail) | F14 **On this day** (memories), optional |
-| `settings-section` | Connect / disconnect, the phone app (QR code with the server URL) |
 | `command-palette` | "Photos: search", "Photos: upload", "Photos: albums" |
 
 ## 5. Features
@@ -178,6 +177,13 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
   owned by an Immich service user `konbi`. Members join and leave with the group (a sync
   in the connect service, every minute like Drive's). What members add stays theirs;
   the album shows it to the group.
+
+### F16 No settings (1.2.0)
+Asked by lip, after Drive's: "remove photos settings also nothing interesting".
+- No page in the webmail's Settings (no `settings-section`, no `ui:settings-section`) and no
+  personal preferences. The admin setting (§6) stays.
+- The account connects by itself (§3); where it can't, the app says so. The phone app's steps
+  are in the app, **Phone & apps**.
 
 ## 6. Configuration (admin, in Bulwark)
 
