@@ -50,8 +50,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   folders; the others see no change.
 - **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one
   that belongs to a project; saving an attachment from a project's email opens on its folder.
-- **PDF tools:** Convert to PDF, and on a PDF compress, rotate, merge, split, remove pages,
-  page numbers, watermark, OCR, password. Needs a Stirling-PDF (`pdfUrl`, `pdfApiKey`).
+- **PDF:** read in konbi's viewer (selectable text, search, links). No PDF tools since 0.33.0.
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
   writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).
 - **Spreadsheets:** New spreadsheet, and .xlsx/.xlsm files, open in

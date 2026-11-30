@@ -18,7 +18,7 @@ export const ERROR_CODES = [
   'not_connected', 'auth', 'forbidden', 'not_found', 'exists', 'quota', 'too_large', 'rate_limited',
   'timeout', 'unreachable', 'blocked', 'server', 'cancelled', 'wrong_server', 'bad_answer', 'bad_path',
   'rejected', 'login_expired', 'denied', 'no_signin', 'attach_refused', 'mail_upload', 'mail_rate_limited', 'too_large_upload',
-  'pdf_off', 'pdf_failed', 'pdf_password', 'zip_failed', 'shared_inside', 'shared_name', 'shared_delete', 'shared_held', 'unknown',
+  'zip_failed', 'shared_inside', 'shared_name', 'shared_delete', 'shared_held', 'unknown',
 ];
 
 // The proxy marks its own refusals (res.proxyError).
@@ -115,5 +115,5 @@ export function errorText(t, err) {
   if (code === 'attach_refused' && e.detail) return t('error.attach_refused_name', { name: e.detail });
   if (code === 'too_large' && e.detail) return t('error.too_large_name', { name: e.detail });
   if (code === 'shared_held') return t('error.shared_held', { name: e.detail });
-  return ['forbidden', 'rejected', 'unknown', 'bad_answer', 'mail_upload', 'pdf_failed', 'zip_failed'].includes(code) && e.detail ? `${text} (${e.detail})` : text;
+  return ['forbidden', 'rejected', 'unknown', 'bad_answer', 'mail_upload', 'zip_failed'].includes(code) && e.detail ? `${text} (${e.detail})` : text;
 }

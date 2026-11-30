@@ -36,7 +36,7 @@ function ToolOptions({ t, tool, options, set }) {
     case 'rotate':
       return h(Stack, { gap: 3 },
         h(Field, { label: t('img.turn') }, h(Segmented, { value: options.turn, onChange: (v) => set({ turn: v }), label: t('img.turn'),
-          options: [{ value: '0', label: t('img.none') }, { value: '90', label: t('pdf.angleRight') }, { value: '180', label: '180°' }, { value: '270', label: t('pdf.angleLeft') }] })),
+          options: [{ value: '0', label: t('img.none') }, { value: '90', label: t('img.angleRight') }, { value: '180', label: '180°' }, { value: '270', label: t('img.angleLeft') }] })),
         h(Field, { label: t('img.flip') }, h(Segmented, { value: options.flip, onChange: (v) => set({ flip: v }), label: t('img.flip'),
           options: [{ value: 'none', label: t('img.none') }, { value: 'horizontal', label: t('img.flipH') }, { value: 'vertical', label: t('img.flipV') }] })));
     case 'crop':
@@ -105,12 +105,12 @@ export function ImageDialog({ api, client, onResult, report, path, name, size, t
     dims ? h(Text, { size: 'sm', 'data-testid': 'img-dims' }, plan
       ? t('img.dims', { from: `${dims.width} × ${dims.height}`, to: `${plan.width} × ${plan.height}` })
       : `${dims.width} × ${dims.height}`) : null,
-    tool.inPlace ? h(Checkbox, { checked: replace && !!replaceable, disabled: !replaceable, onChange: setReplace, label: t('pdf.replace', { name: entry.name }) }) : null,
+    tool.inPlace ? h(Checkbox, { checked: replace && !!replaceable, disabled: !replaceable, onChange: setReplace, label: t('img.replace', { name: entry.name }) }) : null,
     error ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, errText(error)) : null,
     h(DialogButtons, {
       buttons: [
         { id: 'cancel', label: t('common.cancel'), variant: 'secondary', disabled: busy },
-        { id: 'run', label: busy ? t('pdf.working') : t(`img.run.${tool.id}`), variant: 'primary', busy, disabled: busy || !ready },
+        { id: 'run', label: busy ? t('img.working') : t(`img.run.${tool.id}`), variant: 'primary', busy, disabled: busy || !ready },
       ],
       onClick: (id) => { if (id === 'cancel') { if (!busy) onResult(null); } else if (!busy && ready) void go(); },
     }));

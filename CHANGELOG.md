@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.33.0 (2026-11-30)
+
+- **PDF tools and Convert to PDF are removed**, with Stirling-PDF (SPEC F10): the toolbar button, the menu entry, the settings `pdfUrl` and `pdfApiKey` and the `stirling` credential. Reading PDFs and EdenText's PDF download are unchanged.
+
 ## 0.32.0 (2026-11-30)
 
 - Drive has **no settings** any more (SPEC F1). Gone: its page under Settings → Add-ons (connection, **Disconnect**, **Use an API key**) and its preferences (link password and expiry, large attachments, folders). Their former defaults always apply: links get a password and end after 14 days (changeable in each share dialog), attachments from 10 MB are offered as links, files go to `Mail attachments/` and `Mail attachments/Requests/`.

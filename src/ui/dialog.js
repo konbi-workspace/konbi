@@ -12,10 +12,9 @@ import { ShareDialog } from './share-dialog.js';
 import { OffloadDialog } from './offload-dialog.js';
 import { RequestDialog } from './request-dialog.js';
 import { UploadDialog } from './upload-dialog.js';
-import { PdfDialog } from './pdf-dialog.js';
 import { ImageDialog } from './image-dialog.js';
 
-const VIEWS = { picker: PickerDialog, save: SaveDialog, share: ShareDialog, offload: OffloadDialog, request: RequestDialog, upload: UploadDialog, pdf: PdfDialog, image: ImageDialog };
+const VIEWS = { picker: PickerDialog, save: SaveDialog, share: ShareDialog, offload: OffloadDialog, request: RequestDialog, upload: UploadDialog, image: ImageDialog };
 
 /** Not connected (or the key stopped working): say so, offer Connect, keep Cancel in the footer. */
 export function ConnectionDialogBody({ api, connection: c, onCancel }) {

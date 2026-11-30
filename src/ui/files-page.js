@@ -37,7 +37,6 @@ import { HelpView } from './help-view.js';
 import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName, sheetName } from '../lib/documents.js';
 import { EditorView } from './editor-view.js';
-import { canConvert, convertRequest, createPdfClient, isPdf, resultName } from '../lib/pdf.js';
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
@@ -165,7 +164,6 @@ function usePlace(client, target) {
 
 function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, config = null, onMove, appKey }) {
   const t = api.i18n.t;
-  const pdfUrl = config?.pdfUrl || '';
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
@@ -265,15 +263,6 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const edit = (entry) => void openRoute(api, editPath(entry.path));
   const view = (entry) => void openRoute(api, viewPath(entry.path));
 
-  // PDF tools (Stirling-PDF), when the admin set up the PDF service.
-  const pdf = useMemo(() => createPdfClient(api, pdfUrl), [pdfUrl]);
-  const pdfTools = (entry) => run('pdf', async () => {
-    const result = await api.ui.openDialog({
-      title: t('pdf.title', { name: entry.name }), slot: 'plugin-dialog', width: 560,
-      extraProps: { view: 'pdf', path: entry.path, name: entry.name, size: entry.size, pdfUrl },
-    });
-    if (result?.path) { api.toast.success(t(`pdf.done.${result.tool}`)); onChanged?.(); await go(result.path); reload(); }
-  });
   // Image tools (F16): in the browser; the dialog saves the result.
   const imageTools = (entry) => run('image', async () => {
     const result = await api.ui.openDialog({
@@ -281,15 +270,6 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       extraProps: { view: 'image', path: entry.path, name: entry.name, size: entry.size },
     });
     if (result?.path) { api.toast.success(t('img.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); onChanged?.(); await go(result.path); reload(); }
-  });
-  const convert = (entry) => run('convert', async () => {
-    const req = convertRequest(entry.name);
-    const bytes = await client.download(entry);
-    const out = await pdf.run(req.endpoint, [{ bytes, name: entry.name, type: 'application/octet-stream' }], req.fields);
-    const dest = await planUpload(client, parentPath(entry.path), resultName(entry.name));
-    await client.upload(dest, out.bytes);
-    api.toast.success(t('pdf.converted', { name: baseName(dest) }));
-    onChanged?.(); await go(dest); reload();
   });
 
   // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
@@ -366,17 +346,15 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   // What can be done with the selected file: in the list's bar, or on top of the pane.
   const unsaved = () => { if (!hasUnsaved()) return false; api.toast.error(t('pane.saveFirst')); return true; };
   const fileActions = (small) => (!file ? null : [
-    pdf.available && isPdf(file) ? h(ToolbarButton, { key: 'pdf', icon: 'file-type-pdf', label: t('pdf.tools'), compact: small, busy: busy === 'pdf', disabled: !!busy, onClick: () => void pdfTools(file) }) : null,
     isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
     isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
     canDownload(file) ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'convert', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void run('attach', () => attachToNewMessage(api, client, file)) }] : []),
-        ...(pdf.available && canConvert(file) ? [{ id: 'convert', icon: 'file-type-pdf', label: t('pdf.convert'), onSelect: () => void convert(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
         ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
         { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }); } },

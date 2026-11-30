@@ -1,6 +1,6 @@
 # bulwark-sftpgo: specification
 
-Status (2026-11-30): built up to 0.30.0 and on konbi's dev server; M1 to M5 done, 1.0.0
+Status (2026-11-30): built up to 0.33.0 and on konbi's dev server; M1 to M5 done, 1.0.0
 not released (section 10) · Owner: konbi · Plugin id: `sftpgo` · First draft 2026-11-26
 
 ## 1. Goal
@@ -499,27 +499,13 @@ These go in the command palette (`ui:commands`):
 Since 0.28.1 (asked by lip: EdenText 0.16.0): the editor is told `ai: false` and `dictation: false` on every `init`; nothing of a document or a voice goes to an outside service.
 
 
-### F10 PDF tools (Stirling-PDF), built in 0.10.0
+### F10 PDF tools (removed in 0.33.0)
 
-> Added 2026-11-26 (lip): Stirling-PDF over BentoPDF because it has an API, inside
-> the SFTPGo app, not as a separate plugin.
-
-- **Convert to PDF** on Office files, text and pictures (`/api/v1/convert/file/pdf`,
-  pictures `/api/v1/convert/img/pdf`): the PDF goes next to the original.
-- **PDF tools** on a PDF, in one dialog: compress (light/medium/strong), rotate,
-  merge with other PDFs (ticked in order), split into files (a folder of parts:
-  Stirling returns a zip, unpacked in the browser), remove pages, page numbers,
-  watermark, OCR (eng, fra, deu, por, chi_sim), protect with a password, remove
-  the password. Results are named `<name> (<what>).pdf`; tools that change a PDF
-  can replace the original instead (checkbox).
-- Stirling-PDF runs inside the stack only (`http://stirling-pdf:8080`, in Bulwark's
-  `PLUGIN_PROXY_PRIVATE_ORIGINS`), locked with an API key. The plugin declares an
-  **admin credential** `stirling` (`pdfUrl` + secret `pdfApiKey`, header
-  `X-API-Key`): the key stays on the webmail server. No `pdfUrl`: no PDF buttons.
-- Requests are multipart, built by the plugin. Errors: `pdf_off` (not set up or
-  refused), `pdf_failed` (with Stirling's message), `pdf_password`.
-- Limits: 24 MB per file (Bulwark's buffered proxy), no progress while Stirling
-  works.
+Built in 0.10.0 on Stirling-PDF: **Convert to PDF** and compress, rotate, merge, split, remove
+pages, page numbers, watermark, OCR and passwords. **Removed on 2026-11-30** (lip; konbi wiki
+decision 135): Stirling-PDF was as heavy as mail, files and sign-in together, and the parts of
+it that konbi used need a paid licence in production. Opening and reading PDFs (F14) doesn't
+use it, and EdenText still downloads a document as PDF (F9). Nothing replaces the tools yet.
 
 ### F11 Folder navigation in the left menu (dropdown tree), built in 0.11.0
 
@@ -716,8 +702,8 @@ actions** (⋯) button, the same menu as New; Delete stays visible. No Refresh
 button: the list and the tree reload after every change.
 A selected file has the same: **File actions** (⋯) with Share, Compress to zip
 and Rename (0.14.2); Extract on a .zip stays a button.
-Since 0.14.3 the file menu also has Attach to new message, Convert to PDF and
-Delete (last, in red).
+Since 0.14.3 the file menu also has Attach to new message (and, until 0.33.0, Convert to
+PDF) and Delete (last, in red).
 
 ### Speed (0.15.0)
 
@@ -737,7 +723,7 @@ Delete (last, in red).
 - **PDF** (reader since 0.27.0, asked by lip; wiki decision 97): the konbi PDF viewer (pdf.js
   4.10 with its viewer components, `pdf.html` on the draw host, 0.4.0), sent the bytes by
   postMessage; pages render as they scroll in. Chrome's own viewer doesn't run in the plugin
-  sandbox, and Stirling-PDF would need a server round trip per page.
+  sandbox.
   - Text is **selected and copied** with the mouse or finger and the usual keys.
   - Controls in Drive's toolbar: page number (type one to go there), zoom out and in, fit the
     width (at first, up to 200 %) or the whole page, **search** (Ctrl+F; Enter and
@@ -746,7 +732,7 @@ Delete (last, in red).
   - Links: within the document; web pages in a new tab; mail addresses in a new message.
     Other kinds of address in a file are ignored.
   - Not yet: thumbnails and outline, printing, filling forms, typing a password. A scanned
-    page has no text to select until **OCR** (PDF tools) has added it.
+    page has no text to select: konbi has no OCR for PDFs (F10).
   - Checked by `infra/stack/tests/e2e_pdf_reader.py` and `test/pdf-view.test.mjs`.
 
 ### F15 Markdown editor (0.18.0)
@@ -757,7 +743,7 @@ preview (switch at the bottom, remembered), toolbar for headings, bold, lists, t
 tables, links, images, code. Save or Ctrl+S writes the Markdown back. **New > Markdown document**.
 
 ### F16 Image tools (0.19.0)
-**Image tools** on a selected picture (png, jpg, webp, gif, bmp, avif), like PDF tools but done
+**Image tools** on a selected picture (png, jpg, webp, gif, bmp, avif), done
 in the browser (canvas): nothing goes to a server, and it's instant.
 - **Resize**: by percent, or to a maximum width/height keeping proportions.
 - **Rotate or flip**: 90°, 180°, 270°; mirror left–right or top–bottom.
