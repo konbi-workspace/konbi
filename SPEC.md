@@ -1,6 +1,6 @@
 # bulwark-vault: specification
 
-Draft, 2026-11-29. A **Vault** app inside Bulwark: passwords, cards, identities, secure
+A **Vault** app inside Bulwark: passwords, cards, identities, secure
 notes and one-time codes, personal and shared by a team, in konbi's design.
 [Vaultwarden](https://github.com/dani-garcia/vaultwarden) 1.37.5 stores the data,
 encrypted; the screens and the encryption are a Bulwark plugin.
@@ -9,6 +9,10 @@ Written from reading the source of Vaultwarden `1.37.5` and of `konbi-bulwark`, 
 (section 15 says how far). Statements marked *(to prove)* were checked in milestone M0.
 lip delegated the open decisions on 2026-11-29 ("you can juge yourself"): the proposed
 answers of section 18 stand until lip says otherwise (wiki decision 116).
+
+Status (2026-11-30): **1.0.0 on konbi's dev server**, merged into `main`. M1 and M3 to M5
+are closed; M2's own test is daily use. **Test data only** until backups leave the server
+(konbi/infra#3). Not done: Argon2id (#7) and M6 (#22).
 
 Asked by lip, 2026-11-29: "let's integrate a password vault into our stack", then "go on
 on full spec and milestone".
