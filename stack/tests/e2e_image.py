@@ -6,7 +6,7 @@ sys.path.insert(0, "/tests")
 from e2e_plugin import sign_in, D
 from e2e_page import page_frame
 from e2e_view import dav, png
-from e2e_pdf import button
+from e2e_m2 import button
 
 DIR = f"image check {int(time.time())}"
 

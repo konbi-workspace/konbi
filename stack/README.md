@@ -9,7 +9,6 @@ files and sign-in, with LLDAP as the single place where accounts live.
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
-| (internal) `http://stirling-pdf:8080` | Stirling-PDF 3.3.0 (PDF tools for the SFTPGo plugin, API only) | API key `STIRLING_API_KEY`, held by Bulwark |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://news.dev.konbi.cc (off: [optional](#optional-parts)) | listmonk 6.2.0 (newsletters): public pages for recipients; `/admin` behind Authelia (`lldap_admin`, 2FA). The Newsletter plugin uses its API internally (`http://listmonk:9000`) | admin `LISTMONK_ADMIN_PASSWORD`; plugin token `LISTMONK_API_TOKEN` |
 | https://draw.dev.konbi.cc | konbi draw 0.5.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
@@ -126,7 +125,7 @@ docker compose logs -f <service>
 6. Share links (picker, the app, its **Links** menu) and the large-attachment offer. `tests/e2e_share.py` checks them.
 7. **Request files…** (composer Options): an upload link to a new folder. `tests/e2e_request.py` uploads through it from a signed-out browser.
 8. **New document** and **Edit** (.docx, .odt) in the SFTPGo app open EdenText in place; Save writes the file back to SFTPGo. `tests/e2e_docs.py` checks it.
-9. **Convert to PDF** (Office files, text, pictures) and **PDF tools** on a PDF: compress, rotate, merge, split, remove pages, page numbers, watermark, OCR, password. Bulwark calls Stirling-PDF with an admin credential (`pdfUrl`, `pdfApiKey`); results land next to the original. `tests/e2e_pdf.py` checks convert, compress, split, merge and protect.
+9. **PDF:** files open in konbi's viewer (selectable text, search, links). There are no PDF tools and no conversion to PDF since Stirling-PDF was removed (2026-11-30, wiki decision 135); EdenText still downloads a document as PDF. A stack that had it: `docker compose up -d --remove-orphans`.
 10. **My files** in the menu is a folder tree; `tests/e2e_tree.py` opens three levels from it and checks the path stays unfolded.
 11. Drag a file or folder onto a folder (in the tree or the list) to move it, shared folders too (into your own folders: only your view changes); `tests/e2e_move.py` checks it.
 App bar order (Contacts, Tasks, Drive, Photos): `scripts/order-plugins.sh` after installing a new plugin.

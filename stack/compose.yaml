@@ -81,7 +81,7 @@ services:
       KONBI_SIGN_IN_MASTER_PASSWORD: ${WEBMAIL_SIGN_IN_PASSWORD:?run scripts/gen-secrets.sh}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://stirling-pdf:8080,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
       PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision"}'
@@ -107,22 +107,6 @@ services:
     build: ./draw
     image: konbi-draw:0.5.0
     restart: unless-stopped
-
-  # Stirling-PDF: PDF tools for the SFTPGo plugin (compress, merge, convert...).
-  # Internal only: Bulwark's plugin proxy calls its API with STIRLING_API_KEY;
-  # no public address and no web UI exposed.
-  stirling-pdf:
-    image: stirlingtools/stirling-pdf:3.3.0
-    restart: unless-stopped
-    environment:
-      SECURITY_ENABLELOGIN: "true"
-      SECURITY_CUSTOMGLOBALAPIKEY: ${STIRLING_API_KEY}
-      SECURITY_INITIALLOGIN_USERNAME: admin
-      SECURITY_INITIALLOGIN_PASSWORD: ${STIRLING_ADMIN_PASSWORD}
-      SYSTEM_ENABLEANALYTICS: "false"
-      SYSTEM_MAXFILESIZE: "100"
-    volumes:
-      - stirling-config:/configs
 
   authelia:
     image: authelia/authelia:4.39.28
@@ -245,7 +229,6 @@ volumes:
   immich-db:
   immich-models:
   authelia-data:
-  stirling-config:
   sftpgo-data:
   sftpgo-home:
   bulwark-data:
