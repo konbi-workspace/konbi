@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 (2026-11-30)
+
+- Drive has **no settings** any more (SPEC F1). Gone: its page under Settings → Add-ons (connection, **Disconnect**, **Use an API key**) and its preferences (link password and expiry, large attachments, folders). Their former defaults always apply: links get a password and end after 14 days (changeable in each share dialog), attachments from 10 MB are offered as links, files go to `Mail attachments/` and `Mail attachments/Requests/`.
+- Connecting happens by itself, or with **Connect** in the Drive app. Admin settings are unchanged.
+- The account page of 0.31.0-0.31.1 (never pushed) is removed too.
+
 ## 0.30.0 (2026-11-30)
 
 - **Spreadsheets**: `.xlsx` and `.xlsm` files open and are edited in Drive, in the reading pane or full size; **New > Spreadsheet** creates one (F21). Saving rewrites only what changed: page setup, drawings, pictures and macros stay.

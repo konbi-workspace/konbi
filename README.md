@@ -13,11 +13,13 @@ Drive app and its editors work; 1.0.0 isn't released (SPEC.md §10). English and
 ## Connecting
 
 In konbi's stack there is nothing to connect: Bulwark gets each person's key by itself
-the first time they open Drive (members of `files`), and a new one after **Disconnect**.
+the first time they open Drive (members of `files`).
 
-Elsewhere, use **Use an API key** in **Settings → Add-ons → SFTPGo** and paste a key an
-admin issued. The sign-in flow of SPEC §4 v1.5 needs a service konbi no longer runs
-(setting **Connect by signing in**, off).
+Elsewhere, turn the admin setting **Connect by signing in** off: **Connect** in the Drive app
+then asks for an API key an admin issued. The sign-in flow of SPEC §4 v1.5 needs a service
+konbi no longer runs.
+
+Drive has no personal settings, and no page in the webmail's Settings (SPEC F1).
 
 The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
 credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the
@@ -34,11 +36,11 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 
 - **Share links:** **Share as links…** in the picker puts a "Files shared with SFTPGo"
   block in the message; **Share link…** in the app (file or folder). Password
-  (generated) and expiry, defaults in Settings → SFTPGo. **Links** in the app's menu lists
+  (generated) and an end date 14 days ahead, both changeable in the dialog. **Links** in the app's menu lists
   share and upload links: copy, open, revoke.
 - **Request files…** in the composer's Options menu: a new folder and an upload link for
   it go in the message. Whoever gets it can drop files there, without seeing what's inside.
-- **Large attachments:** from 10 MB (setting), Bulwark offers to put the file in SFTPGo
+- **Large attachments:** from 10 MB, Bulwark offers to put the file in SFTPGo
   (`Mail attachments/<date>/`) and add a link instead. Up to 100 MB.
 - **SFTPGo** in the app bar: an app like Contacts, with a left menu (My files as a folder tree, Share links, Upload links) and a URL for every place. Upload (button or drop),
   new folder, rename, delete, download, attach to a new message.
@@ -74,7 +76,7 @@ in konbi/infra does both and sets the SFTPGo server.
 
 ## Layout
 
-- `manifest.json`: id, permissions, settings schema and translations
+- `manifest.json`: id, permissions, admin settings and translations
 - `src/index.js`: slots, hooks and `activate`, wired to the host API
 - `src/lib/`: plugin logic (SFTPGo client, errors, paths, connection)
 - `src/ui/`: slots, built with the host's UI kit (`@plugin-host/ui`)

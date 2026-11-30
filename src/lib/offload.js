@@ -3,29 +3,24 @@
 
 import { UPLOAD_LIMIT } from './client.js';
 import { SftpgoError } from './errors.js';
-import { joinPath, normalizePath } from './paths.js';
+import { joinPath } from './paths.js';
 import { planUpload } from './save.js';
 import { linkBlock, shareEntries } from './shares.js';
 import { storedAccount } from './connection.js';
 
-const MB = 1024 * 1024;
+/** From this size on, an attachment is offered as a link. */
+export const LARGE_FILE = 10 * 1024 * 1024;
+const FOLDER = '/Mail attachments';
 
-/** The folder for today's offloaded files: <uploadFolder>/<YYYY-MM-DD>. */
-export function offloadFolder(settings, now = new Date()) {
-  const base = String(settings?.uploadFolder ?? '').trim() || 'Mail attachments';
+/** The folder for today's offloaded files: Mail attachments/<YYYY-MM-DD>. */
+export function offloadFolder(now = new Date()) {
   const pad = (x) => String(x).padStart(2, '0');
-  const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  let root;
-  try { root = normalizePath('/' + base); } catch { root = '/Mail attachments'; }
-  return joinPath(root, day);
+  return joinPath(FOLDER, `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
 }
 
-/** Whether to offer: on in the settings, connected, and at or above the size. */
+/** Whether to offer: a large file, and Drive connected. */
 export async function shouldOffer(api, file) {
-  const settings = api.plugin?.settings ?? {};
-  if (settings.offerLargeUpload === false || !file) return false;
-  const threshold = Math.max(1, Number(settings.largeFileMb) || 10) * MB;
-  if ((Number(file.size) || 0) < threshold) return false;
+  if (!file || (Number(file.size) || 0) < LARGE_FILE) return false;
   const account = await storedAccount(api).catch(() => null);
   return !!account?.connected;
 }

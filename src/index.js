@@ -2,8 +2,8 @@
 //
 // Every request to SFTPGo goes through the webmail's secret proxy with the
 // "sftpgo" credential (an SFTPGo user API key), so the key never reaches the
-// plugin. M1: connection and settings (F1). M2: attach from SFTPGo (F2),
-// save attachments and messages to SFTPGo (F4). F6: the SFTPGo page.
+// plugin. M1: connection (F1). M2: attach from SFTPGo (F2),
+// save attachments and messages to SFTPGo (F4). F6: the SFTPGo page. No settings (F1).
 
 import { getApi, setApi } from './lib/host.js';
 import { emlName } from './lib/save.js';
@@ -12,7 +12,6 @@ import { errorText } from './lib/errors.js';
 import { shouldOffer } from './lib/offload.js';
 import { requestBlock } from './lib/requests.js';
 import { refreshCommands } from './lib/commands.js';
-import { SettingsSection } from './ui/settings-section.js';
 import { PluginDialog } from './ui/dialog.js';
 import { FilesPage } from './ui/files-page.js';
 import { PAGE_ID, SECTIONS, openRoute } from './lib/routes.js';
@@ -86,7 +85,7 @@ export async function onAction(api, { surface, actionId, context } = {}) {
 
 /**
  * F3: a file the user attaches in the composer (onBeforeBlobUpload hands over
- * its staged id). From the size in the settings on, offer to put it in SFTPGo
+ * its staged id). From 10 MB on, offer to put it in SFTPGo
  * and add a link instead. Returns the composer's ExternalAttachmentResult, or
  * undefined to attach as usual. Closing the dialog leaves the file out.
  */
@@ -114,7 +113,6 @@ export const hooks = {
 };
 
 export const slots = {
-  'settings-section': { component: SettingsSection },
   'plugin-dialog': { component: PluginDialog },
   // fill: the frame takes the whole content area; the app scrolls its own parts.
   'app-page': { component: FilesPage, fill: true },

@@ -29,15 +29,12 @@ export function expiresAtFrom(date) {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59).getTime();
 }
 
-/** Starting options from the user's settings. */
-export function defaultShareOptions(settings) {
-  const usePassword = settings?.passwordProtect !== false;
-  return {
-    usePassword,
-    password: usePassword ? generatePassword() : '',
-    includePassword: false,
-    expireDate: dateInDays(settings?.expiryDays ?? 14),
-  };
+/** How long a new link lasts unless the person changes it in the dialog. */
+export const LINK_DAYS = 14;
+
+/** Starting options of a new link: a password, and an end date. */
+export function defaultShareOptions() {
+  return { usePassword: true, password: generatePassword(), includePassword: false, expireDate: dateInDays(LINK_DAYS) };
 }
 
 /**

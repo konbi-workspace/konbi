@@ -13,10 +13,10 @@ import { ShareOptions, shareOptionsValid } from './share-options.js';
 export function OffloadDialog({ api, client, onResult, report, fileId, name, size }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.();
-  const [share, setShare] = useState(() => defaultShareOptions(api.plugin?.settings));
+  const [share, setShare] = useState(() => defaultShareOptions());
   const [state, setState] = useState({ phase: 'ask' });
   const abortRef = useRef(null);
-  const folder = offloadFolder(api.plugin?.settings);
+  const folder = offloadFolder();
   const tooBig = size > UPLOAD_LIMIT;
 
   useEffect(() => () => abortRef.current?.abort(), []);

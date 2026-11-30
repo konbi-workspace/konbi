@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../test-utils/fake-api.mjs';
-import { adminServer, approveServer, connectWithKey as connect, disconnect, getConnection, pollFlow, startFlow } from '../src/lib/connection.js';
+import { adminServer, approveServer, connectWithKey as connect, getConnection, pollFlow, startFlow } from '../src/lib/connection.js';
 
 const listing = async () => ({ status: 200, ok: true, headers: {}, body: [{ name: 'a', mode: 420, size: 1 }] });
 
@@ -98,14 +98,4 @@ describe('sign-in flow', () => {
     await expect(pollFlow(one(404), flow, { signal: ctrl.signal })).rejects.toMatchObject({ code: 'cancelled' });
   });
 
-  it('revokes the key on the server before forgetting it', async () => {
-    const api = fakeApi({ handlers: {
-      'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }],
-      'proxy.fetch': async () => ({ status: 200, ok: true, headers: {}, body: '{"revoked":true}' }),
-    } });
-    await disconnect(api);
-    const [, url, init] = api.calls('proxy.fetch')[0].args;
-    expect([url, init.method]).toEqual([`${O}/konbi-connect/revoke`, 'POST']);
-    expect(api.calls('proxy.disconnect')).toHaveLength(1);
-  });
 });

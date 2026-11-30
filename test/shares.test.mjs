@@ -48,9 +48,8 @@ describe('shares', () => {
     expect(p).toHaveLength(16);
     expect(p).not.toMatch(/[0O1lI]/);
   });
-  it('defaults from the settings', () => {
-    expect(defaultShareOptions({ passwordProtect: false, expiryDays: 0 })).toMatchObject({ usePassword: false, password: '', expireDate: '' });
-    const d = defaultShareOptions({});
+  it('starts a link with a password and an end date', () => {
+    const d = defaultShareOptions();
     expect(d.usePassword).toBe(true);
     expect(d.password).toHaveLength(16);
     expect(d.expireDate).toBe(dateInDays(14));
@@ -69,21 +68,17 @@ describe('shares', () => {
 });
 
 describe('offload (F3)', () => {
-  it('puts files in a folder per day under the setting', async () => {
+  it('puts files in a folder per day', async () => {
     const { offloadFolder } = await import('../src/lib/offload.js');
-    const d = new Date(2026, 10, 26);
-    expect(offloadFolder({}, d)).toBe('/Mail attachments/2026-11-26');
-    expect(offloadFolder({ uploadFolder: 'Out/Big' }, d)).toBe('/Out/Big/2026-11-26');
-    expect(offloadFolder({ uploadFolder: '../x' }, d)).toBe('/Mail attachments/2026-11-26');
+    expect(offloadFolder(new Date(2026, 10, 26))).toBe('/Mail attachments/2026-11-26');
   });
-  it('offers only from the size on, when on and connected', async () => {
+  it('offers only from 10 MB on, when connected', async () => {
     const { shouldOffer } = await import('../src/lib/offload.js');
-    const api = (settings, connected = true) => fakeApi({ settings, handlers: { 'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected }] } });
+    const api = (connected = true) => fakeApi({ handlers: { 'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected }] } });
     const MB = 1024 * 1024;
-    expect(await shouldOffer(api({}), { size: 10 * MB })).toBe(true);
-    expect(await shouldOffer(api({}), { size: 9 * MB })).toBe(false);
-    expect(await shouldOffer(api({ offerLargeUpload: false }), { size: 50 * MB })).toBe(false);
-    expect(await shouldOffer(api({}, false), { size: 50 * MB })).toBe(false);
+    expect(await shouldOffer(api(), { size: 10 * MB })).toBe(true);
+    expect(await shouldOffer(api(), { size: 9 * MB })).toBe(false);
+    expect(await shouldOffer(api(false), { size: 50 * MB })).toBe(false);
   });
   it('uploads, shares, and returns the link block in place of the file', async () => {
     const { offloadFile } = await import('../src/lib/offload.js');
@@ -110,10 +105,10 @@ describe('command palette (F8)', () => {
 
 describe('request files (F5)', () => {
   it('makes the folder and a write share to it, with the upload page URL', async () => {
-    const { createRequest, requestBlock, requestRoot } = await import('../src/lib/requests.js');
+    const { createRequest, requestBlock, REQUEST_ROOT } = await import('../src/lib/requests.js');
     const api = server();
     const link = await createRequest(createClient(api, 'https://f'), {
-      root: requestRoot({}), name: 'From Bob', maxUses: 3, options: { usePassword: true, password: 'pw-12345678', includePassword: true, expireDate: '' },
+      root: REQUEST_ROOT, name: 'From Bob', maxUses: 3, options: { usePassword: true, password: 'pw-12345678', includePassword: true, expireDate: '' },
     });
     expect(link).toMatchObject({ folder: '/Mail attachments/Requests/From Bob', url: 'https://f/web/client/pubshares/AbC123/upload' });
     const [mkdir, share] = api.calls('proxy.fetch').map((c) => c.args);

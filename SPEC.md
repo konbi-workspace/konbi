@@ -71,7 +71,7 @@ src/lib/save.js           mail to SFTPGo
 src/lib/shares.js         share links (read and upload scope)
 src/lib/format.js         sizes, dates, link blocks for the message body
 src/lib/errors.js         SFTPGo and proxy errors turned into user messages
-src/ui/*.js               dialogs, picker, page, settings section (UI kit only)
+src/ui/*.js               dialogs, picker, page (UI kit only)
 test/*.test.mjs           unit tests against test-utils/fake-api.mjs
 ```
 
@@ -112,8 +112,8 @@ Setting it up:
 1. An SFTPGo admin enables **Allow API key authentication** on the user (or
    their group), and creates an API key with **scope user** that is
    associated with that user.
-2. In Bulwark, under Settings > Plugins > SFTPGo, the user chooses
-   **Connect SFTPGo**. The host's dialog asks for the server and the key.
+2. In Bulwark, with the admin setting `signIn` off, the user chooses
+   **Connect** in the Drive app. The host's dialog asks for the server and the key.
    If the admin set `serverUrl` (see §7), the server is fixed and isn't asked.
 3. The plugin checks the connection with `GET /api/v2/user/dirs?path=/` and
    shows "Connected to SFTPGo at files.example.com".
@@ -154,9 +154,8 @@ Nextcloud's Login Flow v2:
 5. The plugin polls `POST /konbi-connect/poll` with `capture: { secret:
    'api_key', username: 'username' }`: 404 while pending, 200 once. The proxy
    stores the key; the plugin never sees it.
-6. **Disconnect** calls `POST /konbi-connect/revoke` through the proxy (the key
-   in the header proves possession), which deletes the key in SFTPGo, then
-   `api.proxy.disconnect`.
+6. (Until 0.31.1 the plugin's page in Settings had **Disconnect**, which called
+   `POST /konbi-connect/revoke`. Removed with that page, F1: keys are revoked in SFTPGo.)
 
 Safeguards: `flow` and `poll` only answer requests from inside the stack's
 network (Bulwark's server), so nobody on the internet can start a flow; flows
@@ -286,17 +285,19 @@ Each feature lists its UI surface, the SFTPGo calls it makes and the
 permissions it needs. All strings shown to users live in `manifest.json` → `locales`
 (`en` and `de` at launch).
 
-### F1 Connection and settings section
-
-- **Surface:** `settings-section`.
-- **States:**
-  - Not connected: explanation and a **Connect** button.
-  - Connected: the server, plus **Disconnect** and **Use another account**.
-    With S3, it also shows the username and quota.
-  - Key rejected (401/403): "SFTPGo no longer accepts the key" and **Connect again**.
-- **Disconnect:** `api.proxy.disconnect('sftpgo')`. In v1 the key stays valid
-  in SFTPGo, and the plugin says so.
-- **Permissions:** `http:proxy`, `ui:settings-section`.
+### F1 Connection; no settings (0.32.0)
+Asked by lip: "remove every setting from drive plugins".
+- No page in the webmail's Settings (no `settings-section`, no `ui:settings-section`) and no
+  personal preferences (no `settingsSchema`). Admin settings (§7) stay: Drive can't work
+  without them.
+- Where Drive isn't connected, the app and its dialogs say so with **Connect** (or **Connect
+  again** when the key stopped working). In konbi's stack the key arrives by itself.
+- **Fixed behaviour**, the former defaults: new links have a generated password and end after
+  14 days (each share dialog can change both); attachments from 10 MB are offered as links;
+  they go to `Mail attachments/<date>/`, request folders to `Mail attachments/Requests/`.
+- There is no Disconnect any more: access ends by leaving the `files` group, or by revoking the
+  key in SFTPGo.
+- **Permissions:** `http:proxy`.
 
 ### F2 Attach from SFTPGo
 
@@ -325,15 +326,15 @@ permissions it needs. All strings shown to users live in `manifest.json` → `lo
 
 ### F3 Large attachments as links
 
-- **Hook:** `onBeforeAttachmentUpload` (intercept), for files at or above
-  `largeFileMb` (default 10) when `offerLargeUpload` is on.
+- **Hook:** `onBeforeAttachmentUpload` (intercept), for files of 10 MB
+  or more.
 - **Dialog:** "Send *name* (120 MB) as an SFTPGo link?" with three choices:
   - **Upload and share:** proceeds as described below.
   - **Attach as usual:** attaches the file normally.
   - **Cancel:** leaves the file out.
 - **Upload:**
   - Reads the file with `api.upfiles.get`.
-  - Sends it with `POST /user/files/upload?path=<uploadFolder>/<date>/<name>&mkdir_parents=true`.
+  - Sends it with `POST /user/files/upload?path=Mail attachments/<date>/<name>&mkdir_parents=true`.
   - Shows progress (`onProgress`), and the upload can be cancelled.
   - If a file of the same name exists, it uploads under the name with " (2)" (and so on) added.
   - Then creates a read share and inserts the link as in F2.
@@ -343,8 +344,7 @@ permissions it needs. All strings shown to users live in `manifest.json` → `lo
     v1, and the dialog says so.
   - Chunked upload is an SFTPGo-side change (see §10).
 - **As built (M3):** the dialog also offers **Leave it out**; closing it does
-  the same. Files go to `<uploadFolder>/<YYYY-MM-DD>/` (setting, default
-  "Mail attachments"). The Files page's uploads use the same 100 MB limit.
+  the same. Files go to `Mail attachments/<YYYY-MM-DD>/`. The Files page's uploads use the same 100 MB limit.
 - **Permissions:** `email:read`, `email:blob-read`, `http:proxy`.
 
 ### F4 Save attachments and messages to SFTPGo
@@ -370,15 +370,14 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 
 - **Entry point:** **Request files…** in the composer's Options menu (`composer-options-menu`).
 - **Dialog:**
-  - Target folder. The default is `<uploadFolder>/Requests/<recipient or subject>/`, created if missing.
+  - Target folder. The default is `Mail attachments/Requests/<recipient or subject>/`, created if missing.
   - Expiry and password (F7).
   - Optional "max uploads" (`max_tokens`).
 - **What it does:** creates a write share (scope 2, `paths` = [folder]) and
   inserts "Upload your files here: <url>" into the message.
-- **Settings:** `requestFolder` sets where these folders go.
 - **As built (0.7.0):** plugins can't read the composer's recipients or
   subject, so the folder name is suggested as "Request <date> <time>" and is
-  editable. `requestFolder` defaults to "Mail attachments/Requests". The link
+  editable. The folders go to "Mail attachments/Requests". The link
   is SFTPGo's upload page, `/web/client/pubshares/<id>/upload`; the visitor
   can't see what is already in the folder. The Shares page marks upload links.
 - **Permissions:** `ui:composer-toolbar`, `compose:write`, `http:proxy`.
@@ -448,12 +447,12 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
   so shares made from mail are easy to tell apart in SFTPGo.
 - **Description:** "Created from Bulwark Mail".
 - **Password:**
-  - On by default when `passwordProtect` is on.
+  - On by default.
   - Always on if the user has `shares-without-password-disabled`. With S3
     the plugin reads this up front and locks the toggle. Without S3 it
     remembers the 403 from SFTPGo and locks the toggle from then on.
   - Generated as 16 characters, excluding look-alike characters.
-- **Expiry:** `expiryDays` default 14; 0 means never.
+- **Expiry:** 14 days ahead; an empty date means never.
 - **As built (M3):** one share per file, so each link can be revoked on its own.
   Shares made from mail have the description "Created from Bulwark Mail".
   The "locked toggle" and "hide when sharing is disabled" parts below wait
@@ -461,8 +460,7 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 - **Disabled sharing:** if the user has `shares-disabled`, every
   "Share"/"Request" entry is hidden and **Attach copies** stays. This is
   known up front with S3; otherwise the plugin learns it from the first 403.
-  The result is cached in `api.storage`, and **Refresh** in settings
-  clears it.
+  The result is cached in `api.storage`.
 
 ### F8 Command palette
 
@@ -556,7 +554,7 @@ checks both.
 
 ```json
 "permissions": [
-  "http:proxy", "ui:settings-section", "ui:composer-toolbar", "ui:toolbar",
+  "http:proxy", "ui:composer-toolbar", "ui:toolbar",
   "ui:app-page", "ui:download-file", "ui:commands",
   "email:read", "email:blob-read", "email:blob-write",
   "compose:open", "compose:write"
@@ -586,17 +584,9 @@ carry a private type, so files dropped from the computer still go to upload.
 | `webClientUrl` | string | "" | Public base for share links, if it differs from `serverUrl` (e.g. API on an internal name). |
 | `maxAttachMb` | number | 25 | Upper bound for "Attach copies", at most the proxy's 25 MB. |
 
-### User (`settingsSchema`)
+### User
 
-| Key | Type | Default |
-|---|---|---|
-| `passwordProtect` | boolean | false |
-| `expiryDays` | number 0–365 | 14 |
-| `offerLargeUpload` | boolean | true |
-| `largeFileMb` | number 1–100 | 10 |
-| `uploadFolder` | string | `Mail attachments` |
-| `folderLayout` | select `date` \| `flat` | `date` |
-| `requestFolder` | string | `Mail attachments/Requests` |
+None (F1).
 
 ## 8. Error handling
 

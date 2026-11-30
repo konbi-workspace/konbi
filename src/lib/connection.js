@@ -154,15 +154,3 @@ export async function pollFlow(api, { endpoint, token }, { signal, intervalMs = 
     await sleep(intervalMs, signal);
   }
 }
-
-/**
- * Forgets the key here, after asking the connect service to delete it in
- * SFTPGo (works for keys from the sign-in and for admin-issued ones).
- */
-export async function disconnect(api) {
-  const account = await storedAccount(api);
-  if (account?.connected && account.origin) {
-    await sftpgoRequest(api, `${account.origin}${FLOW_PATH}/revoke`, { method: 'POST', responseType: 'text' }).catch(() => {});
-  }
-  await api.proxy.disconnect(CREDENTIAL);
-}

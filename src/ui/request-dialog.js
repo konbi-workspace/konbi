@@ -4,15 +4,15 @@ import { createElement as h, useState } from 'react';
 import { Alert, DialogButtons, Field, Heading, Input, Stack, Text } from '@plugin-host/ui';
 import { errorText } from '../lib/errors.js';
 import { defaultShareOptions } from '../lib/shares.js';
-import { createRequest, requestRoot, suggestedName } from '../lib/requests.js';
+import { createRequest, REQUEST_ROOT, suggestedName } from '../lib/requests.js';
 import { ShareOptions, shareOptionsValid } from './share-options.js';
 
 export function RequestDialog({ api, client, onResult, report }) {
   const t = api.i18n.t;
-  const root = requestRoot(api.plugin?.settings);
+  const root = REQUEST_ROOT;
   const [name, setName] = useState(suggestedName);
   const [maxUses, setMaxUses] = useState('');
-  const [options, setOptions] = useState(() => defaultShareOptions(api.plugin?.settings));
+  const [options, setOptions] = useState(() => defaultShareOptions());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 

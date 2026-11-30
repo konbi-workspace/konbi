@@ -21,7 +21,7 @@ export function PickerDialog({ api, client, onResult, report, composerId }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [showShare, setShowShare] = useState(false);
-  const [share, setShare] = useState(() => defaultShareOptions(api.plugin?.settings));
+  const [share, setShare] = useState(() => defaultShareOptions());
   const abortRef = useRef(null);
   const browser = useBrowser({ api, client, path, onError: report });
 

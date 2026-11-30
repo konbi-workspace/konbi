@@ -9,7 +9,7 @@ import { ShareOptions, shareOptionsValid } from './share-options.js';
 
 export function ShareDialog({ api, client, onResult, report, path, name, isDir }) {
   const t = api.i18n.t;
-  const [options, setOptions] = useState(() => defaultShareOptions(api.plugin?.settings));
+  const [options, setOptions] = useState(() => defaultShareOptions());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [link, setLink] = useState(null);

@@ -2,13 +2,10 @@
 // folder; anyone with the link (and the password) can put files there.
 
 import { escapeHtml, expiresAtFrom, shareName } from './shares.js';
-import { cleanName, joinPath, normalizePath } from './paths.js';
+import { cleanName, joinPath } from './paths.js';
 
-/** Where request folders go: <requestFolder> (setting), default "/Mail attachments/Requests". */
-export function requestRoot(settings) {
-  const base = String(settings?.requestFolder ?? '').trim() || 'Mail attachments/Requests';
-  try { return normalizePath('/' + base); } catch { return '/Mail attachments/Requests'; }
-}
+/** Where request folders go. */
+export const REQUEST_ROOT = '/Mail attachments/Requests';
 
 /** A suggested folder name: "Request 2026-11-26 14.05". */
 export function suggestedName(now = new Date()) {
