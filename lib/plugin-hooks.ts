@@ -842,12 +842,6 @@ export const toastHooks = {
   onNotificationClick: new HookBus(),
 };
 
-// konbi: calls a plugin started (lib/calls/controller.ts).
-export const callHooks = {
-  // Observer, one plugin at a time (emitTo): its call's state changed or it ended.
-  onCallChange: new HookBus(),
-};
-
 // §7.16 Drag & Drop Hooks
 export const dragDropHooks = {
   onDragStart: new HookBus(),
@@ -973,7 +967,7 @@ const allHookGroups = [
   taskHooks, templateHooks, vacationHooks,
   uiHooks, themeHooks, toastHooks, dragDropHooks,
   keyboardHooks, appLifecycleHooks, accountSecurityHooks, sidebarAppHooks,
-  avatarHooks, renderHooks, routerHooks, messageListTabHooks, callHooks,
+  avatarHooks, renderHooks, routerHooks, messageListTabHooks,
 ];
 
 export function removeAllPluginHooks(pluginId: string): void {

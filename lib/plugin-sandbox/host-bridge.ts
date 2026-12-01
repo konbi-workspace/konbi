@@ -512,7 +512,7 @@ export class SandboxInstance {
         const { id, method, args } = msg;
         // konbi: a page out of sight must not take the user away from what they are
         // doing. Answered as done: `false` would have the plugin open a browser tab.
-        if (this.outOfSight && (method === 'ui.openPage' || method === 'ui.openAppPage' || method === 'ui.openSettings')) {
+        if (this.outOfSight && method === 'ui.openPage') {
           this.send({ type: 'api-response', id, ok: true, result: true });
           return;
         }

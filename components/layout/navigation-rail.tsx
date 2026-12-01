@@ -31,7 +31,6 @@ import { LazyKeyboardShortcutsModal } from "@/components/lazy-keyboard-shortcuts
 import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
-import { ACCOUNT_DOT, AccountMenuEntries, useAccountMenus } from "./account-menu-entries";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
@@ -282,10 +281,6 @@ export function NavigationRail({
   const supportsFiles = client?.supportsFiles() ?? false;
   const supportsContacts = client?.supportsContacts() ?? false;
   const showRailAccountList = useSettingsStore((s) => s.showRailAccountList);
-  // konbi: in the list, the account in use opens what apps add to the account menu.
-  const appMenus = useAccountMenus();
-  const appPresence = appMenus.find((menu) => menu.presence)?.presence;
-  const appMenu = useContextMenu<null>();
   const showAccessibilityButton = useSettingsStore((s) => s.showAccessibilityButton);
   const simpleMode = useSettingsStore((s) => s.simpleMode);
   const mountainView = useSettingsStore((s) => s.interfaceLayout === 'mountain-view');
@@ -497,9 +492,7 @@ export function NavigationRail({
               href={pluginPageHref(page)}
               onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
               data-plugin-page-link={`${page.pluginId}/${page.id}`}
-              data-badge={(page.badge ?? 0) > 0 ? page.badge : undefined}
               title={page.title}
-              aria-label={(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' ? tShell("name_unread", { name: page.title, count: page.badge ?? 0 }) : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
                 "transition-colors duration-150",
@@ -514,13 +507,6 @@ export function NavigationRail({
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
                 <PageIcon className="w-5 h-5" />
-                {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (unreadCountStyle === 'dot' ? (
-                  <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
-                ) : (
-                  <span aria-hidden="true" data-testid="rail-plugin-badge" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
-                    {page.badge! > 99 ? "99+" : page.badge}
-                  </span>
-                ))}
                 {isActive && !mountainView && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
@@ -781,8 +767,7 @@ export function NavigationRail({
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
-              aria-label={(page.badge ?? 0) > 0 ? tShell("name_unread", { name: page.title, count: page.badge ?? 0 }) : collapsed ? page.title : undefined}
-              data-badge={(page.badge ?? 0) > 0 ? page.badge : undefined}
+              aria-label={collapsed ? page.title : undefined}
               // konbi: an app's tooltip is its title and nothing else (a translated title
               // beside the plugin's name would say the same app twice).
               title={page.title}
@@ -790,9 +775,6 @@ export function NavigationRail({
             >
               <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
               {!collapsed && <span className="truncate">{page.title}</span>}
-              {(page.badge ?? 0) > 0 && (collapsed
-                ? <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute top-1 end-1 w-2 h-2 rounded-full bg-red-500" />
-                : <span aria-hidden="true" data-testid="rail-plugin-badge" className="ms-auto text-xs font-semibold text-primary">{page.badge! > 99 ? "99+" : page.badge}</span>)}
             </Link>
           );
         })}
@@ -987,18 +969,16 @@ export function NavigationRail({
               return (
                 <button
                   key={account.id}
-                  onClick={(ev) => {
+                  onClick={() => {
                     if (!isActive) switchAccount(account.id);
-                    else if (appMenus.length > 0) appMenu.openContextMenuFrom(ev.currentTarget, null, "start");
                   }}
-                  aria-haspopup={isActive && appMenus.length > 0 ? "menu" : undefined}
                   className={cn(
                     "relative w-8 h-8 rounded-full transition-all flex-shrink-0",
                     isActive
                       ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
                       : "opacity-70 hover:opacity-100"
                   )}
-                  title={[`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`, isActive ? appPresence?.label : undefined].filter(Boolean).join("\n")}
+                  title={`${toUnicodeEmail(account.displayName || account.label)} (${toUnicodeEmail(account.email || account.username)})`}
                 >
                   <Avatar
                     name={accountAvatarName(account, accounts)}
@@ -1011,9 +991,6 @@ export function NavigationRail({
                     <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full bg-primary flex items-center justify-center">
                       <Check className="w-2 h-2 text-primary-foreground" />
                     </span>
-                  )}
-                  {isActive && appPresence && (
-                    <span aria-hidden="true" data-testid="account-presence" data-dot={appPresence.dot} className={cn("absolute -top-0.5 -end-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-background", ACCOUNT_DOT[appPresence.dot])} />
                   )}
                 </button>
               );
@@ -1029,20 +1006,6 @@ export function NavigationRail({
               </button>
             )}
             </div>
-
-            <ContextMenu
-              ref={appMenu.menuRef}
-              isOpen={appMenu.contextMenu.isOpen}
-              position={appMenu.contextMenu.position}
-              onClose={appMenu.closeContextMenu}
-              label={appMenus[0]?.title ?? t("switch_account")}
-            >
-              <AccountMenuEntries
-                menus={appMenus}
-                onChoose={appMenu.closeContextMenu}
-                itemClassName="w-full flex items-center gap-2 px-3 py-2 pointer-coarse:min-h-11 text-sm text-start text-foreground hover:bg-muted transition-colors"
-              />
-            </ContextMenu>
 
             {/* Sign out, with a menu */}
             <button

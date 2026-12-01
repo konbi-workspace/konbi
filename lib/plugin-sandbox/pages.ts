@@ -9,16 +9,6 @@ export interface PluginPage {
   /** Name of a host icon (see components/icons). */
   icon?: string;
   /**
-   * A count on the page's rail entry, drawn like Mail's unread count (konbi): e.g. new
-   * updates. 0 or absent shows none; the plugin calls setPages again to change it.
-   */
-  badge?: number;
-  /**
-   * Where the entry comes among the plugin pages (konbi): lower first, 0 unless set,
-   * install order among equals. A page that belongs at the end asks for 100.
-   */
-  order?: number;
-  /**
    * konbi: keep the page's frame running, out of sight, when the user goes to another
    * app, so it is there as they left it. Its `app-page` slot then gets `active`: false
    * while out of sight, when it should mark nothing as read and may not move the tab.
@@ -50,14 +40,6 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.icon !== undefined) {
       if (typeof p.icon !== 'string' || !ICON_RE.test(p.icon)) throw new Error(`pages[${i}].icon is invalid`);
       out.icon = p.icon;
-    }
-    if (p.badge !== undefined) {
-      if (typeof p.badge !== 'number' || !Number.isInteger(p.badge) || p.badge < 0 || p.badge > 99999) throw new Error(`pages[${i}].badge must be a whole number from 0`);
-      if (p.badge > 0) out.badge = p.badge;
-    }
-    if (p.order !== undefined) {
-      if (typeof p.order !== 'number' || !Number.isInteger(p.order) || Math.abs(p.order) > 1000) throw new Error(`pages[${i}].order must be a whole number from -1000 to 1000`);
-      out.order = p.order;
     }
     if (p.keepAlive !== undefined) {
       if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);
@@ -104,15 +86,14 @@ export function setPluginPageOrder(ids: string[]): void {
   changed();
 }
 
-/** Every page by its `order`, then plugins in install order. Stable between changes. */
+/** Every page, plugins in install order. Stable between changes. */
 export function allPages(): RegisteredPage[] {
   if (snapshot) return snapshot;
   const rank = (id: string) => { const i = pluginOrder.indexOf(id); return i < 0 ? pluginOrder.length : i; };
   snapshot = [...byPlugin.entries()]
     .map(([id, pages], i) => ({ r: rank(id), i, pages }))
     .sort((a, b) => a.r - b.r || a.i - b.i)
-    .flatMap((x) => x.pages)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    .flatMap((x) => x.pages);
   return snapshot;
 }
 

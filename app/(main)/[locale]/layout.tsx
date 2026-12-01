@@ -30,8 +30,6 @@ import { TotpReauthDialog } from "@/components/totp-reauth-dialog";
 import { PluginConnectDialog } from "@/components/plugins/plugin-connect-dialog";
 import { QuickRuleHost } from "@/components/filters/quick-rule-host";
 import { PluginConsentDialog } from "@/components/plugins/plugin-consent-dialog";
-import { CallHost } from "@/components/calls/call-host";
-import { chatCallsUrl } from "@/lib/chat-calls";
 import { PluginAppEvents } from "@/components/providers/plugin-app-events";
 import { PluginOAuthCallbackListener } from "@/components/providers/plugin-oauth-callback-listener";
 import { PWAInstallPrompt } from "@/components/pwa-install-prompt";
@@ -158,8 +156,6 @@ export default async function LocaleLayout({
                   <PluginAppEvents />
                   <MainWindowOnly>
                     <PluginPageNavigator />
-                    {/* konbi: calls go on above every app; nothing without CHAT_CALLS_URL. */}
-                    <CallHost url={chatCallsUrl()} />
                     <PWAInstallPrompt />
                     <AppUpdatePrompt />
                   </MainWindowOnly>

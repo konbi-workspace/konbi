@@ -151,7 +151,7 @@ const SEARCH_DATE_FIELDS = ['after', 'before'] as const;
  */
 export async function doEmailSearch(options: unknown): Promise<EmailSummary[]> {
   const method = 'email.search';
-  const opts = readObject(options, method, 'query', [...SEARCH_TEXT_FIELDS, ...SEARCH_DATE_FIELDS, 'hasAttachment', 'keyword', 'mailboxId', 'limit', 'position']);
+  const opts = readObject(options, method, 'query', [...SEARCH_TEXT_FIELDS, ...SEARCH_DATE_FIELDS, 'hasAttachment', 'mailboxId', 'limit', 'position']);
   const limit = opts.limit === undefined ? 20 : readInteger(opts.limit, method, 'limit', 1, MAX_PLUGIN_SEARCH_RESULTS);
   const position = opts.position === undefined ? 0 : readInteger(opts.position, method, 'position', 0, 1_000_000);
   const filter: Record<string, unknown> = {};
@@ -168,13 +168,7 @@ export async function doEmailSearch(options: unknown): Promise<EmailSummary[]> {
     filter[key] = date.toISOString();
   }
   if (opts.hasAttachment !== undefined) filter.hasAttachment = readBoolean(opts.hasAttachment, method, 'hasAttachment');
-  // konbi: messages carrying a keyword, e.g. a project's tag "$label:p-dupont-villa".
-  if (opts.keyword !== undefined) {
-    const keyword = readString(opts.keyword, method, 'keyword', 200).trim();
-    if (!/^[!-~]+$/.test(keyword) || /[(){\]%*"\]]/.test(keyword)) throw new Error(`${method}: keyword is not a valid IMAP/JMAP keyword`);
-    filter.hasKeyword = keyword;
-  }
-  if (Object.keys(filter).length === 0) throw new Error(`${method}: give at least one of text, from, to, subject, after, before, hasAttachment or keyword`);
+  if (Object.keys(filter).length === 0) throw new Error(`${method}: give at least one of text, from, to, subject, after, before or hasAttachment`);
   const client = sessionClient(method);
   let jmapMailboxId: string | undefined;
   let accountId: string | undefined;

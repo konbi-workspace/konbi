@@ -190,7 +190,7 @@ export function EmailHoverActions({
   const pluginTarget = useRowActionTarget(useMessageActionTarget(email), usePluginRowBadges(email));
   const pluginActionCount = usePluginActions("message-row-actions", {
     mailboxRole, accountKind: pluginTarget.accountKind, keywords: pluginTarget.keywords, badges: pluginTarget.badges,
-  }).filter((a) => !a.menuOnly).length;
+  }).length;
   const pluginContext = useMemo(() => ({ emailId: email.id }), [email.id]);
   // Team mailboxes: Assign to me, Assign to…, Unassign, Mark done / Reopen, always
   // there in a team mailbox's rows (no setting), after the configured buttons.

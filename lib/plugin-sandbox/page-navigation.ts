@@ -5,7 +5,6 @@
 // the handler PluginPageNavigator sets; without one (nothing mounted yet)
 // the request resolves to false and the plugin can open a tab instead.
 
-import { buildSettingsPath } from '@/lib/deep-links';
 import { findPage, pagePath } from './pages';
 
 /** The longest path a plugin may pass. */
@@ -41,11 +40,6 @@ export function requestPageNavigation(pluginId: string, pageId: unknown, path: u
   return navigateInApp(pagePathHref(pluginId, pageId, path));
 }
 
-/** konbi: the plugin's own page in Settings (api.ui.openSettings), under its name. */
-export function requestSettingsNavigation(pluginId: string): boolean {
-  return navigateInApp(buildSettingsPath(`plugin:${pluginId}`));
-}
-
 /** Whether something can move the tab now (the router is mounted). */
 export function canNavigateInApp(): boolean {
   return handler !== null;
@@ -71,15 +65,4 @@ export function goInApp(routerHref: string, fullHref: string): void {
 /** Test helper. */
 export function resetPageNavigation(): void {
   handler = null;
-}
-
-/**
- * konbi: a page of another installed plugin (api.ui.openAppPage). Only pages that
- * plugin registered (findPage), so the tab still never leaves the app's plugin pages.
- */
-export function requestAppPageNavigation(pluginId: unknown, pageId: unknown, path: unknown): boolean {
-  if (typeof pluginId !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(pluginId)) {
-    throw new Error('ui.openAppPage: pluginId must be a plugin id');
-  }
-  return navigateInApp(pagePathHref(pluginId, pageId, path));
 }

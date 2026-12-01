@@ -6,9 +6,9 @@ import { resumePaths, subscribeResumePaths } from '@/lib/plugin-sandbox/kept-pag
 import { usePluginStore } from '@/stores/plugin-store';
 
 /**
- * Pages plugins registered with api.ui.setPages, by their `order` (konbi) and then
- * in install order. Plugins activate in parallel, so pages are sorted by the
- * installed list rather than by when each plugin called setPages.
+ * Pages plugins registered with api.ui.setPages, in install order. Plugins
+ * activate in parallel, so pages are sorted by the installed list rather than
+ * by when each plugin called setPages.
  */
 export function usePluginPages(): RegisteredPage[] {
   const pages = useSyncExternalStore(subscribePages, allPages, allPages);
@@ -23,7 +23,7 @@ export function usePluginPages(): RegisteredPage[] {
 
 export function sortByInstallOrder(pages: RegisteredPage[], order: string[]): RegisteredPage[] {
   const rank = (id: string) => { const i = order.indexOf(id); return i < 0 ? order.length : i; };
-  return pages.map((p, i) => ({ p, i })).sort((a, b) => (a.p.order ?? 0) - (b.p.order ?? 0) || rank(a.p.pluginId) - rank(b.p.pluginId) || a.i - b.i).map((x) => x.p);
+  return pages.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p.pluginId) - rank(b.p.pluginId) || a.i - b.i).map((x) => x.p);
 }
 
 /**

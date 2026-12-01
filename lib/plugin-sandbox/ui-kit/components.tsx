@@ -20,7 +20,6 @@ import { Button as AppButton } from '@/components/ui/button';
 import { Input as AppInput } from '@/components/ui/input';
 import { getFileIconByName, getFolderIcon } from '@/components/files/file-icons';
 import { iconForName } from '@/components/icons/named';
-import { avatarColor, avatarInitials, initialsColor } from '@/lib/avatar-text';
 import { Check, ChevronDown, ChevronRight, ChevronUp, Loader2, Puzzle, Search, X } from '@/components/icons';
 import {
   isFloatingDropdownSupported,
@@ -46,45 +45,6 @@ export function Icon({ name, size = 'md', className }: { name?: string; size?: '
 /** The Files app's icon for a file name (by extension), or its folder icon. */
 export function FileIcon({ name = '', folder = false, size = 'sm' }: { name?: string; folder?: boolean; size?: 'sm' | 'md' | 'lg' }) {
   return <span className="bk inline-flex flex-shrink-0" aria-hidden="true">{folder ? getFolderIcon(size) : getFileIconByName(name, size)}</span>;
-}
-
-const AVATAR_SIZE = { xs: 'w-5 h-5 text-[0.5rem]', sm: 'w-7 h-7 text-[0.6875rem]', md: 'w-8 h-8 text-xs', lg: 'w-10 h-10 text-sm' };
-const PRESENCE_TONE = { online: 'bg-success', away: 'bg-warning', busy: 'bg-destructive', offline: 'bg-muted-foreground' };
-
-/**
- * A person as Mail shows them: the photo the plugin gives (`src`, a data: or blob:
- * address), else the app's initials in the app's colour for that address. `presence`
- * adds a status dot, named by `presenceLabel`; `ring` is the background behind the
- * avatar, which edges the dot.
- */
-export function Avatar({ name, email, src, size = 'md', presence, presenceLabel, ring = 'background', className }: {
-  name?: string; email?: string; src?: string; size?: 'xs' | 'sm' | 'md' | 'lg'; presence?: 'online' | 'away' | 'busy' | 'offline';
-  presenceLabel?: string; ring?: 'background' | 'secondary'; className?: string;
-}) {
-  const [failed, setFailed] = React.useState<string | null>(null);
-  const photo = src && src !== failed ? src : undefined;
-  const color = avatarColor(name, email);
-  return (
-    <span className={cn('bk relative inline-flex flex-shrink-0', className)}>
-      <span
-        className={cn('rounded-full inline-flex items-center justify-center overflow-hidden font-semibold select-none', AVATAR_SIZE[size])}
-        style={photo ? undefined : { backgroundColor: color, color: initialsColor(color) }}
-        title={name || email}
-        aria-hidden="true"
-      >
-        {photo ? <img src={photo} alt="" className="w-full h-full object-cover" onError={() => setFailed(photo)} /> : avatarInitials(name, email)}
-      </span>
-      {presence && (
-        <span
-          role="img"
-          aria-label={presenceLabel ?? presence}
-          title={presenceLabel ?? presence}
-          className={cn('absolute -end-px -bottom-px rounded-full border-2', size === 'xs' || size === 'sm' ? 'w-2.5 h-2.5' : 'w-3 h-3',
-            ring === 'secondary' ? 'border-secondary' : 'border-background', PRESENCE_TONE[presence])}
-        />
-      )}
-    </span>
-  );
 }
 
 /** Loader2 with animate-spin, as everywhere in the app. */

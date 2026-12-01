@@ -7,11 +7,6 @@
  *   PLUGIN_PROVISION_SECRET  shared secret (>= 32 chars) that signs each request
  *   PLUGIN_PROVISION         JSON {"<pluginId>/<credentialId>": "<service URL>", ...}
  *
- * konbi: a service may have a secret of its own, so that it can't sign requests for the
- * others: {"url": "<service URL>", "secretEnv": "<variable holding it>"} in place of the
- * URL. Such a service gets nothing while that variable is missing or short; the shared
- * secret is never used for it.
- *
  * The request is POST {pluginId, credentialId, username, ts} with
  * X-Provision-Signature: hex HMAC-SHA256(secret, body). `username` is the
  * account Stalwart authenticated for this session; a plugin can't choose it.
@@ -29,33 +24,18 @@ const TIMEOUT_MS = 20_000;
 const failures = new Map<string, number>();
 const inflight = new Map<string, Promise<boolean>>();
 
-export interface ProvisionService { url: string; secret: string }
-
-function serviceUrl(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  try {
-    const u = new URL(value);
-    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-export function provisionConfig(env: NodeJS.ProcessEnv = process.env): { services: Record<string, ProvisionService> } | null {
-  if (!env.PLUGIN_PROVISION) return null;
+export function provisionConfig(env: NodeJS.ProcessEnv = process.env): { secret: string; services: Record<string, string> } | null {
+  const secret = env.PLUGIN_PROVISION_SECRET ?? '';
+  if (secret.length < 32 || !env.PLUGIN_PROVISION) return null;
   let raw: unknown;
   try { raw = JSON.parse(env.PLUGIN_PROVISION); } catch { return null; }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const services: Record<string, ProvisionService> = {};
+  const services: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (!/^[a-z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(k)) continue;
-    const own = v && typeof v === 'object' ? v as { url?: unknown; secretEnv?: unknown } : null;
-    const url = serviceUrl(own ? own.url : v);
-    const name = own ? own.secretEnv : 'PLUGIN_PROVISION_SECRET';
-    const secret = typeof name === 'string' ? env[name] ?? '' : '';
-    if (url && secret.length >= 32) services[k] = { url, secret };
+    if (typeof v !== 'string' || !/^[a-z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(k)) continue;
+    try { const u = new URL(v); if (u.protocol === 'http:' || u.protocol === 'https:') services[k] = u.toString(); } catch { /* skip */ }
   }
-  return Object.keys(services).length ? { services } : null;
+  return { secret, services };
 }
 
 export function sign(secret: string, body: string): string {
@@ -69,8 +49,9 @@ export function canProvision(pluginId: string, credentialId: string): boolean {
 /** Gets and stores the user's key when it's missing. true when one is stored now. */
 export function provisionUserCredential(user: VaultUser, pluginId: string, credentialId: string,
   fetcher: typeof fetch = fetch): Promise<boolean> {
-  const service = provisionConfig()?.services[`${pluginId}/${credentialId}`];
-  if (!service) return Promise.resolve(false);
+  const config = provisionConfig();
+  const url = config?.services[`${pluginId}/${credentialId}`];
+  if (!config || !url) return Promise.resolve(false);
   const key = `${user.username}\u0000${user.serverUrl}\u0000${pluginId}/${credentialId}`;
   const failed = failures.get(key);
   if (failed && Date.now() - failed < FAIL_TTL_MS) return Promise.resolve(false);
@@ -82,9 +63,9 @@ export function provisionUserCredential(user: VaultUser, pluginId: string, crede
       const spec = await declaredUserCredential(pluginId, credentialId);
       if (!spec) return false;
       const body = JSON.stringify({ pluginId, credentialId, username: user.username, ts: Math.floor(Date.now() / 1000) });
-      const res = await fetcher(service.url, {
+      const res = await fetcher(url, {
         method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { 'content-type': 'application/json', 'x-provision-signature': sign(service.secret, body) },
+        headers: { 'content-type': 'application/json', 'x-provision-signature': sign(config.secret, body) },
       });
       if (!res.ok) { failures.set(key, Date.now()); return false; }
       const data = await res.json() as { secret?: unknown; origin?: unknown; username?: unknown };

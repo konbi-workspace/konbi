@@ -16,7 +16,6 @@ import { dispatchApiCall } from '../plugin-sandbox/host-api';
 import { actionsFor, resetActions, runAction, checkActions } from '../plugin-sandbox/actions';
 import { dayLabelsByDate, resetDayLabels } from '../plugin-sandbox/day-labels';
 import { allPages, resetPages } from '../plugin-sandbox/pages';
-import { allAccountMenus, resetAccountMenus } from '@/lib/plugin-sandbox/account-menu';
 import { onPanelRequest, resetPanelRequests } from '../plugin-sandbox/panel-requests';
 import { onPageNavigation, resetPageNavigation } from '../plugin-sandbox/page-navigation';
 import { onOpenTask, resetOpenTask } from '../plugin-sandbox/open-task';
@@ -153,24 +152,6 @@ describe('day labels and pages', () => {
 
     expect(allPages()).toEqual([expect.objectContaining({ pluginId: 'p1', id: 'files', title: 'Nextcloud' })]);
     await expect(dispatchApiCall(plugin({ permissions: ['ui:app-page'] }), 'ui.setPages', [[{ id: 'A B', title: 'x' }]])).rejects.toThrow(/id/);
-  });
-
-  it('registers account menu entries behind ui:app-page', async () => {
-    const menu = { items: [{ id: 'away', label: 'Away' }] };
-    await expect(dispatchApiCall(plugin(), 'ui.setAccountMenu', [menu])).rejects.toThrow(/lacks permission/);
-    await dispatchApiCall(plugin({ permissions: ['ui:app-page'] }), 'ui.setAccountMenu', [menu]);
-    expect(allAccountMenus()).toEqual([{ ...menu, pluginId: 'p1' }]);
-    resetAccountMenus();
-  });
-
-  it('opens a plugin’s own settings page, behind ui:settings-section', async () => {
-    resetPageNavigation();
-    const seen: string[] = [];
-    onPageNavigation((href) => { seen.push(href); });
-    await expect(dispatchApiCall(plugin(), 'ui.openSettings', [])).rejects.toThrow(/lacks permission/);
-    await expect(dispatchApiCall(plugin({ permissions: ['ui:settings-section'] }), 'ui.openSettings', ['security'])).resolves.toBe(true);
-    expect(seen).toEqual(['/settings/plugin%3Ap1']);
-    resetPageNavigation();
   });
 
   describe('ui.openPage', () => {

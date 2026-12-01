@@ -393,7 +393,7 @@ async function eventForMutation(client: IJMAPClient, method: string, id: string)
 // ─── Writing events ───────────────────────────────────────────
 
 const EVENT_FIELDS = [
-  'title', 'description', 'start', 'end', 'duration', 'timeZone', 'isAllDay', 'location', 'calendarId', 'participants', 'repeat', 'keywords',
+  'title', 'description', 'start', 'end', 'duration', 'timeZone', 'isAllDay', 'location', 'calendarId', 'participants', 'repeat',
 ] as const;
 const CREATE_FIELDS = [...EVENT_FIELDS, 'uid'] as const;
 
@@ -496,7 +496,6 @@ export async function doCalendarCreateEvent(input: unknown, pluginId = 'unknown'
     if (p.participants) Object.assign(event, p);
   }
   if (data.repeat !== undefined) event.recurrenceRules = recurrenceOf(data.repeat, method);
-  if (data.keywords !== undefined) event.keywords = eventKeywordsOf(data.keywords, method);
 
   const created = await useCalendarStore.getState().createEvent(client, event, false);
   return created ? eventToView(created) : null;
@@ -521,7 +520,6 @@ export async function doCalendarUpdateEvent(id: unknown, patch: unknown): Promis
   const location = data.location !== undefined ? readString(data.location, method, 'location', MAX_LOCATION, { trim: true }) : undefined;
   if (data.participants !== undefined) Object.assign(updates, participantsOf(data.participants, method));
   if (data.repeat !== undefined) updates.recurrenceRules = recurrenceOf(data.repeat, method);
-  if (data.keywords !== undefined) updates.keywords = eventKeywordsOf(data.keywords, method);
 
   const client = sessionClient(method);
   if (data.calendarId !== undefined) {
@@ -557,21 +555,6 @@ export async function doCalendarDeleteEvent(id: unknown): Promise<void> {
   const client = sessionClient(method);
   await eventForMutation(client, method, eventId);
   await useCalendarStore.getState().deleteEvent(client, eventId, false);
-}
-
-/**
- * konbi: an event's keywords, as a whole list (e.g. a project's tag "$label:p-dupont-villa").
- * Null when the list is empty, which removes them all.
- */
-const MAX_EVENT_KEYWORDS = 10;
-function eventKeywordsOf(value: unknown, method: string): Record<string, boolean> | null {
-  if (!Array.isArray(value) || value.length > MAX_EVENT_KEYWORDS) throw new Error(`${method}: keywords must be a list of at most ${MAX_EVENT_KEYWORDS}`);
-  const out: Record<string, boolean> = {};
-  for (const k of value) {
-    if (typeof k !== 'string' || !/^[!-~]{1,200}$/.test(k)) throw new Error(`${method}: keywords must be short printable words`);
-    out[k] = true;
-  }
-  return Object.keys(out).length ? out : null;
 }
 
 // ─── Tasks ────────────────────────────────────────────────────

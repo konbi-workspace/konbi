@@ -308,9 +308,6 @@ export const HOOK_CATALOG = {
   onToastDismiss: H('notifications', 'observer', 'ui:notifications', '{ id }', 'when a toast is dismissed'),
   onNotificationClick: H('notifications', 'observer', 'ui:notifications', '{ tag }', 'when a notification the plugin showed, or one from the app, is clicked'),
 
-  // ─── Calls (konbi) ─────────────────────────────────────────
-  onCallChange: H('app', 'observer', 'ui:calls', '{ id, status: "joining" | "connected" | "reconnecting" | "ended", reason? }', 'when a call the plugin started changes or ends'),
-
   // ─── App lifecycle ─────────────────────────────────────────
   onAppReady: H('app', 'observer', 'app:lifecycle', '{ accountId }', 'once after the app has started and the mail data is loaded'),
   onVisibilityChange: H('app', 'observer', 'app:lifecycle', '{ visible }', 'when the tab is hidden or shown'),

@@ -28,8 +28,6 @@ export const HIGH_RISK_PERMISSIONS: ReadonlySet<string> = new Set([
   'links:check',
   'filters:write',
   'http:proxy',
-  // konbi: puts the user into calls, which can take their microphone.
-  'ui:calls',
   // Reads everything the user writes, as they write it, and may send it on.
   'compose:check',
   // A plugin can point the reply-to of a sender address elsewhere, so

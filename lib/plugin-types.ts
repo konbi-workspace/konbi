@@ -591,11 +591,6 @@ export interface CalendarEventInput {
   /** From `api.calendar.listCalendars()`. Defaults to the default calendar. */
   calendarId?: string;
   /**
-   * konbi: the event's keywords as a whole list, at most 10, e.g. a project's
-   * tag. An empty array removes them. See CalendarEventView.keywords.
-   */
-  keywords?: string[];
-  /**
    * Attendees, at most 50, stored with the user as organizer. No invitation
    * is sent; the user can send them from the event. An empty array removes
    * them.
@@ -1752,9 +1747,6 @@ export const ALL_PERMISSIONS = [
   // Show one of the plugin's frames in the toasts' stack, for something to
   // notice while working, such as a call (api.ui.showNotice).
   'ui:notices',
-  // konbi: ask the user to join a voice or video call and, once they agree,
-  // hand the webmail the call's token and key (api.calls).
-  'ui:calls',
   // See every web link the user opens, with its text, and stop it or open
   // another address instead (onBeforeExternalLink).
   'links:check',

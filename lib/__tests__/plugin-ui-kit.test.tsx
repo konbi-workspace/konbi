@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { avatarColor } from '@/lib/avatar-text';
 
 // The plugin UI kit (`@plugin-host/ui`): the app's controls for plugin
 // iframes. These tests hold it to the app's components, so a restyle of the
@@ -215,25 +214,6 @@ describe('plugin UI kit components', () => {
     const { createPortal } = req('react-dom') as { createPortal: () => void };
     expect(() => createPortal()).toThrow(/only works in a slot frame/);
     expect((req('react-dom') as { then?: unknown }).then).toBeUndefined();
-  });
-});
-
-describe('Avatar', () => {
-  it('shows the initials and colour Mail gives the same address', () => {
-    const { container } = render(<kit.Avatar name="Alice Martin" email="Alice@example.com" presence="away" presenceLabel="Away" />);
-    const face = container.querySelector('[aria-hidden="true"]') as HTMLElement;
-    expect(face.textContent).toBe('AM');
-    expect(face.style.backgroundColor).toBe((render(<div style={{ backgroundColor: avatarColor('Alice Martin', 'alice@example.com') }} />).container.firstChild as HTMLElement).style.backgroundColor);
-    expect(screen.getByRole('img', { name: 'Away' })).toBeTruthy();
-  });
-
-  it('shows the photo it is given, and the initials again if that fails', () => {
-    const { container } = render(<kit.Avatar name="Bob" src="data:image/png;base64,broken" />);
-    const image = container.querySelector('img') as HTMLImageElement;
-    expect(image).toBeTruthy();
-    fireEvent.error(image);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.textContent).toBe('BO');
   });
 });
 
