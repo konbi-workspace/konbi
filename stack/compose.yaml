@@ -54,10 +54,10 @@ services:
     depends_on: [lldap]
 
   bulwark:
-    # Our fork (konbi-bulwark): 1.22.1 plus what the core needs (the one sign-in,
-    # automatic plugin keys, plugin pages kept). Build, in the clone:
-    # git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi25 -
-    image: konbi-bulwark:1.22.1-konbi25
+    # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
+    # Production sets this to a fully qualified image with an immutable tag or digest.
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi25}
+    pull_policy: missing
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
