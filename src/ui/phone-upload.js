@@ -12,6 +12,7 @@ const style = {
 };
 
 export function PhoneUploadButton({ label, onClick, disabled = false, testid }) {
-  return h(Button, { size: 'icon-lg', 'aria-label': label, title: label, disabled, onClick, style, 'data-testid': testid },
+  // rounded-full replaces the kit's rounded-md, which a theme may restyle into a square.
+  return h(Button, { size: 'icon-lg', className: 'rounded-full', 'aria-label': label, title: label, disabled, onClick, style, 'data-testid': testid },
     h(Icon, { name: 'upload', size: 'lg', className: 'h-6 w-6' }));
 }
