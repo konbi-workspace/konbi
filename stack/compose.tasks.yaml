@@ -3,6 +3,10 @@
 # "Optional parts"). Off, the webmail's own tasks are back (in the calendar, kept by Stalwart,
 # synced over CalDAV); on, they are hidden. Each side keeps its own tasks: none are copied.
 services:
+  caddy:
+    volumes:                          # tasks.<domain>/dav/
+      - ./caddy/parts/tasks.caddy:/etc/caddy/parts/tasks.caddy:ro
+
   # What sftpgo-hooks is told when Tasks is on: accounts, phone passwords and the mail relay.
   sftpgo-hooks:
     environment:

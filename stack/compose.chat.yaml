@@ -1,9 +1,25 @@
 # Chat (bulwark-chatto), an optional part of the stack: off unless this file is named in .env.
 # Turn it on or off with: python3 -I scripts/modules.py on|off chat  (README, "Optional parts").
 # Off, no Chat container runs and no call port is open; its volumes and settings stay.
-# The base file keeps what does nothing without it: Caddy's routes, and Bulwark's list of
-# key services and origins for the plugin, which is switched off with it.
+# Caddy's routes for it are added here; the webmail's permission to call it comes from
+# PART_ORIGINS and PART_PROVISION in .env (scripts/modules.py).
 services:
+  caddy:
+    environment:
+      # Chat's own site, chat.<domain>: ":8443" is inside the Docker network only. Set
+      # CHAT_PORT_SUFFIX= (empty) in .env to make it public, for Chatto's own apps.
+      CHAT_PORT_SUFFIX: ${CHAT_PORT_SUFFIX-:8443}
+      # Call signalling from outside: ":9443" is published nowhere. compose.calls.yaml empties it.
+      CALLS_PORT_SUFFIX: ":9443"
+    volumes:
+      - ./caddy/parts/chat.caddy:/etc/caddy/parts/chat.caddy:ro
+      - ./caddy/parts/chat-mail.caddy:/etc/caddy/parts/mail/chat.caddy:ro
+    networks:
+      default:
+        aliases:
+          - chat.${BASE_DOMAIN}
+          - calls.${BASE_DOMAIN}
+
   # What the rest of the stack is told when Chat is on.
   bulwark:
     environment:

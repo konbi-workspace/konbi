@@ -36,9 +36,11 @@ access_control:
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
     - domain: photos.{{ env "BASE_DOMAIN" }}
       policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
+{{- if env "NEWS_SITE" }}
     - domain: news.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
       policy: two_factor   # listmonk's own admin UI and API (Caddy sends only /admin and /api here)
+{{- end }}
 
 session:
   # A working day, as long as the webmail's own session; "Remember me" keeps it a month.

@@ -1,0 +1,4 @@
+# Inside the mail site, mounted by compose.chat.yaml. Chat's live updates (chat-relay).
+handle /chat-relay {
+	reverse_proxy chat-relay:8080
+}

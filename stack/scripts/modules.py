@@ -13,6 +13,15 @@ ENV = HERE / ".env"
 CALLS = "compose.calls.yaml"                       # Chat's: with it when CALLS_PUBLIC_IP is set
 PARTS = {name: f"compose.{name}.yaml" for name in ("ai", "projects", "tasks", "chat", "news")}   # id = the plugin's
 NEEDS = {"projects": "tasks"}                      # each project has a task list
+HOOKS, CHAT = "http://sftpgo-hooks:8003/provision", "http://chat-service:8003/provision"
+# What the webmail needs for a part's app, added to compose.yaml's own through .env:
+# the addresses its plugin may call, and who hands out its keys.
+WEBMAIL = {
+    "ai": ([], {"ai/service": HOOKS}),
+    "projects": ([], {"projects/service": HOOKS}),
+    "tasks": (["http://vikunja:3456"], {"tasks/vikunja": HOOKS, "tasks/caldav": HOOKS}),
+    "chat": (["http://chatto:4000", "http://chat-service:8005"], {"chat/api": CHAT, "chat/tickets": CHAT}),
+}
 
 def settings():
     return dict(re.findall(r"(?m)^([A-Z_][A-Z0-9_]*)=([^#\s]*)", ENV.read_text()))
@@ -28,6 +37,7 @@ def files_for(listed, parts, env):
 def compose(files, *args, capture=False):
     """docker compose with exactly these files, whatever .env or the shell name."""
     env = {k: v for k, v in os.environ.items() if k != "COMPOSE_FILE"}
+    env.update(webmail_values(files))
     cmd = ["docker", "compose", *(a for f in files for a in ("-f", f)), *args]
     done = subprocess.run(cmd, cwd=HERE, env=env, text=True, stdout=subprocess.PIPE if capture else None)
     if done.returncode: sys.exit(f"failed: {' '.join(cmd)}")
@@ -36,11 +46,24 @@ def compose(files, *args, capture=False):
 def config(files):
     return json.loads(compose(files, "config", "--format", "json", capture=True))
 
+def webmail_values(files):
+    """PART_ORIGINS and PART_PROVISION for the parts these files switch on. Each starts with a
+    comma: it continues a list in compose.yaml."""
+    on = [name for name, file in PARTS.items() if file in files and name in WEBMAIL]
+    origins = "".join("," + origin for name in on for origin in WEBMAIL[name][0])
+    keys = "".join(f',"{kind}":"{url}"' for name in on for kind, url in WEBMAIL[name][1].items())
+    return {"PART_ORIGINS": origins, "PART_PROVISION": keys}
+
 def remember(files):
-    """COMPOSE_FILE in .env: what a plain `docker compose` uses from now on."""
-    line = "COMPOSE_FILE=" + ":".join(files)
-    text, found = re.subn(r"(?m)^COMPOSE_FILE=.*$", line, ENV.read_text())
-    ENV.write_text(text if found else text.rstrip("\n") + "\n" + line + "\n")
+    """In .env, what a plain `docker compose` uses from now on: the compose files, and what
+    the webmail may call for them."""
+    text = ENV.read_text()
+    values = {"COMPOSE_FILE": ":".join(files), **{k: f"'{v}'" if v else "" for k, v in webmail_values(files).items()}}
+    for key, value in values.items():
+        line = f"{key}={value}"
+        text, found = re.subn(rf"(?m)^{key}=.*$", lambda m: line, text)
+        if not found: text = text.rstrip("\n") + "\n" + line + "\n"
+    ENV.write_text(text)
 
 class Busy(Exception):
     pass

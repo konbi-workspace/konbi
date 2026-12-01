@@ -1,0 +1,13 @@
+# Mounted into Caddy by compose.tasks.yaml: only while Tasks is on.
+
+# Tasks: only CalDAV is public (phones, Thunderbird...); the app itself lives in Mail.
+tasks.{$BASE_DOMAIN} {
+	redir /.well-known/caldav /dav/ 301
+	@dav path /dav /dav/*
+	handle @dav {
+		reverse_proxy vikunja:3456
+	}
+	handle {
+		respond "Tasks live in konbi Mail." 404
+	}
+}

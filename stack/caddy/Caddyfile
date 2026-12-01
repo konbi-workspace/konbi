@@ -2,6 +2,8 @@
 # Every site compresses (encode): the server is in Singapore, and the editors'
 # scripts are megabytes (EdenText 2.5 MB, Excalidraw 1.3 MB uncompressed).
 
+# The sites of optional parts are in parts/<part>.caddy: each part's compose file mounts its own.
+
 (authelia) {
 	forward_auth authelia:9091 {
 		uri /api/authz/forward-auth
@@ -16,48 +18,10 @@ auth.{$BASE_DOMAIN} {
 
 mail.{$BASE_DOMAIN} {
 	encode zstd gzip
-	# Chat's live updates (chat-relay).
-	handle /chat-relay {
-		reverse_proxy chat-relay:8080
-	}
+	# What a part that is on adds to this site (parts/mail/).
+	import /etc/caddy/parts/mail/*.caddy
 	handle {
 		reverse_proxy bulwark:3000
-	}
-}
-
-# Chat (Chatto): its own web and mobile apps; the plugin doesn't come this way. Port 8443
-# isn't published, so only containers reach it until CHAT_PORT_SUFFIX is emptied (.env).
-chat.{$BASE_DOMAIN}{$CHAT_PORT_SUFFIX} {
-	encode zstd gzip
-	# No password from outside (bulwark-chatto SPEC 5.2): people sign in with Authelia, and
-	# only konbi's account service uses passwords, directly. Under /auth, only what that
-	# sign-in and a session need is passed on, so a new route there starts refused.
-	@auth {
-		path /auth /auth/*
-		not path /auth/providers/* /auth/browser/csrf /auth/browser/session/renew /auth/browser/logout /auth/logout /auth/revoke-token /auth/browser/revoke-bearer-session
-	}
-	respond @auth 403
-	# The calls that take or change a password, or set the server up. And no debug pages.
-	@refused path /api/connect/chatto.api.v1.MyAccountService/ChangePassword /api/connect/chatto.api.v1.MyAccountService/StartExternalIdentityLink /api/connect/chatto.api.v1.MyAccountService/DisconnectExternalIdentity /api/connect/chatto.admin.v1.AdminUserService/ChangeUserPassword /api/connect/chatto.auth.v1.ServerSetupService/* /debug/* /metrics
-	respond @refused 403
-	reverse_proxy chatto:4000
-}
-
-# Call signalling (LiveKit) inside the Docker network: Chatto's server API and its own web app.
-calls.{$BASE_DOMAIN}:8443 {
-	reverse_proxy chat-livekit:7880
-}
-
-# Call signalling from outside (compose.calls.yaml): only the paths a participant's client
-# uses, each needing a token Chat gave them. LiveKit's server API (/twirp) and all else is
-# not found. Port 9443 is published nowhere.
-calls.{$BASE_DOMAIN}{$CALLS_PORT_SUFFIX::9443} {
-	@signal path /rtc /rtc/*
-	handle @signal {
-		reverse_proxy chat-livekit:7880
-	}
-	handle {
-		respond 404
 	}
 }
 
@@ -99,20 +63,6 @@ photos.{$BASE_DOMAIN} {
 	}
 }
 
-news.{$BASE_DOMAIN} {
-	encode zstd gzip
-	# Recipients reach only listmonk's public pages; the admin UI and API need Authelia
-	# (Bulwark's plugin calls the API internally, not through here).
-	@admin path /admin /admin/* /api/*
-	handle @admin {
-		import authelia
-		reverse_proxy listmonk:9000
-	}
-	handle {
-		reverse_proxy listmonk:9000
-	}
-}
-
 draw.{$BASE_DOMAIN} {
 	encode zstd gzip
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
@@ -151,14 +101,4 @@ dav.{$BASE_DOMAIN} {
 	reverse_proxy sftpgo:10080
 }
 
-# Tasks: only CalDAV is public (phones, Thunderbird...); the app itself lives in Mail.
-tasks.{$BASE_DOMAIN} {
-	redir /.well-known/caldav /dav/ 301
-	@dav path /dav /dav/*
-	handle @dav {
-		reverse_proxy vikunja:3456
-	}
-	handle {
-		respond "Tasks live in konbi Mail." 404
-	}
-}
+import /etc/caddy/parts/*.caddy

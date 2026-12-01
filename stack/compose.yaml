@@ -10,8 +10,6 @@ x-hosts: &caddy-aliases
     - files.${BASE_DOMAIN}
     - dav.${BASE_DOMAIN}
     - photos.${BASE_DOMAIN}
-    - chat.${BASE_DOMAIN}
-    - calls.${BASE_DOMAIN}
 
 services:
   caddy:
@@ -20,11 +18,6 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       BASE_DOMAIN: ${BASE_DOMAIN}
-      # Chat's own site, chat.<domain>: ":8443" is inside the Docker network only. Set
-      # CHAT_PORT_SUFFIX= (empty) in .env to make it public, for Chatto's own apps.
-      CHAT_PORT_SUFFIX: ${CHAT_PORT_SUFFIX-:8443}
-      # Call signalling from outside: ":9443" is published nowhere. compose.calls.yaml empties it.
-      CALLS_PORT_SUFFIX: ":9443"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -80,11 +73,14 @@ services:
       KONBI_SIGN_IN_MASTER_USER: webmail@${MAIL_DOMAIN}
       KONBI_SIGN_IN_MASTER_PASSWORD: ${WEBMAIL_SIGN_IN_PASSWORD:?run scripts/gen-secrets.sh}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
-      # files.* resolves to Caddy inside the network (a private address), so it must be listed
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},http://sftpgo:8080,http://lldap:17170,http://listmonk:9000,http://immich-server:2283,https://photos.${BASE_DOMAIN},http://vikunja:3456,http://sftpgo-hooks:8004,http://chatto:4000,http://chat-service:8005
+      # What the webmail may call for plugins, and which keys it asks for them. files.* and
+      # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
+      # sftpgo-hooks:8004 moves Drive's shared folders. PART_ORIGINS and PART_PROVISION add
+      # what the optional parts that are on need (scripts/modules.py writes them to .env).
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004${PART_ORIGINS-}
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","tasks/vikunja":"http://sftpgo-hooks:8003/provision","tasks/caldav":"http://sftpgo-hooks:8003/provision","ai/service":"http://sftpgo-hooks:8003/provision","projects/service":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision"}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision"${PART_PROVISION-}}'
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -185,8 +181,8 @@ services:
       - sftpgo-home:/var/lib/sftpgo
     depends_on: [sftpgo-hooks, authelia]
 
-  # Immich 3.4.2 (photos), versions as in its release compose. Spike for the Photos plugin
-  # (bulwark-immich SPEC): API only from Bulwark; web and mobile app at photos.
+  # Immich 3.4.2 (photos), versions as in its release compose (bulwark-immich SPEC): API only
+  # from Bulwark; web and mobile app at photos. It has no access to Drive's storage.
   immich-server:
     image: ghcr.io/immich-app/immich-server:v3.4.2
     environment:
@@ -198,7 +194,6 @@ services:
       TZ: UTC
     volumes:
       - immich-data:/data
-      - sftpgo-data:/drive:ro      # Drive's storage, read-only: external libraries (spike)
     depends_on: [immich-db, immich-redis]
     restart: unless-stopped
   immich-machine-learning:

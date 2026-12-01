@@ -95,7 +95,7 @@ docker compose logs -f <service>
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's SFTPGo key, Photos' Immich key, Tasks, AI and Projects keys); the plugins' API (port 8004), where each plugin's key opens only its own routes (`key_routes.py`). No public route. To be split by app: wiki page **Services** |
-| `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
+| `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail. An optional part's sites are in `caddy/parts/`, read only while it is on |
 | `chat-service/`, `chat-relay/`, `chat/` | Chat's account service, live-update relay and settings (see Chat below) |
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
@@ -185,7 +185,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   loaded** (`keepAlive`, konbi21; Drive does): it stays as it was while you use another
   app, its menu entry returns to the same place, and it is told it is out of sight (`active`),
   when it may not move the tab. At most 4 are kept; signing out or switching account drops them
-  (`tests/e2e_keep_pages.py`). A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
+  (`tests/e2e_keep_pages.py`). `compose.yaml` lists what Drive and Photos need there and in
+  `PLUGIN_PROXY_PRIVATE_ORIGINS`; `PART_PROVISION` and `PART_ORIGINS` in `.env`, written by
+  `scripts/modules.py`, add what the optional parts that are on need. A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). That is upstream's
   *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
   sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
@@ -201,8 +203,10 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Directory: a new member appears after `scripts/sync-directory.py`** (or their first
   sign-in or mail). Accounts removed or renamed in LLDAP stay in Stalwart until deleted
   there: the old `team@` group is still listed.
-- **Immich is a spike:** no OIDC yet, no config file, accounts made by hand (alice, for API
-  tests). Drive's storage is mounted read-only at `/drive` for the external-library test.
+- **Immich has no access to Drive's files** (it had a read-only mount for a trial until
+  2026-12-01). Drive's **Add to Photos** copies a picture through Immich's API.
+  `scripts/setup-immich.py` turns text recognition off: Photos never searches the text found
+  in pictures (Immich's own apps lose that search).
 
 ## Optional parts
 
@@ -216,6 +220,11 @@ are off on konbi's dev server since 2026-11-30 (wiki decisions 126 to 128 and 13
 python3 -I scripts/modules.py status
 python3 -I scripts/modules.py off ai projects tasks chat news # or on, with any of the five
 ```
+
+Off, a part also leaves nothing behind in front of the stack: no address in Caddy
+(`caddy/parts/`), no certificate asked for it, and no permission for the webmail to call it.
+A stack that had parts on before 2026-12-01: run `modules.py on <those parts>` once, which
+writes the webmail's new settings to `.env`.
 
 | Part | Off: what goes | Off: what stays |
 |---|---|---|
@@ -242,8 +251,7 @@ its next `docker compose up -d` unless they are switched on (data stays; where `
 
 Off unless `.env` says `PHOTOS_FACES=on`; `python3 -I scripts/setup-immich.py` applies it
 either way. Off: Immich looks for no faces and loads no face model, and Photos has no
-**People**. Search by content and text in pictures stay. Switching off keeps the faces and
-names already found.
+**People**. Search by content stays. Switching off keeps the faces and names already found.
 
 Before switching it on: Immich's face models (`buffalo_l`, from InsightFace) are offered for
 **non-commercial research only**. Commercial use needs a licence from InsightFace. Photos
@@ -286,7 +294,7 @@ made playable by Chatto itself, one at a time.
 call media port is published. Setting `CHAT_PORT_SUFFIX=` (empty) in `.env`, then
 `docker compose up -d caddy chatto authelia`, puts `chat.<domain>` on the public port: lip's
 decision. Caddy refuses every password route there (Authelia sign-in only); check that list
-(`caddy/Caddyfile`) at every Chatto upgrade.
+(`caddy/parts/chat.caddy`) at every Chatto upgrade.
 
 `up.sh` starts Chat only where it is on. Its secrets come from `scripts/gen-chat-secrets.sh`; set
 `CHAT_VAPID_SUBJECT` (`mailto:…`) in `.env` to a contact address before real use. Plugin:
