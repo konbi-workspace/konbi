@@ -32,14 +32,16 @@ END
 systemctl enable -q unbound
 systemctl restart unbound     # its start makes the DNSSEC root key, from dns-root-data
 unbound-checkconf >/dev/null
-# Containers are sent to it only once it answers.
-python3 -I - "$bridge" <<'END'
+# Containers are sent to it only once it resolves (asked on 127.0.0.1: it refuses this machine's
+# other addresses) and listens on the bridge.
+ss -H -uln | awk '{print $4}' | grep -qx "$bridge:53" || { echo "the resolver doesn't listen on $bridge: containers' DNS left as it was" >&2; exit 1; }
+python3 -I - <<'END'
 import socket, sys, time
 query = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06debian\x03org\x00\x00\x01\x00\x01"
 for attempt in range(10):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(3)
     try:
-        s.sendto(query, (sys.argv[1], 53)); answer = s.recv(512)
+        s.sendto(query, ("127.0.0.1", 53)); answer = s.recv(512)
         if answer[3] & 15 == 0 and answer[6:8] != b"\x00\x00": sys.exit(0)
     except OSError:
         pass
