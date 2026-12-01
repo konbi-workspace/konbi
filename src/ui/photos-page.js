@@ -12,6 +12,7 @@ import { createThumbs } from '../lib/thumbs.js';
 import { openRoute, parseRoute } from '../lib/routes.js';
 import { fileName } from '../lib/format.js';
 import { uploadFiles } from '../lib/upload.js';
+import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
@@ -242,6 +243,10 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     : t(`nav.${kind}`);
   const canUpload = kind === 'photos' || (kind === 'album' && subject && subject.isOwner !== false);
   const uploadTo = useRef(null); uploadTo.current = doUpload;
+  // Phones: upload from the bottom right, unless pictures are selected.
+  const phoneUpload = narrow && canUpload && !ids.length;
+  const phoneFiles = useRef(null);
+  const room = phoneUpload ? UPLOAD_BUTTON_ROOM : 0;
   useEffect(() => {
     if (!uploadRef) return undefined;
     uploadRef.current = canUpload ? (f) => uploadTo.current(f) : null;
@@ -271,9 +276,11 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     selBar,
     kind === 'photos' && !ids.length ? h(Memories, { api, immich, thumbs, onOpen: (l, i) => setOpen({ list: [...l], index: i }) }) : null,
     flat
-      ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, onOpen: (l, i) => setOpen({ list: l, index: i }) }))
-      : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),
+      ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, room, onOpen: (l, i) => setOpen({ list: l, index: i }) }))
+      : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, room, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),
     dragging ? h('div', { style: { position: 'absolute', inset: 8, border: '2px dashed var(--color-primary)', borderRadius: 12, background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontWeight: 600 } }, t('upload.drop')) : null,
+    phoneUpload && !open ? h(PhoneUploadButton, { testid: 'photos-upload-button', label: t('upload.button'), disabled: !!upload, onClick: () => phoneFiles.current?.click() }) : null,
+    phoneUpload ? h('input', { ref: phoneFiles, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-button-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) void doUpload(f); } }) : null,
     open ? h(Viewer, { api, immich, list: open.list, index: open.index, actions, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => { setOpen(null); setReload((n) => n + 1); } }) : null,
     dialog?.type === 'album' ? h(AlbumPicker, { api, immich, ids: dialog.ids, onDone: (id) => { setDialog(null); if (id) selection.clear(); } }) : null,
     dialog?.type === 'link' ? h(LinkDialog, { api, immich, origin, ids: dialog.ids, albumId: dialog.albumId, onDone: () => setDialog(null) }) : null,

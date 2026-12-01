@@ -40,7 +40,7 @@ export function useSelection() {
   return { selected, click, clear, setAll };
 }
 
-export function TimelineGrid({ api, immich, thumbs, opts, selection, onOpen, onLoaded, onError, reload = 0, emptyText }) {
+export function TimelineGrid({ api, immich, thumbs, opts, selection, onOpen, onLoaded, onError, reload = 0, emptyText, room = 0 }) {
   const t = api.i18n.t;
   const locale = api.i18n.getLocale?.();
   const [buckets, setBuckets] = useState(null);
@@ -78,7 +78,7 @@ export function TimelineGrid({ api, immich, thumbs, opts, selection, onOpen, onL
 
   if (error) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'danger' }, t('app.error', { message: error.message })), h(Button, { onClick: () => void load() }, t('app.retry')));
   if (buckets === null) return h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') }));
-  return h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 16px 24px', minHeight: 0 } },
+  return h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: `8px 16px ${24 + room}px`, minHeight: 0 } },
     total === 0 ? h('div', { style: { padding: '48px 0', textAlign: 'center' } }, h(Text, { tone: 'muted' }, emptyText || t('app.empty'))) : null,
     width > 0 ? buckets.map((b) => h(Month, {
       key: b.timeBucket, bucket: b, assets: months[b.timeBucket], width, locale, root: scrollRef, thumbs, immich, selection,
@@ -88,13 +88,13 @@ export function TimelineGrid({ api, immich, thumbs, opts, selection, onOpen, onL
     })) : null);
 }
 
-export function ListGrid({ api, immich, thumbs, items, selection, onOpen, emptyText }) {
+export function ListGrid({ api, immich, thumbs, items, selection, onOpen, emptyText, room = 0 }) {
   const t = api.i18n.t;
   const scrollRef = useRef(null);
   const width = useWidth(scrollRef);
   const order = useMemo(() => items.map((a) => a.id), [items]);
   const rows = useMemo(() => (width > 0 ? justify(items.map((a) => a.ratio), width, { target: TARGET, gap: GAP }) : []), [items, width]);
-  return h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '8px 16px 24px', minHeight: 0 } },
+  return h('div', { ref: scrollRef, 'data-testid': 'photos-scroll', style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: `8px 16px ${24 + room}px`, minHeight: 0 } },
     items.length === 0 ? h('div', { style: { padding: '48px 0', textAlign: 'center' } }, h(Text, { tone: 'muted' }, emptyText || t('app.empty'))) : null,
     h(Rows, { rows, assets: items, root: scrollRef, thumbs, immich, selection, order, onOpen: (id) => onOpen(items, Math.max(0, items.findIndex((a) => a.id === id))) }));
 }

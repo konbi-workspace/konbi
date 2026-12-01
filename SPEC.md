@@ -121,6 +121,8 @@ longer runs. Built up to 1.3.0 (git history). Places and albums are how photos a
   progress; duplicates are skipped (Immich checks the checksum, `POST /assets/bulk-upload-check`).
 - Files over 100 MB go up in a different way (§7, upload).
 - Upload into an album directly.
+- Phones: a round button at the bottom right of the timeline and of your albums, as the
+  webmail's own; hidden while pictures are selected or one is open.
 
 ### F8 Favorites, archive, trash
 - Favorites and archive views; trash with restore and empty (Immich keeps 30 days).

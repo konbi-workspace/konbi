@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 (2026-12-01)
+
+- **Phones:** a round **Upload** button at the bottom right of the timeline and of your albums, as in Mail and Contacts (on phones, Upload was only inside the menu). It is hidden while pictures are selected and while one is open.
+
 ## 1.4.0 (2026-12-01)
 
 konbi's stack no longer runs Immich's machine learning (infra README), so what needed it is gone:
