@@ -10,7 +10,7 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get -q update
 apt-get -q -y -o DPkg::Lock::Timeout=600 --no-install-recommends install \
-  docker.io docker-cli docker-compose apparmor nftables fail2ban unbound </dev/null
+  docker.io docker-cli docker-compose apparmor nftables fail2ban unbound dns-root-data </dev/null
 
 systemctl enable -q docker
 systemctl start docker
@@ -29,9 +29,9 @@ server:
     access-control: 172.16.0.0/12 allow
     access-control: 192.168.0.0/16 allow
 END
-unbound-checkconf >/dev/null
 systemctl enable -q unbound
-systemctl restart unbound
+systemctl restart unbound     # its start makes the DNSSEC root key, from dns-root-data
+unbound-checkconf >/dev/null
 # Containers are sent to it only once it answers.
 python3 -I - "$bridge" <<'END'
 import socket, sys, time
