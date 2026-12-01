@@ -7,6 +7,9 @@ services:
   bulwark:
     environment:
       APP_NAME: konbi mail (dev)
+  # No mail from outside on the dev server (its mail domain is local): no port 25.
+  stalwart:
+    ports: !override ["993:993", "465:465"]
   # konbi's own images are built here, from this folder.
   draw:
     build: ./draw

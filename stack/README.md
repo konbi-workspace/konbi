@@ -105,7 +105,8 @@ A new dev `.env`: `cat .env.example dev/env.example > .env`.
 **Not for real data yet** ([Not ready for real use](#not-ready-for-real-use)). A server needs:
 
 - DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `docs.` and `draw.`
-  under `BASE_DOMAIN` pointing at it, and ports 80, 443, 465 and 993 open;
+  under `BASE_DOMAIN` pointing at it, the mail domain's MX naming `mail.` (an IPv4 record only),
+  and ports 25, 80, 443, 465 and 993 open;
 - Debian 13, with an account that may use `sudo` and is reached over SSH;
 - 4 GB of memory or more (the stack takes about 1.5 GB at rest).
 
@@ -258,7 +259,8 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 
 What an installed server still lacks:
 
-- **No mail from outside:** port 25 is not open, and nothing sets up MX, SPF, DKIM or DMARC.
+- **Sending to other servers isn't set up:** nothing makes the SPF, DKIM or DMARC records or the
+  server's reverse name, and the spam filter's results haven't been looked at.
 - **IMAPS and SMTP submission use a self-signed certificate.**
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.
