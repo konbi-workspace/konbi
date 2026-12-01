@@ -1,6 +1,7 @@
 #!/bin/sh
-# Make the icons from icons/konbi.svg (konbi.cc's logo, drawn as it is). Run after changing it,
-# and commit the result.
+# Make the icons from the two drawings of konbi.cc's logo: icons/konbi.svg (as it is, for home
+# screens) and icons/favicon.svg (a thicker line, for browser tabs). Run after changing one, and
+# commit the result.
 set -eu
 cd "$(dirname "$0")/../icons"
 docker run --rm -i -u 0 -v "$PWD:/icons" alpine:3.22 sh -c '
@@ -27,8 +28,11 @@ for size in (192, 512):
         open(f"maskable-{name}-{size}.png", "wb").write(render(on_ground(ground, ink, 0.75), size))
 open("icon-180.png", "wb").write(render(on_ground("#ffffff", "#185aea", 0.82), 180))
 
+# Browser tabs: the thicker drawing.
+tab = open("favicon.svg").read()
+open("favicon.png", "wb").write(render(tab, 192))
 # favicon.ico: one PNG per size
-images = [(s, render(logo, s)) for s in (16, 32, 48)]
+images = [(s, render(tab, s)) for s in (16, 32, 48)]
 head, offset = struct.pack("<HHH", 0, 1, len(images)), 6 + 16 * len(images)
 for s, png in images:
     head += struct.pack("<BBBBHHII", s, s, 0, 0, 1, 32, len(png), offset)
