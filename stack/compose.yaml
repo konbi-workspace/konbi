@@ -69,6 +69,7 @@ services:
       HOSTNAME: 0.0.0.0
       PORT: 3000
       APP_NAME: konbi
+      PWA_BACKGROUND_COLOR: "#000000"   # the installed app's launch screen
       JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
       # One sign-in: Authelia (README, "Signing in"). The login page checks the Authelia
       # session and opens that person's mailbox with the webmail@ account (Stalwart
