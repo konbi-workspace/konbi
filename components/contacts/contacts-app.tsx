@@ -1615,13 +1615,12 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                 {/* The phone's create button, as in Mail and Files (R7). */}
                 {isMobile && activeCategory !== "directory" && selectedContactIds.size === 0 && (
                   <Button
-                    size="icon-lg"
-                    className="absolute bottom-4 end-4 z-20 rounded-full shadow-lg"
+                    className="absolute bottom-4 end-4 z-20 h-14 w-14 rounded-full shadow-lg"
                     aria-label={t("create_new")}
                     title={t("create_new")}
                     onClick={guard(handleCreateNew)}
                   >
-                    <Plus className="w-5 h-5" />
+                    <Plus className="h-6 w-6" />
                   </Button>
                 )}
               </div>

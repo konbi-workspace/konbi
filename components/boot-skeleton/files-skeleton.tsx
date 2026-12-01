@@ -330,8 +330,8 @@ export function FilesSkeletonBody({ embedded = false }: { embedded?: boolean }) 
               <>
                 <div className="hidden max-lg:boot-files-details:block absolute inset-0 z-20 bg-black/30" />
                 <FileDetailsSkeleton />
-                <span className="lg:hidden absolute bottom-4 end-4 z-20 grid place-items-center w-11 h-11 rounded-full shadow-lg bg-primary text-primary-foreground">
-                  <Plus className="w-5 h-5" />
+                <span className="lg:hidden absolute bottom-4 end-4 z-20 grid place-items-center w-14 h-14 rounded-full shadow-lg bg-primary text-primary-foreground">
+                  <Plus className="w-6 h-6" />
                 </span>
               </>
             )}
