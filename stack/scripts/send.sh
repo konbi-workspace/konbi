@@ -17,7 +17,9 @@ for name in bulwark-sftpgo bulwark-immich; do
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }
   plugins="$plugins $zip"
 done
-images=$(docker compose --env-file .env.example -f compose.yaml config --images | grep '^konbi-' | sort)
+# konbi's own images, as compose.yaml names them (a server may take another webmail: .env).
+images=$(sed -n -e 's/^ *image: *\(konbi-[^ ]*\).*/\1/p' -e 's/^ *image: *\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' compose.yaml)
+[ "$(echo "$images" | wc -l)" = 3 ] || { echo "expected konbi's three images in compose.yaml, found: $images" >&2; exit 1; }
 for image in $images; do
   docker image inspect "$image" >/dev/null 2>&1 || { echo "missing image: $image (build it first)" >&2; exit 1; }
 done
