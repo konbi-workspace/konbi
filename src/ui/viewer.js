@@ -138,8 +138,7 @@ function InfoPanel({ api, immich, info, onChanged }) {
     row(t('info.date'), info.localDateTime ? new Date(info.localDateTime).toLocaleString(api.i18n.getLocale?.() || undefined, { dateStyle: 'long', timeStyle: 'short' }) : null),
     row(t('info.file'), [info.originalFileName, e.exifImageWidth && e.exifImageHeight ? `${e.exifImageWidth} × ${e.exifImageHeight}` : null, e.fileSizeInByte ? formatBytes(e.fileSizeInByte) : null].filter(Boolean).join(' · ')),
     row(t('info.camera'), [camera, e.lensModel, e.fNumber ? `ƒ/${e.fNumber}` : null, e.exposureTime ? `${e.exposureTime} s` : null, e.iso ? `ISO ${e.iso}` : null].filter(Boolean).join(' · ')),
-    row(t('info.place'), place),
-    row(t('info.people'), (info.people || []).filter((p) => p.name).map((p) => p.name).join(', ')));
+    row(t('info.place'), place));
 }
 
 const panelStyle = { width: 300, flex: 'none', background: '#16181c', color: '#ddd', padding: 16, overflowY: 'auto', fontSize: 14, borderInlineStart: '1px solid #2a2d33' };

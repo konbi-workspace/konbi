@@ -1,10 +1,10 @@
 # bulwark-immich: specification
 
-Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped). 1.3.0 on konbi's dev
-server (2026-11-30), face recognition off; one open bug, a video's length (konbi/bulwark-immich#16).
+Status: **1.0.0 released 2026-11-27** (M0-M5 done; F10 dropped). 1.4.0 (2026-12-01) removes search and People
+(no machine learning in konbi's stack); one open bug, a video's length (konbi/bulwark-immich#16).
 
 Written 2026-11-27. A **Photos** app inside Bulwark, driving [Immich](https://immich.app)
-3.4 through its API: the team's photos and videos, albums, people, search, sharing,
+3.4 through its API: the team's photos and videos, albums, places, sharing,
 next to mail, calendar and Drive. Immich's own web UI and mobile apps keep working
 (the phone app is how photos get backed up), but nothing in Bulwark sends people there.
 
@@ -23,24 +23,21 @@ Facts below marked *(checked)* were verified on the dev stack against Immich 3.4
    plugin connects with one click, as Drive does.
 
 Out of scope (v1): editing pictures beyond the Drive image tools, Immich's map (its tiles
-come from an outside server the sandbox can't reach), face training settings, admin
+come from an outside server the sandbox can't reach), search and face recognition (removed
+2026-12-01, below), admin
 settings (they stay in Immich, behind Authelia), duplicates, workflows.
 
 ## 2. Immich in the stack
 
 | | |
 |---|---|
-| Version | `ghcr.io/immich-app/immich-server:v3.4.2` + `immich-machine-learning:v3.4.2`, Valkey 9 and Immich's Postgres (VectorChord) image, pinned as in the release compose *(running in dev)* |
+| Version | `ghcr.io/immich-app/immich-server:v3.4.2`, Valkey 9 and Immich's Postgres (VectorChord) image, pinned as in the release compose *(running in dev)* |
 | Address | `https://photos.<domain>`: Immich web and the mobile apps' server URL. API at `/api` |
 | Sign-in | OIDC with Authelia: auto register, auto launch, `preferred_username` as storage label, quota from a claim (§3). Password login stays on, for the plugin's connect service only (§3) |
-| Config | An `IMMICH_CONFIG_FILE` (YAML, in `infra/stack/immich/`): OAuth, machine learning, storage template, external domain, scans. It locks those settings in Immich's UI: config as code like Stalwart's plans |
+| Config | An `IMMICH_CONFIG_FILE` (YAML, in `infra/stack/immich/`): OAuth, storage template, external domain, scans. It locks those settings in Immich's UI: config as code like Stalwart's plans |
 | Storage | Uploads in the `immich-data` volume (Immich's own layout, storage template `{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}`). Immich has no access to Drive's storage (the trial mount for F10, which was dropped, is gone since 2026-12-01) |
-| Machine learning | CLIP smart search (`ViT-B-32__openai`), faces (`buffalo_l`, **off by default** since 2026-11-30: non-commercial models), OCR (`PP-OCRv5_mobile`, **off** since 2026-12-01: the app never searches the text), on CPU. First indexing of a large library takes hours; the dev server has 6 cores and 11 GB (Immich uses about 2 GB idle) |
+| Machine learning | **None** (removed 2026-12-01): Immich's ML service is not in the stack and `scripts/setup-immich.py` switches it off in Immich. So no smart search, faces, text recognition or duplicate detection |
 | Backups | Immich's database dumps (admin) plus the `immich-data` volume |
-
-**Resources:** the ML container can take 2–4 GB while indexing. A production server needs
-at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate machine
-(`machineLearning.urls`).
 
 ## 3. Accounts and access
 
@@ -74,14 +71,14 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
 
 | Surface | Used for |
 |---|---|
-| `app-page` (fill), **Photos** in the app bar | The app: F1–F9 (left menu like Drive: Photos, Albums, People, Places, Search, Favorites, Archive, Trash, Shared links) |
+| `app-page` (fill), **Photos** in the app bar | The app: F1–F9 (left menu like Drive: Photos, Albums, Places, Favorites, Archive, Trash, Shared links) |
 | `composer-attach-menu` | F11 **Attach from Photos** |
 | `composer-options-menu` | F12 **Share an album…** (a link in the message) |
 | `attachment-menu` / `attachment-actions` | F13 **Save to Photos** on image and video attachments |
 | `reader-actions` | F13 **Save all pictures to Photos** |
 | `file-actions` (Drive) | F10 **Add to Photos** on pictures in Drive |
 | `sidebar-widget` (mail) | F14 **On this day** (memories), optional |
-| `command-palette` | "Photos: search", "Photos: upload", "Photos: albums" |
+| `command-palette` | "Photos: upload", "Photos: albums" |
 
 ## 5. Features
 
@@ -99,7 +96,7 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
   swipe for previous/next; keyboard (←, →, Esc, F favorite, Delete).
 - **Videos** play in place (§7, video).
 - Info panel: date, place (city, country from Immich's reverse geocoding), camera, lens,
-  size, people in it (rename a face here), albums it's in, description (editable).
+  size, albums it's in, description (editable).
 - Actions: favorite, add to album, share, download original, rotate (Immich's
   non-destructive edit, if exposed: `/assets/{id}/edits`), delete, **Add to Drive**,
   **Attach to a new message**.
@@ -111,22 +108,9 @@ at least 4 cores / 8 GB more than the rest of the stack, or ML on a separate mac
   viewer or editor; activity (likes, comments) shown read-only in v1.
 - **Group albums** (F15) are marked and can't be deleted from here.
 
-### F4 People
-Only where the server looks for faces (`facialRecognition` in `/server/features`): optional,
-and off as konbi comes (infra README, "Optional parts"). Off: no menu row, and People's
-addresses lead to the timeline.
-
-- Faces Immich found, by number of photos; name a person (offer names from Contacts),
-  hide, merge two people; a person's photos as a timeline.
-- Searching "Alice" also finds photos of the person named Alice.
-
-### F5 Search
-- One search box: **smart search** (CLIP: "beach at sunset", "whiteboard with diagrams")
-  and **text in pictures** (OCR: receipts, slides), plus filters: people, place (city,
-  country), dates, camera, file type, favorites (`POST /search/smart`, `/search/metadata`).
-  Not built: text in pictures. konbi's stack has OCR off (wiki decision 136).
-- Results as a grid; same selection actions as the timeline.
-- Suggestions while typing (`GET /search/suggestions`).
+### F4 People, F5 Search
+Removed in 1.4.0 (2026-12-01): both need Immich's machine learning, which konbi's stack no
+longer runs. Built up to 1.3.0 (git history). Places and albums are how photos are found.
 
 ### F6 Places
 - Cities and countries with a cover photo and count (`GET /search/cities`); a place's
@@ -159,7 +143,7 @@ addresses lead to the timeline.
   (albums, faces, descriptions) is lost if the file moves (an Immich limitation).
 
 ### F11 Attach from Photos (composer)
-- A picker (timeline, albums, search) like Drive's; pick photos; options: **original**
+- A picker (timeline, albums) like Drive's; pick photos; options: **original**
   or **resized** (longest side 2048 px, JPEG 85, metadata removed: location too). Videos
   over the mail size limit are offered as a shared link instead.
 
@@ -231,16 +215,13 @@ connect service URL, resized size and quality for mail (F11), default Drive fold
 ## 8. The plugin's API key permissions
 
 `asset.read asset.view asset.download asset.upload asset.update asset.delete asset.share
-album.* albumAsset.* albumUser.* timeline.read timeline.download person.read person.update
-person.merge face.read memory.read map.read search… sharedLink.* tag.read
+album.* albumAsset.* albumUser.* timeline.read timeline.download memory.read map.read sharedLink.* tag.read
 duplicate.read user.read server.about` (exact list fixed in M1; never `admin*`,
 `systemConfig*`, `apiKey.*`, `session.*`, `library.*`).
 
 ## 9. Errors and edge cases
 
 - Immich down or not connected: the app says so, with Retry or Connect.
-- Machine learning still indexing: search says "still indexing N photos", faces fill in
-  later.
 - A photo deleted elsewhere while open: the viewer moves to the next one.
 - Offline assets (external library file gone): shown greyed with "missing from Drive".
 - Big selections (zip > 4 GB, add 10,000 to an album): done in batches with progress.
@@ -253,7 +234,7 @@ duplicate.read user.read server.about` (exact list fixed in M1; never `admin*`,
 | M1 | **Done (0.4.0).** F1 timeline (selection, month select; no date scrubber yet), F2 viewer, F7 upload, F8 favorites/archive/trash |
 | M2 | **Done (0.4.0)** except big videos in place: F3 albums, F9 shared links; videos over 25 MB open in Immich (§7 player page not built) |
 | M3 | **Done (0.5.0).** F11 attach (preview-size JPEG or originals, or a link), F12 share an album, F13 save from mail |
-| M4 | **Done (0.4.0), basic:** F4 people (name; no merge/hide yet), F5 smart search (no filters/suggestions yet), F6 places |
+| M4 | **Done (0.4.0), basic:** F6 places (F4 people and F5 search, also built then, removed in 1.4.0) |
 | M5 | **Done (0.6.0-0.7.0).** F10 dropped (lip, 2026-11-27: Photos and Drive stay separate), F15 group albums (sftpgo-hooks/group_albums.py), F14 on this day (strip above the timeline) |
 
 ## 11. Testing
@@ -262,7 +243,7 @@ Unit tests (vitest) for the API client, the timeline layout, the thumbnail cache
 queue, the connect flow. Playwright in `infra/stack/tests`: connect, upload a picture,
 see it in the timeline, open it, add to an album, share a link and open it signed out,
 attach it to a mail (resized) and check the attachment, save an attachment to Photos,
-search by text in a picture (OCR), play a video.
+open a place, play a video.
 
 ## 12. Open questions
 

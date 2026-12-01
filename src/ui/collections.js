@@ -1,5 +1,4 @@
-// Collection views of the Photos app: albums (F3), people (F4), places (F6) and my
-// shared links (F9). Each is a grid of cards with a cover picture through the proxy.
+// Collection views of the Photos app: albums (F3), places (F6) and my shared links (F9). Each is a grid of cards with a cover picture through the proxy.
 
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Loading, Text } from '@plugin-host/ui';
@@ -7,8 +6,8 @@ import { linkUrl } from '../lib/format.js';
 import { Header } from './header.js';
 import { AskName, Confirm } from './dialogs.js';
 
-/** A cover image (an asset thumbnail or a person's face), loaded when visible. */
-function Cover({ thumbs, load, cacheKey, round, size = 160 }) {
+/** A cover image (an asset thumbnail), loaded when visible. */
+function Cover({ thumbs, load, cacheKey }) {
   const ref = useRef(null);
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -20,13 +19,13 @@ function Cover({ thumbs, load, cacheKey, round, size = 160 }) {
     io.observe(ref.current);
     return () => { live = false; io.disconnect(); };
   }, [cacheKey]);
-  return h('div', { ref, style: { width: '100%', aspectRatio: '1', borderRadius: round ? '50%' : 8, overflow: 'hidden', background: 'var(--color-muted)', maxWidth: round ? size : undefined, margin: round ? '0 auto' : undefined } },
+  return h('div', { ref, style: { width: '100%', aspectRatio: '1', borderRadius: 8, overflow: 'hidden', background: 'var(--color-muted)' } },
     url ? h('img', { src: url, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }) : null);
 }
 
-function Cards({ children, min = 170 }) {
+function Cards({ children }) {
   return h('div', { style: { flex: 1, overflowY: 'auto', padding: 16, minHeight: 0 } },
-    h('div', { style: { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: 16 } }, children));
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 16 } }, children));
 }
 
 function Card({ cover, title, sub, onClick, testid }) {
@@ -76,23 +75,6 @@ export function AlbumsView({ api, immich, thumbs, go, onError, narrow, openMenu 
       if (!name) return;
       try { const a = await immich.createAlbum(name); go('album', a.id); } catch (e) { api.toast.error(e.message); }
     } }) : null);
-}
-
-export function PeopleView({ api, immich, thumbs, go, onError, narrow, openMenu }) {
-  const t = api.i18n.t;
-  const { data, fallback } = useLoad(() => immich.people(), onError, api);
-  const people = data?.people || [];
-  const named = people.filter((p) => p.name);
-  const unnamed = people.filter((p) => !p.name);
-  const card = (p) => h(Card, {
-    key: p.id, testid: 'person-card', onClick: () => go('person', p.id), title: p.name || t('people.unnamed'),
-    cover: h(Cover, { thumbs, round: true, cacheKey: `person:${p.id}:${p.updatedAt || ''}`, load: () => immich.personThumb(p.id) }),
-  });
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Header, { api, title: t('nav.people'), sub: data ? t('people.count', { count: people.length }) : null, narrow, openMenu }),
-    fallback || (people.length === 0
-      ? h('div', { style: { padding: 48, textAlign: 'center' } }, h(Text, { tone: 'muted' }, t('people.none')))
-      : h(Cards, { min: 130 }, [...named, ...unnamed].map(card))));
 }
 
 export function PlacesView({ api, immich, thumbs, go, onError, narrow, openMenu }) {

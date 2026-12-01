@@ -1,7 +1,7 @@
 // Photo grids: justified rows of thumbnails, loaded only when visible.
 // - TimelineGrid: Immich's timeline (month buckets) for a view: photos, favorites,
-//   archive, trash, an album or a person. A month loads when it nears the screen.
-// - ListGrid: a flat list of assets (search, a place).
+//   archive, trash or an album. A month loads when it nears the screen.
+// - ListGrid: a flat list of assets (a place).
 // Both select: click the round check (or anywhere once something is selected),
 // shift-click for a range; otherwise a click opens the viewer.
 

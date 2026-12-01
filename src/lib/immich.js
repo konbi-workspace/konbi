@@ -25,12 +25,11 @@ export function query(params = {}) {
 
 /**
  * Which assets a timeline shows. view: 'photos' | 'favorites' | 'archive' | 'trash',
- * plus albumId or personId. Immich's timeline takes these as query parameters.
+ * plus albumId. Immich's timeline takes these as query parameters.
  */
-export function timelineParams({ view = 'photos', albumId, personId } = {}) {
+export function timelineParams({ view = 'photos', albumId } = {}) {
   const p = { order: 'desc' };
   if (albumId) p.albumId = albumId;
-  else if (personId) { p.personId = personId; p.visibility = 'timeline'; }
   else if (view === 'favorites') { p.isFavorite = true; p.visibility = 'timeline'; }
   else if (view === 'archive') p.visibility = 'archive';
   else if (view === 'trash') p.isTrashed = true;
@@ -107,18 +106,9 @@ export function createImmich(api, base, { onWait } = {}) {
     createLink: (body) => request('/shared-links', { method: 'POST', body }),
     updateLink: (id, body) => request(`/shared-links/${id}`, { method: 'PATCH', body }),
     deleteLink: (id) => request(`/shared-links/${id}`, { method: 'DELETE' }),
-    // what this server does ({ facialRecognition, ... })
-    features: () => request('/server/features'),
-    // people, places, search, memories
-    people: () => request('/people?withHidden=false&size=500'),
-    person: (id) => request(`/people/${id}`),
-    personThumb: (id, signal) => bytes(`/people/${id}/thumbnail`, signal),
-    updatePerson: (id, changes) => request(`/people/${id}`, { method: 'PUT', body: changes }),
-    mergePeople: (id, ids) => request(`/people/${id}/merge`, { method: 'POST', body: { ids } }),
+    // places, memories
     cities: () => request('/search/cities'),
-    smartSearch: (body) => request('/search/smart', { method: 'POST', body: { size: 100, ...body } }),
     metadataSearch: (body) => request('/search/metadata', { method: 'POST', body: { size: 100, ...body } }),
-    suggestions: (type, extra) => request(`/search/suggestions${query({ type, ...extra })}`),
     memories: (forDate) => request(`/memories${query({ for: forDate })}`),
   };
 }
@@ -132,7 +122,7 @@ export function bucketAssets(b) {
   }));
 }
 
-/** An AssetResponseDto (search, album) as a grid item. */
+/** An AssetResponseDto (a place, an album) as a grid item. */
 export function toItem(a) {
   const w = Number(a?.exifInfo?.exifImageWidth) || Number(a?.width) || 0;
   const hgt = Number(a?.exifInfo?.exifImageHeight) || Number(a?.height) || 0;

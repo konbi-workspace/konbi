@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseRoute, routePath, visibleNav } from '../src/lib/routes.js';
+import { parseRoute, routePath } from '../src/lib/routes.js';
 import { selectRange, toggle } from '../src/lib/selection.js';
 import { expiryDate, fileName, formatBytes, linkUrl } from '../src/lib/format.js';
 import { isMedia, multipart, uploadFiles } from '../src/lib/upload.js';
@@ -13,9 +13,10 @@ describe('routes', () => {
     expect(parseRoute('albums/abc')).toEqual({ kind: 'album', id: 'abc' });
     expect(parseRoute('places/S%C3%A3o%20Paulo')).toEqual({ kind: 'place', id: 'São Paulo' });
     expect(parseRoute('nope/x')).toEqual({ kind: 'photos' });
-    expect(routePath('search', 'beach at night')).toBe('search/beach%20at%20night');
+    expect(routePath('place', 'New York')).toBe('places/New%20York');
+    for (const gone of ['people', 'people/p', 'search/beach']) expect(parseRoute(gone)).toEqual({ kind: 'photos' });
     expect(routePath('photos')).toBe('');
-    for (const [k, id] of [['album', 'a1'], ['person', 'p'], ['place', 'Paris'], ['links']]) expect(parseRoute(routePath(k, id))).toEqual(id ? { kind: k, id } : { kind: k });
+    for (const [k, id] of [['album', 'a1'], ['place', 'Paris'], ['links']]) expect(parseRoute(routePath(k, id))).toEqual(id ? { kind: k, id } : { kind: k });
   });
 });
 
@@ -50,7 +51,7 @@ describe('immich helpers', () => {
     expect(timelineParams({ albumId: 'x' })).toEqual({ order: 'desc', albumId: 'x' });
     expect(query({ a: 1, b: '', c: null, d: 'x y' })).toBe('?a=1&d=x%20y');
   });
-  it('turns search results into grid items, rotated pictures included', () => {
+  it('turns a list of assets into grid items, rotated pictures included', () => {
     expect(toItem({ id: '1', type: 'IMAGE', exifInfo: { exifImageWidth: 400, exifImageHeight: 200, orientation: '6' } }).ratio).toBe(0.5);
     expect(toItem({ id: '2', type: 'VIDEO', duration: '0:00:06.0' })).toMatchObject({ isImage: false, ratio: 1 });
     expect(supportedVersion({ major: 3 })).toBe(true);
@@ -114,12 +115,4 @@ describe('memories', () => {
 
 describe('apps route', () => {
   it('has its own address', () => { expect(parseRoute('apps')).toEqual({ kind: 'apps' }); expect(routePath('apps')).toBe('apps'); });
-});
-
-describe('menu', () => {
-  const rows = [{ kind: 'photos' }, { kind: 'people' }, null, { kind: 'places' }];
-  it('has People only where the server looks for faces', () => {
-    expect(visibleNav(rows, true)).toEqual(rows);
-    expect(visibleNav(rows, false)).toEqual([{ kind: 'photos' }, null, { kind: 'places' }]);
-  });
 });

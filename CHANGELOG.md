@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 (2026-12-01)
+
+konbi's stack no longer runs Immich's machine learning (infra README), so what needed it is gone:
+
+- **Search** is removed from every view's header (it searched by what pictures show).
+- **People** is removed: the menu row, a person's photos, and the names in a photo's information.
+- Old addresses of both lead to the timeline.
+
 ## 1.3.0 (2026-11-30)
 
 - **People** appears only where the server looks for faces, which konbi now leaves off (SPEC F4;
