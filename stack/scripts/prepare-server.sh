@@ -18,6 +18,7 @@ systemctl start docker
 # A resolver of the server's own (unbound, asking the DNS itself): the blocklists the mail
 # server's spam filter asks refuse queries that come through a hosting company's shared
 # resolver. It listens for this machine and its containers only, on Docker's bridge address.
+# It asks over IPv4 only: Spamhaus refused it over a hosting company's IPv6 address.
 bridge=$(ip -4 -o addr show docker0 | awk '{sub("/.*", "", $4); print $4; exit}')
 [ -n "$bridge" ] || { echo "Docker's bridge (docker0) has no address" >&2; exit 1; }
 cat > /etc/unbound/unbound.conf.d/konbi.conf <<END
@@ -25,6 +26,7 @@ server:
     interface: 127.0.0.1
     interface: $bridge
     ip-freebind: yes
+    do-ip6: no
     access-control: 127.0.0.0/8 allow
     access-control: 172.16.0.0/12 allow
     access-control: 192.168.0.0/16 allow
