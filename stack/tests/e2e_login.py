@@ -43,7 +43,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(1500)
     confirm = page.get_by_role("button", name=re.compile("^(Sign out|Log out)$", re.I))
     if confirm.count() and confirm.last.is_visible(): confirm.last.click()
-    page.wait_for_url(f"https://auth.{D}/**", timeout=45000); page.wait_for_timeout(2000)
+    page.wait_for_url(f"https://auth.{D}/**", timeout=45000); page.wait_for_selector("#password-textfield", timeout=30000)
     page.screenshot(path="/out/3-signed-out.png")
     ok["sign-out ends on Authelia's page"] = page.locator("#password-textfield").count() == 1
     page.goto(f"https://mail.{D}/en/mail"); page.wait_for_url(f"https://auth.{D}/**", timeout=45000)
