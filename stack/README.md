@@ -104,11 +104,18 @@ A new dev `.env`: `cat .env.example dev/env.example > .env`.
 
 - DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `docs.` and `draw.`
   under `BASE_DOMAIN` pointing at it, and ports 80, 443, 465 and 993 open;
-- this folder, with the plugins' zips in `plugins/`;
-- konbi's three images, built elsewhere and loaded or pulled: the webmail (`BULWARK_IMAGE`),
-  `konbi-draw` and `konbi-sftpgo-hooks`. Nothing is built on the server.
+- Debian 13, with an account that may use `sudo` and is reached over SSH;
+- 4 GB of memory or more (the stack takes about 1.5 GB at rest).
 
-Then `cp .env.example .env`, set `BASE_DOMAIN`, `MAIL_DOMAIN` and `ADMIN_USER`, and run
+From the build server, where konbi's three images are built (the webmail `BULWARK_IMAGE`,
+`konbi-draw`, `konbi-sftpgo-hooks`; nothing is built on the server) and the plugins are packaged:
+
+```sh
+ssh <host> sudo sh -s -- <this server's address> < scripts/prepare-server.sh   # once
+scripts/send.sh <host>        # configuration, images, plugins -> ~/konbi/stack
+```
+
+Then on the server, in `~/konbi/stack`: `cp .env.example .env`, set `BASE_DOMAIN`, `MAIL_DOMAIN` and `ADMIN_USER`, and run
 `./scripts/up.sh`. It fills the secrets, makes the first person (`ADMIN_USER`, password
 `ADMIN_INITIAL_PASSWORD`, an administrator) and no test account, sets up the mail server and
 Immich, and installs Drive and Photos.
@@ -121,6 +128,8 @@ Immich, and installs Drive and Photos.
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/up.sh` | Installs the stack or brings it back to what this folder says: runs the scripts below in order |
+| `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, fail2ban for SSH, swap |
+| `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
@@ -246,7 +255,8 @@ What an installed server still lacks:
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.
 - **No backups.**
-- **No script brings the images and plugins to the server.**
+- **An update isn't rehearsed:** `send.sh` and `up.sh` again, then recreate `caddy` and
+  `authelia` if their files changed.
 - **The whole install has never been run on an empty server:** the accounts, the mail server's and
   Immich's setup have been, each from empty data.
 
