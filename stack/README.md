@@ -5,7 +5,7 @@ files and sign-in, with LLDAP as the single place where accounts live.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.0 + konbi patches (webmail; our image `konbi-bulwark:1.22.0-konbi24`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
+| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi25`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -174,26 +174,30 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
 - **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
-  `main`, upstream 1.22.0 plus our changes; wiki decisions 120 and 121): plugin pages keep their frame while their path
+  `rc2/core-only`, upstream 1.22.1 plus what the core needs; wiki decision 138): plugin pages keep their frame while their path
   changes, so moving between folders in Drive doesn't restart it. Its proxy limit per user and plugin is set by `PLUGIN_PROXY_RATE_LIMIT` (1500 here; 300
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart
   authenticated), and replace a key the server refuses. Plugin pages follow the install
-  order in the app bar (Drive before Photos), except one that asks for another place
-  (`order`, konbi19: Projects is last, decision 98). An app's tooltip in the bar is its title
+  order in the app bar (Drive before Photos). An app's tooltip in the bar is its title
   alone (konbi20, decision 104; `tests/e2e_menu_tooltips.py`). A page may ask to be **kept
   loaded** (`keepAlive`, konbi21; Drive does): it stays as it was while you use another
   app, its menu entry returns to the same place, and it is told it is out of sight (`active`),
   when it may not move the tab. At most 4 are kept; signing out or switching account drops them
   (`tests/e2e_keep_pages.py`). `compose.yaml` lists what Drive and Photos need there and in
   `PLUGIN_PROXY_PRIVATE_ORIGINS`; `PART_PROVISION` and `PART_ORIGINS` in `.env`, written by
-  `scripts/modules.py`, add what the optional parts that are on need. A service in `PLUGIN_PROVISION` may have a secret of its own. Mail's folder menu is headed like the other apps':
+  `scripts/modules.py`, add what the optional parts that are on need. Mail's folder menu is headed like the other apps':
   the title and "+" for a new message (wiki decision 60). That is upstream's
   *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
   sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
-  is at `/apps/<plugin>` (`/apps/projects`; decision 63). Build with
-  `docker build -t konbi-bulwark:1.22.0-konbi24 ~/konbi/konbi-bulwark` (the Dockerfile
-  sets a 6 GB Node heap). The image lands on `/mail/...` after sign-in, without the
+  is at `/apps/<plugin>` (decision 63). Build with
+  `git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi25 -` in the clone (the
+  Dockerfile sets a 6 GB Node heap).
+  Removed on 2026-12-01 (konbi25): calls, account menu entries, plugins' settings page and
+  menu-only actions, `openAppPage`, `runAppAction`, mail and calendar keywords, the UI kit's
+  Avatar, a page's badge and place in the menu, a provisioning secret per service. **The
+  Chat, Projects, Tasks and AI apps need them**: with this image those optional parts are not
+  usable (`CORE-1.0RC` has them). The image lands on `/mail/...` after sign-in, without the
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
   don't work while focus is inside Drive; click outside it first.
@@ -209,6 +213,9 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   in pictures (Immich's own apps lose that search).
 
 ## Optional parts
+
+**Since konbi25 the webmail no longer has what the Chat, Projects, Tasks and AI apps call**
+(see [Known limits](#known-limits-dev)). Switching those parts on is not supported with it.
 
 Face recognition in Photos is optional too, and **off as the stack comes**: see
 [Face recognition](#face-recognition) below.

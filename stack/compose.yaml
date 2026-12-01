@@ -54,9 +54,10 @@ services:
     depends_on: [lldap]
 
   bulwark:
-    # Our fork (konbi-bulwark, branch main): 1.22.0 plus what konbi's plugins
-    # need (frames and pages kept, kit parts, notifications, calls). Build: docker build -t konbi-bulwark:1.22.0-konbi24 ~/konbi/konbi-bulwark
-    image: konbi-bulwark:1.22.0-konbi24
+    # Our fork (konbi-bulwark): 1.22.1 plus what the core needs (the one sign-in,
+    # automatic plugin keys, plugin pages kept). Build, on branch rc2/core-only:
+    # git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi25 -
+    image: konbi-bulwark:1.22.1-konbi25
     restart: unless-stopped
     environment:
       HOSTNAME: 0.0.0.0
