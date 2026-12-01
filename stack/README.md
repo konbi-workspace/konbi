@@ -247,7 +247,9 @@ open, and the menu returns to the same place.
 
 AI, Projects, Tasks, Chat (with calls) and Newsletters were optional parts of the stack. They
 are no longer in this repository; the tag `CORE-1.0RC` has their compose files, services,
-scripts and tests.
+scripts and tests. Their code stays there, and a part is brought back only when a customer
+asks for it (wiki decision 141): its files from the tag, and in the webmail what it needs
+(removed in konbi25).
 
 A stack that ran one of them keeps what it made, unused. Nothing here deletes it:
 

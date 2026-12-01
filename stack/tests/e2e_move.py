@@ -46,7 +46,10 @@ def main():
     for p in (TOP, f"{TOP}/A", f"{TOP}/B", f"{TOP}/C", f"{TOP}/C/inner", f"{TOP}/D"): dav(p + "/", "MKCOL")
     dav(f"{TOP}/one.txt", "PUT", b"1"); dav(f"{TOP}/two.txt", "PUT", b"2")
     with sync_playwright() as p:
-        b = getattr(p, os.environ.get("E2E_BROWSER", "chromium")).launch(); page = b.new_page(viewport={"width": 1400, "height": 900})
+        b = getattr(p, os.environ.get("E2E_BROWSER", "chromium")).launch()
+        # Tall: the last drag goes to the top of the folder tree from a folder far down it, and
+        # a drag doesn't get there when the tree has to scroll (many shared folders).
+        page = b.new_page(viewport={"width": 1400, "height": 3200})
         sign_in(page); page.wait_for_timeout(2000)
         page.goto(f"https://mail.{D}/en/apps/drive/files/" + urllib.parse.quote(TOP), wait_until="load")
         f = page_frame(page, "My files"); page.wait_for_timeout(3000)
