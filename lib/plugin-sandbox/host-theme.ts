@@ -21,6 +21,11 @@ export interface ThemeSnapshot {
   fontFamily: string;
   /** Resolved values for each mirrored CSS custom property. */
   vars: Record<string, string>;
+  /**
+   * konbi: the active theme's component styles (theme skin), if it has any.
+   * Colour tokens alone don't carry a gradient or a glow on the app's buttons.
+   */
+  skin?: { id: string; css: string };
 }
 
 // CSS custom properties mirrored into plugin slots. Kept in sync with the
@@ -99,11 +104,16 @@ export function snapshotHostTheme(): ThemeSnapshot {
     if (value) vars[token] = value;
   }
   const bodyFont = document.body ? getComputedStyle(document.body).fontFamily : '';
-  return {
+  const snapshot: ThemeSnapshot = {
     dark: root.classList.contains('dark'),
     fontFamily: bodyFont || FALLBACK_FONT_FAMILY,
     vars,
   };
+  // The sheet and the attribute injectThemeSkinCSS (lib/theme-loader.ts) sets.
+  const id = document.body?.getAttribute('data-theme-skin');
+  const css = document.getElementById('active-theme-skin')?.textContent;
+  if (id && css) snapshot.skin = { id, css };
+  return snapshot;
 }
 
 /**

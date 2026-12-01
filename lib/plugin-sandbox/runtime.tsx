@@ -29,6 +29,7 @@ import type {
 } from './protocol';
 import { BUNDLE_KEY_META, FRAME_BUNDLE_SIGNATURE_PREFIX, HOST_ORIGIN_META } from './protocol';
 import { themeSnapshotToCSS, type ThemeSnapshot } from './host-theme';
+import { applyHostSkin } from './theme-skin';
 import { backgroundReactDom, backgroundUiKit } from './ui-kit/background-kit';
 import { initFloatingDropdownBridge, dispatchFloatingDropdownEvent } from './ui-kit/floating-dropdown-bridge';
 import { interpolate, lookup, textDirection, type LocaleTables } from './plugin-i18n';
@@ -358,6 +359,7 @@ function applyHostTheme(theme: ThemeSnapshot): void {
   }
   styleEl.textContent = themeSnapshotToCSS(theme);
   document.documentElement.classList.toggle('dark', theme.dark);
+  applyHostSkin(theme.skin); // konbi: after the tokens it builds on
 }
 
 function uid(): string {
