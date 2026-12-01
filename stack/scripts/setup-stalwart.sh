@@ -45,14 +45,17 @@ docker compose up -d --wait stalwart >/dev/null
 
 recovery
 
-for tmpl in stalwart/plan-*.ndjson.tmpl; do
-  name=$(basename "$tmpl" .tmpl)
-  python3 -I scripts/render.py "$tmpl" > "$TMP/$name"
+apply() {   # apply <template>
+  name=$(basename "$1" .tmpl)
+  python3 -I scripts/render.py "$1" > "$TMP/$name"
   echo "== $name"
   docker run --rm --network $NET -v "$TMP/$name:/plan.ndjson:ro" \
     -e STALWART_URL=http://stalwart-recovery:8080 -e STALWART_USER=admin -e STALWART_PASSWORD="$STALWART_RECOVERY_PASSWORD" \
     $CLI_IMAGE --no-color apply --file /plan.ndjson | tail -n +2
-done
+}
+for tmpl in stalwart/plan-*.ndjson.tmpl; do apply "$tmpl"; done
+# With a Cloudflare token, the mail server keeps its own DNS records there (README, "DNS records").
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then apply stalwart/dns-cloudflare.ndjson.tmpl; fi
 
 # The webmail's sign-in account (README, "Signing in"). Nobody can sign in to the webmail without
 # it, so on a first run it signs in once here and gets the permission straight away.

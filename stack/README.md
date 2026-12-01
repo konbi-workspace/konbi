@@ -255,16 +255,31 @@ Caddy also serves the `*.caddy` files of the stack folder's `extra/`, which belo
 server: never committed, left alone by `send.sh`. Files a site serves go in it too
 (`/etc/caddy/extra/...` for Caddy). After a change: `docker compose restart caddy`.
 
+## DNS records
+
+The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
+in the DNS.
+
+**With a Cloudflare token** (`CLOUDFLARE_API_TOKEN` in `.env`, then `scripts/up.sh`), the mail
+server publishes and keeps its records itself: DKIM, with new keys every 90 days; SPF
+(`v=spf1 mx -all` on the mail domain, `v=spf1 a -all` on its own name); TLS reports. It
+**replaces** what those names held. MX, DMARC and every other record stay yours. Make the token
+for this alone: right to edit the DNS of the mail domain's zone only, usable from the server's
+address only. Whoever holds it can change the whole zone. The mail domain must be the zone
+itself, not a name under it. Removing the token from `.env` doesn't switch the domain back to
+manual.
+
+**Without it**, copy the `_domainkey` TXT records of the domain's zone file (`dnsZoneFile`, read
+in recovery mode) to the DNS, and add on `stalwart.<BASE_DOMAIN>` the TXT record `v=spf1 a -all`.
+A new installation has new keys; they aren't renewed.
+
 ## Not ready for real use
 
 What an installed server still lacks:
 
-- **Sending to other servers isn't set up:** nothing makes the SPF, DKIM or DMARC records or the
-  server's reverse name. By hand: set the reverse name of the server's address (at its host) to
-  `stalwart.<BASE_DOMAIN>`, the name the mail server gives to others, and add the TXT record
-  `v=spf1 a -all` on that name, beside the mail domain's own SPF record. The mail server makes its DKIM keys itself and signs with them: copy the
-  `_domainkey` TXT records from the domain's zone file (`dnsZoneFile`, in its recovery mode) to
-  the DNS by hand. A new installation has new keys. They aren't rotated.
+- **Sending to other servers needs DNS set by hand:** the reverse name of the server's address
+  (at its host) is `stalwart.<BASE_DOMAIN>`, the name the mail server gives to others; the SPF and
+  DMARC records, unless the mail server publishes SPF itself ([DNS records](#dns-records)).
 - **IMAPS and SMTP submission use a self-signed certificate.**
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.

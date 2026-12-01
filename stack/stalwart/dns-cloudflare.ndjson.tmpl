@@ -1,0 +1,2 @@
+{"@type":"upsert","object":"DnsServer","matchOn":["@type","description"],"value":{"dns-cloudflare":{"@type":"Cloudflare","description":"Cloudflare","secret":{"@type":"EnvironmentVariable","variableName":"CLOUDFLARE_API_TOKEN"}}}}
+{"@type":"upsert","object":"Domain","matchOn":["name"],"value":{"dom-main":{"name":"${MAIL_DOMAIN}","dnsManagement":{"@type":"Automatic","dnsServerId":"#dns-cloudflare","publishRecords":{"dkim":true,"spf":true,"tlsRpt":true}}}}}

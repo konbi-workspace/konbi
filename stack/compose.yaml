@@ -48,6 +48,7 @@ services:
     restart: unless-stopped
     environment:
       LLDAP_STALWART_BIND_PASSWORD: ${LLDAP_STALWART_BIND_PASSWORD}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}   # empty: DNS records are set by hand
     ports:
       - "0.0.0.0:25:25"   # mail from other servers; IPv4 only, so that the sender's address is seen
       - "993:993"   # IMAPS (self-signed certificate: README, "Not ready for real use")
