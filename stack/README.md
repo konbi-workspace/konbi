@@ -106,7 +106,7 @@ docker compose logs -f <service>
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
-| `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written as alice in dev): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
+| `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written by the service account `directory-sync`): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built); leaves the calendar's own tasks on |
 | `scripts/sftpgo-apikey.sh <user>` | Issues a user's Drive plugin key by hand, for a Bulwark without automatic keys (replaces their previous one) |
 
@@ -152,6 +152,8 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | `lip` | `mail`, `files`, `konbi`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
+| `webmail-signin` | `mail` | `webmail@`: opens a person's mailbox once signed in; it can open every mailbox ([Signing in](#signing-in)) |
+| `directory-sync` | `mail`, `konbi` | Writes the team address book (`scripts/sync-directory.py`); password `DIRECTORY_SYNC_PASSWORD`. As a member it can read what the team shares through konbi@; left out of the directory |
 
 Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 `/config/notification.txt` in the `authelia` container:
@@ -226,6 +228,7 @@ Unit tests of `sftpgo-hooks`, each run as
 | `test_places.py` | Moving shared folders |
 | `test_provision.py` | Whom a request for a key is for |
 | `test_immich_keys.py` | Names of the Photos keys and accounts made for people |
+| `test_sync_directory.py` | Which team address book cards are added, changed and removed (on the host: `python3 -I tests/test_sync_directory.py`) |
 
 `./scripts/test.sh` runs the checks against the running stack. In a browser,
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are

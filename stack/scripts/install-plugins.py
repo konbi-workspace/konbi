@@ -1,6 +1,7 @@
 """Install konbi's Bulwark plugins into the dev stack through Bulwark's admin API.
 Turns plugins on (policy pluginsEnabled), uploads each zip, enables it for everyone
-and sets its admin config. Idempotent.
+and sets its admin config; also konbi's other webmail policy (calendar tasks on, the
+directory sync's account left out of the directory). Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
 Default: ../../bulwark-sftpgo/bulwark-sftpgo.zip (build it with `npm run package` there)."""
 import http.cookiejar, json, os, re, sys, urllib.request, uuid
@@ -47,6 +48,10 @@ restrictions, defaults = policy.setdefault("restrictions", {}), policy.setdefaul
 for key in ("enableCalendarTasks", "showTasksOnCalendar"):
     if restrictions.pop(key, None) is not None: changed.append(f"{key} unlocked")
     if defaults.get(key) is not True: defaults[key] = True; changed.append(f"{key} on by default")
+# Nobody writes to the account that fills the team address book: not in the directory.
+hidden = policy.get("directoryHiddenLocalparts") or []
+if "directory-sync" not in hidden:
+    policy["directoryHiddenLocalparts"] = [*hidden, "directory-sync"]; changed.append("directory-sync left out of the directory")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))

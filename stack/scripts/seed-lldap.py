@@ -63,6 +63,8 @@ SEED = [
     # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
     # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
     ("webmail-signin", f"webmail@{MAIL}", "konbi webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD"),
+    # Writes the team address book (scripts/sync-directory.py), which takes a member of konbi.
+    ("directory-sync", f"directory-sync@{MAIL}", "konbi directory sync", [], ["mail", "konbi"], "DIRECTORY_SYNC_PASSWORD"),
 ]
 PEOPLE = {"lip"}
 for uid, email, name, aliases, member_of, pw_key in SEED:
