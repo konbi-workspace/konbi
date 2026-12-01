@@ -15,6 +15,7 @@ import {
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
+import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
 import { attachable } from '../lib/attach.js';
@@ -403,7 +404,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       h(ToolbarSpacer, null),
       slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
       projectButton({ api, project, compact: slim || tight }),
-      h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
+      // Phones have the round button at the bottom right instead.
+      narrow ? null : h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {
         label: t('files.folderActions'),
@@ -422,6 +424,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     ],
   });
 
+  // Phones: upload from the bottom right, unless a file is selected (its actions come first).
+  const phoneUpload = narrow && !file;
   const list = h(Page, { flush: true },
     toolbar,
     place.resolving && !browser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
@@ -429,12 +433,14 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,
-    }));
+    }),
+    phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
     h('div', { key: 'list', 'data-testid': 'drive-list', style: paneFile ? { flex: 'none', width: listWidth, minWidth: 0, height: '100%', overflow: 'auto' } : { flex: 1, minWidth: 0, height: '100%' } }, list),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
     paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },
-      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), onChanged: reload, onClose: () => void closePane() })) : null);
+      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), onChanged: reload, onClose: () => void closePane() })) : null,
+    phoneUpload ? h(PhoneUploadButton, { key: 'upload', testid: 'drive-upload-button', label: t('files.upload'), disabled: !!busy, onClick: () => void openUpload() }) : null);
 }

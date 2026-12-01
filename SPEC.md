@@ -431,7 +431,8 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 - **Phone layout:** a single column, with actions in a menu.
   As built: the UI kit has no menu, so on phones the toolbars use icon-only
   buttons and the filter opens from a search button; Refresh and the Shares
-  button are left out (the bottom bar has Shares).
+  button are left out (the bottom bar has Shares). Since 0.34.0, uploading is a round button
+  at the bottom right of a folder, as the webmail's own; hidden while a file is selected.
 - **Permissions:** `ui:app-page`, `ui:download-file`, `compose:open`, `http:proxy`.
 - **As built (0.4.0, ahead of M3 at lip's request):** the Files page with clean
   URLs, upload (button and drop, one at a time, up to 24 MB each), new folder,

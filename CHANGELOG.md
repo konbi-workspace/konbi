@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0 (2026-12-01)
+
+- **Phones:** a round **Upload** button at the bottom right of a folder, as in Mail and Contacts. It replaces the toolbar's upload button there; it is hidden while a file is selected.
+
 ## 0.33.0 (2026-11-30)
 
 - **PDF tools and Convert to PDF are removed**, with Stirling-PDF (SPEC F10): the toolbar button, the menu entry, the settings `pdfUrl` and `pdfApiKey` and the `stirling` credential. Reading PDFs and EdenText's PDF download are unchanged.
