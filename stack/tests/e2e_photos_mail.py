@@ -66,7 +66,9 @@ def main():
         f = frame_with(page, "Smaller pictures")
         if not f: shot(page, "x-attach"); sys.exit("attach dialog missing")
         loaded(f, 2)
-        for t in f.locator("[data-testid=photo-tile]").all()[:2]: t.locator("button").first.click()
+        # Two pictures: a video is attached as it is, so saving it back adds no copy.
+        pictures = [t for t in f.locator("[data-testid=photo-tile]").all() if "\u25b6" not in t.inner_text()]
+        for t in pictures[:2]: t.locator("button").first.click()
         shot(page, "1-picked")
         f.locator("[data-testid=attach-go]").click()
         ok["attach toast"] = toast(page, "2 attached")
