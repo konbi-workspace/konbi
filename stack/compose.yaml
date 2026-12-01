@@ -179,6 +179,7 @@ services:
 
   # Immich 3.4.2 (photos), versions as in its release compose (bulwark-immich SPEC): API only
   # from Bulwark; web and mobile app at photos. It has no access to Drive's storage.
+  # No machine learning: scripts/setup-immich.py switches it off.
   immich-server:
     image: ghcr.io/immich-app/immich-server:v3.4.2
     environment:
@@ -187,17 +188,11 @@ services:
       DB_PASSWORD: ${IMMICH_DB_PASSWORD}
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: immich-redis
+      IMMICH_MACHINE_LEARNING_ENABLED: "false"
       TZ: UTC
     volumes:
       - immich-data:/data
     depends_on: [immich-db, immich-redis]
-    restart: unless-stopped
-  immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
-    environment:
-      MACHINE_LEARNING_MODEL_REVISION: v2
-    volumes:
-      - immich-models:/cache
     restart: unless-stopped
   immich-redis:
     image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
@@ -218,7 +213,6 @@ volumes:
   hooks-state:
   immich-data:
   immich-db:
-  immich-models:
   authelia-data:
   sftpgo-data:
   sftpgo-home:

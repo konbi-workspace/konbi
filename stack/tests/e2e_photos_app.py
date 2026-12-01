@@ -1,5 +1,5 @@
 """Photos (bulwark-immich) as a user: menu, select, favorite, album, shared link, archive,
-trash and restore, upload, search, viewer info. Cleans up what it makes.
+trash and restore, upload, places, viewer info. Cleans up what it makes.
 Usage: E2E_USER=alice python e2e_photos_app.py [shots]"""
 import base64, re, sys, time, zlib, struct
 from playwright.sync_api import sync_playwright
@@ -151,19 +151,12 @@ def main():
         f.locator("[data-testid=photos-confirm]").get_by_role("button", name="Delete for good").click()
         ok["delete for good"] = toast("deleted for good")
 
-        # Search (smart search runs on Immich's machine learning).
-        f = goto(); s = f.locator("[data-testid=photos-search-form] input"); s.fill("red"); s.press("Enter")
-        for _ in range(80):
-            txt = f.locator("main").inner_text()
-            if "Search: red" in txt and (f.locator("[data-testid=photo-tile]").count() or "Nothing found" in txt): break
-            page.wait_for_timeout(250)
-        n = f.locator("[data-testid=photo-tile]").count()
-        print("search 'red':", n, "results")
-        ok["search"] = n > 0
-        faces = "People" in nav     # face recognition is optional (README, "Optional parts")
-        for name_ in (("People", "Places") if faces else ("Places",)):
-            f.locator("[data-testid=photos-nav]").get_by_role("button", name=name_).click(); page.wait_for_timeout(2500)
-            print(name_.lower() + ":", f.locator("main").inner_text()[:100].replace("\n", " | "))
+        # No machine learning: no search box and no People; Places stays.
+        f = goto(); nav = f.locator("[data-testid=photos-nav]")
+        ok["no search"] = f.locator("[data-testid=photos-search-form]").count() == 0
+        ok["no people"] = nav.get_by_role("button", name="People").count() == 0
+        nav.get_by_role("button", name="Places").click(); page.wait_for_timeout(2500)
+        print("places:", f.locator("main").inner_text()[:100].replace("\n", " | "))
         print(ok)
         print("photos app ok:", all(ok.values()))
         sys.exit(0 if all(ok.values()) else 1)

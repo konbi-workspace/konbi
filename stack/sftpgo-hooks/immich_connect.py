@@ -18,7 +18,7 @@ PERMISSIONS = [
     "album.create", "album.read", "album.update", "album.delete", "albumAsset.create", "albumAsset.delete",
     "albumUser.create", "albumUser.update", "albumUser.delete",
     "sharedLink.create", "sharedLink.read", "sharedLink.update", "sharedLink.delete",
-    "person.read", "person.update", "person.merge", "memory.read", "map.read",
+    "memory.read", "map.read",
     "user.read", "server.about",
 ]
 

@@ -93,10 +93,6 @@ cd ~/konbi/infra/stack
 docker compose logs -f <service>
 ```
 
-The dev box has about 12 GB of RAM: while coding or building images,
-`docker compose stop immich-machine-learning`, and start it again afterwards.
-`docker compose up -d` without service names starts it too.
-
 | File | What |
 |---|---|
 | `compose.yaml` | All services, pinned versions |
@@ -137,7 +133,7 @@ The dev box has about 12 GB of RAM: while coding or building images,
 11. Drag a file or folder onto a folder (in the tree or the list) to move it, shared folders too (into your own folders: only your view changes); `tests/e2e_move.py` checks it.
 App bar order (Contacts, Drive, Photos): `scripts/order-plugins.sh` after installing a new plugin.
 
-**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, places, search, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
+**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, places, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
 
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
@@ -211,20 +207,12 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   phones and desktop apps over CalDAV at `https://stalwart.<domain>/dav/`.
 - **Immich has no access to Drive's files** (it had a read-only mount for a trial until
   2026-12-01). Drive's **Add to Photos** copies a picture through Immich's API.
-  `scripts/setup-immich.py` turns text recognition off: Photos never searches the text found
-  in pictures (Immich's own apps lose that search).
-
-## Face recognition
-
-Photos' face recognition is **off as the stack comes**: on only if `.env` says
-`PHOTOS_FACES=on`; `python3 -I scripts/setup-immich.py` applies it either way. Off: Immich
-looks for no faces and loads no face model, and Photos has no **People**. Search by content
-stays. Switching off keeps the faces and names already found.
-
-Before switching it on: Immich's face models (`buffalo_l`, from InsightFace) are offered for
-**non-commercial research only**. Commercial use needs a licence from InsightFace. Photos
-added while it was off are examined after you run Immich's **Face detection** job
-(`photos.<domain>`, Administration → Job queues).
+- **Photos has no search by content, no face recognition and no duplicate detection:**
+  Immich's machine learning service is not in the stack, and `compose.yaml` and
+  `scripts/setup-immich.py` switch it off in Immich (its own apps lose these too). Places,
+  albums and dates are how photos are found. A stack that ran it removes the container with
+  `docker compose up -d --remove-orphans`; its model volume (`<project>_immich-models`) can
+  then be deleted.
 
 ## Checks
 
