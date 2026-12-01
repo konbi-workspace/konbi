@@ -20,6 +20,8 @@ done
 # konbi's own images, as compose.yaml names them (a server may take another webmail: .env).
 images=$(sed -n -e 's/^ *image: *\(konbi-[^ ]*\).*/\1/p' -e 's/^ *image: *\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' compose.yaml)
 [ "$(echo "$images" | wc -l)" = 3 ] || { echo "expected konbi's three images in compose.yaml, found: $images" >&2; exit 1; }
+# A name without a tag means :latest; alone, docker save would take every tag of it.
+images=$(echo "$images" | sed 's/^[^:]*$/&:latest/')
 for image in $images; do
   docker image inspect "$image" >/dev/null 2>&1 || { echo "missing image: $image (build it first)" >&2; exit 1; }
 done
