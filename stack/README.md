@@ -1,7 +1,8 @@
-# konbi dev stack
+# konbi stack
 
-The Stalwart stack on the dev server, using official images only. It covers mail, webmail,
-files and sign-in, with LLDAP as the single place where accounts live.
+Mail, calendar, contacts, files, photos and one sign-in, with LLDAP as the single place where
+accounts live. `compose.yaml` is the stack as installed on a server ([Install](#install)); the
+dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 
 | URL | Service | Signs in with |
 |---|---|---|
@@ -86,20 +87,41 @@ Photos in it.
 
 ## Usage
 
+On the dev server:
+
 ```sh
 cd ~/konbi/infra/stack
-./scripts/up.sh        # first run or re-converge: secrets, LLDAP seed, Stalwart config, all services
+./scripts/up.sh        # first run or re-converge: accounts, mail config, all services, plugins
 ./scripts/test.sh      # end-to-end checks (SMTP, JMAP, WebDAV, browser sign-in)
 docker compose logs -f <service>
 ```
 
+A new dev `.env`: `cat .env.example dev/env.example > .env`.
+
+### Install
+
+**Not for real data yet** ([Not ready for real use](#not-ready-for-real-use)). A server needs:
+
+- DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `docs.` and `draw.`
+  under `BASE_DOMAIN` pointing at it, and ports 80, 443, 465 and 993 open;
+- this folder, with the plugins' zips in `plugins/`;
+- konbi's three images, built elsewhere and loaded or pulled: the webmail (`BULWARK_IMAGE`),
+  `konbi-draw` and `konbi-sftpgo-hooks`. Nothing is built on the server.
+
+Then `cp .env.example .env`, set `BASE_DOMAIN`, `MAIL_DOMAIN` and `ADMIN_USER`, and run
+`./scripts/up.sh`. It fills the secrets, makes the first person (`ADMIN_USER`, password
+`ADMIN_INITIAL_PASSWORD`, an administrator) and no test account, sets up the mail server and
+Immich, and installs Drive and Photos.
+
 | File | What |
 |---|---|
-| `compose.yaml` | All services, pinned versions |
+| `compose.yaml` | All services, pinned versions: the stack as installed |
+| `compose.dev.yaml`, `dev/` | What the dev server adds: images built here, Forgejo's address, quicker group albums; its `.env` values |
 | `.env` (from `.env.example`) | Hostnames and generated secrets; never committed |
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
-| `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and test users |
+| `scripts/up.sh` | Installs the stack or brings it back to what this folder says: runs the scripts below in order |
+| `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
@@ -107,8 +129,7 @@ docker compose logs -f <service>
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written by the service account `directory-sync`): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
-| `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs `bulwark-sftpgo` (run by `up.sh` when the zip is built); leaves the calendar's own tasks on |
-| `scripts/sftpgo-apikey.sh <user>` | Issues a user's Drive plugin key by hand, for a Bulwark without automatic keys (replaces their previous one) |
+| `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |
 
 ### Bulwark plugin (bulwark-sftpgo)
 
@@ -133,7 +154,7 @@ docker compose logs -f <service>
 11. Drag a file or folder onto a folder (in the tree or the list) to move it, shared folders too (into your own folders: only your view changes); `tests/e2e_move.py` checks it.
 App bar order (Contacts, Drive, Photos): `scripts/order-plugins.sh` after installing a new plugin.
 
-**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, places, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `python3 -I scripts/setup-immich.py`. Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
+**Photos** (bulwark-immich 1.0): the Photos app (timeline, albums, places, favorites, archive, trash, shared links, upload), photos in mail (attach, share an album, save pictures), a group album per team group (`sftpgo-hooks/group_albums.py`, owner `IMMICH_SERVICE_EMAIL`), On this day. Each person's keys are given automatically. Setup: `scripts/setup-immich.py` (run by `up.sh`; it writes the helper's Immich key into `.env`). Tests: `e2e_photos.py` (timings), `e2e_photos_app.py`, `e2e_photos_mail.py`, `e2e_photos_access.py` (only `files` members reach Immich; leaving `files` disables the Immich account, no quota).
 
 12. **Preview** on a file: text (editable), pictures, PDFs; `.md` files open in the Markdown editor. `tests/e2e_view.py` checks each.
 13. **Image tools** on a picture: resize, rotate or flip, crop, convert, compress, remove metadata, in the browser. `tests/e2e_image.py` checks four of them.
@@ -147,15 +168,15 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | User | Groups | Use |
 |---|---|---|
 | `admin` | `lldap_admin` | LLDAP admin; password `LLDAP_ADMIN_PASSWORD` |
-| `alice` | `mail`, `files`, `konbi` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
-| `bob` | `mail`, `konbi` | Test user without file storage |
-| `lip` | `mail`, `files`, `konbi`, `lldap_admin` | lip's own account; initial password `LIP_INITIAL_PASSWORD`, never reset by the seed |
+| `ADMIN_USER` (dev: `lip`) | `mail`, `files`, `konbi`, `lldap_admin` | The first person; initial password `ADMIN_INITIAL_PASSWORD`, never reset by the seed |
+| `alice` (dev only) | `mail`, `files`, `konbi` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
+| `bob` (dev only) | `mail`, `konbi` | Test user without file storage |
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
 | `webmail-signin` | `mail` | `webmail@`: opens a person's mailbox once signed in; it can open every mailbox ([Signing in](#signing-in)) |
 | `directory-sync` | `mail`, `konbi` | Writes the team address book (`scripts/sync-directory.py`); password `DIRECTORY_SYNC_PASSWORD`. As a member it can read what the team shares through konbi@; left out of the directory |
 
-Authelia's dev notifier writes one-time codes, for setting up 2FA, to
+Authelia's notifier writes one-time codes, for setting up 2FA, to
 `/config/notification.txt` in the `authelia` container:
 `docker compose exec authelia cat /config/notification.txt`.
 
@@ -216,6 +237,19 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
   `docker compose up -d --remove-orphans`; its model volume (`<project>_immich-models`) can
   then be deleted.
 
+## Not ready for real use
+
+What an installed server still lacks:
+
+- **No mail from outside:** port 25 is not open, and nothing sets up MX, SPF, DKIM or DMARC.
+- **IMAPS and SMTP submission use a self-signed certificate.**
+- **Second factor codes are written to a file** in the `authelia` container, not sent; there is
+  no password reset by mail.
+- **No backups.**
+- **No script brings the images and plugins to the server.**
+- **The whole install has never been run on an empty server:** the accounts, the mail server's and
+  Immich's setup have been, each from empty data.
+
 ## Checks
 
 Unit tests of `sftpgo-hooks`, each run as
@@ -229,6 +263,7 @@ Unit tests of `sftpgo-hooks`, each run as
 | `test_provision.py` | Whom a request for a key is for |
 | `test_immich_keys.py` | Names of the Photos keys and accounts made for people |
 | `test_sync_directory.py` | Which team address book cards are added, changed and removed (on the host: `python3 -I tests/test_sync_directory.py`) |
+| `test_install.py` | Which accounts an install makes, and how the Immich key is kept (on the host: `python3 -I tests/test_install.py`) |
 
 `./scripts/test.sh` runs the checks against the running stack. In a browser,
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are

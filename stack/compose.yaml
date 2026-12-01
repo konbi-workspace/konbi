@@ -1,4 +1,6 @@
-# konbi dev stack. Official images, pinned. See README.md.
+# konbi: the stack as installed on a server. Official images, pinned. See README.md.
+# konbi's own images (webmail, draw, sftpgo-hooks) are built elsewhere and loaded or pulled.
+# The dev server adds compose.dev.yaml (.env: COMPOSE_FILE).
 name: konbi
 
 x-hosts: &caddy-aliases
@@ -46,7 +48,7 @@ services:
     environment:
       LLDAP_STALWART_BIND_PASSWORD: ${LLDAP_STALWART_BIND_PASSWORD}
     ports:
-      - "993:993"   # IMAPS (self-signed in dev)
+      - "993:993"   # IMAPS (self-signed certificate: README, "Not ready for real use")
       - "465:465"   # SMTP submission over TLS
     volumes:
       - ./stalwart/config.json:/etc/stalwart/config.json:ro
@@ -62,7 +64,7 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
-      APP_NAME: konbi mail (dev)
+      APP_NAME: konbi
       JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
       # One sign-in: Authelia (README, "Signing in"). The login page checks the Authelia
       # session and opens that person's mailbox with the webmail@ account (Stalwart
@@ -100,7 +102,6 @@ services:
 
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
-    build: ./draw
     image: konbi-draw:0.5.0
     restart: unless-stopped
 
@@ -123,7 +124,7 @@ services:
     depends_on: [lldap]
 
   sftpgo-hooks:
-    build: ./sftpgo-hooks
+    image: konbi-sftpgo-hooks
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -136,8 +137,7 @@ services:
       IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}          # adminUser.* only (scripts/setup-immich.py)
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
-      IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
-      GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
+      IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}   # group_albums.py: owner of the group albums
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
     volumes:
       - hooks-state:/state
@@ -171,7 +171,7 @@ services:
       SFTPGO_WEBDAVD__BINDINGS__0__PORT: "10080"
       SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
       SFTPGO_WEBDAVD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
-      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"           # SFTP off in dev
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"           # no SFTP: WebDAV only
     volumes:
       - sftpgo-data:/srv/sftpgo
       - sftpgo-home:/var/lib/sftpgo

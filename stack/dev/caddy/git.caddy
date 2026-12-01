@@ -1,0 +1,6 @@
+# Forgejo and its OCI container registry. The forgejo Compose service joins
+# this stack's network; TLS is terminated here so registry credentials are
+# never sent over the old plain-HTTP IP URL.
+git.{$BASE_DOMAIN} {
+	reverse_proxy forgejo:3000
+}

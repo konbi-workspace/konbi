@@ -1,23 +1,29 @@
 #!/bin/sh
-# Bring the whole dev stack up from scratch (or re-converge it). Safe to re-run.
+# Install the stack, or bring it back to what this folder says. Safe to re-run.
 set -eu
 cd "$(dirname "$0")/.."
+# retry <command>: until it works, for five minutes (a first start: images, certificates).
+retry() {
+  for i in $(seq 1 60); do "$@" && return 0; sleep 5; done
+  echo "gave up: $*" >&2; return 1
+}
 sh scripts/gen-secrets.sh
+. ./.env
+case " $BASE_DOMAIN $MAIL_DOMAIN ${ADMIN_USER:-changeme} " in
+  *" example.com "*|*" changeme "*) echo "set BASE_DOMAIN, MAIL_DOMAIN and ADMIN_USER in .env, then run this again" >&2; exit 1;;
+esac
 sh scripts/gen-authelia-secrets.sh
 docker compose up -d lldap
 echo "waiting for LLDAP..."
-until docker compose ps lldap --format '{{.Status}}' | grep -q healthy; do sleep 2; done
-. ./.env
-until curl -fsS -o /dev/null http://127.0.0.1:17170/health; do sleep 2; done
+retry curl -fsS -o /dev/null http://127.0.0.1:17170/health
 python3 -I scripts/seed-lldap.py
 sh scripts/setup-stalwart.sh
-docker compose up -d --build
+docker compose up -d --build   # builds on the dev server only (compose.dev.yaml)
+retry python3 -I scripts/setup-immich.py
+docker compose up -d           # sftpgo-hooks takes a new Immich key
 # Every konbi member in Bulwark's directory (Stalwart creates accounts from LLDAP on first use).
-for i in $(seq 1 30); do python3 -I scripts/sync-directory.py && break; sleep 2; done
-if [ -f ../../bulwark-sftpgo/bulwark-sftpgo.zip ]; then
-  until curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"; do sleep 2; done
-  python3 -I scripts/install-plugins.py
-else
-  echo "bulwark-sftpgo.zip not built: skipping plugin install (npm run package in ~/konbi/bulwark-sftpgo)"
-fi
-echo "stack up: https://mail.$BASE_DOMAIN  https://files.$BASE_DOMAIN  https://auth.$BASE_DOMAIN"
+retry python3 -I scripts/sync-directory.py
+retry curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"
+python3 -I scripts/install-plugins.py
+sh scripts/order-plugins.sh
+echo "stack up: https://mail.$BASE_DOMAIN"

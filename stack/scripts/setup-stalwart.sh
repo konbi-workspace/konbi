@@ -39,6 +39,10 @@ for l in sys.stdin:
   cli update Account "$id" --json '{"permissions":{"@type":"Merge","enabledPermissions":{"impersonate":true},"disabledPermissions":{}}}' | tail -1
 }
 
+# A first start in normal mode makes Stalwart's default roles (what an account may do). A new
+# server whose first start is in recovery mode gets none, and no account can open its mailbox.
+docker compose up -d --wait stalwart >/dev/null
+
 recovery
 
 for tmpl in stalwart/plan-*.ndjson.tmpl; do

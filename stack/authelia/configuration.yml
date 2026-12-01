@@ -1,4 +1,4 @@
-# Authelia for the konbi dev stack. Rendered by Authelia's template filter
+# Authelia for konbi. Rendered by Authelia's template filter
 # (X_AUTHELIA_CONFIG_FILTERS=template); secrets come from AUTHELIA_* env vars and /secrets.
 theme: auto
 server:
@@ -10,7 +10,7 @@ authentication_backend:
   password_change:
     disable: false
   password_reset:
-    disable: true          # no mail delivery to the outside in dev
+    disable: true          # needs mail to the outside (README, "Not ready for real use")
   ldap:
     implementation: lldap
     address: ldap://lldap:3890
@@ -60,7 +60,7 @@ storage:
 
 notifier:
   filesystem:
-    filename: /config/notification.txt   # dev: one-time codes land here
+    filename: /config/notification.txt   # one-time codes land here (README, "Not ready for real use")
 
 identity_providers:
   oidc:

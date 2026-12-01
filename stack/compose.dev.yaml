@@ -1,0 +1,16 @@
+# What only the dev server adds to compose.yaml. Its .env has
+# COMPOSE_FILE=compose.yaml:compose.dev.yaml (dev/env.example).
+services:
+  caddy:
+    volumes:
+      - ./dev/caddy:/etc/caddy/extra:ro     # more sites: Forgejo's address
+  bulwark:
+    environment:
+      APP_NAME: konbi mail (dev)
+  # konbi's own images are built here, from this folder.
+  draw:
+    build: ./draw
+  sftpgo-hooks:
+    build: ./sftpgo-hooks
+    environment:
+      GROUP_ALBUM_SECONDS: "60"             # quick for the tests; 300 otherwise
