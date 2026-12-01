@@ -104,7 +104,7 @@ function SidebarSkeleton({ text }: { text?: TasksSkeletonText }) {
 function ToolbarSkeleton({ text }: { text?: TasksSkeletonText }) {
   return (
     <>
-      <div data-window-row-right="" className="hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0">
+      <div data-window-row-right="" className="hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0 bg-background">
         <ToolbarIcon className="me-1">
           <Menu />
         </ToolbarIcon>
@@ -119,7 +119,7 @@ function ToolbarSkeleton({ text }: { text?: TasksSkeletonText }) {
           <MoreVertical />
         </ToolbarIcon>
       </div>
-      <div className="desk:hidden border-b border-border">
+      <div className="desk:hidden border-b border-border bg-background">
         <div className="flex flex-wrap items-center gap-1 px-2 py-2">
           <PhoneIcon className="-ms-1">
             <Menu />
@@ -145,7 +145,7 @@ function ToolbarSkeleton({ text }: { text?: TasksSkeletonText }) {
 function ListSkeleton({ text }: { text?: TasksSkeletonText }) {
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      <div className="desk:hidden flex items-center gap-2 px-4 min-h-14 box-content border-b border-border">
+      <div className="desk:hidden flex items-center gap-2 px-4 min-h-14 box-content border-b border-border bg-background">
         <div className="flex border border-border rounded-md overflow-hidden">
           {repeat(4, (i) => (
             <span className={cn("flex items-center h-7 px-3 text-xs font-medium", i === 0 ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>

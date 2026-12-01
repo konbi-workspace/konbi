@@ -131,7 +131,7 @@ export function FilesHeader({
   const narrow = useMediaQuery("(max-width: 30rem)") && compact;
   const toolsRef = useRef<HTMLDivElement>(null);
 
-  const headerClass = "flex items-center gap-1 px-3 h-14 box-content border-b border-border min-w-0 flex-shrink-0";
+  const headerClass = "flex items-center gap-1 px-3 h-14 box-content border-b border-border min-w-0 flex-shrink-0 bg-background";
   // The row is px-3; the margin puts the button where the reader has it (px-4, lg:px-6).
   const toggleSlot = panelToggle ? <div className="flex items-center shrink-0 me-1 lg:me-3" data-panel-toggle-slot="">{panelToggle}</div> : null;
 

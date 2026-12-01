@@ -234,7 +234,7 @@ export function CalendarToolbar({
 
   if (isMobile) {
     return (
-      <div className="border-b border-border">
+      <div className="border-b border-border bg-background">
         {/* ── MOBILE TOOLBAR ── */}
         {isMobile && (
           <div data-window-top-row="" className="flex flex-col gap-1 px-2 py-2">
@@ -424,7 +424,7 @@ export function CalendarToolbar({
   const currentViewLabel = t(`views.${viewMode}`);
 
   return (
-    <div className="flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0">
+    <div className="flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0 bg-background">
       {onMenuClick && (
         <ToolbarButton
           label={menuTogglesSidebar ? t(sidebarOpen ? "nav_hide_sidebar" : "nav_show_sidebar") : t("nav_open_menu")}

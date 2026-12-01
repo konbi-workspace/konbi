@@ -176,7 +176,7 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
   const views = text?.views;
   return (
     <>
-      <div data-window-row-right="" className="hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0">
+      <div data-window-row-right="" className="hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0 bg-background">
         <ToolbarIcon className="me-1">
           <Menu />
         </ToolbarIcon>
@@ -222,7 +222,7 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
         </OutlineButton>
       </div>
 
-      <div className="desk:hidden border-b border-border">
+      <div className="desk:hidden border-b border-border bg-background">
         <div className="flex flex-col gap-1 px-2 py-2">
           <div className="flex flex-wrap items-center gap-1">
             <PhoneIcon className="-ms-1">
@@ -499,7 +499,7 @@ function TasksSkeleton({ className, text }: ViewProps) {
   const filters = text?.taskFilters;
   return (
     <div aria-hidden="true" className={cn("flex-col flex-1 min-h-0 overflow-hidden", className)}>
-      <div className="flex items-center gap-2 px-4 min-h-14 box-content border-b border-border flex-wrap">
+      <div className="flex items-center gap-2 px-4 min-h-14 box-content border-b border-border flex-wrap bg-background">
         {/* The filter starts at "all" on every load (stores/task-store.ts). */}
         <div className="flex border border-border rounded-md overflow-hidden">
           {repeat(4, (i) => (
