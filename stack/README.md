@@ -131,7 +131,7 @@ Immich, and installs Drive and Photos.
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/up.sh` | Installs the stack or brings it back to what this folder says: runs the scripts below in order |
-| `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, fail2ban for SSH, swap |
+| `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, a DNS resolver for the containers (the spam filter's blocklists refuse a hosting company's), fail2ban for SSH, swap |
 | `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
@@ -260,7 +260,7 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 What an installed server still lacks:
 
 - **Sending to other servers isn't set up:** nothing makes the SPF, DKIM or DMARC records or the
-  server's reverse name. DNS blocklists refuse the queries made through the host's resolver.
+  server's reverse name.
 - **IMAPS and SMTP submission use a self-signed certificate.**
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.

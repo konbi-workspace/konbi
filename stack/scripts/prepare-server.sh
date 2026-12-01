@@ -1,6 +1,7 @@
 #!/bin/sh
-# Make a fresh Debian 13 server ready for the stack: Docker (Debian's packages), fail2ban for
-# SSH, 4 GB of swap, no answering to LLMNR or mDNS. SSH's own settings are left as they are.
+# Make a fresh Debian 13 server ready for the stack: Docker (Debian's packages), a DNS resolver
+# of its own for the containers, fail2ban for SSH, 4 GB of swap, no answering to LLMNR or mDNS.
+# SSH's own settings are left as they are. When the containers' DNS changes, Docker restarts.
 # Run it as root on the server; safe to re-run. From the build server:
 #   ssh <host> sudo sh -s -- <address never banned> < scripts/prepare-server.sh
 # Arguments: addresses fail2ban never bans (give them on every run).
@@ -9,15 +10,56 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get -q update
 apt-get -q -y -o DPkg::Lock::Timeout=600 --no-install-recommends install \
-  docker.io docker-cli docker-compose apparmor nftables fail2ban </dev/null
+  docker.io docker-cli docker-compose apparmor nftables fail2ban unbound </dev/null
 
-# Docker's logs are rotated (they grow without end otherwise).
-if [ ! -f /etc/docker/daemon.json ]; then
-  mkdir -p /etc/docker
-  echo '{"log-driver": "local"}' > /etc/docker/daemon.json
-  systemctl restart docker
-fi
 systemctl enable -q docker
+systemctl start docker
+
+# A resolver of the server's own (unbound, asking the DNS itself): the blocklists the mail
+# server's spam filter asks refuse queries that come through a hosting company's shared
+# resolver. It listens for this machine and its containers only, on Docker's bridge address.
+bridge=$(ip -4 -o addr show docker0 | awk '{sub("/.*", "", $4); print $4; exit}')
+[ -n "$bridge" ] || { echo "Docker's bridge (docker0) has no address" >&2; exit 1; }
+cat > /etc/unbound/unbound.conf.d/konbi.conf <<END
+server:
+    interface: 127.0.0.1
+    interface: $bridge
+    ip-freebind: yes
+    access-control: 127.0.0.0/8 allow
+    access-control: 172.16.0.0/12 allow
+    access-control: 192.168.0.0/16 allow
+END
+unbound-checkconf >/dev/null
+systemctl enable -q unbound
+systemctl restart unbound
+# Containers are sent to it only once it answers.
+python3 -I - "$bridge" <<'END'
+import socket, sys, time
+query = b"\x12\x34\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x06debian\x03org\x00\x00\x01\x00\x01"
+for attempt in range(10):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(3)
+    try:
+        s.sendto(query, (sys.argv[1], 53)); answer = s.recv(512)
+        if answer[3] & 15 == 0 and answer[6:8] != b"\x00\x00": sys.exit(0)
+    except OSError:
+        pass
+    time.sleep(1)
+sys.exit("the resolver doesn't answer: containers' DNS left as it was")
+END
+
+# Docker: logs are rotated (they grow without end otherwise); containers ask that resolver.
+mkdir -p /etc/docker
+changed=$(python3 -I - "$bridge" <<'END'
+import json, os, sys
+path = "/etc/docker/daemon.json"
+old = json.load(open(path)) if os.path.exists(path) else {}
+new = {"log-driver": "local", **old, "dns": [sys.argv[1]]}
+if new != old:
+    with open(path, "w") as f: json.dump(new, f, indent=2)
+    print("yes")
+END
+)
+[ -z "$changed" ] || systemctl restart docker
 # The account that called sudo may use Docker (as good as root: it has sudo already).
 [ -z "${SUDO_USER:-}" ] || usermod -aG docker "$SUDO_USER"
 
