@@ -34,8 +34,8 @@ settings (they stay in Immich, behind Authelia), duplicates, workflows.
 | Address | `https://photos.<domain>`: Immich web and the mobile apps' server URL. API at `/api` |
 | Sign-in | OIDC with Authelia: auto register, auto launch, `preferred_username` as storage label, quota from a claim (§3). Password login stays on, for the plugin's connect service only (§3) |
 | Config | An `IMMICH_CONFIG_FILE` (YAML, in `infra/stack/immich/`): OAuth, machine learning, storage template, external domain, scans. It locks those settings in Immich's UI: config as code like Stalwart's plans |
-| Storage | Uploads in the `immich-data` volume (Immich's own layout, storage template `{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}`). Drive's storage mounted read-only at `/drive` for external libraries (F10) |
-| Machine learning | CLIP smart search (`ViT-B-32__openai`), faces (`buffalo_l`, **off by default** since 2026-11-30: non-commercial models), OCR (`PP-OCRv5_mobile`) on CPU. First indexing of a large library takes hours; the dev server has 6 cores and 11 GB (Immich uses about 2 GB idle) |
+| Storage | Uploads in the `immich-data` volume (Immich's own layout, storage template `{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}`). Immich has no access to Drive's storage (the trial mount for F10, which was dropped, is gone since 2026-12-01) |
+| Machine learning | CLIP smart search (`ViT-B-32__openai`), faces (`buffalo_l`, **off by default** since 2026-11-30: non-commercial models), OCR (`PP-OCRv5_mobile`, **off** since 2026-12-01: the app never searches the text), on CPU. First indexing of a large library takes hours; the dev server has 6 cores and 11 GB (Immich uses about 2 GB idle) |
 | Backups | Immich's database dumps (admin) plus the `immich-data` volume |
 
 **Resources:** the ML container can take 2–4 GB while indexing. A production server needs
@@ -124,6 +124,7 @@ addresses lead to the timeline.
 - One search box: **smart search** (CLIP: "beach at sunset", "whiteboard with diagrams")
   and **text in pictures** (OCR: receipts, slides), plus filters: people, place (city,
   country), dates, camera, file type, favorites (`POST /search/smart`, `/search/metadata`).
+  Not built: text in pictures. konbi's stack has OCR off (wiki decision 136).
 - Results as a grid; same selection actions as the timeline.
 - Suggestions while typing (`GET /search/suggestions`).
 
