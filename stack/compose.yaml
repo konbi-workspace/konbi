@@ -22,6 +22,7 @@ services:
       BASE_DOMAIN: ${BASE_DOMAIN}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./extra:/etc/caddy/extra:ro     # a server's own sites (README, "A server's own sites")
       - caddy-data:/data
       - caddy-config:/config
     networks:

@@ -45,7 +45,7 @@ fi
 
 echo "sending the configuration ($(git rev-parse --short HEAD)) and the plugins"
 # These folders hold nothing of the server's own: emptied, so that removed files go too.
-ssh "$host" 'mkdir -p konbi/stack/plugins && cd konbi/stack && rm -rf authelia caddy edentext scripts stalwart plugins/*.zip'
+ssh "$host" 'mkdir -p konbi/stack/plugins konbi/stack/extra && cd konbi/stack && rm -rf authelia caddy edentext scripts stalwart plugins/*.zip'
 git archive HEAD -- $FILES | ssh "$host" 'tar -x -C konbi/stack'
 scp -q $plugins "$host:konbi/stack/plugins/"
 echo "sent. On the server: cd konbi/stack && ./scripts/up.sh"

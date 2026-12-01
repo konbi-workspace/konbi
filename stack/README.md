@@ -246,6 +246,12 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   `docker compose up -d --remove-orphans`; its model volume (`<project>_immich-models`) can
   then be deleted.
 
+### A server's own sites
+
+Caddy also serves the `*.caddy` files of the stack folder's `extra/`, which belongs to the
+server: never committed, left alone by `send.sh`. Files a site serves go in it too
+(`/etc/caddy/extra/...` for Caddy). After a change: `docker compose restart caddy`.
+
 ## Not ready for real use
 
 What an installed server still lacks:

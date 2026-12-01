@@ -95,5 +95,6 @@ dav.{$BASE_DOMAIN} {
 	reverse_proxy sftpgo:10080
 }
 
-# A server's own additional sites (none as installed; compose.dev.yaml has the dev server's).
+# A server's own additional sites: the stack folder's extra/ (empty as installed;
+# compose.dev.yaml mounts dev/caddy instead).
 import /etc/caddy/extra/*.caddy
