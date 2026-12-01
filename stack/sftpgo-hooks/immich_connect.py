@@ -7,7 +7,7 @@ this service, with an Immich admin key limited to adminUser.*:
      "Bulwark (konbi)" keys, creates one with only the plugin's permissions, signs out.
 The password is never shown or kept: people sign in to Immich with Authelia (OIDC).
 """
-import json, os, secrets, urllib.error, urllib.parse, urllib.request
+import json, os, secrets, urllib.error, urllib.request
 
 IMMICH = os.environ.get("IMMICH_URL", "http://immich-server:2283").rstrip("/") + "/api"
 ADMIN_KEY = os.environ.get("IMMICH_ADMIN_API_KEY", "")
@@ -35,16 +35,6 @@ def immich(method, path, body=None, key=None, token=None):
         raw = e.read()
         try: return e.code, json.loads(raw)
         except ValueError: return e.code, None
-
-def image(asset, key, size="preview", limit=10 * 1024 * 1024):
-    """(bytes, content type) of a photo or video's preview (about 1440 px) or "thumbnail"
-    (about 250 px), or None."""
-    req = urllib.request.Request(f"{IMMICH}/assets/{urllib.parse.quote(asset, safe='')}/thumbnail?size={size}", headers={"x-api-key": key})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            raw = r.read(limit + 1); kind = r.headers.get_content_type()
-    except urllib.error.HTTPError: return None
-    return (raw, kind) if len(raw) <= limit and kind.startswith("image/") else None
 
 def find_user(email):
     status, users = immich("GET", "/admin/users", key=ADMIN_KEY)

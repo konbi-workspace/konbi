@@ -6,8 +6,8 @@ POST /prelogin   pre-login hook: runs before every login, OIDC (Authelia) includ
                  Creates the user on first login, disables it when it left FILES_GROUP.
 
 Port 8000 is internal (SFTPGo calls it). This is also the container's entry point: it
-starts the other services here (provision.py on 8003, caldav_tokens.py on 8004, the mail
-relay on 2525, the background loops). None has a public route.
+starts the other services here (provision.py on 8003, drive_service.py on 8004, the
+background loops). None has a public route.
 
 SFTPGo semantics: auth hook answers {"username": ""} to refuse; pre-login answers 204 to
 keep the user unchanged, or a user object to create/update it.
@@ -30,7 +30,7 @@ server = Server(LDAP_URL)
 # LLDAP groups that are about access, not teams: no shared folder for them.
 SYSTEM_GROUPS = {g.strip() for g in os.environ.get("SYSTEM_GROUPS", "mail,files").split(",") if g.strip()}
 GROUPS_DIR = os.environ.get("GROUPS_DIR", "/srv/sftpgo/groups")   # one folder per group, shared by its members
-# Group (and project) names: letters with accents, digits, space and . _ - ' & ( ). A folder
+# Group names: letters with accents, digits, space and . _ - ' & ( ). A folder
 # and an album get this name, so no / \ : or control characters.
 GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 
@@ -67,19 +67,11 @@ def check_password(dn, password):
 
 def free_path(group, used):
     """The directory of a new group folder: GROUPS_DIR/<group>, or "<group> (2)"... when
-    another folder lives there (renaming a project keeps its files where they are, so the
-    old name must not open them to a new group)."""
+    another folder lives there (a renamed group keeps its files where they are, so the old
+    name must not open them to a new group)."""
     path, n = f"{GROUPS_DIR}/{group}", 2
     while path in used: path, n = f"{GROUPS_DIR}/{group} ({n})", n + 1
     return path
-
-def drive_groups(groups):
-    """The team groups that get a shared folder: not those of projects made from a Drive
-    folder (projects.py), whose files stay where that folder is."""
-    if not groups or not os.environ.get("LLDAP_PROJECTS_PASSWORD"): return list(groups)
-    import projects
-    linked = projects.linked_groups()
-    return [g for g in groups if g not in linked]
 
 _known_folders = set()
 def ensure_folders(groups):
@@ -101,7 +93,6 @@ def ensure_folders(groups):
 
 def user_object(uid, mail, status=1, groups=()):
     import places
-    groups = drive_groups(groups)
     ensure_folders(groups)
     # Each team group is a shared folder, the same storage for every member: at /<group>, or
     # in one of the person's own folders where they moved it (places.py).
@@ -155,7 +146,7 @@ def sync_folders(only=None):
         for u in users or []:
             if only is not None and u["username"] not in only: continue
             info = lookup(u["username"])
-            groups = drive_groups(info[3]) if info and info[2] else []
+            groups = info[3] if info and info[2] else []
             ensure_folders(groups)
             groups = [g for g in groups if f"group-{g}" in _known_folders]
             want = {f["virtual_path"]: f["name"][6:] for f in places.entries(u["username"], groups)}
@@ -182,23 +173,6 @@ if __name__ == "__main__":
     if os.environ.get("IMMICH_URL"):
         import group_albums
         threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
-    import caldav_tokens   # port 8004, konbi's service for Drive's moves and the optional parts
-    threading.Thread(target=caldav_tokens.serve, daemon=True).start()
-    if os.environ.get("VIKUNJA_URL"):                                      # Tasks is on
-        import vikunja_connect
-        threading.Thread(target=vikunja_connect.loop, daemon=True).start() # Tasks: accounts, team "konbi"
-        if os.environ.get("PROJECTS_APP") == "on" and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
-            import projects
-            threading.Thread(target=projects.loop, daemon=True).start()   # Projects: Tasks sharing (decision 54)
-        if os.environ.get("TASKS_MAIL_PASSWORD"):
-            import mail_relay
-            threading.Thread(target=mail_relay.serve, daemon=True).start()  # port 2525: Tasks emails to Stalwart
-    if os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("OLLAMA_URL"):      # AI is on
-        import mail_sorter
-        threading.Thread(target=mail_sorter.loop, daemon=True).start()   # AI labels on new mail (decision 52)
-    if os.environ.get("PROJECTS_APP") == "on" and os.environ.get("MAIL_SORTER_PASSWORD") and os.environ.get("LLDAP_PROJECTS_PASSWORD"):
-        import mail_linker
-        threading.Thread(target=mail_linker.loop, daemon=True).start()   # new mail into projects (decision 56)
-        import contact_categories
-        threading.Thread(target=contact_categories.loop, daemon=True).start()   # a project as a contacts category (decision 100)
+    import drive_service
+    threading.Thread(target=drive_service.serve, daemon=True).start() # port 8004: Drive's shared folders
     ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()

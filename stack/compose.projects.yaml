@@ -1,9 +1,0 @@
-# Projects (bulwark-projects), an optional part of the stack: off unless this file is named
-# in .env. Turn it on or off with: python3 -I scripts/modules.py on|off projects  (README,
-# "Optional parts"). It has no service of its own: sftpgo-hooks does its work. Off, nothing
-# links mail to projects or keeps their task lists and contact categories in step; their
-# groups, folders, task lists and emails stay.
-services:
-  sftpgo-hooks:
-    environment:
-      PROJECTS_APP: "on"

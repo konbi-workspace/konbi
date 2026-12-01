@@ -5,10 +5,9 @@ person at a path set on that person's SFTPGo user, so it can sit in one of their
 folders instead, without any file moving or anyone's access changing: the others still see
 it where they keep it. SFTPGo itself refuses to move such a folder, or a folder of one's
 own that holds one; move() does both, for the Drive plugin (POST /drive/move, served by
-caldav_tokens.py). The choice is kept in PLACES_STATE, as the folder each one sits in."""
+drive_service.py). The choice is kept in PLACES_STATE, as the folder each one sits in."""
 import json, os, posixpath, threading, urllib.parse
 import hooks
-import project_folders as pf
 
 STATE = os.environ.get("PLACES_STATE", "/state/shared-places.json")
 lock = threading.RLock()      # held while someone's shared folders are rewritten
@@ -37,13 +36,24 @@ def save(uid, parents):
         else: state.pop(uid, None)
         _write(state)
 
-def renamed(old, new):
-    """A group got a new name: everyone keeps its folder where it was."""
-    with lock:
-        state = load()
-        for mine in state.values():
-            if old in mine: mine[new] = mine.pop(old)
-        _write(state)
+def normal(vpath):
+    """A Drive path as the person sees it, cleaned: "/a/b". None for nonsense."""
+    if not isinstance(vpath, str) or not vpath or len(vpath) > 1000 or "\x00" in vpath: return None
+    parts = [p for p in vpath.split("/") if p]
+    if any(p in (".", "..") for p in parts): return None
+    return "/" + "/".join(parts)
+
+def within(path, root):
+    return path == root or path.startswith(root.rstrip("/") + "/")
+
+def own_folder(uid, vpath):
+    """Whether this is a directory in the person's own files, reached without a link. SFTPGo's
+    data is mounted read-only, at the paths SFTPGo uses."""
+    home = f"{hooks.HOME_ROOT}/{uid}"
+    rel = vpath.strip("/")
+    path = posixpath.join(home, rel) if rel else home
+    if os.path.realpath(path) != posixpath.join(os.path.realpath(home), rel).rstrip("/"): return False
+    return os.path.isdir(path)
 
 def where(uid, group, state=None):
     """The Drive path of a shared folder for this person."""
@@ -52,7 +62,7 @@ def where(uid, group, state=None):
         path = f"{parent}/{group}"
         # Something of their own made at that path meanwhile stays in sight: the shared
         # folder goes back to the top.
-        if not os.path.lexists(f"{pf.HOME_ROOT}/{uid}{path}"): return path
+        if not os.path.lexists(f"{hooks.HOME_ROOT}/{uid}{path}"): return path
     return f"/{group}"
 
 def entries(uid, groups):
@@ -91,20 +101,19 @@ def move(uid, src, dst):
     """The moves SFTPGo refuses: a shared folder (into a folder of one's own, or back to the
     top), or a folder of one's own that holds some. Any other move: Error "not shared"."""
     import connect
-    src, dst = pf.normal(src), pf.normal(dst)
-    if not src or not dst or "/" in (src, dst) or pf.within(dst, src): raise Error(400, "bad path")
+    src, dst = normal(src), normal(dst)
+    if not src or not dst or "/" in (src, dst) or within(dst, src): raise Error(400, "bad path")
     with lock:
         user = _user(uid); have = mounted(user); groups = list(have.values())
-        held = {p: g for p, g in have.items() if pf.within(p, src)}
+        held = {p: g for p, g in have.items() if within(p, src)}
         if not held: raise Error(409, "not shared")
         # The destination: a free name, in a folder of one's own (in a shared folder only
         # this person would see it, though the others see everything around it).
         if dst in have: raise Error(409, "exists")
-        if any(pf.within(dst, p) and p != src for p in have): raise Error(409, "inside shared")
+        if any(within(dst, p) and p != src for p in have): raise Error(409, "inside shared")
         parent, name = posixpath.split(dst)
-        home = f"{pf.HOME_ROOT}/{uid}"
-        if os.path.lexists(home + dst) or any(pf.within(p, dst) for p in have): raise Error(409, "exists")
-        if not pf.to_disk([(home, "/")], parent): raise Error(404, "not found")
+        if os.path.lexists(f"{hooks.HOME_ROOT}/{uid}{dst}") or any(within(p, dst) for p in have): raise Error(409, "exists")
+        if not own_folder(uid, parent): raise Error(404, "not found")
         if src in have:
             group = have[src]
             if name != group: raise Error(409, "keeps name")

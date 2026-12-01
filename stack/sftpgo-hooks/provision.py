@@ -5,12 +5,9 @@ POST /provision on port 8003, internal network only (no Caddy route). Bulwark se
 X-Provision-Signature); `username` is the account Stalwart authenticated. This checks
 the signature and age, that the person may use the app (LLDAP), and answers
 {secret, origin, username} with a key for that person only:
-  drive/sftpgo   a user-scope SFTPGo API key (connect.issue_key)
-  photos/immich  an Immich key with the Photos plugin's permissions (immich_connect)
-  tasks/vikunja  a Vikunja token for the Tasks plugin (vikunja_connect)
-  tasks/caldav, ai/service, projects/service, drive/projects
-                 keys of the konbi service on port 8004 (caldav_tokens.py), each for its
-                 plugin's routes only (key_routes.py)
+  drive/sftpgo    a user-scope SFTPGo API key (connect.issue_key)
+  drive/projects  a key of konbi's service for Drive on port 8004 (drive_service.py)
+  photos/immich   an Immich key with the Photos plugin's permissions (immich_connect)
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,15 +27,8 @@ def backends():
         im = ImmichBackend()
         photos = lambda info: bool(info[2] and info[1])
         out["photos/immich"] = (im.issue, photos, im.public)
-    if os.environ.get("VIKUNJA_URL"):
-        import vikunja_connect as vc
-        out["tasks/vikunja"] = (vc.issue, lambda info: bool(info[1]), vc.ORIGIN)   # anyone with a mail address
-        import caldav_tokens as ct
-        out["tasks/caldav"] = (ct.issue, lambda info: bool(info[1]), ct.ORIGIN)    # phone passwords, see caldav_tokens.py
-    import caldav_tokens as ct                           # port 8004, with or without Tasks
-    out["ai/service"] = (ct.issue_for("ai"), lambda info: bool(info[1]), ct.ORIGIN)      # local AI: sorting switch (same service)
-    out["projects/service"] = (ct.issue_for("projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Projects (projects.py)
-    out["drive/projects"] = (ct.issue_for("drive-projects"), lambda info: bool(info[1]), ct.ORIGIN)   # Drive: project folders
+    import drive_service as ds
+    out["drive/projects"] = (ds.issue, lambda info: bool(info[1]), ds.ORIGIN)   # Drive: shared folders
     return out
 
 def uid_of(username, owners=uids_of_mail):

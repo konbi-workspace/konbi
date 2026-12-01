@@ -6,8 +6,7 @@ Photos (members of `files`). Members who leave the group lose access; their phot
 in the album. An album whose group is gone is kept (nothing is deleted). Every
 GROUP_ALBUM_SECONDS (default 300).
 
-The service account (IMMICH_SERVICE_EMAIL) gets a key with album rights, and to list and
-view the photos in its albums (a project's cover and thumbnails, projects.py), made with
+The service account (IMMICH_SERVICE_EMAIL) gets a key with album rights only, made with
 the same one-time-password sign-in as people's keys (immich_connect.as_user).
 """
 import os, secrets, time
@@ -56,7 +55,7 @@ def service_key():
         for k in keys or []:
             if k.get("name") == KEY_NAME: immich("DELETE", f"/api-keys/{k['id']}", token=token)
         status, made = immich("POST", "/api-keys", {"name": KEY_NAME, "permissions": [
-            "album.create", "album.read", "album.update", "albumUser.create", "albumUser.update", "albumUser.delete", "user.read", "asset.view", "asset.read"]}, token=token)
+            "album.create", "album.read", "album.update", "albumUser.create", "albumUser.update", "albumUser.delete", "user.read"]}, token=token)
         if status not in (200, 201): raise RuntimeError(f"service key: {status}")
         return made["secret"]
     _key = as_user(svc["id"], SERVICE_EMAIL, make)

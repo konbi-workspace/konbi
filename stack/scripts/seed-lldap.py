@@ -32,10 +32,6 @@ ALIAS_SLOTS = [f"mailAlias{i}" for i in range(1, 6)]
 for name in ALIAS_SLOTS:
     if name.lower() not in {a.lower() for a in user_attrs}:
         gql("mutation($n: String!) { addUserAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
-# Projects (bulwark-projects SPEC, wiki decision 54): a project is a group with these.
-for name in ("konbiproject", "projectstatus", "tasksproject", "projectslug", "projectcontacts", "projectfolder"):
-    if name not in {a.lower() for a in group_attrs}:
-        gql("mutation($n: String!) { addGroupAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
 if "mail" not in {a.lower() for a in group_attrs}:
     gql("mutation { addGroupAttribute(name: \"mail\", attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }")
 
@@ -61,17 +57,9 @@ SEED = [
     ("stalwart", f"stalwart@service.{MAIL}", "Stalwart (LDAP lookups)", [], ["lldap_strict_readonly"], "LLDAP_STALWART_BIND_PASSWORD"),
     ("authelia", f"authelia@service.{MAIL}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD"),
     ("sftpgo", f"sftpgo@service.{MAIL}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD"),
-    ("konbi-chat", f"chat@service.{MAIL}", "konbi Chat (lookups)", [], ["lldap_strict_readonly"], "LLDAP_CHAT_BIND_PASSWORD"),
     ("alice", f"alice@{MAIL}", "Alice Test", [f"a@{MAIL}", f"contact@{MAIL}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD"),
     ("bob", f"bob@{MAIL}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD"),
     ("lip", f"lip@{MAIL}", "lip", [], ["mail", "files", "konbi", "lldap_admin"], "LIP_INITIAL_PASSWORD"),
-    # Sends Tasks' emails (Vikunja through the sftpgo-hooks relay), logged in like a person.
-    ("tasks-mail", f"tasks@{MAIL}", "konbi Tasks", [], ["mail"], "TASKS_MAIL_PASSWORD"),
-    # Sorts incoming mail with the local AI (sftpgo-hooks mail_sorter.py): may act for
-    # each user in Stalwart (impersonate, granted by scripts/setup-stalwart.sh).
-    # Creates and changes project groups (sftpgo-hooks projects.py): LLDAP admin.
-    ("konbi-projects", f"projects@service.{MAIL}", "konbi projects", [], ["lldap_admin"], "LLDAP_PROJECTS_PASSWORD"),
-    ("mail-sorter", f"sorter@{MAIL}", "konbi mail sorting", [], ["mail"], "MAIL_SORTER_PASSWORD"),
     # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
     # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
     ("webmail-signin", f"webmail@{MAIL}", "konbi webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD"),

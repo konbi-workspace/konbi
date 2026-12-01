@@ -119,8 +119,8 @@ try:
         v.locator(".annotationLayer a[href^='mailto:']").click()
         ok["a mail link starts a message"] = until(lambda: "/apps/drive" not in page.url and page.get_by_text(MAIL).count() > 0, page)
         page.screenshot(path="/out/pdf-mail.png")
-        # A real document of the example project, as it looks.
-        sample = "Lambert house renovation/02 Survey/Structural survey.pdf"
+        # The document as it looks, in light, dark and on a phone.
+        sample = f"{TOP}/doc.pdf"
         f, v = open_(sample); page.screenshot(path="/out/pdf-sample.png")
         page.evaluate("() => document.documentElement.classList.add('dark')"); page.wait_for_timeout(300)
         page.evaluate("() => localStorage.setItem('theme-storage', JSON.stringify({state: {theme: 'dark'}, version: 0}))")

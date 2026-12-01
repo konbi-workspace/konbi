@@ -50,10 +50,6 @@ for tmpl in stalwart/plan-*.ndjson.tmpl; do
     $CLI_IMAGE --no-color apply --file /plan.ndjson | tail -n +2
 done
 
-# The mail-sorter account acts for each user (AI labels, wiki decision 52): scripts/seed-lldap.py
-# creates it, the hooks service signs in with it, and re-running this script grants the permission.
-grant_impersonate sorter || echo "mail-sorter not known to Stalwart yet: run this script again once sftpgo-hooks is up"
-
 # The webmail's sign-in account (README, "Signing in"). Nobody can sign in to the webmail without
 # it, so on a first run it signs in once here and gets the permission straight away.
 if ! grant_impersonate webmail; then

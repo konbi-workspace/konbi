@@ -4,7 +4,6 @@ set -eu
 cd "$(dirname "$0")/.."
 sh scripts/gen-secrets.sh
 sh scripts/gen-authelia-secrets.sh
-sh scripts/gen-chat-secrets.sh
 docker compose up -d lldap
 echo "waiting for LLDAP..."
 until docker compose ps lldap --format '{{.Status}}' | grep -q healthy; do sleep 2; done

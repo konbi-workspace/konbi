@@ -37,32 +37,13 @@ check "webmail sign-in needs Authelia" "$(curl -s -o /dev/null -w '%{http_code}'
 check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
 
 echo "browser tests..."
-for t in "e2e_login.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_tree.py alice" "e2e_move.py alice" "e2e_zip.py alice" "e2e_draw.py alice" "e2e_sheet.py alice" "e2e_view.py alice" "e2e_image.py alice" "e2e_photos.py alice" "e2e_photos_app.py alice" "e2e_photos_mail.py alice" "e2e_photos_access.py bob" "e2e_photos_upload_menu.py alice" "e2e_tasks.py alice" "e2e_tasks_from_email.py alice" "e2e_tasks_caldav.py alice" "e2e_calendar_no_tasks.py alice" "e2e_ai_sorting.py alice" "e2e_ai_event.py alice" "e2e_projects.py alice" "e2e_projects_screens.py alice" "e2e_project_folders.py alice" "e2e_projects_grid.py alice" "e2e_app_urls.py alice"; do
+for t in "e2e_login.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_tree.py alice" "e2e_move.py alice" "e2e_zip.py alice" "e2e_draw.py alice" "e2e_sheet.py alice" "e2e_view.py alice" "e2e_image.py alice" "e2e_photos.py alice" "e2e_photos_app.py alice" "e2e_photos_mail.py alice" "e2e_photos_access.py bob" "e2e_photos_upload_menu.py alice"; do
   set -- $t
   docker run --rm --network konbi_default -e E2E_USER=$2 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
-    -e LLDAP_PROJECTS_PASSWORD="$LLDAP_PROJECTS_PASSWORD" \
     -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
     sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/$1" 2>/dev/null > /tmp/e2e.out
   rc=$?   # a crash after a True line must still fail
   last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
   case "$rc:$last" in 0:*True) echo "ok   browser $1: $last";; *) echo "FAIL browser $1 (exit $rc): $last"; fail=1;; esac
 done
-# Tasks updates: alice gives bob a task first (through the API), then bob checks.
-docker compose cp tests/prepare_tasks_updates.py sftpgo-hooks:/tmp/prep.py >/dev/null 2>&1
-T=$(docker compose exec -T sftpgo-hooks python3 -I /tmp/prep.py | tail -1)
-docker run --rm --network konbi_default -e E2E_USER=bob -e TASK_TITLE="$T" -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
-  -v "$PWD/tests:/tests:ro" -v /tmp:/out mcr.microsoft.com/playwright/python:v1.55.0-noble \
-  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/e2e_tasks_updates.py" 2>/dev/null > /tmp/e2e.out
-rc=$?; last=$(grep -v "^NET\|^CONSOLE" /tmp/e2e.out | tail -1)
-case "$rc:$last" in 0:*True) echo "ok   browser e2e_tasks_updates.py: $last";; *) echo "FAIL browser e2e_tasks_updates.py (exit $rc): $last"; fail=1;; esac
-# Tasks emails, opt-out per person: bob turns them off, the next task email to him is
-# dropped by the relay; on again, it is sent.
-pref() { docker run --rm --network konbi_default -e E2E_USER=bob -e EMAIL=$1 -e BASE_DOMAIN="$D" -e TEST_USER_PASSWORD="$PW" \
-  -v "$PWD/tests:/tests:ro" mcr.microsoft.com/playwright/python:v1.55.0-noble \
-  sh -c "pip -q install playwright==1.55.0 >/dev/null 2>&1; python /tests/e2e_tasks_email_pref.py" 2>/dev/null | grep -q "ok: True"; }
-mailed() { docker compose exec -T sftpgo-hooks python3 -I /tmp/prep.py >/dev/null; sleep 70
-  docker compose logs --since 75s sftpgo-hooks 2>&1 | grep -oE "relay: (dropped|sent to [0-9]+)" | tail -1; }
-pref off && r_off=$(mailed); pref on && r_on=$(mailed)
-case "$r_off|$r_on" in "relay: dropped|relay: sent to"*) echo "ok   tasks emails opt-out: off dropped, on sent";;
-  *) echo "FAIL tasks emails opt-out: off '$r_off', on '$r_on'"; fail=1;; esac
 exit $fail

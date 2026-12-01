@@ -76,12 +76,11 @@ services:
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
-      # sftpgo-hooks:8004 moves Drive's shared folders. PART_ORIGINS and PART_PROVISION add
-      # what the optional parts that are on need (scripts/modules.py writes them to .env).
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004${PART_ORIGINS-}
+      # sftpgo-hooks:8004 moves Drive's shared folders.
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision"${PART_PROVISION-}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision"}'
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -139,16 +138,12 @@ services:
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN:-konbi.test}   # group_albums.py: owner of the group albums
       GROUP_ALBUM_SECONDS: "60"                              # dev: quick; default 300
-      TASKS_MAIL_USER: tasks@${MAIL_DOMAIN}
-      TASKS_MAIL_PASSWORD: ${TASKS_MAIL_PASSWORD}
-      MAIL_SORTER_PASSWORD: ${MAIL_SORTER_PASSWORD}
-      LLDAP_PROJECTS_PASSWORD: ${LLDAP_PROJECTS_PASSWORD}   # projects.py: creates project groups
-      STATE_DIR: /state                                      # Vikunja passwords (needed to issue new keys)
+      STATE_DIR: /state                                      # Drive's keys and where shared folders sit
     volumes:
       - hooks-state:/state
-      - sftpgo-data:/srv/sftpgo:ro                           # project_folders.py: follow moved folders
+      - sftpgo-data:/srv/sftpgo:ro                           # places.py: looks at the folder a shared one moves into
     depends_on: [lldap]
-    healthcheck:                                             # sign-in hooks, key provisioning, plugin API, mail relay
+    healthcheck:                                             # sign-in hooks, key provisioning, Drive's shared folders
       test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]"]
       interval: 30s
       timeout: 20s

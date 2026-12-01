@@ -1,11 +1,11 @@
 #!/bin/sh
 # Order of the plugin pages in Bulwark's app bar (lip, 2026-11-27): after the built-in apps,
-# Tasks, Drive, Photos. Bulwark lists pages in its plugin registry's order;
+# Drive, Photos. Bulwark lists pages in its plugin registry's order;
 # an update keeps a plugin's place, so run this once after installing a new plugin.
-# Usage: scripts/order-plugins.sh [ids...]   (default: tasks drive photos)
+# Usage: scripts/order-plugins.sh [ids...]   (default: drive photos)
 set -e
 cd "$(dirname "$0")/.."
-ORDER="${*:-tasks drive photos}"
+ORDER="${*:-drive photos}"
 docker compose exec -T -e ORDER="$ORDER" bulwark node -e '
 const fs = require("fs"); const f = "/app/data/admin/plugins/registry.json";
 const r = JSON.parse(fs.readFileSync(f, "utf8")); const want = process.env.ORDER.split(/\s+/);
