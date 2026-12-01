@@ -260,7 +260,9 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 What an installed server still lacks:
 
 - **Sending to other servers isn't set up:** nothing makes the SPF, DKIM or DMARC records or the
-  server's reverse name.
+  server's reverse name. The mail server makes its DKIM keys itself and signs with them: copy the
+  `_domainkey` TXT records from the domain's zone file (`dnsZoneFile`, in its recovery mode) to
+  the DNS by hand. A new installation has new keys. They aren't rotated.
 - **IMAPS and SMTP submission use a self-signed certificate.**
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.
