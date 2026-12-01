@@ -24,7 +24,7 @@ class Accounts(unittest.TestCase):
         self.assertTrue({"alice", "bob", "ada"} <= set(names))
 
     def test_the_first_person_needs_a_name_of_their_own(self):
-        for name in ("", "changeme", "admin", "stalwart", "directory-sync", "Ada", "a b"):
+        for name in ("", "changeme", "admin", "stalwart", "directory-sync", "konbi", "postmaster", "info", "Ada", "a b"):
             with self.assertRaises(SystemExit, msg=name): seed.accounts({**self.env, "ADMIN_USER": name})
 
 class Key(unittest.TestCase):

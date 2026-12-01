@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 URL = "http://127.0.0.1:17170"   # host-only port; ldap.$BASE_DOMAIN is behind Authelia
 # LLDAP can't filter on list attributes (konbi/konbi-lldap issue), so aliases use 5 single-value slots.
 ALIAS_SLOTS = [f"mailAlias{i}" for i in range(1, 6)]
+# Addresses whose mail goes to konbi's shared mailbox, as konbi@'s own does.
+TEAM_ALIASES = ["postmaster", "webmaster", "info"]
 
 def read_env():
     env = {}
@@ -36,7 +38,7 @@ def accounts(env):
         ("bob", f"bob@{mail}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD", False),
     ] if env.get("TEST_USER_PASSWORD") else []
     admin = env.get("ADMIN_USER", "")
-    taken = {"admin", "changeme", *(a[0] for a in services + tests)}
+    taken = {"admin", "changeme", "konbi", *TEAM_ALIASES, *(a[0] for a in services + tests)}
     if not re.fullmatch(r"[a-z][a-z0-9._-]*", admin) or admin in taken:
         sys.exit(f"ADMIN_USER in .env: a username of your own, in lower case (not {admin or 'empty'})")
     first = (admin, f"{admin}@{mail}", admin, [], ["mail", "files", "konbi", "lldap_admin"], "ADMIN_INITIAL_PASSWORD", True)
@@ -64,8 +66,9 @@ def main():
     for name in ALIAS_SLOTS:
         if name.lower() not in {a.lower() for a in user_attrs}:
             gql("mutation($n: String!) { addUserAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
-    if "mail" not in {a.lower() for a in group_attrs}:
-        gql("mutation { addGroupAttribute(name: \"mail\", attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }")
+    for name in ["mail", *ALIAS_SLOTS]:
+        if name.lower() not in {a.lower() for a in group_attrs}:
+            gql("mutation($n: String!) { addGroupAttribute(name: $n, attributeType: STRING, isList: false, isVisible: true, isEditable: false) { ok } }", n=name)
 
     # 2. groups
     groups = {g["displayName"]: g["id"] for g in gql("{ groups { id displayName } }")["groups"]}
@@ -75,6 +78,12 @@ def main():
     # "konbi" is a mail group with everyone in it: mail to konbi@ reaches every member
     gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }",
         g={"id": groups["konbi"], "insertAttributes": [{"name": "mail", "value": [f"konbi@{mail}"]}]})
+    # Its other addresses, only while it has none: what an administrator sets afterwards stays.
+    konbi = next(g for g in gql("{ groups { id attributes { name value } } }")["groups"] if g["id"] == groups["konbi"])
+    if not any(a["name"].lower().startswith("mailalias") and a["value"] for a in konbi["attributes"]):
+        gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g={"id": groups["konbi"],
+            "insertAttributes": [{"name": ALIAS_SLOTS[i], "value": [f"{name}@{mail}"]} for i, name in enumerate(TEAM_ALIASES)]})
+        print("konbi: also " + ", ".join(f"{name}@{mail}" for name in TEAM_ALIASES))
 
     # 3. users
     users = {u["id"] for u in gql("{ users { id } }")["users"]}

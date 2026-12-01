@@ -37,6 +37,8 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 - **Groups with a `mail` attribute** (e.g. `konbi@konbi.test`, the whole team) are Stalwart group accounts.
   Mail sent to them lands in a **shared mailbox** that every member can open. It isn't
   copied into each member's inbox.
+  A group's other addresses are in its own `mailAlias1`…`mailAlias5` attributes: an install
+  gives konbi `postmaster@`, `webmaster@` and `info@` (only while it has none).
 - **Bulwark** has no password form: Authelia signs people in (see [Signing in](#signing-in)).
   Stalwart 1.x can use only one directory, and it uses LLDAP, so mail programs keep signing
   in with the LLDAP password.
