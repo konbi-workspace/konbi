@@ -12,6 +12,9 @@ into `main`. M0 (lip's **go**) and M1 are closed. M2 to M5 wait for their own te
 administrator's use; deleting a room isn't possible (#19). M6 is not started.
 Statements marked *(to prove)* are still open.
 
+**Optional since 2026-11-30** (konbi/infra#31, wiki decision 126): switched on or off with the
+stack's `scripts/modules.py` (`chat`); off on konbi's dev server, its data kept.
+
 ## 1. Goal and rules
 
 Team chat (rooms, threads, direct messages, files, search, calls, bots,

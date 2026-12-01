@@ -1,5 +1,8 @@
 # bulwark-chatto
 
+**Optional since 2026-11-30** (konbi/infra#31, wiki decision 126): switched on or off with the
+stack's `scripts/modules.py` (`chat`); off on konbi's dev server, its data kept.
+
 A Bulwark plugin for team chat: every feature of [Chatto](https://chatto.run) (rooms,
 threads, direct messages, files, search, calls, bots, moderation) inside Bulwark, in
 the same design as konbi's other apps. Part of konbi's stack (see `infra`).
