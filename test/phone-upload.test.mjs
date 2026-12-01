@@ -9,5 +9,6 @@ describe('the phone upload button', () => {
     expect(html).toContain('data-size="icon-lg"');
     expect(html).toContain('aria-label="Upload"');
     expect(html).toContain('position:fixed;inset-inline-end:16px;bottom:16px');
+    expect(html).toContain('width:56px;height:56px');
   });
 });
