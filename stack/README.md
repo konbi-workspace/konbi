@@ -174,7 +174,7 @@ Authelia's dev notifier writes one-time codes, for setting up 2FA, to
 - **Caddy renames `X-API-Key` to `X-SFTPGO-API-KEY`** on `files.`: Bulwark's credential
   proxy can't send SFTPGo's own header yet.
 - **Bulwark is built from our fork** (`~/konbi/konbi-bulwark`, branch
-  `rc2/core-only`, upstream 1.22.1 plus what the core needs; wiki decision 138): plugin pages keep their frame while their path
+  `main`, upstream 1.22.1 plus what the core needs; wiki decisions 138 and 139): plugin pages keep their frame while their path
   changes, so moving between folders in Drive doesn't restart it. Its proxy limit per user and plugin is set by `PLUGIN_PROXY_RATE_LIMIT` (1500 here; 300
   upstream), for Photos' thumbnails. `PLUGIN_PROVISION` and `PLUGIN_PROVISION_SECRET` make it ask
   `sftpgo-hooks` for each person's plugin keys (HMAC-signed, naming the account Stalwart

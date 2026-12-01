@@ -55,7 +55,7 @@ services:
 
   bulwark:
     # Our fork (konbi-bulwark): 1.22.1 plus what the core needs (the one sign-in,
-    # automatic plugin keys, plugin pages kept). Build, on branch rc2/core-only:
+    # automatic plugin keys, plugin pages kept). Build, in the clone:
     # git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi25 -
     image: konbi-bulwark:1.22.1-konbi25
     restart: unless-stopped
