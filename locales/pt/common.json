@@ -1382,6 +1382,7 @@
     "from_sub_address": "Usar um subendereço…",
     "from_edit_sender": "Editar remetente…",
     "shortcut_insert_link": "Inserir link",
+    "shortcut_paste_plain": "Colar como texto simples",
     "shortcut_save_draft": "Salvar rascunho",
     "shortcut_show_cc": "Mostrar Cc",
     "shortcut_show_bcc": "Mostrar Cco"
@@ -2116,6 +2117,10 @@
         "label": "Solicitar confirmações de leitura por padrão",
         "description": "Ativar previamente a solicitação de confirmação de leitura ao redigir uma nova mensagem."
       },
+      "request_dsn": {
+        "label": "Solicitar notificações de entrega por padrão",
+        "description": "Ativa a notificação de entrega em cada mensagem que você escreve, se o seu servidor de e-mail oferecer."
+      },
       "read_receipt_response": {
         "label": "Responder a solicitações de confirmação de leitura",
         "description": "O que fazer quando uma mensagem recebida solicita uma confirmação de leitura.",
@@ -2363,6 +2368,10 @@
         "to": "Adicionar a Para",
         "cc": "Adicionar a Cc",
         "off": "Sugerir só destinatários"
+      },
+      "shared_sent_recipients": {
+        "label": "Sugerir destinatários das caixas compartilhadas",
+        "description": "Quando você envia do endereço de uma caixa compartilhada, as pessoas para quem essa caixa escreveu também são sugeridas. Ao entrar, as mensagens recentes da pasta Enviados de cada caixa compartilhada são lidas."
       },
       "hide_inline_image_attachments": {
         "label": "Ocultar imagens incorporadas dos anexos",
@@ -3747,6 +3756,7 @@
       "text_size": "tamanho da fonte texto maior zoom ampliar",
       "vacation": "resposta automática fora do escritório ausente férias autoreply",
       "two_factor": "2FA dois fatores duas etapas MFA OTP autenticador código único",
+      "dsn": "DSN notificação de status de entrega relatório de entrega confirmação de entrega",
       "encryption": "S/MIME smime PGP OpenPGP criptografia certificado",
       "password": "senha alterar senha nova senha",
       "offline": "offline sem conexão sem internet baixar armazenamento sincronizar",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Mover para…",
     "go_to_folder": "Ir para {folder}",
     "copy_to_account": "Copiar para a conta",
+    "copy_to": "Copiar para",
     "remove_from_folder": "Remover desta pasta",
     "archive": "Arquivar",
     "delete": "Excluir",
+    "delete_conversation": "Excluir conversa",
+    "delete_conversation_forever": "Excluir conversa permanentemente",
     "mark_as_spam": "Denunciar spam",
     "not_spam": "Não é spam",
     "tag": "Etiqueta",
@@ -4665,6 +4678,7 @@
       "languages": "Idiomas",
       "categories": "Categorias",
       "related_contacts": "Contatos relacionados",
+      "groups": "Grupos",
       "crypto_keys": "Chaves criptográficas",
       "no_contact_selected": "Selecione um contato para ver os detalhes",
       "compose_email": "Enviar e-mail",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "As pessoas com quem você compartilha o calendário veem apenas o horário.",
       "visibility_hint_secret": "As pessoas com quem você compartilha o calendário não veem o evento, e o horário fica livre.",
       "visibility_series": "Aplica-se a todas as ocorrências.",
+      "status": "Status",
+      "status_confirmed": "Confirmado",
+      "status_tentative": "Provisório",
+      "status_cancelled": "Cancelado",
       "color_calendar": "Usar a cor do calendário",
       "overlap": "Sobrepõe-se a {title} ({details})",
       "overlap_plain": "Sobrepõe-se a {title}",
@@ -5453,6 +5471,15 @@
       "title": "Gerenciamento de calendários",
       "description": "Crie, renomeie e personalize seus calendários. Clique com o botão direito em um calendário na barra lateral para alterar rapidamente sua cor.",
       "description_touch": "Crie, renomeie e personalize seus calendários.",
+      "hide_unsubscribed": {
+        "label": "Ocultar calendários partilhados sem subscrição",
+        "description": "Os calendários que outras pessoas partilham consigo aparecem no Calendário depois de os subscrever na lista abaixo."
+      },
+      "subscribe": "Subscrever",
+      "unsubscribe": "Cancelar subscrição",
+      "subscribe_named": "Subscrever {name}",
+      "unsubscribe_named": "Cancelar a subscrição de {name}",
+      "error_subscription": "Não foi possível alterar a subscrição",
       "name": "Nome",
       "name_placeholder": "Nome do calendário",
       "color": "Cor",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Este link não está correto",
     "malformed_body": "Pede {label}, mas o parâmetro {param} está ausente ou é inválido. Nada foi aberto.",
     "open_app": "Abrir {name}"
+  },
+  "link_gate": {
+    "checking": "Verificando o link…",
+    "not_opened": "Este link não foi aberto. Você pode fechar esta aba."
   },
   "plugins": {
     "oauth_callback": {

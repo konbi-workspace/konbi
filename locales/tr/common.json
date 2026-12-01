@@ -1382,6 +1382,7 @@
     "from_sub_address": "Alt adres kullan…",
     "from_edit_sender": "Göndereni düzenle…",
     "shortcut_insert_link": "Bağlantı ekle",
+    "shortcut_paste_plain": "Düz metin olarak yapıştır",
     "shortcut_save_draft": "Taslağı kaydet",
     "shortcut_show_cc": "Bilgiyi göster",
     "shortcut_show_bcc": "Gizli bilgiyi göster"
@@ -2116,6 +2117,10 @@
         "label": "Varsayılan olarak okundu bilgisi iste",
         "description": "Yeni bir ileti yazarken okundu bilgisi isteğini önceden etkinleştir."
       },
+      "request_dsn": {
+        "label": "Varsayılan olarak teslim bildirimi iste",
+        "description": "Posta sunucunuz destekliyorsa yazdığınız her iletide teslim bildirimini açar."
+      },
       "read_receipt_response": {
         "label": "Okundu bilgisi isteklerine yanıt ver",
         "description": "Gelen bir ileti okundu bilgisi istediğinde ne yapılacağı.",
@@ -2363,6 +2368,10 @@
         "to": "Kime alanına ekle",
         "cc": "CC alanına ekle",
         "off": "Yalnızca alıcılar"
+      },
+      "shared_sent_recipients": {
+        "label": "Paylaşılan posta kutularından alıcı öner",
+        "description": "Paylaşılan bir posta kutusunun adresinden gönderdiğinizde, o posta kutusunun yazdığı kişiler de önerilir. Oturum açtığınızda her paylaşılan posta kutusunun Gönderilenler klasöründeki son iletiler okunur."
       },
       "hide_inline_image_attachments": {
         "label": "Satır içi görüntüleri eklerden gizle",
@@ -3747,6 +3756,7 @@
       "text_size": "yazı tipi boyutu büyük metin yakınlaştır zoom",
       "vacation": "otomatik yanıt ofis dışında uzakta tatil izin autoreply",
       "two_factor": "2FA iki faktörlü iki adımlı MFA OTP doğrulayıcı tek kullanımlık kod",
+      "dsn": "DSN teslim durumu bildirimi teslim raporu teslim alındısı",
       "encryption": "S/MIME smime PGP OpenPGP şifreleme sertifika",
       "password": "parola şifre parolayı değiştir yeni parola",
       "offline": "çevrimdışı bağlantısız internetsiz indir depolama eşitleme",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Şuraya taşı…",
     "go_to_folder": "{folder} klasörüne git",
     "copy_to_account": "Hesaba kopyala",
+    "copy_to": "Şuraya kopyala",
     "remove_from_folder": "Bu klasörden kaldır",
     "archive": "Arşivle",
     "delete": "Sil",
+    "delete_conversation": "Sohbeti sil",
+    "delete_conversation_forever": "Sohbeti kalıcı olarak sil",
     "mark_as_spam": "Spam bildir",
     "not_spam": "Spam değil",
     "tag": "Etiket",
@@ -4665,6 +4678,7 @@
       "languages": "Diller",
       "categories": "Kategoriler",
       "related_contacts": "İlgili Kişiler",
+      "groups": "Gruplar",
       "crypto_keys": "Şifreleme Anahtarları",
       "cert_issuer": "Veren",
       "cert_expires": "Son Kullanma",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Takvimi paylaştığınız kişiler yalnızca saati görür.",
       "visibility_hint_secret": "Takvimi paylaştığınız kişiler etkinliği görmez ve zaman boş kalır.",
       "visibility_series": "Tüm tekrarlara uygulanır.",
+      "status": "Durum",
+      "status_confirmed": "Onaylandı",
+      "status_tentative": "Geçici",
+      "status_cancelled": "İptal edildi",
       "color_calendar": "Takvimin rengini kullan",
       "overlap": "{title} ile çakışıyor ({details})",
       "overlap_plain": "{title} ile çakışıyor",
@@ -5453,6 +5471,15 @@
       "title": "Takvim Yönetimi",
       "description": "Takvimlerinizi oluşturun, yeniden adlandırın ve özelleştirin. Rengini hızlıca değiştirmek için kenar çubuğundaki bir takvime sağ tıklayın.",
       "description_touch": "Takvimlerinizi oluşturun, yeniden adlandırın ve özelleştirin.",
+      "hide_unsubscribed": {
+        "label": "Abone olmadığınız paylaşılan takvimleri gizle",
+        "description": "Başkalarının sizinle paylaştığı takvimler, aşağıdaki listede abone olduğunuzda Takvim'de görünür."
+      },
+      "subscribe": "Abone ol",
+      "unsubscribe": "Abonelikten çık",
+      "subscribe_named": "{name} takvimine abone ol",
+      "unsubscribe_named": "{name} aboneliğinden çık",
+      "error_subscription": "Abonelik değiştirilemedi",
       "name": "Ad",
       "name_placeholder": "Takvim adı",
       "color": "Renk",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Bu bağlantı tam doğru değil",
     "malformed_body": "{label} istiyor, ancak {param} parametresi eksik veya hatalı. Hiçbir şey açılmadı.",
     "open_app": "{name} uygulamasını aç"
+  },
+  "link_gate": {
+    "checking": "Bağlantı denetleniyor…",
+    "not_opened": "Bu bağlantı açılmadı. Bu sekmeyi kapatabilirsiniz."
   },
   "plugins": {
     "oauth_callback": {

@@ -1382,6 +1382,7 @@
     "from_sub_address": "Izmantot apakšadresi…",
     "from_edit_sender": "Rediģēt sūtītāju…",
     "shortcut_insert_link": "Ievietot saiti",
+    "shortcut_paste_plain": "Ielīmēt kā vienkāršu tekstu",
     "shortcut_save_draft": "Saglabāt melnrakstu",
     "shortcut_show_cc": "Rādīt kopiju",
     "shortcut_show_bcc": "Rādīt diskrēto kopiju"
@@ -2116,6 +2117,10 @@
         "label": "Pēc noklusējuma pieprasīt lasīšanas apstiprinājumus",
         "description": "Sastādot jaunu ziņojumu, iepriekš ieslēgt lasīšanas apstiprinājuma pieprasījumu."
       },
+      "request_dsn": {
+        "label": "Pēc noklusējuma pieprasīt piegādes paziņojumus",
+        "description": "Ieslēdz piegādes paziņojumu katrai jūsu rakstītajai vēstulei, ja jūsu pasta serveris to piedāvā."
+      },
       "read_receipt_response": {
         "label": "Atbildēt uz lasīšanas apstiprinājuma pieprasījumiem",
         "description": "Ko darīt, kad ienākošs ziņojums pieprasa lasīšanas apstiprinājumu.",
@@ -2363,6 +2368,10 @@
         "to": "Pievienot laukam Kam",
         "cc": "Pievienot laukam Kopija",
         "off": "Piedāvāt tikai adresātus"
+      },
+      "shared_sent_recipients": {
+        "label": "Ieteikt adresātus no koplietotajām pastkastēm",
+        "description": "Sūtot no koplietotas pastkastes adreses, tiek piedāvāti arī cilvēki, kuriem šī pastkaste ir rakstījusi. Pierakstoties tiek nolasītas jaunākās vēstules katras koplietotās pastkastes mapē Nosūtītie."
       },
       "hide_inline_image_attachments": {
         "label": "Slēpt iegultos attēlus no pielikumu saraksta",
@@ -3747,6 +3756,7 @@
       "text_size": "fonta izmērs lielāks teksts tālummaiņa palielināt",
       "vacation": "automātiskā atbilde ārpus biroja prombūtne atvaļinājums autoreply",
       "two_factor": "2FA divpakāpju divfaktoru MFA OTP autentifikators vienreizējs kods",
+      "dsn": "DSN piegādes statusa paziņojums piegādes atskaite piegādes apstiprinājums",
       "encryption": "S/MIME smime PGP OpenPGP šifrēšana sertifikāts",
       "password": "parole mainīt paroli jauna parole",
       "offline": "bezsaistē offline bez savienojuma bez interneta lejupielādēt krātuve sinhronizēt",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Pārvietot uz…",
     "go_to_folder": "Doties uz {folder}",
     "copy_to_account": "Kopēt uz kontu",
+    "copy_to": "Kopēt uz",
     "remove_from_folder": "Noņemt no šīs mapes",
     "archive": "Arhivēt",
     "delete": "Dzēst",
+    "delete_conversation": "Dzēst saraksti",
+    "delete_conversation_forever": "Dzēst saraksti neatgriezeniski",
     "mark_as_spam": "Atzīmēt kā mēstuli",
     "not_spam": "Nav mēstule",
     "tag": "Tags",
@@ -4657,6 +4670,7 @@
       "languages": "Valodas",
       "categories": "Kategorijas",
       "related_contacts": "Saistītie kontakti",
+      "groups": "Grupas",
       "crypto_keys": "Kriptogrāfijas atslēgas",
       "cert_issuer": "Izdevējs",
       "cert_expires": "Termiņš",
@@ -5099,6 +5113,10 @@
       "visibility_hint_private": "Cilvēki, ar kuriem kopīgojat kalendāru, redz tikai laiku.",
       "visibility_hint_secret": "Cilvēki, ar kuriem kopīgojat kalendāru, notikumu neredz, un laiks paliek brīvs.",
       "visibility_series": "Attiecas uz visiem atkārtojumiem.",
+      "status": "Statuss",
+      "status_confirmed": "Apstiprināts",
+      "status_tentative": "Pagaidām",
+      "status_cancelled": "Atcelts",
       "color_calendar": "Izmantot kalendāra krāsu",
       "overlap": "Pārklājas ar {title} ({details})",
       "overlap_plain": "Pārklājas ar {title}",
@@ -5426,6 +5444,15 @@
       "title": "Kalendāru pārvaldība",
       "description": "Izveidojiet, pārdēvējiet un konfigurējiet kalendārus. Ar labo klikšķi varat mainīt kalendāra krāsu.",
       "description_touch": "Izveidojiet, pārdēvējiet un konfigurējiet kalendārus.",
+      "hide_unsubscribed": {
+        "label": "Paslēpt neabonētos koplietotos kalendārus",
+        "description": "Kalendāri, ko citi kopīgo ar jums, parādās kalendārā, kad tos abonējat zemāk sarakstā."
+      },
+      "subscribe": "Abonēt",
+      "unsubscribe": "Atteikties",
+      "subscribe_named": "Abonēt {name}",
+      "unsubscribe_named": "Atteikties no {name}",
+      "error_subscription": "Abonementu neizdevās mainīt",
       "name": "Nosaukums",
       "name_placeholder": "Kalendāra nosaukums",
       "color": "Krāsa",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Šī saite nav gluži pareiza",
     "malformed_body": "Tā pieprasa {label}, bet tās parametrs {param} trūkst vai ir nepareizs. Nekas netika atvērts.",
     "open_app": "Atvērt {name}"
+  },
+  "link_gate": {
+    "checking": "Saite tiek pārbaudīta…",
+    "not_opened": "Šī saite netika atvērta. Varat aizvērt šo cilni."
   },
   "plugins": {
     "oauth_callback": {

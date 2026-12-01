@@ -1382,6 +1382,7 @@
     "from_sub_address": "サブアドレスを使用…",
     "from_edit_sender": "差出人を編集…",
     "shortcut_insert_link": "リンクを挿入",
+    "shortcut_paste_plain": "書式なしで貼り付け",
     "shortcut_save_draft": "下書きを保存",
     "shortcut_show_cc": "Cc を表示",
     "shortcut_show_bcc": "Bcc を表示"
@@ -2116,6 +2117,10 @@
         "label": "既定で開封確認を要求する",
         "description": "新しいメッセージの作成時に、開封確認の要求をあらかじめ有効にします。"
       },
+      "request_dsn": {
+        "label": "既定で配信通知を要求する",
+        "description": "作成するすべてのメッセージで配信通知をオンにします（メールサーバーが対応している場合）。"
+      },
       "read_receipt_response": {
         "label": "開封確認の要求に応答する",
         "description": "受信メッセージが開封確認を求めたときの動作。",
@@ -2363,6 +2368,10 @@
         "to": "宛先に追加",
         "cc": "CC に追加",
         "off": "宛先のみ表示"
+      },
+      "shared_sent_recipients": {
+        "label": "共有メールボックスの宛先を候補に表示",
+        "description": "共有メールボックスのアドレスから送信するとき、そのメールボックスが送信した相手も候補に表示します。サインイン時に各共有メールボックスの送信済みフォルダーにある最近のメッセージを読み込みます。"
       },
       "hide_inline_image_attachments": {
         "label": "添付ファイル一覧からインライン画像を隠す",
@@ -3747,6 +3756,7 @@
       "text_size": "文字サイズ フォントサイズ 大きい文字 拡大 ズーム",
       "vacation": "自動返信 不在 休暇 外出中 autoreply",
       "two_factor": "2FA 二要素 二段階 MFA OTP 認証アプリ ワンタイムコード",
+      "dsn": "DSN 配信状態通知 配信レポート 配信確認",
       "encryption": "S/MIME smime PGP OpenPGP 暗号化 証明書",
       "password": "パスワード パスワード変更 新しいパスワード",
       "offline": "オフライン offline 接続なし インターネットなし ダウンロード ストレージ 同期",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "移動…",
     "go_to_folder": "{folder} に移動",
     "copy_to_account": "アカウントにコピー",
+    "copy_to": "コピー",
     "remove_from_folder": "このフォルダから削除",
     "archive": "アーカイブ",
     "delete": "削除",
+    "delete_conversation": "会話を削除",
+    "delete_conversation_forever": "会話を完全に削除",
     "mark_as_spam": "迷惑メールを報告",
     "not_spam": "迷惑メールでない",
     "tag": "ラベル",
@@ -4665,6 +4678,7 @@
       "languages": "言語",
       "categories": "カテゴリー",
       "related_contacts": "関連する連絡先",
+      "groups": "グループ",
       "crypto_keys": "暗号鍵",
       "no_contact_selected": "連絡先を選択して詳細を表示",
       "compose_email": "メール送信",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "カレンダーを共有している相手には時間だけが表示されます。",
       "visibility_hint_secret": "カレンダーを共有している相手には表示されず、時間も空きのままになります。",
       "visibility_series": "すべての繰り返しに適用されます。",
+      "status": "ステータス",
+      "status_confirmed": "確定",
+      "status_tentative": "仮",
+      "status_cancelled": "キャンセル済み",
       "color_calendar": "カレンダーの色を使う",
       "overlap": "{title}と重なっています（{details}）",
       "overlap_plain": "{title}と重なっています",
@@ -5427,6 +5445,15 @@
       "title": "カレンダー管理",
       "description": "カレンダーの作成、名前変更、カスタマイズができます。サイドバーのカレンダーを右クリックして色を素早く変更できます。",
       "description_touch": "カレンダーの作成、名前変更、カスタマイズができます。",
+      "hide_unsubscribed": {
+        "label": "購読していない共有カレンダーを非表示",
+        "description": "ほかの人が共有したカレンダーは、下の一覧で購読するとカレンダーに表示されます。"
+      },
+      "subscribe": "購読",
+      "unsubscribe": "購読を解除",
+      "subscribe_named": "{name} を購読",
+      "unsubscribe_named": "{name} の購読を解除",
+      "error_subscription": "購読を変更できませんでした",
       "name": "名前",
       "name_placeholder": "カレンダー名",
       "color": "色",
@@ -6940,6 +6967,10 @@
     "malformed_title": "このリンクは正しくありません",
     "malformed_body": "{label} を開こうとしていますが、{param} がないか不正です。何も開いていません。",
     "open_app": "{name} を開く"
+  },
+  "link_gate": {
+    "checking": "リンクを確認しています…",
+    "not_opened": "このリンクは開かれませんでした。このタブは閉じてかまいません。"
   },
   "plugins": {
     "oauth_callback": {

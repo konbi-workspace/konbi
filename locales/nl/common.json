@@ -1382,6 +1382,7 @@
     "from_sub_address": "Subadres gebruiken…",
     "from_edit_sender": "Afzender bewerken…",
     "shortcut_insert_link": "Link invoegen",
+    "shortcut_paste_plain": "Plakken als platte tekst",
     "shortcut_save_draft": "Concept opslaan",
     "shortcut_show_cc": "Cc tonen",
     "shortcut_show_bcc": "Bcc tonen"
@@ -2116,6 +2117,10 @@
         "label": "Standaard om leesbevestiging vragen",
         "description": "De aanvraag voor een leesbevestiging vooraf inschakelen bij het opstellen van een nieuw bericht."
       },
+      "request_dsn": {
+        "label": "Standaard om bezorgmelding vragen",
+        "description": "Zet de bezorgmelding aan voor elk bericht dat je schrijft, als je mailserver die aanbiedt."
+      },
       "read_receipt_response": {
         "label": "Reageren op verzoeken om leesbevestiging",
         "description": "Wat te doen wanneer een inkomend bericht om een leesbevestiging vraagt.",
@@ -2363,6 +2368,10 @@
         "to": "Toevoegen aan Aan",
         "cc": "Toevoegen aan CC",
         "off": "Alleen ontvangers"
+      },
+      "shared_sent_recipients": {
+        "label": "Ontvangers uit gedeelde postvakken voorstellen",
+        "description": "Als je verzendt vanaf het adres van een gedeeld postvak, worden ook mensen voorgesteld naar wie dat postvak heeft geschreven. Bij het aanmelden worden de recente berichten in de map Verzonden van elk gedeeld postvak gelezen."
       },
       "hide_inline_image_attachments": {
         "label": "Inline-afbeeldingen verbergen uit bijlagenlijst",
@@ -3747,6 +3756,7 @@
       "text_size": "lettergrootte grotere tekst zoom vergroten",
       "vacation": "automatisch antwoord afwezig vakantie buiten kantoor autoreply",
       "two_factor": "2FA tweestaps twee-factor MFA OTP authenticator eenmalige code",
+      "dsn": "DSN bezorgstatusmelding bezorgrapport bezorgbevestiging",
       "encryption": "S/MIME smime PGP OpenPGP versleuteling certificaat",
       "password": "wachtwoord wijzigen nieuw wachtwoord",
       "offline": "offline zonder verbinding zonder internet downloaden opslag synchroniseren",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Verplaatsen naar…",
     "go_to_folder": "Naar {folder}",
     "copy_to_account": "Kopiëren naar account",
+    "copy_to": "Kopiëren naar",
     "remove_from_folder": "Uit deze map verwijderen",
     "archive": "Archiveren",
     "delete": "Verwijderen",
+    "delete_conversation": "Gesprek verwijderen",
+    "delete_conversation_forever": "Gesprek definitief verwijderen",
     "mark_as_spam": "Spam melden",
     "not_spam": "Geen spam",
     "tag": "Label",
@@ -4665,6 +4678,7 @@
       "languages": "Talen",
       "categories": "Categorieën",
       "related_contacts": "Gerelateerde contacten",
+      "groups": "Groepen",
       "crypto_keys": "Cryptografische sleutels",
       "no_contact_selected": "Selecteer een contact om details te bekijken",
       "compose_email": "E-mail verzenden",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Mensen met wie je de agenda deelt, zien alleen de tijd.",
       "visibility_hint_secret": "Mensen met wie je de agenda deelt, zien de afspraak niet, en de tijd blijft vrij.",
       "visibility_series": "Geldt voor alle herhalingen.",
+      "status": "Status",
+      "status_confirmed": "Bevestigd",
+      "status_tentative": "Voorlopig",
+      "status_cancelled": "Geannuleerd",
       "color_calendar": "Kleur van de agenda gebruiken",
       "overlap": "Overlapt met {title} ({details})",
       "overlap_plain": "Overlapt met {title}",
@@ -5427,6 +5445,15 @@
       "title": "Agendabeheer",
       "description": "Maak, hernoem en pas uw agenda's aan. Klik met de rechtermuisknop op een agenda in de zijbalk om snel de kleur te wijzigen.",
       "description_touch": "Maak, hernoem en pas uw agenda's aan.",
+      "hide_unsubscribed": {
+        "label": "Gedeelde agenda's zonder abonnement verbergen",
+        "description": "Agenda's die anderen met u delen, verschijnen in Agenda zodra u zich in de lijst hieronder abonneert."
+      },
+      "subscribe": "Abonneren",
+      "unsubscribe": "Abonnement opzeggen",
+      "subscribe_named": "Abonneren op {name}",
+      "unsubscribe_named": "Abonnement op {name} opzeggen",
+      "error_subscription": "Het abonnement kon niet worden gewijzigd",
       "name": "Naam",
       "name_placeholder": "Agendanaam",
       "color": "Kleur",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Deze link klopt niet helemaal",
     "malformed_body": "Hij vraagt om {label}, maar de parameter {param} ontbreekt of is ongeldig. Er is niets geopend.",
     "open_app": "{name} openen"
+  },
+  "link_gate": {
+    "checking": "Link wordt gecontroleerd…",
+    "not_opened": "Deze link is niet geopend. U kunt dit tabblad sluiten."
   },
   "plugins": {
     "oauth_callback": {

@@ -1382,6 +1382,7 @@
     "from_sub_address": "Kasuta alamaadressi…",
     "from_edit_sender": "Muuda saatjat…",
     "shortcut_insert_link": "Lisa link",
+    "shortcut_paste_plain": "Kleebi lihttekstina",
     "shortcut_save_draft": "Salvesta mustand",
     "shortcut_show_cc": "Näita koopiat",
     "shortcut_show_bcc": "Näita pimekoopiat"
@@ -2119,6 +2120,10 @@
         "label": "Küsi vaikimisi lugemiskinnitust",
         "description": "Luba uue kirja koostamisel vaikimisi lugemiskinnituse küsimine."
       },
+      "request_dsn": {
+        "label": "Küsi vaikimisi kohaletoimetamise teadet",
+        "description": "Lülitab kohaletoimetamise teate sisse iga kirja jaoks, mille kirjutad, kui su meiliserver seda pakub."
+      },
       "read_receipt_response": {
         "label": "Vastamine lugemiskinnituse päringutele",
         "description": "Mida teha, kui saabuv kiri küsib lugemiskinnitust.",
@@ -2366,6 +2371,10 @@
         "to": "Lisa väljale Saajale",
         "cc": "Lisa väljale CC",
         "off": "Paku ainult adressaate"
+      },
+      "shared_sent_recipients": {
+        "label": "Soovita adressaate jagatud postkastidest",
+        "description": "Kui saadad jagatud postkasti aadressilt, pakutakse ka inimesi, kellele see postkast on kirjutanud. Sisselogimisel loetakse iga jagatud postkasti kaustast Saadetud viimased kirjad."
       },
       "hide_inline_image_attachments": {
         "label": "Peida reasisesed pildid manuste hulgast",
@@ -3747,6 +3756,7 @@
       "text_size": "fondi suurus suurem tekst suum suurendus",
       "vacation": "automaatvastus kontorist väljas eemal puhkus autoreply",
       "two_factor": "2FA kaheastmeline kahefaktoriline MFA OTP autentija ühekordne kood",
+      "dsn": "DSN kohaletoimetamise olek kohaletoimetamise aruanne kättetoimetamise kinnitus",
       "encryption": "S/MIME smime PGP OpenPGP krüpteerimine sertifikaat",
       "password": "parool muuda parooli uus parool",
       "offline": "võrguühenduseta offline ilma ühenduseta ilma internetita laadi alla salvestus sünkroonimine",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Teisalda…",
     "go_to_folder": "Mine kausta {folder}",
     "copy_to_account": "Kopeeri kontole",
+    "copy_to": "Kopeeri kausta",
     "remove_from_folder": "Eemalda sellest kaustast",
     "archive": "Arhiveeri",
     "delete": "Kustuta",
+    "delete_conversation": "Kustuta vestlus",
+    "delete_conversation_forever": "Kustuta vestlus jäädavalt",
     "mark_as_spam": "Märgi rämpspostiks",
     "not_spam": "Pole rämpspost",
     "tag": "Märgista",
@@ -4667,6 +4680,7 @@
       "languages": "Keeled",
       "categories": "Kategooriad",
       "related_contacts": "Seotud kontaktid",
+      "groups": "Grupid",
       "crypto_keys": "Krüptovõtmed",
       "cert_issuer": "Väljastaja",
       "cert_expires": "Aegub",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Inimesed, kellega kalendrit jagad, näevad ainult aega.",
       "visibility_hint_secret": "Inimesed, kellega kalendrit jagad, sündmust ei näe ja aeg jääb vabaks.",
       "visibility_series": "Kehtib kõigile kordustele.",
+      "status": "Olek",
+      "status_confirmed": "Kinnitatud",
+      "status_tentative": "Esialgne",
+      "status_cancelled": "Tühistatud",
       "color_calendar": "Kasuta kalendri värvi",
       "overlap": "Kattub sündmusega {title} ({details})",
       "overlap_plain": "Kattub sündmusega {title}",
@@ -5456,6 +5474,15 @@
       "title": "Kalendrite haldamine",
       "description": "Loo, nimeta ümber ja kohanda oma kalendreid. Kalendri värvi kiireks muutmiseks tee küljeribal kalendril paremklõps.",
       "description_touch": "Loo, nimeta ümber ja kohanda oma kalendreid.",
+      "hide_unsubscribed": {
+        "label": "Peida jagatud kalendrid, mida sa ei telli",
+        "description": "Kalendrid, mida teised sinuga jagavad, ilmuvad kalendrisse, kui need allolevas loendis tellid."
+      },
+      "subscribe": "Telli",
+      "unsubscribe": "Lõpeta tellimus",
+      "subscribe_named": "Telli {name}",
+      "unsubscribe_named": "Lõpeta {name} tellimus",
+      "error_subscription": "Tellimust ei õnnestunud muuta",
       "name": "Nimi",
       "name_placeholder": "Kalendri nimi",
       "color": "Värv",
@@ -6940,6 +6967,10 @@
     "malformed_title": "See link pole päris õige",
     "malformed_body": "See küsib {label}, kuid selle parameeter {param} puudub või on vigane. Midagi ei avatud.",
     "open_app": "Ava {name}"
+  },
+  "link_gate": {
+    "checking": "Linki kontrollitakse…",
+    "not_opened": "Seda linki ei avatud. Võite selle vahekaardi sulgeda."
   },
   "plugins": {
     "oauth_callback": {

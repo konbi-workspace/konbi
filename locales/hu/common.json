@@ -1382,6 +1382,7 @@
     "from_sub_address": "Alcím használata…",
     "from_edit_sender": "Feladó szerkesztése…",
     "shortcut_insert_link": "Hivatkozás beszúrása",
+    "shortcut_paste_plain": "Beillesztés egyszerű szövegként",
     "shortcut_save_draft": "Piszkozat mentése",
     "shortcut_show_cc": "Másolat megjelenítése",
     "shortcut_show_bcc": "Titkos másolat megjelenítése"
@@ -2119,6 +2120,10 @@
         "label": "Olvasási visszaigazolás kérése alapértelmezés szerint",
         "description": "Az olvasási visszaigazolás kérésének előre bekapcsolása új üzenet írásakor."
       },
+      "request_dsn": {
+        "label": "Kézbesítési értesítés kérése alapértelmezés szerint",
+        "description": "Bekapcsolja a kézbesítési értesítést minden megírt üzenetnél, ha a levelezőszervere támogatja."
+      },
       "read_receipt_response": {
         "label": "Válasz az olvasási visszaigazolásokra",
         "description": "Mi történjen, ha egy beérkező üzenet olvasási visszaigazolást kér.",
@@ -2366,6 +2371,10 @@
         "to": "Hozzáadás: Címzett",
         "cc": "Hozzáadás: Másolat",
         "off": "Csak a címzettek"
+      },
+      "shared_sent_recipients": {
+        "label": "Címzettek javaslata a megosztott postafiókokból",
+        "description": "Ha egy megosztott postafiók címéről küldesz, azok is megjelennek, akiknek ez a postafiók írt. Bejelentkezéskor beolvassuk minden megosztott postafiók Elküldött mappájának legutóbbi üzeneteit."
       },
       "hide_inline_image_attachments": {
         "label": "Beágyazott képek elrejtése a csatolmányok közül",
@@ -3747,6 +3756,7 @@
       "text_size": "betűméret nagyobb szöveg nagyítás zoom",
       "vacation": "automatikus válasz házon kívül távol szabadság autoreply",
       "two_factor": "2FA kétlépcsős kéttényezős MFA OTP hitelesítő egyszeri kód",
+      "dsn": "DSN kézbesítési állapot értesítés kézbesítési jelentés kézbesítési visszaigazolás",
       "encryption": "S/MIME smime PGP OpenPGP titkosítás tanúsítvány",
       "password": "jelszó jelszócsere új jelszó",
       "offline": "offline kapcsolat nélkül internet nélkül letöltés tárhely szinkronizálás",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Áthelyezés ide…",
     "go_to_folder": "Ugrás ide: {folder}",
     "copy_to_account": "Másolás fiókba",
+    "copy_to": "Másolás ide",
     "remove_from_folder": "Eltávolítás ebből a mappából",
     "archive": "Archiválás",
     "delete": "Törlés",
+    "delete_conversation": "Beszélgetés törlése",
+    "delete_conversation_forever": "Beszélgetés végleges törlése",
     "mark_as_spam": "Spam jelentése",
     "not_spam": "Nem spam",
     "tag": "Címke",
@@ -4667,6 +4680,7 @@
       "languages": "Nyelvek",
       "categories": "Kategóriák",
       "related_contacts": "Kapcsolódó névjegyek",
+      "groups": "Csoportok",
       "crypto_keys": "Kriptográfiai kulcsok",
       "cert_issuer": "Kibocsátó",
       "cert_expires": "Lejárat",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Akikkel megosztja a naptárt, csak az időpontot látják.",
       "visibility_hint_secret": "Akikkel megosztja a naptárt, nem látják az eseményt, és az idő szabad marad.",
       "visibility_series": "Minden ismétlődésre vonatkozik.",
+      "status": "Állapot",
+      "status_confirmed": "Megerősítve",
+      "status_tentative": "Előzetes",
+      "status_cancelled": "Lemondva",
       "color_calendar": "A naptár színének használata",
       "overlap": "Ütközik ezzel: {title} ({details})",
       "overlap_plain": "Ütközik ezzel: {title}",
@@ -5456,6 +5474,15 @@
       "title": "Naptár kezelés",
       "description": "Naptárak létrehozása, átnevezése és testreszabása. Kattints jobb gombbal egy naptárra az oldalsávban a szín gyors módosításához.",
       "description_touch": "Naptárak létrehozása, átnevezése és testreszabása.",
+      "hide_unsubscribed": {
+        "label": "Nem előfizetett megosztott naptárak elrejtése",
+        "description": "A mások által Önnel megosztott naptárak akkor jelennek meg a Naptárban, ha az alábbi listában előfizet rájuk."
+      },
+      "subscribe": "Előfizetés",
+      "unsubscribe": "Leiratkozás",
+      "subscribe_named": "Előfizetés erre: {name}",
+      "unsubscribe_named": "Leiratkozás erről: {name}",
+      "error_subscription": "Nem sikerült módosítani az előfizetést",
       "name": "Név",
       "name_placeholder": "Naptár neve",
       "color": "Szín",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Ez a hivatkozás nem egészen jó",
     "malformed_body": "{label} megnyitását kéri, de a(z) {param} paraméter hiányzik vagy hibás. Semmi sem nyílt meg.",
     "open_app": "{name} megnyitása"
+  },
+  "link_gate": {
+    "checking": "A hivatkozás ellenőrzése…",
+    "not_opened": "Ez a hivatkozás nem nyílt meg. Bezárhatja ezt a lapot."
   },
   "plugins": {
     "oauth_callback": {

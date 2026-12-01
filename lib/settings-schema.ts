@@ -282,6 +282,7 @@ const ENTRIES: SettingSchemaEntry[] = [
   bool('recipientMentionsEnabled', 'composing', `${EB}recipient_mentions.label`),
   choice('mentionAddsRecipientTo', 'composing', `${EB}mention_adds_recipient.label`,
     opts(`${EB}mention_adds_recipient.`, ['to', 'cc', 'off'])),
+  bool('sharedSentRecipientSuggestions', 'composing', `${EB}shared_sent_recipients.label`),
   bool('rtlEditingSupport', 'composing', `${EB}rtl_editing.label`),
   bool('replyUnderMessage', 'composing', `${EB}reply_under_message.label`),
   bool('quickReplyEnabled', 'composing', `${EB}quick_reply.label`),
@@ -311,6 +312,7 @@ const ENTRIES: SettingSchemaEntry[] = [
   bool('emptySubjectWarningEnabled', 'composing', `${EB}empty_subject_warning.label`),
   bool('placeholderWarningEnabled', 'composing', `${EB}placeholder_warning.label`),
   bool('requestReadReceiptDefault', 'privacy', `${EB}request_read_receipt.label`),
+  bool('requestDsnDefault', 'privacy', `${EB}request_dsn.label`),
   bool('archiveAfterReply', 'composing', `${EB}archive_after_reply.label`, { gate: 'archiveActionEnabled' }),
   // No "always": that sends a receipt mail by itself.
   choice('readReceiptResponse', 'privacy', `${EB}read_receipt_response.label`,
@@ -352,6 +354,7 @@ const ENTRIES: SettingSchemaEntry[] = [
     opts(`${CAL}hover_preview_`, ['instant', 'delay-500ms', 'delay-1s', 'delay-2s', 'off'],
       { 'delay-500ms': 'delay_500ms', 'delay-1s': 'delay_1s', 'delay-2s': 'delay_2s' })),
   bool('showBirthdayCalendar', 'calendar', `${CAL}show_birthday_calendar`),
+  bool('hideUnsubscribedCalendars', 'calendar', 'calendar.management.hide_unsubscribed.label'),
   bool('enableCalendarTasks', 'calendar', `${CAL}enable_tasks`, { gate: 'calendarTasksEnabled' }),
   bool('showTasksOnCalendar', 'calendar', `${CAL}show_tasks_on_calendar`, { gate: 'calendarTasksEnabled' }),
   bool('showTasksApp', 'calendar', `${CAL}show_tasks_app`, { gate: 'calendarTasksEnabled' }),

@@ -1382,6 +1382,7 @@
     "from_sub_address": "Fes servir una subadreça…",
     "from_edit_sender": "Edita el remitent…",
     "shortcut_insert_link": "Insereix un enllaç",
+    "shortcut_paste_plain": "Enganxa com a text sense format",
     "shortcut_save_draft": "Desa l'esborrany",
     "shortcut_show_cc": "Mostra Cc",
     "shortcut_show_bcc": "Mostra Cco"
@@ -2119,6 +2120,10 @@
         "label": "Sol·licita confirmacions de lectura per defecte",
         "description": "Activa per defecte la sol·licitud de confirmació de lectura en redactar un missatge nou."
       },
+      "request_dsn": {
+        "label": "Sol·licita notificacions de lliurament per defecte",
+        "description": "Activa la notificació de lliurament a cada missatge que escriviu, si el vostre servidor de correu l'ofereix."
+      },
       "read_receipt_response": {
         "label": "Respon a les sol·licituds de confirmació de lectura",
         "description": "Què fer quan un missatge entrant sol·licita una confirmació de lectura.",
@@ -2366,6 +2371,10 @@
         "to": "Afegeix a Per a",
         "cc": "Afegeix a CC",
         "off": "Només destinataris"
+      },
+      "shared_sent_recipients": {
+        "label": "Suggerir destinataris de les bústies compartides",
+        "description": "Quan envies des de l'adreça d'una bústia compartida, també s'ofereixen les persones a qui ha escrit aquesta bústia. En iniciar la sessió es llegeixen els missatges recents de la carpeta Enviats de cada bústia compartida."
       },
       "hide_inline_image_attachments": {
         "label": "Amaga les imatges incrustades dels fitxers adjunts",
@@ -3747,6 +3756,7 @@
       "text_size": "mida de la lletra text més gran zoom ampliar",
       "vacation": "resposta automàtica fora de l’oficina absent vacances autoreply",
       "two_factor": "2FA dos factors dos passos MFA OTP autenticador codi d’un sol ús",
+      "dsn": "DSN notificació d'estat de lliurament informe de lliurament confirmació de lliurament",
       "encryption": "S/MIME smime PGP OpenPGP xifratge certificat",
       "password": "contrasenya canviar contrasenya nova contrasenya",
       "offline": "fora de línia sense connexió sense internet baixar emmagatzematge sincronitzar",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Mou a…",
     "go_to_folder": "Ves a {folder}",
     "copy_to_account": "Copia a un compte",
+    "copy_to": "Copia a",
     "remove_from_folder": "Treu d'aquesta carpeta",
     "archive": "Arxiva",
     "delete": "Suprimeix",
+    "delete_conversation": "Suprimeix la conversa",
+    "delete_conversation_forever": "Suprimeix la conversa per sempre",
     "mark_as_spam": "Denuncia com a brossa",
     "not_spam": "No és brossa",
     "tag": "Etiqueta",
@@ -4667,6 +4680,7 @@
       "languages": "Idiomes",
       "categories": "Categories",
       "related_contacts": "Contactes relacionats",
+      "groups": "Grups",
       "crypto_keys": "Claus criptogràfiques",
       "cert_issuer": "Emissor",
       "cert_expires": "Caduca",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Les persones amb qui comparteixes el calendari només en veuen l'hora.",
       "visibility_hint_secret": "Les persones amb qui comparteixes el calendari no veuen l'esdeveniment, i no bloqueja l'hora.",
       "visibility_series": "S'aplica a totes les repeticions.",
+      "status": "Estat",
+      "status_confirmed": "Confirmat",
+      "status_tentative": "Provisional",
+      "status_cancelled": "Cancel·lat",
       "color_calendar": "Usa el color del calendari",
       "overlap": "Se superposa amb {title} ({details})",
       "overlap_plain": "Se superposa amb {title}",
@@ -5456,6 +5474,15 @@
       "title": "Gestió de calendaris",
       "description": "Creeu, canvieu el nom i personalitzeu els calendaris. Feu clic dret a un calendari a la barra lateral per canviar-ne ràpidament el color.",
       "description_touch": "Creeu, canvieu el nom i personalitzeu els calendaris.",
+      "hide_unsubscribed": {
+        "label": "Amaga els calendaris compartits als quals no us heu subscrit",
+        "description": "Els calendaris que altres comparteixen amb vós apareixen al Calendari quan us hi subscriviu a la llista de sota."
+      },
+      "subscribe": "Subscriu-me",
+      "unsubscribe": "Cancel·la la subscripció",
+      "subscribe_named": "Subscriu-me a {name}",
+      "unsubscribe_named": "Cancel·la la subscripció a {name}",
+      "error_subscription": "No s'ha pogut canviar la subscripció",
       "name": "Nom",
       "name_placeholder": "Nom del calendari",
       "color": "Color",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Aquest enllaç no és del tot correcte",
     "malformed_body": "Demana {label}, però el paràmetre {param} falta o no és vàlid. No s'ha obert res.",
     "open_app": "Obre {name}"
+  },
+  "link_gate": {
+    "checking": "S'està comprovant l'enllaç…",
+    "not_opened": "Aquest enllaç no s'ha obert. Podeu tancar aquesta pestanya."
   },
   "plugins": {
     "oauth_callback": {

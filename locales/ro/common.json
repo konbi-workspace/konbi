@@ -1382,6 +1382,7 @@
     "from_sub_address": "Folosește o subadresă…",
     "from_edit_sender": "Editează expeditorul…",
     "shortcut_insert_link": "Inserează un link",
+    "shortcut_paste_plain": "Lipește ca text simplu",
     "shortcut_save_draft": "Salvează ciorna",
     "shortcut_show_cc": "Afișează Cc",
     "shortcut_show_bcc": "Afișează Bcc"
@@ -2119,6 +2120,10 @@
         "label": "Solicitați confirmări de citire în mod implicit",
         "description": "Activați în prealabil solicitarea de confirmare de citire atunci când redactați un mesaj nou."
       },
+      "request_dsn": {
+        "label": "Solicitați notificări de livrare în mod implicit",
+        "description": "Activează notificarea de livrare pentru fiecare mesaj pe care îl scrieți, dacă serverul dvs. de e-mail o oferă."
+      },
       "read_receipt_response": {
         "label": "Răspundeți la solicitările de confirmare de citire",
         "description": "Ce trebuie făcut atunci când un mesaj primit solicită o confirmare de citire.",
@@ -2366,6 +2371,10 @@
         "to": "Adaugă la Către",
         "cc": "Adaugă la CC",
         "off": "Doar destinatarii"
+      },
+      "shared_sent_recipients": {
+        "label": "Propune destinatari din căsuțele partajate",
+        "description": "Când trimiți de pe adresa unei căsuțe partajate, sunt propuse și persoanele cărora le-a scris acea căsuță. La conectare se citesc mesajele recente din dosarul Trimise al fiecărei căsuțe partajate."
       },
       "hide_inline_image_attachments": {
         "label": "Ascundeți imaginile încorporate din atașamente",
@@ -3747,6 +3756,7 @@
       "text_size": "mărime font text mai mare zoom mărire",
       "vacation": "răspuns automat în afara biroului absent concediu vacanță autoreply",
       "two_factor": "2FA doi factori doi pași MFA OTP autentificator cod unic",
+      "dsn": "DSN notificare de stare a livrării raport de livrare confirmare de livrare",
       "encryption": "S/MIME smime PGP OpenPGP criptare certificat",
       "password": "parolă schimbă parola parolă nouă",
       "offline": "offline fără conexiune fără internet descărcare stocare sincronizare",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Mută în…",
     "go_to_folder": "Mergi la {folder}",
     "copy_to_account": "Copiază în cont",
+    "copy_to": "Copiază în",
     "remove_from_folder": "Elimină din acest dosar",
     "archive": "Arhivează",
     "delete": "Șterge",
+    "delete_conversation": "Șterge conversația",
+    "delete_conversation_forever": "Șterge conversația definitiv",
     "mark_as_spam": "Raportează spamul",
     "not_spam": "Nu este spam",
     "tag": "Etichetă",
@@ -4667,6 +4680,7 @@
       "languages": "Limbi",
       "categories": "Categorii",
       "related_contacts": "Contacte asociate",
+      "groups": "Grupuri",
       "crypto_keys": "Chei criptografice",
       "cert_issuer": "Emitent",
       "cert_expires": "Expiră",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Persoanele cu care partajezi calendarul văd doar ora.",
       "visibility_hint_secret": "Persoanele cu care partajezi calendarul nu văd evenimentul, iar intervalul rămâne liber.",
       "visibility_series": "Se aplică tuturor repetărilor.",
+      "status": "Stare",
+      "status_confirmed": "Confirmat",
+      "status_tentative": "Provizoriu",
+      "status_cancelled": "Anulat",
       "color_calendar": "Folosește culoarea calendarului",
       "overlap": "Se suprapune cu {title} ({details})",
       "overlap_plain": "Se suprapune cu {title}",
@@ -5456,6 +5474,15 @@
       "title": "Gestionarea calendarului",
       "description": "Creați, redenumiți și personalizați-vă calendarele. Faceți clic dreapta pe un calendar din bara laterală pentru a-i schimba rapid culoarea.",
       "description_touch": "Creați, redenumiți și personalizați-vă calendarele.",
+      "hide_unsubscribed": {
+        "label": "Ascunde calendarele partajate la care nu sunteți abonat",
+        "description": "Calendarele pe care alții le partajează cu dvs. apar în Calendar după ce vă abonați la ele în lista de mai jos."
+      },
+      "subscribe": "Abonare",
+      "unsubscribe": "Dezabonare",
+      "subscribe_named": "Abonare la {name}",
+      "unsubscribe_named": "Dezabonare de la {name}",
+      "error_subscription": "Abonamentul nu a putut fi schimbat",
       "name": "Nume",
       "name_placeholder": "Numele calendarului",
       "color": "Culoare",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Acest link nu este chiar corect",
     "malformed_body": "Cere {label}, dar parametrul {param} lipsește sau este greșit. Nu s-a deschis nimic.",
     "open_app": "Deschide {name}"
+  },
+  "link_gate": {
+    "checking": "Se verifică linkul…",
+    "not_opened": "Acest link nu a fost deschis. Puteți închide această filă."
   },
   "plugins": {
     "oauth_callback": {

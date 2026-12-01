@@ -1382,6 +1382,7 @@
     "from_sub_address": "Usa un sottoindirizzo…",
     "from_edit_sender": "Modifica mittente…",
     "shortcut_insert_link": "Inserisci link",
+    "shortcut_paste_plain": "Incolla come testo semplice",
     "shortcut_save_draft": "Salva bozza",
     "shortcut_show_cc": "Mostra Cc",
     "shortcut_show_bcc": "Mostra Ccn"
@@ -2116,6 +2117,10 @@
         "label": "Richiedi conferme di lettura per impostazione predefinita",
         "description": "Attiva in anticipo la richiesta di conferma di lettura durante la composizione di un nuovo messaggio."
       },
+      "request_dsn": {
+        "label": "Richiedi notifiche di consegna per impostazione predefinita",
+        "description": "Attiva la notifica di consegna per ogni messaggio che scrivi, se il tuo server di posta la offre."
+      },
       "read_receipt_response": {
         "label": "Rispondi alle richieste di conferma di lettura",
         "description": "Cosa fare quando un messaggio in arrivo richiede una conferma di lettura.",
@@ -2363,6 +2368,10 @@
         "to": "Aggiungi in A",
         "cc": "Aggiungi in CC",
         "off": "Solo destinatari"
+      },
+      "shared_sent_recipients": {
+        "label": "Suggerisci destinatari dalle caselle condivise",
+        "description": "Quando invii dall'indirizzo di una casella condivisa, vengono proposte anche le persone a cui quella casella ha scritto. All'accesso vengono letti i messaggi recenti nella cartella Inviati di ogni casella condivisa."
       },
       "hide_inline_image_attachments": {
         "label": "Nascondi le immagini inline dagli allegati",
@@ -3747,6 +3756,7 @@
       "text_size": "dimensione carattere testo più grande zoom ingrandire",
       "vacation": "risposta automatica fuori sede assente ferie vacanza autoreply",
       "two_factor": "2FA due fattori due passaggi MFA OTP autenticatore codice monouso",
+      "dsn": "DSN notifica di stato della consegna rapporto di consegna ricevuta di consegna",
       "encryption": "S/MIME smime PGP OpenPGP crittografia certificato",
       "password": "password cambia password nuova password",
       "offline": "offline senza connessione senza internet scaricare archiviazione sincronizzare",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Sposta in…",
     "go_to_folder": "Vai a {folder}",
     "copy_to_account": "Copia in account",
+    "copy_to": "Copia in",
     "remove_from_folder": "Rimuovi da questa cartella",
     "archive": "Archivia",
     "delete": "Elimina",
+    "delete_conversation": "Elimina conversazione",
+    "delete_conversation_forever": "Elimina definitivamente la conversazione",
     "mark_as_spam": "Segnala come spam",
     "not_spam": "Non spam",
     "tag": "Etichetta",
@@ -4665,6 +4678,7 @@
       "languages": "Lingue",
       "categories": "Categorie",
       "related_contacts": "Contatti correlati",
+      "groups": "Gruppi",
       "crypto_keys": "Chiavi crittografiche",
       "no_contact_selected": "Seleziona un contatto per vedere i dettagli",
       "compose_email": "Invia email",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Le persone con cui condividi il calendario vedono solo l'orario.",
       "visibility_hint_secret": "Le persone con cui condividi il calendario non vedono l'evento, e l'orario resta libero.",
       "visibility_series": "Vale per tutte le ripetizioni.",
+      "status": "Stato",
+      "status_confirmed": "Confermato",
+      "status_tentative": "Provvisorio",
+      "status_cancelled": "Annullato",
       "color_calendar": "Usa il colore del calendario",
       "overlap": "Si sovrappone a {title} ({details})",
       "overlap_plain": "Si sovrappone a {title}",
@@ -5427,6 +5445,15 @@
       "title": "Gestione calendari",
       "description": "Crea, rinomina e personalizza i tuoi calendari. Fai clic destro su un calendario nella barra laterale per cambiarne rapidamente il colore.",
       "description_touch": "Crea, rinomina e personalizza i tuoi calendari.",
+      "hide_unsubscribed": {
+        "label": "Nascondi i calendari condivisi a cui non sei iscritto",
+        "description": "I calendari che altri condividono con te compaiono in Calendario quando ti iscrivi nell'elenco qui sotto."
+      },
+      "subscribe": "Iscriviti",
+      "unsubscribe": "Annulla iscrizione",
+      "subscribe_named": "Iscriviti a {name}",
+      "unsubscribe_named": "Annulla l'iscrizione a {name}",
+      "error_subscription": "Impossibile modificare l'iscrizione",
       "name": "Nome",
       "name_placeholder": "Nome del calendario",
       "color": "Colore",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Questo link non è del tutto corretto",
     "malformed_body": "Richiede {label}, ma il parametro {param} manca o non è valido. Non è stato aperto nulla.",
     "open_app": "Apri {name}"
+  },
+  "link_gate": {
+    "checking": "Verifica del link…",
+    "not_opened": "Questo link non è stato aperto. Puoi chiudere questa scheda."
   },
   "plugins": {
     "oauth_callback": {

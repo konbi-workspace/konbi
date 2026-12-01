@@ -1382,6 +1382,7 @@
     "from_sub_address": "Unteradresse verwenden…",
     "from_edit_sender": "Absender bearbeiten…",
     "shortcut_insert_link": "Link einfügen",
+    "shortcut_paste_plain": "Als reinen Text einfügen",
     "shortcut_save_draft": "Entwurf speichern",
     "shortcut_show_cc": "Cc anzeigen",
     "shortcut_show_bcc": "Bcc anzeigen"
@@ -2116,6 +2117,10 @@
         "label": "Lesebestätigung standardmäßig anfordern",
         "description": "Beim Verfassen einer neuen Nachricht die Anforderung einer Lesebestätigung vorab aktivieren."
       },
+      "request_dsn": {
+        "label": "Zustellbenachrichtigung standardmäßig anfordern",
+        "description": "Schaltet die Zustellbenachrichtigung für jede Nachricht ein, die Sie schreiben, sofern Ihr Mailserver sie anbietet."
+      },
       "read_receipt_response": {
         "label": "Auf Lesebestätigungs-Anfragen reagieren",
         "description": "Verhalten, wenn eine eingehende Nachricht um eine Lesebestätigung bittet.",
@@ -2363,6 +2368,10 @@
         "to": "Zu An hinzufügen",
         "cc": "Zu CC hinzufügen",
         "off": "Nur Empfänger anbieten"
+      },
+      "shared_sent_recipients": {
+        "label": "Empfänger aus geteilten Postfächern vorschlagen",
+        "description": "Wenn Sie von der Adresse eines geteilten Postfachs senden, werden auch Personen vorgeschlagen, an die dieses Postfach geschrieben hat. Dazu werden bei der Anmeldung die neuesten Nachrichten im Ordner Gesendet jedes geteilten Postfachs gelesen."
       },
       "hide_inline_image_attachments": {
         "label": "Eingebettete Bilder in Anhangsliste ausblenden",
@@ -3747,6 +3756,7 @@
       "text_size": "Schriftgröße größere Schrift Zoom vergrößern",
       "vacation": "Abwesenheit Abwesenheitsnotiz automatische Antwort Urlaub abwesend Autoreply out of office",
       "two_factor": "2FA Zwei-Faktor zweistufig MFA OTP Authenticator Einmalcode",
+      "dsn": "DSN Zustellbenachrichtigung Zustellbericht Zustellbestätigung Übermittlungsstatus",
       "encryption": "S/MIME smime PGP OpenPGP Verschlüsselung Zertifikat",
       "password": "Passwort Kennwort ändern neues Passwort",
       "offline": "offline ohne Verbindung ohne Internet Mails herunterladen Speicher synchronisieren",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Verschieben nach…",
     "go_to_folder": "Zu {folder} wechseln",
     "copy_to_account": "In Konto kopieren",
+    "copy_to": "Kopieren nach",
     "remove_from_folder": "Aus diesem Ordner entfernen",
     "archive": "Archivieren",
     "delete": "Löschen",
+    "delete_conversation": "Unterhaltung löschen",
+    "delete_conversation_forever": "Unterhaltung endgültig löschen",
     "mark_as_spam": "Spam melden",
     "not_spam": "Kein Spam",
     "tag": "Label",
@@ -4665,6 +4678,7 @@
       "languages": "Sprachen",
       "categories": "Kategorien",
       "related_contacts": "Verwandte Kontakte",
+      "groups": "Gruppen",
       "crypto_keys": "Kryptografische Schlüssel",
       "no_contact_selected": "Kontakt auswählen, um Details anzuzeigen",
       "compose_email": "E-Mail senden",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Personen, mit denen Sie den Kalender teilen, sehen nur die Uhrzeit.",
       "visibility_hint_secret": "Personen, mit denen Sie den Kalender teilen, sehen den Termin nicht, und die Zeit bleibt frei.",
       "visibility_series": "Gilt für alle Termine der Serie.",
+      "status": "Status",
+      "status_confirmed": "Bestätigt",
+      "status_tentative": "Vorläufig",
+      "status_cancelled": "Abgesagt",
       "color_calendar": "Farbe des Kalenders verwenden",
       "overlap": "Überschneidet sich mit {title} ({details})",
       "overlap_plain": "Überschneidet sich mit {title}",
@@ -5427,6 +5445,15 @@
       "title": "Kalenderverwaltung",
       "description": "Erstellen, umbenennen und anpassen Ihrer Kalender. Rechtsklick auf einen Kalender in der Seitenleiste, um die Farbe schnell zu ändern.",
       "description_touch": "Erstellen, benennen und gestalten Sie Ihre Kalender.",
+      "hide_unsubscribed": {
+        "label": "Geteilte Kalender ausblenden, die Sie nicht abonniert haben",
+        "description": "Kalender, die andere mit Ihnen teilen, erscheinen im Kalender, sobald Sie sie unten in der Liste abonnieren."
+      },
+      "subscribe": "Abonnieren",
+      "unsubscribe": "Abbestellen",
+      "subscribe_named": "{name} abonnieren",
+      "unsubscribe_named": "{name} abbestellen",
+      "error_subscription": "Das Abonnement konnte nicht geändert werden",
       "name": "Name",
       "name_placeholder": "Kalendername",
       "color": "Farbe",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Dieser Link stimmt nicht ganz",
     "malformed_body": "Er verlangt {label}, aber sein Parameter {param} fehlt oder ist ungültig. Es wurde nichts geöffnet.",
     "open_app": "{name} öffnen"
+  },
+  "link_gate": {
+    "checking": "Der Link wird geprüft…",
+    "not_opened": "Dieser Link wurde nicht geöffnet. Sie können diesen Tab schließen."
   },
   "plugins": {
     "oauth_callback": {

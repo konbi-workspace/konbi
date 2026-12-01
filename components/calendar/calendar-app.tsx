@@ -73,6 +73,7 @@ import { ResizeHandle } from "@/components/layout/resize-handle";
 import { EdgeDrawer } from "@/components/layout/edge-drawer";
 import { descriptionWithNote } from "@/lib/calendar-description";
 import { filterTasksByCalendars, taskSeriesId } from "@/lib/calendar-tasks";
+import { withoutUnsubscribedShares } from "@/lib/calendar-visibility";
 import { baseEventStoreId, isServerRecurrenceInstance, storeIdBeside } from "@/lib/recurrence-instances";
 import { deleteOccurrence, movedEvent, saveOccurrenceEdit, whenAfterMove, type EventEditorState } from "@/lib/recurrence-scope-edit";
 import { useContactNameResolver } from "@/hooks/use-contact-name-resolver";
@@ -267,7 +268,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const launchedFile = useHandoffFiles("calendar", isAuthenticated && !!client && !demoMode && (isEmbedded || !proInterfaceActive));
   const { quota, isPushConnected } = useEmailStore();
   const {
-    calendars, events, selectedDate, viewMode, selectedCalendarIds,
+    calendars: storeCalendars, events, selectedDate, viewMode, selectedCalendarIds: storeSelectedCalendarIds,
     isLoading, isLoadingEvents, supportsCalendar, error, eventsLoadError,
     fetchCalendars, fetchEvents, createEvent, updateEvent, deleteEvent, rsvpEvent,
     setSelectedDate, setViewMode: storeSetViewMode, showViewMode, toggleCalendarVisibility, updateCalendar, shareCalendar,
@@ -277,6 +278,13 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarEnabled'));
   const { firstDayOfWeek, timeFormat, showWeekNumbers, enableCalendarTasks, showTasksOnCalendar, calendarHoverPreview, showBirthdayCalendar, birthdayCalendarColor, updateSetting } = useSettingsStore();
   const sharedCalendarColors = useSettingsStore((s) => s.sharedCalendarColors);
+  // Shared calendars the user hasn't subscribed to stay out of the sidebar
+  // and the grid while they asked for that (#1731).
+  const hideUnsubscribedCalendars = useSettingsStore((s) => s.hideUnsubscribedCalendars);
+  const { calendars, selectedIds: selectedCalendarIds } = useMemo(
+    () => withoutUnsubscribedShares(storeCalendars, storeSelectedCalendarIds, hideUnsubscribedCalendars),
+    [storeCalendars, storeSelectedCalendarIds, hideUnsubscribedCalendars],
+  );
   const defaultEventLength = useSettingsStore((s) => s.defaultEventLength);
   const setSharedCalendarColor = useSettingsStore((s) => s.setSharedCalendarColor);
   const removeSharedCalendarColor = useSettingsStore((s) => s.removeSharedCalendarColor);
@@ -913,9 +921,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
   const openEditTaskModal = useCallback((task: CalendarTask) => whenEditorsDiscarded(() => {
     closeEventPanelForTask();
-    // An occurrence on the grid opens the task it repeats.
+    // An occurrence or listed series opens the raw task it repeats.
     const seriesId = taskSeriesId(task);
-    const master = seriesId === task.id ? task : useTaskStore.getState().tasks.find((t) => t.id === seriesId) ?? task;
+    const master = useTaskStore.getState().tasks.find((t) => t.id === seriesId) ?? task;
     setEditTask(master);
     setShowTaskModal(true);
   }), [closeEventPanelForTask, whenEditorsDiscarded]);
@@ -984,13 +992,14 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // question, as Mail does. Undo makes the task again from what it held.
   const handleDeleteTaskWithUndo = useCallback(async (task: CalendarTask) => {
     if (!client) return;
+    const raw = useTaskStore.getState().tasks.find((t) => t.id === task.id) ?? task;
     try {
-      if (!(await taskStore.deleteTask(client, task.id))) return;
+      if (!(await taskStore.deleteTask(client, raw.id))) return;
     } catch (error) {
       toast.error(describeError(error, t("notifications.task_delete_error")));
       return;
     }
-    const { id: _id, created: _c, updated: _u, localAccountId: _l, originalId: _o, accountId: _a, isShared: _s, progressUpdated: _p, ...kept } = task;
+    const { id: _id, created: _c, updated: _u, localAccountId: _l, originalId: _o, accountId: _a, isShared: _s, progressUpdated: _p, seriesId: _sid, recurrenceId: _rid, ...kept } = raw;
     toast.success(t("notifications.task_deleted"), {
       action: {
         label: t("notifications.undo"),
@@ -1390,13 +1399,20 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
   // Changes made elsewhere (another device, another session, an invitation)
   // reach the open calendar through push (#1349).
-  useCalendarPushRefresh(() => {
+  useCalendarPushRefresh((changes) => {
     if (!client || !supportsCalendar) return;
     // The standard instance under the Pro takeover leaves the data to the Pro tab.
     if (!isEmbedded && proInterfaceActive) return;
     const merged = multiAccountEnabled && accountClients.length > 0 && activeAccountId;
-    void (merged ? fetchAllAccountsCalendarsFn(accountClients, activeAccountId) : fetchCalendars(client));
-    void refetchCurrentRange();
+    // A changed event reloads its account's events only: a reload of every
+    // calendar shared with the user took seconds for each save (#1857).
+    if (changes.calendars || changes.eventAccountIds === null || merged) {
+      void (merged ? fetchAllAccountsCalendarsFn(accountClients, activeAccountId) : fetchCalendars(client));
+      void refetchCurrentRange();
+    } else if (changes.eventAccountIds.length > 0) {
+      const { dateRange: currentRange } = useCalendarStore.getState();
+      if (currentRange) void fetchEvents(client, currentRange.start, currentRange.end, { accountIds: changes.eventAccountIds });
+    }
     // Tasks are calendar objects too (e.g. one created over CalDAV).
     if (enableCalendarTasks && (normalizedViewMode === "tasks" || showTasksOnCalendar)) void fetchTasksFn(client);
   }, { enabled: isAuthenticated && !!client, includeBackground: multiAccountEnabled });

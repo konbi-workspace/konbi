@@ -6072,6 +6072,9 @@ export class JMAPClient implements IJMAPClient {
         await this.makeRoomForSubmission(submissionAccountId);
       } else if (
         (refusal.type === 'forbiddenMailFrom' || refusal.type === 'forbiddenFrom') &&
+        // Stalwart refuses a hold beyond its limit as forbiddenMailFrom too:
+        // another address doesn't change that.
+        parseHoldLimit(refusal.description) === null &&
         mailFrom.toLowerCase() !== identityMailFrom.toLowerCase()
       ) {
         debug.warn('email', `[sendEmail] server refused ${mailFrom} as MAIL FROM (${refusal.type}), sending with ${identityMailFrom}`);
@@ -6107,6 +6110,15 @@ export class JMAPClient implements IJMAPClient {
     // When the submission fails it never moves to Sent, so it is removed
     // before the failure is reported; the user's draft is kept for the retry.
     const { failure, filing } = sendMethodErrors(response.methodResponses);
+    // A server that files the message in Sent only when it goes out, like the
+    // Gmail backend of legacy-proxy, refuses the filing of the copy with
+    // `forbidden` while the submission is still pending (bulwarkmail/legacy-proxy#65).
+    // Nothing is left over: the copy leaves Drafts once the message is sent.
+    // Stalwart files a held send right away, so a refusal there stays a
+    // warning, as does any other refusal.
+    const submitted = response.methodResponses?.find(([name]) => name === 'EmailSubmission/set')?.[1]?.created?.['1'];
+    const filingDeferred = !!delayedUntil && submitted?.undoStatus === 'pending'
+      && !this.hasAccountCapability('urn:stalwart:jmap', submissionAccountId);
     if (failure) {
       console.error('[sendEmail] JMAP method error:', failure);
       await this.discardUnsentCopy(draftCopyId, targetAccountId);
@@ -6170,9 +6182,13 @@ export class JMAPClient implements IJMAPClient {
         // sibling note in 4dc76bbb). Log the details and surface a warning
         // to the caller.
         if (result.notUpdated && Object.keys(result.notUpdated).length) {
-          console.error(`[sendEmail] ${methodName} notUpdated:`, JSON.stringify(result.notUpdated, null, 2));
-          const first = Object.values(result.notUpdated as Record<string, { type?: string; description?: string }>)[0];
-          filingError = filingError ?? (first?.description || first?.type || 'post-send filing failed');
+          const refused = Object.entries(result.notUpdated as Record<string, { type?: string; description?: string }>)
+            .filter(([id, err]) => !(filingDeferred && methodName === 'Email/set' && id === createdEmailId && err?.type === 'forbidden'));
+          if (refused.length) {
+            console.error(`[sendEmail] ${methodName} notUpdated:`, JSON.stringify(Object.fromEntries(refused), null, 2));
+            const first = refused[0][1];
+            filingError = filingError ?? (first?.description || first?.type || 'post-send filing failed');
+          }
         }
         if (result.notDestroyed && Object.keys(result.notDestroyed).length) {
           console.error(`[sendEmail] ${methodName} notDestroyed (old draft):`, JSON.stringify(result.notDestroyed, null, 2));
@@ -10085,7 +10101,8 @@ export class JMAPClient implements IJMAPClient {
   ): Promise<CalendarEvent[]> {
     const allEvents: CalendarEvent[] = [];
     const primaryId = this.getCalendarsAccountId();
-    const accountIds = this.getCalendarCapableAccountIds();
+    const only = options?.accountIds ? new Set(options.accountIds) : null;
+    const accountIds = this.getCalendarCapableAccountIds().filter((id) => !only || only.has(id));
 
     for (const accountId of accountIds) {
       const isPrimary = accountId === primaryId;
@@ -13307,6 +13324,7 @@ export class JMAPClient implements IJMAPClient {
       const createError = result?.notCreated?.replacement;
       if (createError) {
         if (createError.type === 'overQuota') throw this.submissionQuotaError(createError.description, submissionAccountId);
+        this.throwIfHoldTooLong(createError);
         throw jmapError(createError.description || createError.type || 'Failed to reschedule email', createError);
       }
       const id = result?.created?.replacement?.id;
@@ -13363,7 +13381,7 @@ export class JMAPClient implements IJMAPClient {
         console.error('Failed to restore the original scheduled send after reschedule failure:', restoreError);
       }
       if (restored && !(await withdrawIfDead(restored).catch(() => null))) {
-        throw new RescheduleRestoredError(message, restored.id, restored.sendAt || original?.sendAt);
+        throw new RescheduleRestoredError(message, restored.id, restored.sendAt || original?.sendAt, error);
       }
       // Neither went through: the message is not scheduled any more. Make sure
       // it sits in Drafts rather than in Sent looking like it went out.

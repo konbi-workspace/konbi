@@ -4,6 +4,8 @@ import { Fragment, useState, useEffect, useLayoutEffect, useMemo, useRef, useCal
 import { spamApplicableIn } from "@/lib/spam-applicable";
 import { Email, ContactCard, Identity, Mailbox } from "@/lib/jmap/types";
 import { attachmentDownloadFilename, attachmentsBundleFilename, DEFAULT_ATTACHMENT_TEMPLATE, renamedAttachmentFilename } from "@/lib/download-filename";
+import { HELD_LINK_CSS, holdFrameLinks, releaseFrameLinks } from "@/lib/email-frame-links";
+import { gateMessageLink } from "@/lib/link-gate-holder";
 import { TRANSPARENT_BLOCKED_PIXEL, applyNewTabToAnchor, emailIframeCsp, isExternalResourceUrl, isOpenableLinkHref, plainTextToSafeHtml, sanitizeEmailBodyForIframe, sanitizePlainTextRenderedHtml } from "@/lib/email-sanitization";
 import { getRenderableHtmlBody } from "@/lib/email-body-selection";
 import { mailLanguage } from "@/lib/mail-language";
@@ -281,6 +283,8 @@ export interface EmailViewerProps {
   onForward?: () => void;
   onForwardAsAttachment?: () => void;
   onDelete?: () => void;
+  /** Delete every message of the open conversation the list holds; only while it has more than one (#1885). */
+  onDeleteConversation?: () => void;
   onArchive?: () => void;
   onToggleStar?: () => void;
   /**
@@ -1296,7 +1300,7 @@ interface ReaderMoreMenuProps {
 /** The reader's ⋮ on a desktop: the row's context menu, anchored to the button (R6). */
 function ReaderMoreMenu({ menu, options, label, mailboxes, moveHeading, selectedMailbox, onMoveToMailbox, onSetTag, pluginEntries }: ReaderMoreMenuProps) {
   const { email } = options;
-  const { copyTargets, copyToAccount } = useCopyToAccount(email, true);
+  const { ownTarget, copyTargets, copyToAccount } = useCopyToAccount(email, true);
   return (
     <EmailContextMenu
       email={email}
@@ -1319,6 +1323,7 @@ function ReaderMoreMenu({ menu, options, label, mailboxes, moveHeading, selected
       onArchive={options.onArchive}
       onMoveToInbox={options.onMoveToInbox}
       onDelete={options.onDelete}
+      onDeleteConversation={options.onDeleteConversation}
       onMarkAsRead={options.onMarkAsRead}
       onToggleStar={options.onToggleStar}
       onTogglePinned={options.onTogglePinned}
@@ -1328,6 +1333,7 @@ function ReaderMoreMenu({ menu, options, label, mailboxes, moveHeading, selected
       onMoveToMailbox={options.canMove ? onMoveToMailbox : undefined}
       onSetTag={onSetTag}
       copyTargets={copyTargets}
+      copyOwn={ownTarget}
       onCopyToAccount={(accountId, mailboxId) => void copyToAccount([email], accountId, mailboxId)}
       onExport={options.onExport}
       onPrint={options.onPrint}
@@ -1387,10 +1393,12 @@ function ReaderMorePanelBody({
   const { email } = options;
   const locale = useLocale();
   const { tagColor } = useKeywordFormat(tagScope);
-  const { copyTargets, copyToAccount } = useCopyToAccount(email, true);
+  const { ownTarget, copyTargets, copyToAccount } = useCopyToAccount(email, true);
+  // A copy into the message's own login: the folders Move offers (#1888).
+  const ownCopy = ownTarget && !moveMenuIsEmpty(moveModel) ? ownTarget : null;
   const entries = useMessageActionList({
     ...options,
-    canCopyToAccount: copyTargets.length > 0,
+    canCopyToAccount: !!ownCopy || copyTargets.length > 0,
     rules: !!rulesTarget,
   });
 
@@ -1406,6 +1414,20 @@ function ReaderMorePanelBody({
   if (sub === 'copy_to_account') {
     return (
       <>
+        {ownCopy && (
+          <div>
+            {copyTargets.length > 0 && (
+              <div className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground truncate" title={ownCopy.label}>{ownCopy.label}</div>
+            )}
+            <MoveFolderList
+              variant="panel"
+              noRecent
+              model={moveModel}
+              testIdPrefix="copy-to-folder:"
+              onPick={(mailboxId) => { void copyToAccount([email], ownCopy.accountId, mailboxId); close(); }}
+            />
+          </div>
+        )}
         {copyTargets.map((target) => {
           const model = buildMoveMenu(target.mailboxes.filter((m) => !m.isShared), { locale });
           return (
@@ -1498,6 +1520,7 @@ export function EmailViewer({
   onForward,
   onForwardAsAttachment,
   onDelete,
+  onDeleteConversation,
   onArchive,
   onToggleStar,
   onMarkAsRead,
@@ -3834,7 +3857,7 @@ export function EmailViewer({
   pre { white-space: pre-wrap; word-wrap: break-word; }
   ${wordHtmlCSS}
   ${darkModeCSS}
-</style>${devices.noPrint ? '<style>@media print{html,body{display:none!important}}</style>' : ''}${devices.noDownloads ? `<style>${NO_SAVE_MEDIA_CSS}</style>` : ''}</head><body dir="auto">${resolveColorSchemeMedia(effectiveEmailContent.html, recolorDark)}<style>html,body{height:auto!important;min-height:0!important;max-height:none!important}body{overflow-y:hidden!important}</style>${reading.frameCss ? `<style>${reading.frameCss}</style>` : ''}</body></html>`;
+</style><style>${HELD_LINK_CSS}</style>${devices.noPrint ? '<style>@media print{html,body{display:none!important}}</style>' : ''}${devices.noDownloads ? `<style>${NO_SAVE_MEDIA_CSS}</style>` : ''}</head><body dir="auto">${holdFrameLinks(resolveColorSchemeMedia(effectiveEmailContent.html, recolorDark))}<style>html,body{height:auto!important;min-height:0!important;max-height:none!important}body{overflow-y:hidden!important}</style>${reading.frameCss ? `<style>${reading.frameCss}</style>` : ''}</body></html>`;
   }, [effectiveEmailContent.html, effectiveEmailContent.isHtml, effectiveEmailContent.hasStyleTag, effectiveEmailContent.externalBlocked, recolorDark, activeThemeId, emailHasNativeDarkMode, messageSpacing, bodyLanguage, reading.frameKey, reading.frameCss, appFontSources, remoteProxyBase, devices.noPrint, devices.noDownloads]);
 
   // Unblocking external content is handled by rebuilding the iframe srcDoc:
@@ -3989,6 +4012,12 @@ export function EmailViewer({
       if (initializedDocRef.current === doc) return;
       initializedDocRef.current = doc;
       {
+        // The links come alive first, before anything below looks at them:
+        // their hrefs are held until the link gate is in place, and where
+        // the browser won't run the click listener below (WebKit), web
+        // links go through the open-link page instead (lib/email-frame-links.ts).
+        releaseFrameLinks(doc, gateMessageLink(email?.id));
+
         // Set up the quoted-text toggle before the first height measurement.
         // Force a new measurement on clicks: folding can leave scrollHeight
         // pinned to the old viewport, which the size cache would skip.
@@ -4048,7 +4077,10 @@ export function EmailViewer({
           if (iframe.contentDocument !== doc) return; // navigated away; stale
           sizeFrame(force);
         };
-        const resizeObserver = new ResizeObserver(() => applyHeight());
+        // Forced: when the body shrinks (a folded quote), the scroll height
+        // stays pinned to the old viewport and the size cache would skip the
+        // re-measure. The quote toggle's own callback does not run in Safari.
+        const resizeObserver = new ResizeObserver(() => applyHeight(true));
         resizeObserver.observe(doc.body);
         // Re-fit when the iframe itself changes width. Height-only changes are
         // our own applyHeight writing back, so they're ignored - re-entering on
@@ -4703,6 +4735,7 @@ export function EmailViewer({
     onEditAsNew,
     onArchive,
     onDelete,
+    onDeleteConversation,
     onMarkAsRead: (read) => onMarkAsRead?.(email.id, read),
     onToggleStar,
     onTogglePinned,
@@ -4775,6 +4808,7 @@ export function EmailViewer({
           <>
             <Button
               variant="default"
+              data-filled=""
               size="sm"
               onClick={() => void rescheduleScheduled(new Date(Date.now() + 1000).toISOString())}
               className="sm:flex sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
@@ -4810,6 +4844,7 @@ export function EmailViewer({
         {!isScheduled && isDraft && onEditDraft && (
           <Button
             variant="default"
+            data-filled=""
             size="sm"
             onClick={() => onEditDraft()}
             data-testid="edit-draft"

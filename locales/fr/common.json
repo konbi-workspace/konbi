@@ -1382,6 +1382,7 @@
     "from_sub_address": "Utiliser une sous-adresse…",
     "from_edit_sender": "Modifier l'expéditeur…",
     "shortcut_insert_link": "Insérer un lien",
+    "shortcut_paste_plain": "Coller en texte brut",
     "shortcut_save_draft": "Enregistrer le brouillon",
     "shortcut_show_cc": "Afficher Cc",
     "shortcut_show_bcc": "Afficher Cci"
@@ -2116,6 +2117,10 @@
         "label": "Demander un accusé de lecture par défaut",
         "description": "Activer au préalable la demande d''accusé de lecture lors de la rédaction d''un nouveau message."
       },
+      "request_dsn": {
+        "label": "Demander une notification de remise par défaut",
+        "description": "Active la notification de remise pour chaque message que vous écrivez, si votre serveur de messagerie la propose."
+      },
       "read_receipt_response": {
         "label": "Répondre aux demandes d''accusé de lecture",
         "description": "Que faire lorsqu''un message entrant demande un accusé de lecture.",
@@ -2363,6 +2368,10 @@
         "to": "Ajouter à À",
         "cc": "Ajouter en Cc",
         "off": "Destinataires uniquement"
+      },
+      "shared_sent_recipients": {
+        "label": "Suggérer des destinataires des boîtes partagées",
+        "description": "Quand vous envoyez depuis l'adresse d'une boîte partagée, les personnes auxquelles cette boîte a écrit sont aussi proposées. À la connexion, les messages récents du dossier Envoyés de chaque boîte partagée sont lus."
       },
       "hide_inline_image_attachments": {
         "label": "Masquer les images intégrées des pièces jointes",
@@ -3747,6 +3756,7 @@
       "text_size": "taille de police texte plus grand zoom agrandir",
       "vacation": "réponse automatique absence congés vacances absent autoreply",
       "two_factor": "2FA double authentification deux facteurs MFA OTP authentificateur code unique",
+      "dsn": "DSN notification d'état de remise rapport de remise accusé de remise",
       "encryption": "S/MIME smime PGP OpenPGP chiffrement certificat",
       "password": "mot de passe changer nouveau mot de passe",
       "offline": "hors ligne sans connexion sans internet télécharger stockage synchronisation",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Déplacer vers…",
     "go_to_folder": "Aller à {folder}",
     "copy_to_account": "Copier vers un compte",
+    "copy_to": "Copier vers",
     "remove_from_folder": "Retirer de ce dossier",
     "archive": "Archiver",
     "delete": "Supprimer",
+    "delete_conversation": "Supprimer la conversation",
+    "delete_conversation_forever": "Supprimer définitivement la conversation",
     "mark_as_spam": "Signaler comme spam",
     "not_spam": "Pas un spam",
     "tag": "Étiquette",
@@ -4665,6 +4678,7 @@
       "languages": "Langues",
       "categories": "Catégories",
       "related_contacts": "Contacts associés",
+      "groups": "Groupes",
       "crypto_keys": "Clés cryptographiques",
       "no_contact_selected": "Sélectionnez un contact pour voir les détails",
       "compose_email": "Envoyer un courriel",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Les personnes avec qui vous partagez le calendrier ne voient que l'horaire.",
       "visibility_hint_secret": "Les personnes avec qui vous partagez le calendrier ne voient pas l'événement, et le créneau reste libre.",
       "visibility_series": "S'applique à toutes les occurrences.",
+      "status": "Statut",
+      "status_confirmed": "Confirmé",
+      "status_tentative": "Provisoire",
+      "status_cancelled": "Annulé",
       "color_calendar": "Utiliser la couleur du calendrier",
       "overlap": "Chevauche {title} ({details})",
       "overlap_plain": "Chevauche {title}",
@@ -5453,6 +5471,15 @@
       "title": "Gestion des calendriers",
       "description": "Créez, renommez et personnalisez vos calendriers. Clic droit sur un calendrier dans la barre latérale pour changer rapidement sa couleur.",
       "description_touch": "Créez, renommez et personnalisez vos calendriers.",
+      "hide_unsubscribed": {
+        "label": "Masquer les calendriers partagés auxquels vous n'êtes pas abonné",
+        "description": "Les calendriers que d'autres partagent avec vous s'affichent dans Calendrier dès que vous vous y abonnez dans la liste ci-dessous."
+      },
+      "subscribe": "S'abonner",
+      "unsubscribe": "Se désabonner",
+      "subscribe_named": "S'abonner à {name}",
+      "unsubscribe_named": "Se désabonner de {name}",
+      "error_subscription": "Impossible de modifier l'abonnement",
       "name": "Nom",
       "name_placeholder": "Nom du calendrier",
       "color": "Couleur",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Ce lien n'est pas tout à fait correct",
     "malformed_body": "Il demande {label}, mais son paramètre {param} est absent ou mal formé. Rien n'a été ouvert.",
     "open_app": "Ouvrir {name}"
+  },
+  "link_gate": {
+    "checking": "Vérification du lien…",
+    "not_opened": "Ce lien n'a pas été ouvert. Vous pouvez fermer cet onglet."
   },
   "plugins": {
     "oauth_callback": {

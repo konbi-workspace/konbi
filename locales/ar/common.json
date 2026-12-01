@@ -1382,6 +1382,7 @@
     "from_sub_address": "استخدام عنوان فرعي…",
     "from_edit_sender": "تعديل المرسل…",
     "shortcut_insert_link": "إدراج رابط",
+    "shortcut_paste_plain": "لصق كنص عادي",
     "shortcut_save_draft": "حفظ المسودة",
     "shortcut_show_cc": "إظهار نسخة",
     "shortcut_show_bcc": "إظهار نسخة مخفية"
@@ -2119,6 +2120,10 @@
         "label": "طلب إيصالات القراءة افتراضيًا",
         "description": "تفعيل طلب إيصال القراءة مسبقًا عند إنشاء رسالة جديدة."
       },
+      "request_dsn": {
+        "label": "طلب إشعارات التسليم افتراضيًا",
+        "description": "تفعيل إشعار التسليم لكل رسالة تكتبها، إذا كان خادم البريد يدعمه."
+      },
       "read_receipt_response": {
         "label": "الرد على طلبات إيصال القراءة",
         "description": "ما الإجراء عند طلب رسالة واردة إيصال قراءة.",
@@ -2366,6 +2371,10 @@
         "to": "إضافة إلى \"إلى\"",
         "cc": "إضافة إلى \"نسخة\"",
         "off": "عرض المستلمين فقط"
+      },
+      "shared_sent_recipients": {
+        "label": "اقتراح مستلمين من صناديق البريد المشتركة",
+        "description": "عند الإرسال من عنوان صندوق بريد مشترك، يُقترح أيضًا الأشخاص الذين راسلهم هذا الصندوق. تُقرأ الرسائل الأخيرة في مجلد المرسل لكل صندوق بريد مشترك عند تسجيل الدخول."
       },
       "hide_inline_image_attachments": {
         "label": "إخفاء الصور المضمّنة من المرفقات",
@@ -3747,6 +3756,7 @@
       "text_size": "حجم الخط نص أكبر تكبير",
       "vacation": "رد تلقائي خارج المكتب غائب إجازة عطلة autoreply",
       "two_factor": "2FA ثنائي العوامل خطوتين MFA OTP المصادقة رمز لمرة واحدة",
+      "dsn": "DSN إشعار حالة التسليم تقرير التسليم إيصال التسليم",
       "encryption": "S/MIME smime PGP OpenPGP تشفير شهادة",
       "password": "كلمة المرور تغيير كلمة المرور كلمة مرور جديدة",
       "offline": "دون اتصال offline بلا إنترنت تنزيل تخزين مزامنة",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "نقل إلى…",
     "go_to_folder": "الانتقال إلى {folder}",
     "copy_to_account": "نسخ إلى حساب",
+    "copy_to": "نسخ إلى",
     "remove_from_folder": "إزالة من هذا المجلد",
     "archive": "أرشفة",
     "delete": "حذف",
+    "delete_conversation": "حذف المحادثة",
+    "delete_conversation_forever": "حذف المحادثة نهائيًا",
     "mark_as_spam": "الإبلاغ عن بريد مزعج",
     "not_spam": "ليس مزعجًا",
     "tag": "وسم",
@@ -4667,6 +4680,7 @@
       "languages": "اللغات",
       "categories": "الفئات",
       "related_contacts": "جهات اتصال ذات صلة",
+      "groups": "المجموعات",
       "crypto_keys": "مفاتيح التشفير",
       "cert_issuer": "الجهة المُصدِرة",
       "cert_expires": "تنتهي في",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "يرى من تشاركهم التقويم الوقت فقط.",
       "visibility_hint_secret": "لا يرى من تشاركهم التقويم هذا الحدث، ولا يحجز الوقت.",
       "visibility_series": "ينطبق على كل التكرارات.",
+      "status": "الحالة",
+      "status_confirmed": "مؤكد",
+      "status_tentative": "مبدئي",
+      "status_cancelled": "ملغى",
       "color_calendar": "استخدام لون التقويم",
       "overlap": "يتداخل مع {title} ({details})",
       "overlap_plain": "يتداخل مع {title}",
@@ -5456,6 +5474,15 @@
       "title": "إدارة التقويمات",
       "description": "أنشئ تقويماتك وأعد تسميتها وخصّصها. انقر بالزر الأيمن على تقويم في الشريط الجانبي لتغيير لونه بسرعة.",
       "description_touch": "أنشئ تقويماتك وأعد تسميتها وخصّصها.",
+      "hide_unsubscribed": {
+        "label": "إخفاء التقويمات المشتركة التي لم تشترك بها",
+        "description": "تظهر التقويمات التي يشاركها الآخرون معك في التقويم بعد أن تشترك بها في القائمة أدناه."
+      },
+      "subscribe": "اشتراك",
+      "unsubscribe": "إلغاء الاشتراك",
+      "subscribe_named": "الاشتراك في {name}",
+      "unsubscribe_named": "إلغاء الاشتراك في {name}",
+      "error_subscription": "تعذّر تغيير الاشتراك",
       "name": "الاسم",
       "name_placeholder": "اسم التقويم",
       "color": "اللون",
@@ -6940,6 +6967,10 @@
     "malformed_title": "هذا الرابط غير صحيح تمامًا",
     "malformed_body": "يطلب {label}، لكن المعامل {param} مفقود أو غير صالح. لم يُفتح أي شيء.",
     "open_app": "فتح {name}"
+  },
+  "link_gate": {
+    "checking": "جارٍ التحقق من الرابط…",
+    "not_opened": "لم يُفتح هذا الرابط. يمكنك إغلاق علامة التبويب هذه."
   },
   "plugins": {
     "oauth_callback": {

@@ -1382,6 +1382,7 @@
     "from_sub_address": "하위 주소 사용…",
     "from_edit_sender": "보낸 사람 편집…",
     "shortcut_insert_link": "링크 삽입",
+    "shortcut_paste_plain": "일반 텍스트로 붙여넣기",
     "shortcut_save_draft": "임시 저장",
     "shortcut_show_cc": "참조 표시",
     "shortcut_show_bcc": "숨은 참조 표시"
@@ -2116,6 +2117,10 @@
         "label": "기본적으로 읽음 확인 요청",
         "description": "새 메시지를 작성할 때 읽음 확인 요청을 미리 켭니다."
       },
+      "request_dsn": {
+        "label": "기본적으로 배달 알림 요청",
+        "description": "메일 서버가 지원하는 경우 작성하는 모든 메시지에 배달 알림을 켭니다."
+      },
       "read_receipt_response": {
         "label": "읽음 확인 요청에 응답",
         "description": "수신 메시지가 읽음 확인을 요청할 때의 동작.",
@@ -2363,6 +2368,10 @@
         "to": "받는 사람에 추가",
         "cc": "참조에 추가",
         "off": "수신자만 표시"
+      },
+      "shared_sent_recipients": {
+        "label": "공유 메일함의 받는 사람 제안",
+        "description": "공유 메일함 주소로 보낼 때 그 메일함이 메일을 보낸 사람도 제안합니다. 로그인할 때 각 공유 메일함의 보낸편지함에서 최근 메시지를 읽습니다."
       },
       "hide_inline_image_attachments": {
         "label": "첨부 파일 목록에서 인라인 이미지 숨기기",
@@ -3747,6 +3756,7 @@
       "text_size": "글꼴 크기 큰 글자 확대 줌",
       "vacation": "자동 응답 부재중 휴가 외근 autoreply",
       "two_factor": "2FA 2단계 2요소 MFA OTP 인증 앱 일회용 코드",
+      "dsn": "DSN 배달 상태 알림 배달 보고서 배달 확인",
       "encryption": "S/MIME smime PGP OpenPGP 암호화 인증서",
       "password": "비밀번호 암호 비밀번호 변경 새 비밀번호",
       "offline": "오프라인 offline 연결 없음 인터넷 없음 다운로드 저장 공간 동기화",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "이동…",
     "go_to_folder": "{folder}(으)로 이동",
     "copy_to_account": "계정으로 복사",
+    "copy_to": "복사",
     "remove_from_folder": "이 폴더에서 제거",
     "archive": "보관",
     "delete": "삭제",
+    "delete_conversation": "대화 삭제",
+    "delete_conversation_forever": "대화 영구 삭제",
     "mark_as_spam": "스팸 신고",
     "not_spam": "정상 메일",
     "tag": "태그",
@@ -4665,6 +4678,7 @@
       "languages": "언어",
       "categories": "카테고리",
       "related_contacts": "관련 연락처",
+      "groups": "그룹",
       "crypto_keys": "암호화 키",
       "cert_issuer": "발급자",
       "cert_expires": "만료일",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "캘린더를 공유한 사람에게 시간만 보입니다.",
       "visibility_hint_secret": "캘린더를 공유한 사람에게 일정이 보이지 않으며, 시간도 비어 있는 것으로 표시됩니다.",
       "visibility_series": "모든 반복 일정에 적용됩니다.",
+      "status": "상태",
+      "status_confirmed": "확정",
+      "status_tentative": "미정",
+      "status_cancelled": "취소됨",
       "color_calendar": "캘린더 색상 사용",
       "overlap": "{title}과(와) 겹칩니다 ({details})",
       "overlap_plain": "{title}과(와) 겹칩니다",
@@ -5427,6 +5445,15 @@
       "title": "캘린더 관리",
       "description": "캘린더를 만들고 이름을 바꾸거나 색상을 꾸며보세요. 사이드바에서 캘린더를 우클릭하면 색상을 빠르게 바꿀 수 있어요.",
       "description_touch": "캘린더를 만들고 이름을 바꾸거나 색상을 꾸며보세요.",
+      "hide_unsubscribed": {
+        "label": "구독하지 않은 공유 캘린더 숨기기",
+        "description": "다른 사람이 공유한 캘린더는 아래 목록에서 구독하면 캘린더에 표시돼요."
+      },
+      "subscribe": "구독",
+      "unsubscribe": "구독 해지",
+      "subscribe_named": "{name} 구독",
+      "unsubscribe_named": "{name} 구독 해지",
+      "error_subscription": "구독을 변경하지 못했어요",
       "name": "이름",
       "name_placeholder": "캘린더 이름",
       "color": "색상",
@@ -6940,6 +6967,10 @@
     "malformed_title": "이 링크가 올바르지 않습니다",
     "malformed_body": "{label}을 요청하지만 {param} 값이 없거나 잘못되었습니다. 아무것도 열지 않았습니다.",
     "open_app": "{name} 열기"
+  },
+  "link_gate": {
+    "checking": "링크를 확인하는 중…",
+    "not_opened": "이 링크는 열리지 않았습니다. 이 탭을 닫아도 됩니다."
   },
   "plugins": {
     "oauth_callback": {

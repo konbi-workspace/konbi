@@ -1394,6 +1394,7 @@
     "from_sub_address": "Dùng địa chỉ phụ…",
     "from_edit_sender": "Sửa người gửi…",
     "shortcut_insert_link": "Chèn liên kết",
+    "shortcut_paste_plain": "Dán dưới dạng văn bản thuần",
     "shortcut_save_draft": "Lưu bản nháp",
     "shortcut_show_cc": "Hiện Cc",
     "shortcut_show_bcc": "Hiện Bcc"
@@ -2131,6 +2132,10 @@
         "label": "Mặc định yêu cầu xác nhận đã đọc",
         "description": "Bật sẵn yêu cầu xác nhận đã đọc khi soạn thư mới."
       },
+      "request_dsn": {
+        "label": "Mặc định yêu cầu thông báo phát thư",
+        "description": "Bật thông báo phát thư cho mọi thư bạn viết, nếu máy chủ thư của bạn hỗ trợ."
+      },
       "read_receipt_response": {
         "label": "Phản hồi yêu cầu xác nhận đã đọc",
         "description": "Cách xử lý khi thư đến yêu cầu xác nhận đã đọc.",
@@ -2378,6 +2383,10 @@
         "to": "Thêm vào Đến",
         "cc": "Thêm vào Cc",
         "off": "Chỉ hiển thị người nhận"
+      },
+      "shared_sent_recipients": {
+        "label": "Gợi ý người nhận từ hộp thư được chia sẻ",
+        "description": "Khi bạn gửi từ địa chỉ của một hộp thư được chia sẻ, những người mà hộp thư đó đã viết thư cho cũng được gợi ý. Khi đăng nhập, các thư gần đây trong thư mục Đã gửi của từng hộp thư được chia sẻ sẽ được đọc."
       },
       "hide_inline_image_attachments": {
         "label": "Ẩn ảnh trong dòng khỏi danh sách tệp đính kèm",
@@ -3759,6 +3768,7 @@
       "text_size": "cỡ chữ chữ to hơn phóng to thu phóng",
       "vacation": "trả lời tự động vắng mặt nghỉ phép kỳ nghỉ ngoài văn phòng autoreply",
       "two_factor": "2FA hai lớp hai bước MFA OTP ứng dụng xác thực mã dùng một lần",
+      "dsn": "DSN thông báo trạng thái phát thư báo cáo phát thư xác nhận phát thư",
       "encryption": "S/MIME smime PGP OpenPGP mã hóa chứng chỉ",
       "password": "mật khẩu đổi mật khẩu mật khẩu mới",
       "offline": "ngoại tuyến offline không có kết nối không có mạng tải xuống bộ nhớ đồng bộ",
@@ -4113,9 +4123,12 @@
     "move_to_dialog": "Di chuyển đến…",
     "go_to_folder": "Đi đến {folder}",
     "copy_to_account": "Sao chép vào tài khoản",
+    "copy_to": "Sao chép đến",
     "remove_from_folder": "Xóa khỏi thư mục này",
     "archive": "Lưu trữ",
     "delete": "Xóa",
+    "delete_conversation": "Xóa cuộc trò chuyện",
+    "delete_conversation_forever": "Xóa vĩnh viễn cuộc trò chuyện",
     "mark_as_spam": "Báo cáo thư rác",
     "not_spam": "Không phải thư rác",
     "tag": "Thẻ",
@@ -4679,6 +4692,7 @@
       "languages": "Ngôn ngữ",
       "categories": "Danh mục",
       "related_contacts": "Danh bạ liên quan",
+      "groups": "Nhóm",
       "crypto_keys": "Khóa mật mã",
       "cert_issuer": "Tổ chức phát hành",
       "cert_expires": "Hết hạn",
@@ -5112,6 +5126,10 @@
       "visibility_hint_private": "Những người bạn chia sẻ lịch chỉ thấy thời gian.",
       "visibility_hint_secret": "Những người bạn chia sẻ lịch sẽ không thấy sự kiện, và thời gian vẫn trống.",
       "visibility_series": "Áp dụng cho mọi lần lặp lại.",
+      "status": "Trạng thái",
+      "status_confirmed": "Đã xác nhận",
+      "status_tentative": "Tạm thời",
+      "status_cancelled": "Đã hủy",
       "color_calendar": "Dùng màu của lịch",
       "overlap": "Trùng với {title} ({details})",
       "overlap_plain": "Trùng với {title}",
@@ -5468,6 +5486,15 @@
       "title": "Quản lý lịch",
       "description": "Tạo, đổi tên và tùy chỉnh lịch của bạn. Bấm chuột phải vào lịch trong thanh bên để nhanh chóng thay đổi màu của lịch.",
       "description_touch": "Tạo, đổi tên và tùy chỉnh lịch của bạn.",
+      "hide_unsubscribed": {
+        "label": "Ẩn lịch được chia sẻ mà bạn chưa đăng ký",
+        "description": "Lịch người khác chia sẻ với bạn sẽ hiện trong Lịch khi bạn đăng ký trong danh sách bên dưới."
+      },
+      "subscribe": "Đăng ký",
+      "unsubscribe": "Hủy đăng ký",
+      "subscribe_named": "Đăng ký {name}",
+      "unsubscribe_named": "Hủy đăng ký {name}",
+      "error_subscription": "Không thể thay đổi đăng ký",
       "name": "Tên",
       "name_placeholder": "Tên lịch",
       "color": "Màu sắc",
@@ -6952,6 +6979,10 @@
     "malformed_title": "Link đó không đúng lắm",
     "malformed_body": "Nó yêu cầu {label}, nhưng {param} của nó bị thiếu hoặc không đúng định dạng. Không có gì được mở ra.",
     "open_app": "Mở {name}"
+  },
+  "link_gate": {
+    "checking": "Đang kiểm tra liên kết…",
+    "not_opened": "Liên kết này chưa được mở. Bạn có thể đóng thẻ này."
   },
   "plugins": {
     "oauth_callback": {

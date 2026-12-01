@@ -901,6 +901,7 @@ interface SettingsState extends AccessibilitySettings {
   signatureSeparatorEnabled: boolean; // Prefix the signature with the RFC 3676 "-- " delimiter
   signatureDetails: SignatureDetails; // Title, department, phone, mobile for the organisation signature (lib/org-signature.ts)
   requestReadReceiptDefault: boolean; // Pre-check "request read receipt" in the composer
+  requestDsnDefault: boolean; // Pre-check "delivery notification" in the composer where the server takes DSN (#1883)
   archiveAfterReply: boolean; // Archive an Inbox message once a reply to it or a forward of it is sent
   readReceiptResponse: ReadReceiptResponse; // How to respond to incoming read-receipt requests
 
@@ -955,6 +956,10 @@ interface SettingsState extends AccessibilitySettings {
 
   // Contact Birthday Calendar
   showBirthdayCalendar: boolean;
+  // Calendars shared with the user that they haven't subscribed to (JMAP
+  // isSubscribed) leave the calendar. Off by default: Stalwart makes a new
+  // share unsubscribed, so every shared calendar would disappear. (#1731)
+  hideUnsubscribedCalendars: boolean;
   birthdayCalendarColor: string;
 
   // Per-viewer color overrides for shared calendars, keyed by
@@ -1111,6 +1116,9 @@ interface SettingsState extends AccessibilitySettings {
   // Where an "@" puts a picked contact who isn't a recipient yet; 'off'
   // offers the recipients only
   mentionAddsRecipientTo: MentionAddsRecipientTo;
+  // Sending from a shared mailbox's address also suggests the people that
+  // mailbox has written to (read from its Sent folder at sign-in)
+  sharedSentRecipientSuggestions: boolean;
 
   // Hide inline images (images referenced by cid in the HTML body) from the
   // attachment list shown above the message body.
@@ -1313,6 +1321,7 @@ const DEFAULT_SETTINGS = {
   signatureSeparatorEnabled: true,
   signatureDetails: EMPTY_SIGNATURE_DETAILS,
   requestReadReceiptDefault: false,
+  requestDsnDefault: false,
   archiveAfterReply: false,
   readReceiptResponse: 'ask' as ReadReceiptResponse,
 
@@ -1352,6 +1361,7 @@ const DEFAULT_SETTINGS = {
 
   // Contact Birthday Calendar
   showBirthdayCalendar: false,
+  hideUnsubscribedCalendars: false,
   birthdayCalendarColor: '#eab308',
 
   sharedCalendarColors: {} as Record<string, string>,
@@ -1472,6 +1482,7 @@ const DEFAULT_SETTINGS = {
   placeholderWarningEnabled: true,
   recipientMentionsEnabled: true,
   mentionAddsRecipientTo: 'to' as MentionAddsRecipientTo,
+  sharedSentRecipientSuggestions: false,
 
   hideInlineImageAttachments: true,
   attachmentImagePreviewsEnabled: true,
@@ -1959,6 +1970,7 @@ export const useSettingsStore = create<SettingsState>()(
           signatureSeparatorEnabled: state.signatureSeparatorEnabled,
           signatureDetails: state.signatureDetails,
           requestReadReceiptDefault: state.requestReadReceiptDefault,
+          requestDsnDefault: state.requestDsnDefault,
           archiveAfterReply: state.archiveAfterReply,
           readReceiptResponse: state.readReceiptResponse,
           sessionTimeout: state.sessionTimeout,
@@ -1976,6 +1988,7 @@ export const useSettingsStore = create<SettingsState>()(
           showTasksOnCalendar: state.showTasksOnCalendar,
           showTasksApp: state.showTasksApp,
           showBirthdayCalendar: state.showBirthdayCalendar,
+          hideUnsubscribedCalendars: state.hideUnsubscribedCalendars,
           birthdayCalendarColor: state.birthdayCalendarColor,
           sharedCalendarColors: state.sharedCalendarColors,
           calendarVisibility: state.calendarVisibility,
@@ -2044,6 +2057,7 @@ export const useSettingsStore = create<SettingsState>()(
           placeholderWarningEnabled: state.placeholderWarningEnabled,
           recipientMentionsEnabled: state.recipientMentionsEnabled,
           mentionAddsRecipientTo: state.mentionAddsRecipientTo,
+          sharedSentRecipientSuggestions: state.sharedSentRecipientSuggestions,
           hideInlineImageAttachments: state.hideInlineImageAttachments,
           attachmentImagePreviewsEnabled: state.attachmentImagePreviewsEnabled,
           sidebarApps: state.sidebarApps,

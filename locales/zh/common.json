@@ -1382,6 +1382,7 @@
     "from_sub_address": "使用子地址…",
     "from_edit_sender": "编辑发件人…",
     "shortcut_insert_link": "插入链接",
+    "shortcut_paste_plain": "粘贴为纯文本",
     "shortcut_save_draft": "保存草稿",
     "shortcut_show_cc": "显示抄送",
     "shortcut_show_bcc": "显示密送"
@@ -2116,6 +2117,10 @@
         "label": "默认请求已读回执",
         "description": "撰写新邮件时预先启用已读回执请求。"
       },
+      "request_dsn": {
+        "label": "默认请求投递通知",
+        "description": "为你撰写的每封邮件开启投递通知（需邮件服务器支持）。"
+      },
       "read_receipt_response": {
         "label": "响应已读回执请求",
         "description": "当收到的邮件请求已读回执时的处理方式。",
@@ -2363,6 +2368,10 @@
         "to": "添加到收件人",
         "cc": "添加到抄送",
         "off": "仅显示收件人"
+      },
+      "shared_sent_recipients": {
+        "label": "推荐共享邮箱的收件人",
+        "description": "从共享邮箱的地址发送时，也会推荐该邮箱曾写信给的人。登录时会读取每个共享邮箱“已发送”文件夹中的最近邮件。"
       },
       "hide_inline_image_attachments": {
         "label": "在附件列表中隐藏内嵌图片",
@@ -3747,6 +3756,7 @@
       "text_size": "字体大小 字号 大字 放大 缩放",
       "vacation": "自动回复 不在办公室 外出 休假 假期 autoreply",
       "two_factor": "2FA 双重验证 两步验证 MFA OTP 身份验证器 一次性验证码",
+      "dsn": "DSN 投递状态通知 投递报告 投递回执",
       "encryption": "S/MIME smime PGP OpenPGP 加密 证书",
       "password": "密码 修改密码 新密码",
       "offline": "离线 offline 无网络 无连接 下载 存储 同步",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "移动到…",
     "go_to_folder": "转到{folder}",
     "copy_to_account": "复制到账户",
+    "copy_to": "复制到",
     "remove_from_folder": "从此文件夹中移除",
     "archive": "归档",
     "delete": "删除",
+    "delete_conversation": "删除会话",
+    "delete_conversation_forever": "永久删除会话",
     "mark_as_spam": "举报垃圾邮件",
     "not_spam": "不是垃圾邮件",
     "tag": "标签",
@@ -4665,6 +4678,7 @@
       "languages": "语言",
       "categories": "类别",
       "related_contacts": "相关联系人",
+      "groups": "群组",
       "crypto_keys": "加密密钥",
       "cert_issuer": "颁发者",
       "cert_expires": "过期",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "与你共享日历的人只能看到时间。",
       "visibility_hint_secret": "与你共享日历的人看不到此活动，该时间也显示为空闲。",
       "visibility_series": "适用于所有重复。",
+      "status": "状态",
+      "status_confirmed": "已确认",
+      "status_tentative": "暂定",
+      "status_cancelled": "已取消",
       "color_calendar": "使用日历颜色",
       "overlap": "与“{title}”时间重叠（{details}）",
       "overlap_plain": "与“{title}”时间重叠",
@@ -5427,6 +5445,15 @@
       "title": "日历管理",
       "description": "创建、重命名和自定义您的日历。右键单击侧栏中的日历可快速更改其颜色。",
       "description_touch": "创建、重命名和自定义您的日历。",
+      "hide_unsubscribed": {
+        "label": "隐藏未订阅的共享日历",
+        "description": "别人与你共享的日历在下方列表中订阅后才会显示在日历中。"
+      },
+      "subscribe": "订阅",
+      "unsubscribe": "取消订阅",
+      "subscribe_named": "订阅 {name}",
+      "unsubscribe_named": "取消订阅 {name}",
+      "error_subscription": "无法更改订阅",
       "name": "名称",
       "name_placeholder": "日历名称",
       "color": "颜色",
@@ -6940,6 +6967,10 @@
     "malformed_title": "此链接不太对",
     "malformed_body": "它请求 {label}，但参数 {param} 缺失或格式错误。未打开任何内容。",
     "open_app": "打开 {name}"
+  },
+  "link_gate": {
+    "checking": "正在检查链接…",
+    "not_opened": "此链接未打开。你可以关闭此标签页。"
   },
   "plugins": {
     "oauth_callback": {

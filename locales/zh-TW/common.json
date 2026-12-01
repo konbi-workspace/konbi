@@ -1382,6 +1382,7 @@
     "from_sub_address": "使用子地址…",
     "from_edit_sender": "編輯寄件者…",
     "shortcut_insert_link": "插入連結",
+    "shortcut_paste_plain": "貼上為純文字",
     "shortcut_save_draft": "儲存草稿",
     "shortcut_show_cc": "顯示副本",
     "shortcut_show_bcc": "顯示密件副本"
@@ -2119,6 +2120,10 @@
         "label": "預設請求已讀回執",
         "description": "寫新郵件時預先啟用已讀回執請求。"
       },
+      "request_dsn": {
+        "label": "預設請求投遞通知",
+        "description": "為你撰寫的每封郵件開啟投遞通知（需郵件伺服器支援）。"
+      },
       "read_receipt_response": {
         "label": "回應已讀回執請求",
         "description": "當收到的郵件請求已讀回執時的處理方式。",
@@ -2366,6 +2371,10 @@
         "to": "加入收件者",
         "cc": "加入副本",
         "off": "僅顯示收件者"
+      },
+      "shared_sent_recipients": {
+        "label": "建議共用信箱的收件者",
+        "description": "從共用信箱的地址寄信時，也會建議該信箱曾寫信給的人。登入時會讀取每個共用信箱「寄件備份」資料夾中的最近郵件。"
       },
       "hide_inline_image_attachments": {
         "label": "在附件清單中隱藏內嵌圖片",
@@ -3747,6 +3756,7 @@
       "text_size": "字型大小 字級 大字 放大 縮放",
       "vacation": "自動回覆 不在辦公室 外出 休假 假期 autoreply",
       "two_factor": "2FA 雙重驗證 兩步驟驗證 MFA OTP 驗證器 一次性驗證碼",
+      "dsn": "DSN 投遞狀態通知 投遞報告 投遞回執",
       "encryption": "S/MIME smime PGP OpenPGP 加密 憑證",
       "password": "密碼 變更密碼 新密碼",
       "offline": "離線 offline 無網路 無連線 下載 儲存空間 同步",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "移動到…",
     "go_to_folder": "前往{folder}",
     "copy_to_account": "複製到帳戶",
+    "copy_to": "複製到",
     "remove_from_folder": "從此資料夾移除",
     "archive": "封存",
     "delete": "刪除",
+    "delete_conversation": "刪除對話串",
+    "delete_conversation_forever": "永久刪除對話串",
     "mark_as_spam": "回報垃圾郵件",
     "not_spam": "非垃圾郵件",
     "tag": "標籤",
@@ -4667,6 +4680,7 @@
       "languages": "語言",
       "categories": "類別",
       "related_contacts": "相關聯絡人",
+      "groups": "群組",
       "crypto_keys": "加密金鑰",
       "cert_issuer": "簽發者",
       "cert_expires": "到期日",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "與你共用行事曆的人只能看到時間。",
       "visibility_hint_secret": "與你共用行事曆的人看不到此活動，該時間也會顯示為有空。",
       "visibility_series": "套用到所有重複。",
+      "status": "狀態",
+      "status_confirmed": "已確認",
+      "status_tentative": "暫定",
+      "status_cancelled": "已取消",
       "color_calendar": "使用行事曆顏色",
       "overlap": "與「{title}」時間重疊（{details}）",
       "overlap_plain": "與「{title}」時間重疊",
@@ -5456,6 +5474,15 @@
       "title": "行事曆管理",
       "description": "建立、重新命名與自訂您的行事曆。在側邊欄的行事曆上按一下滑鼠右鍵，可快速變更顏色。",
       "description_touch": "建立、重新命名與自訂您的行事曆。",
+      "hide_unsubscribed": {
+        "label": "隱藏未訂閱的共用行事曆",
+        "description": "別人與你共用的行事曆，在下方清單中訂閱後才會顯示在行事曆中。"
+      },
+      "subscribe": "訂閱",
+      "unsubscribe": "取消訂閱",
+      "subscribe_named": "訂閱 {name}",
+      "unsubscribe_named": "取消訂閱 {name}",
+      "error_subscription": "無法變更訂閱",
       "name": "名稱",
       "name_placeholder": "行事曆名稱",
       "color": "顏色",
@@ -6940,6 +6967,10 @@
     "malformed_title": "此連結不太對",
     "malformed_body": "它要求 {label}，但參數 {param} 遺失或格式錯誤。未開啟任何內容。",
     "open_app": "開啟 {name}"
+  },
+  "link_gate": {
+    "checking": "正在檢查連結…",
+    "not_opened": "此連結未開啟。您可以關閉此分頁。"
   },
   "plugins": {
     "oauth_callback": {

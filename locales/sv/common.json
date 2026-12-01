@@ -1397,6 +1397,7 @@
     "from_sub_address": "Använd en underadress…",
     "from_edit_sender": "Redigera avsändare…",
     "shortcut_insert_link": "Infoga länk",
+    "shortcut_paste_plain": "Klistra in som oformaterad text",
     "shortcut_save_draft": "Spara utkast",
     "shortcut_show_cc": "Visa kopia",
     "shortcut_show_bcc": "Visa hemlig kopia"
@@ -2134,6 +2135,10 @@
         "label": "Begär läskvitton som standard",
         "description": "Förval läskvittobegäran när du skriver ett nytt meddelande."
       },
+      "request_dsn": {
+        "label": "Begär leveransavisering som standard",
+        "description": "Slår på leveransavisering för varje meddelande du skriver, om din e-postserver erbjuder det."
+      },
       "read_receipt_response": {
         "label": "Svara på läskvittoförfrågningar",
         "description": "Vad som ska hända när ett inkommande meddelande begär ett läskvitto.",
@@ -2381,6 +2386,10 @@
         "to": "Lägg till i Till",
         "cc": "Lägg till i Kopia",
         "off": "Erbjud endast mottagare"
+      },
+      "shared_sent_recipients": {
+        "label": "Föreslå mottagare från delade brevlådor",
+        "description": "När du skickar från en delad brevlådas adress föreslås även de personer som brevlådan har skrivit till. När du loggar in läses de senaste meddelandena i mappen Skickat i varje delad brevlåda."
       },
       "hide_inline_image_attachments": {
         "label": "Dölj infogade bilder från bilagor",
@@ -3762,6 +3771,7 @@
       "text_size": "textstorlek större text zoom",
       "vacation": "autosvar automatiskt svar frånvaro semester borta",
       "two_factor": "2FA tvåfaktor tvåstegs MFA OTP autentiserare engångskod",
+      "dsn": "DSN leveransstatus leveransrapport leveranskvitto",
       "encryption": "S/MIME smime PGP OpenPGP kryptering certifikat",
       "password": "lösenord byt lösenord nytt lösenord",
       "offline": "offline utan anslutning ingen internet ladda ner e-post lagring synk",
@@ -4116,9 +4126,12 @@
     "move_to_dialog": "Flytta till…",
     "go_to_folder": "Gå till {folder}",
     "copy_to_account": "Kopiera till konto",
+    "copy_to": "Kopiera till",
     "remove_from_folder": "Ta bort från den här mappen",
     "archive": "Arkivera",
     "delete": "Ta bort",
+    "delete_conversation": "Ta bort konversation",
+    "delete_conversation_forever": "Ta bort konversation permanent",
     "mark_as_spam": "Rapportera skräppost",
     "not_spam": "Inte skräppost",
     "tag": "Etikettera",
@@ -4682,6 +4695,7 @@
       "languages": "Språk",
       "categories": "Kategorier",
       "related_contacts": "Relaterade kontakter",
+      "groups": "Grupper",
       "crypto_keys": "Kryptonycklar",
       "cert_issuer": "Utfärdare",
       "cert_expires": "Upphör",
@@ -5115,6 +5129,10 @@
       "visibility_hint_private": "Personer som du delar kalendern med ser bara tiden.",
       "visibility_hint_secret": "Personer som du delar kalendern med ser inte händelsen, och den blockerar inte tiden.",
       "visibility_series": "Gäller alla förekomster.",
+      "status": "Status",
+      "status_confirmed": "Bekräftat",
+      "status_tentative": "Preliminärt",
+      "status_cancelled": "Inställt",
       "color_calendar": "Använd kalenderns färg",
       "overlap": "Överlappar med {title} ({details})",
       "overlap_plain": "Överlappar med {title}",
@@ -5471,6 +5489,15 @@
       "title": "Kalenderhantering",
       "description": "Skapa, byt namn på och anpassa dina kalendrar. Högerklicka på en kalender i sidopanelen för att snabbt ändra dess färg.",
       "description_touch": "Skapa, byt namn på och anpassa dina kalendrar.",
+      "hide_unsubscribed": {
+        "label": "Dölj delade kalendrar du inte prenumererar på",
+        "description": "Kalendrar som andra delar med dig visas i Kalender när du prenumererar på dem i listan nedan."
+      },
+      "subscribe": "Prenumerera",
+      "unsubscribe": "Avsluta prenumeration",
+      "subscribe_named": "Prenumerera på {name}",
+      "unsubscribe_named": "Avsluta prenumerationen på {name}",
+      "error_subscription": "Det gick inte att ändra prenumerationen",
       "name": "Namn",
       "name_placeholder": "Kalenderns namn",
       "color": "Färg",
@@ -6955,6 +6982,10 @@
     "malformed_title": "Den länken är inte helt rätt",
     "malformed_body": "Den begär {label}, men dess {param} saknas eller är felaktig. Inget öppnades.",
     "open_app": "Öppna {name}"
+  },
+  "link_gate": {
+    "checking": "Kontrollerar länken…",
+    "not_opened": "Länken öppnades inte. Du kan stänga den här fliken."
   },
   "plugins": {
     "oauth_callback": {

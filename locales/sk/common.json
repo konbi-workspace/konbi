@@ -1382,6 +1382,7 @@
     "from_sub_address": "Použiť podadresu…",
     "from_edit_sender": "Upraviť odosielateľa…",
     "shortcut_insert_link": "Vložiť odkaz",
+    "shortcut_paste_plain": "Vložiť ako obyčajný text",
     "shortcut_save_draft": "Uložiť koncept",
     "shortcut_show_cc": "Zobraziť kópiu",
     "shortcut_show_bcc": "Zobraziť skrytú kópiu"
@@ -2121,6 +2122,10 @@
         "label": "Predvolene žiadať potvrdenie o prečítaní",
         "description": "Pred-povoliť žiadosť o potvrdenie o prečítaní pri písaní novej správy."
       },
+      "request_dsn": {
+        "label": "Predvolene žiadať oznámenie o doručení",
+        "description": "Zapne oznámenie o doručení pri každej správe, ktorú napíšete, ak ho váš poštový server ponúka."
+      },
       "read_receipt_response": {
         "label": "Reagovať na žiadosti o potvrdenie o prečítaní",
         "description": "Čo robiť, keď prichádzajúca správa žiada o potvrdenie o prečítaní.",
@@ -2366,6 +2371,10 @@
         "to": "Pridať do Komu",
         "cc": "Pridať do Kópia",
         "off": "Ponúkať iba príjemcov"
+      },
+      "shared_sent_recipients": {
+        "label": "Navrhovať príjemcov zo zdieľaných schránok",
+        "description": "Keď odosielate z adresy zdieľanej schránky, ponúknu sa aj ľudia, ktorým táto schránka písala. Po prihlásení sa načítajú nedávne správy z priečinka Odoslané každej zdieľanej schránky."
       },
       "hide_inline_image_attachments": {
         "label": "Skryť vložené obrázky zo zoznamu príloh",
@@ -3747,6 +3756,7 @@
       "text_size": "veľkosť písma väčší text zoom zväčšiť",
       "vacation": "automatická odpoveď mimo kancelárie neprítomnosť dovolenka autoreply",
       "two_factor": "2FA dvojfázové dvojfaktorové MFA OTP autentifikátor jednorazový kód",
+      "dsn": "DSN oznámenie o stave doručenia správa o doručení potvrdenie o doručení",
       "encryption": "S/MIME smime PGP OpenPGP šifrovanie certifikát",
       "password": "heslo zmeniť heslo nové heslo",
       "offline": "offline bez pripojenia bez internetu stiahnuť úložisko synchronizácia",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Presunúť do…",
     "go_to_folder": "Prejsť do {folder}",
     "copy_to_account": "Kopírovať do účtu",
+    "copy_to": "Kopírovať do",
     "remove_from_folder": "Odstrániť z tohto priečinka",
     "archive": "Archivovať",
     "delete": "Odstrániť",
+    "delete_conversation": "Odstrániť konverzáciu",
+    "delete_conversation_forever": "Odstrániť konverzáciu natrvalo",
     "mark_as_spam": "Nahlásiť spam",
     "not_spam": "Nie je spam",
     "tag": "Štítok",
@@ -4667,6 +4680,7 @@
       "languages": "Jazyky",
       "categories": "Kategórie",
       "related_contacts": "Súvisiace kontakty",
+      "groups": "Skupiny",
       "crypto_keys": "Kryptografické kľúče",
       "cert_issuer": "Vydavateľ",
       "cert_expires": "Vyprší",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Ľudia, s ktorými zdieľate kalendár, vidia len čas.",
       "visibility_hint_secret": "Ľudia, s ktorými zdieľate kalendár, udalosť nevidia a čas zostane voľný.",
       "visibility_series": "Platí pre všetky opakovania.",
+      "status": "Stav",
+      "status_confirmed": "Potvrdené",
+      "status_tentative": "Nezáväzne",
+      "status_cancelled": "Zrušené",
       "color_calendar": "Použiť farbu kalendára",
       "overlap": "Prekrýva sa s {title} ({details})",
       "overlap_plain": "Prekrýva sa s {title}",
@@ -5456,6 +5474,15 @@
       "title": "Správa kalendára",
       "description": "Vytvárajte, premenúvajte a prispôsobujte si svoje kalendáre.",
       "description_touch": "Vytvárajte, premenúvajte a prispôsobujte si svoje kalendáre.",
+      "hide_unsubscribed": {
+        "label": "Skryť zdieľané kalendáre, ktoré neodoberáte",
+        "description": "Kalendáre, ktoré s vami zdieľajú ostatní, sa v Kalendári zobrazia, keď ich v zozname nižšie začnete odoberať."
+      },
+      "subscribe": "Odoberať",
+      "unsubscribe": "Zrušiť odber",
+      "subscribe_named": "Odoberať {name}",
+      "unsubscribe_named": "Zrušiť odber {name}",
+      "error_subscription": "Odber sa nepodarilo zmeniť",
       "name": "Názov",
       "name_placeholder": "Názov kalendára",
       "color": "Farba",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Tento odkaz nie je celkom v poriadku",
     "malformed_body": "Žiada o {label}, ale jeho parameter {param} chýba alebo je neplatný. Nič sa neotvorilo.",
     "open_app": "Otvoriť {name}"
+  },
+  "link_gate": {
+    "checking": "Kontroluje sa odkaz…",
+    "not_opened": "Tento odkaz sa neotvoril. Túto kartu môžete zavrieť."
   },
   "plugins": {
     "oauth_callback": {

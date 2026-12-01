@@ -1382,6 +1382,7 @@
     "from_sub_address": "Brug en underadresse…",
     "from_edit_sender": "Rediger afsender…",
     "shortcut_insert_link": "Indsæt link",
+    "shortcut_paste_plain": "Indsæt som ren tekst",
     "shortcut_save_draft": "Gem kladde",
     "shortcut_show_cc": "Vis Cc",
     "shortcut_show_bcc": "Vis Bcc"
@@ -2119,6 +2120,10 @@
         "label": "Anmod om læsekvittering som standard",
         "description": "Aktivér anmodningen om læsekvittering på forhånd, når du skriver en ny besked."
       },
+      "request_dsn": {
+        "label": "Anmod om leveringsbesked som standard",
+        "description": "Slår leveringsbesked til for hver besked, du skriver, hvis din mailserver tilbyder det."
+      },
       "read_receipt_response": {
         "label": "Svar på anmodninger om læsekvittering",
         "description": "Hvad der skal ske, når en indgående besked beder om en læsekvittering.",
@@ -2366,6 +2371,10 @@
         "to": "Tilføj til Til",
         "cc": "Tilføj til CC",
         "off": "Foreslå kun modtagere"
+      },
+      "shared_sent_recipients": {
+        "label": "Foreslå modtagere fra delte postkasser",
+        "description": "Når du sender fra en delt postkasses adresse, foreslås også de personer, postkassen har skrevet til. Når du logger ind, læses de seneste beskeder i mappen Sendt i hver delt postkasse."
       },
       "hide_inline_image_attachments": {
         "label": "Skjul indlejrede billeder fra vedhæftninger",
@@ -3747,6 +3756,7 @@
       "text_size": "skriftstørrelse større tekst zoom forstør",
       "vacation": "autosvar automatisk svar ikke på kontoret fraværende ferie autoreply",
       "two_factor": "2FA totrins to-faktor MFA OTP godkendelsesapp engangskode",
+      "dsn": "DSN leveringsstatus leveringsrapport leveringskvittering",
       "encryption": "S/MIME smime PGP OpenPGP kryptering certifikat",
       "password": "adgangskode skift adgangskode ny adgangskode",
       "offline": "offline uden forbindelse uden internet hent lager synkroniser",
@@ -4101,9 +4111,12 @@
     "move_to_dialog": "Flyt til…",
     "go_to_folder": "Gå til {folder}",
     "copy_to_account": "Kopiér til konto",
+    "copy_to": "Kopiér til",
     "remove_from_folder": "Fjern fra denne mappe",
     "archive": "Arkivér",
     "delete": "Slet",
+    "delete_conversation": "Slet samtale",
+    "delete_conversation_forever": "Slet samtale permanent",
     "mark_as_spam": "Rapportér spam",
     "not_spam": "Ikke spam",
     "tag": "Tag",
@@ -4665,6 +4678,7 @@
       "languages": "Sprog",
       "categories": "Kategorier",
       "related_contacts": "Relaterede kontakter",
+      "groups": "Grupper",
       "crypto_keys": "Krypto-nøgler",
       "cert_issuer": "Udsteder",
       "cert_expires": "Udløber",
@@ -5100,6 +5114,10 @@
       "visibility_hint_private": "Personer, du deler kalenderen med, kan kun se tidspunktet.",
       "visibility_hint_secret": "Personer, du deler kalenderen med, kan ikke se begivenheden, og tiden forbliver ledig.",
       "visibility_series": "Gælder for alle gentagelser.",
+      "status": "Status",
+      "status_confirmed": "Bekræftet",
+      "status_tentative": "Foreløbig",
+      "status_cancelled": "Aflyst",
       "color_calendar": "Brug kalenderens farve",
       "overlap": "Overlapper med {title} ({details})",
       "overlap_plain": "Overlapper med {title}",
@@ -5453,6 +5471,15 @@
       "title": "Kalenderadministration",
       "description": "Opret, omdøb og tilpas dine kalendere. Højreklik på en kalender i sidepanelet for hurtigt at ændre dens farve.",
       "description_touch": "Opret, omdøb og tilpas dine kalendere.",
+      "hide_unsubscribed": {
+        "label": "Skjul delte kalendere, du ikke abonnerer på",
+        "description": "Kalendere, som andre deler med dig, vises i Kalender, når du abonnerer på dem i listen nedenfor."
+      },
+      "subscribe": "Abonner",
+      "unsubscribe": "Afmeld",
+      "subscribe_named": "Abonner på {name}",
+      "unsubscribe_named": "Afmeld {name}",
+      "error_subscription": "Abonnementet kunne ikke ændres",
       "name": "Navn",
       "name_placeholder": "Kalendernavn",
       "color": "Farve",
@@ -6940,6 +6967,10 @@
     "malformed_title": "Dette link er ikke helt rigtigt",
     "malformed_body": "Det beder om {label}, men parameteren {param} mangler eller er ugyldig. Intet blev åbnet.",
     "open_app": "Åbn {name}"
+  },
+  "link_gate": {
+    "checking": "Tjekker linket…",
+    "not_opened": "Linket blev ikke åbnet. Du kan lukke denne fane."
   },
   "plugins": {
     "oauth_callback": {

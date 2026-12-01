@@ -1390,6 +1390,7 @@
     "from_sub_address": "Bruk ei underadresse …",
     "from_edit_sender": "Rediger avsendar …",
     "shortcut_insert_link": "Set inn lenkje",
+    "shortcut_paste_plain": "Lim inn som rein tekst",
     "shortcut_save_draft": "Lagre utkast",
     "shortcut_show_cc": "Vis Kopi",
     "shortcut_show_bcc": "Vis Blindkopi"
@@ -2127,6 +2128,10 @@
         "label": "Be om lesekvittering som standard",
         "description": "Slå på førespurnaden om lesekvittering på førehand når du skriv ei ny melding."
       },
+      "request_dsn": {
+        "label": "Be om leveringsvarsel som standard",
+        "description": "Slår på leveringsvarsel for kvar melding du skriv, der e-posttenaren din tilbyr det."
+      },
       "read_receipt_response": {
         "label": "Svar på førespurnader om lesekvittering",
         "description": "Kva som skal skje når ei innkomande melding ber om lesekvittering.",
@@ -2374,6 +2379,10 @@
         "to": "Legg til i Til",
         "cc": "Legg til i Kopi",
         "off": "Tilby berre mottakarar"
+      },
+      "shared_sent_recipients": {
+        "label": "Føreslå mottakarar frå delte postkassar",
+        "description": "Når du sender frå adressa til ein delt postkasse, får du òg forslag om folka postkassen har skrive til. Når du loggar på, vert dei nyaste meldingane i Sendt-mappa i kvar delte postkasse lesne."
       },
       "hide_inline_image_attachments": {
         "label": "Gøym innebygde bilete frå vedlegga",
@@ -3755,6 +3764,7 @@
       "text_size": "skriftstorleik større tekst zoom",
       "vacation": "autosvar automatisk svar fråvær ferie ikkje til stades",
       "two_factor": "2FA tofaktor tostegs MFA OTP autentiserar eingongskode",
+      "dsn": "DSN leveringsstatus leveringsrapport leveringskvittering",
       "encryption": "S/MIME smime PGP OpenPGP kryptering sertifikat",
       "password": "passord endre passord nytt passord",
       "offline": "fråkopla utan tilkopling ikkje internett last ned e-post lagring synkronisering",
@@ -4109,9 +4119,12 @@
     "move_to_dialog": "Flytt til …",
     "go_to_folder": "Gå til {folder}",
     "copy_to_account": "Kopier til konto",
+    "copy_to": "Kopier til",
     "remove_from_folder": "Fjern frå denne mappa",
     "archive": "Arkiver",
     "delete": "Slett",
+    "delete_conversation": "Slett samtale",
+    "delete_conversation_forever": "Slett samtale for alltid",
     "mark_as_spam": "Rapporter søppelpost",
     "not_spam": "Ikkje søppelpost",
     "tag": "Etikett",
@@ -4675,6 +4688,7 @@
       "languages": "Språk",
       "categories": "Kategoriar",
       "related_contacts": "Relaterte kontaktar",
+      "groups": "Grupper",
       "crypto_keys": "Kryptonøklar",
       "cert_issuer": "Utstedar",
       "cert_expires": "Går ut",
@@ -5108,6 +5122,10 @@
       "visibility_hint_private": "Dei du deler kalenderen med, ser berre tidspunktet.",
       "visibility_hint_secret": "Dei du deler kalenderen med, ser ikkje hendinga, og tida held seg ledig.",
       "visibility_series": "Gjeld alle gjentakingar.",
+      "status": "Status",
+      "status_confirmed": "Stadfesta",
+      "status_tentative": "Førebels",
+      "status_cancelled": "Avlyst",
       "color_calendar": "Bruk fargen til kalenderen",
       "overlap": "Overlappar med {title} ({details})",
       "overlap_plain": "Overlappar med {title}",
@@ -5464,6 +5482,15 @@
       "title": "Kalenderadministrasjon",
       "description": "Opprett, gi nytt namn til og tilpass kalendrane dine. Høgreklikk på ein kalender i sidefeltet for raskt å endre fargen.",
       "description_touch": "Opprett, gi nytt namn til og tilpass kalendrane dine.",
+      "hide_unsubscribed": {
+        "label": "Gøym delte kalendrar du ikkje abonnerer på",
+        "description": "Kalendrar andre deler med deg, blir viste i Kalender når du abonnerer på dei i lista nedanfor."
+      },
+      "subscribe": "Abonner",
+      "unsubscribe": "Sei opp abonnement",
+      "subscribe_named": "Abonner på {name}",
+      "unsubscribe_named": "Sei opp abonnementet på {name}",
+      "error_subscription": "Kunne ikkje endre abonnementet",
       "name": "Namn",
       "name_placeholder": "Kalendernamn",
       "color": "Farge",
@@ -6948,6 +6975,10 @@
     "malformed_title": "Den lenkja er ikkje heilt rett",
     "malformed_body": "Ho ber om {label}, men {param} manglar eller er feil forma. Ingenting vart opna.",
     "open_app": "Opne {name}"
+  },
+  "link_gate": {
+    "checking": "Sjekkar lenkja…",
+    "not_opened": "Denne lenkja vart ikkje opna. Du kan lukke denne fana."
   },
   "plugins": {
     "oauth_callback": {
