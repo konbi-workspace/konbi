@@ -260,15 +260,13 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 What an installed server still lacks:
 
 - **Sending to other servers isn't set up:** nothing makes the SPF, DKIM or DMARC records or the
-  server's reverse name, and the spam filter's results haven't been looked at.
+  server's reverse name. DNS blocklists refuse the queries made through the host's resolver.
 - **IMAPS and SMTP submission use a self-signed certificate.**
 - **Second factor codes are written to a file** in the `authelia` container, not sent; there is
   no password reset by mail.
 - **No backups.**
 - **An update isn't rehearsed:** `send.sh` and `up.sh` again, then recreate `caddy` and
   `authelia` if their files changed.
-- **The whole install has never been run on an empty server:** the accounts, the mail server's and
-  Immich's setup have been, each from empty data.
 
 ## Checks
 
