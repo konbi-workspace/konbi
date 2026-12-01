@@ -139,6 +139,7 @@ Immich, and installs Drive and Photos.
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
+| `icons/` | konbi's icon (konbi.cc's logo) for browser tabs and home screens: Caddy serves it at each app's own icon paths (`caddy/Caddyfile`). Made from `konbi.svg` by `scripts/make-icons.sh`. A new version of an app may name its icons differently: `tests/test_icons.sh` |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written by the service account `directory-sync`): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |

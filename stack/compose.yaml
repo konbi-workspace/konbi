@@ -23,6 +23,7 @@ services:
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./extra:/etc/caddy/extra:ro     # a server's own sites (README, "A server's own sites")
+      - ./icons:/etc/caddy/icons:ro     # konbi's icon, served in place of each app's
       - caddy-data:/data
       - caddy-config:/config
     networks:

@@ -9,26 +9,53 @@
 	}
 }
 
+# konbi's icon in place of an app's own: `import icon <the app's path> <file of icons/>`.
+(icon) {
+	handle {args[0]} {
+		root * /etc/caddy/icons
+		rewrite * /{args[1]}
+		file_server
+	}
+}
+
 auth.{$BASE_DOMAIN} {
 	encode zstd gzip
+	import icon /favicon.ico favicon.ico
 	reverse_proxy authelia:9091
 }
 
 mail.{$BASE_DOMAIN} {
 	encode zstd gzip
+	import icon /favicon.ico favicon.ico
+	import icon /branding/Bulwark_Favicon.svg konbi.svg
+	import icon /api/pwa-icon/180 icon-180.png
+	import icon /api/pwa-icon/192 icon-192.png
+	import icon /api/pwa-icon/512 icon-512.png
+	import icon /icon-192x192.png icon-192.png
+	import icon /icon-512x512.png icon-512.png
+	import icon /icon-maskable-light-192x192.png maskable-light-192.png
+	import icon /icon-maskable-light-512x512.png maskable-light-512.png
+	import icon /icon-maskable-dark-192x192.png maskable-dark-192.png
+	import icon /icon-maskable-dark-512x512.png maskable-dark-512.png
 	reverse_proxy bulwark:3000
 }
 
 stalwart.{$BASE_DOMAIN} {
 	encode zstd gzip
+	import icon /favicon.ico favicon.ico
+	import icon /admin/favicon.ico favicon.ico
+	import icon /account/favicon.ico favicon.ico
 	reverse_proxy stalwart:8080
 }
 
 # LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login
 ldap.{$BASE_DOMAIN} {
 	encode zstd gzip
-	import authelia
-	reverse_proxy lldap:17170
+	import icon /favicon.ico favicon.ico
+	handle {
+		import authelia
+		reverse_proxy lldap:17170
+	}
 }
 
 # SFTPGo web client (OIDC through Authelia); admin pages behind Authelia
@@ -41,6 +68,11 @@ ldap.{$BASE_DOMAIN} {
 docs.{$BASE_DOMAIN} {
 	encode zstd gzip
 	header Access-Control-Allow-Origin "*"
+	import icon /favicon.ico favicon.ico
+	import icon /favicon.svg konbi.svg
+	import icon /icon-192.png icon-192.png
+	import icon /icon-512.png icon-512.png
+	import icon /icon-maskable-512.png maskable-light-512.png
 	reverse_proxy edentext:80
 }
 
@@ -52,6 +84,11 @@ photos.{$BASE_DOMAIN} {
 	# One app, one sign-in: the web starts in the webmail. The mobile app, shared links and
 	# a single photo or video (Drive and Photos open the large ones here) keep working.
 	redir / https://mail.{$BASE_DOMAIN}/apps/photos 302
+	import icon /favicon.ico favicon.ico
+	import icon /icon.svg konbi.svg
+	import icon /apple-icon-180.png icon-180.png
+	import icon /manifest-icon-192.maskable.png maskable-light-192.png
+	import icon /manifest-icon-512.maskable.png maskable-light-512.png
 	handle {
 		reverse_proxy immich-server:2283
 	}
@@ -62,11 +99,14 @@ draw.{$BASE_DOMAIN} {
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
 	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
 	header Access-Control-Allow-Origin "*"
+	import icon /favicon.ico favicon.ico
 	reverse_proxy draw:80
 }
 
 files.{$BASE_DOMAIN} {
 	encode zstd gzip
+	import icon /favicon.ico favicon.ico
+	import icon /static/favicon.png icon-192.png
 	# One app, one sign-in: people's files are in the webmail. SFTPGo's own web client and
 	# its password form are closed; shared links (/web/client/pubshares), the API and the
 	# admin pages stay.
