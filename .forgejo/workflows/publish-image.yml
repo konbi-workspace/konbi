@@ -1,0 +1,61 @@
+name: Publish Konbi Bulwark image
+
+on:
+  push:
+    branches: [main]
+    tags: ["konbi*"]
+
+jobs:
+  verify:
+    runs-on: docker
+    container:
+      image: node:24-alpine
+    steps:
+      - name: Check out source
+        uses: https://data.forgejo.org/actions/checkout@v4
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: npx vitest run --pool=forks --maxWorkers=2 --testTimeout=15000
+      - name: Typecheck and lint
+        run: |
+          npm run typecheck
+          npm run lint
+
+  publish:
+    # Dedicated builder runner: the current dev runner is capped at 4 GiB,
+    # while this Dockerfile's Next.js build requires a 6 GiB Node heap.
+    runs-on: bulwark-build
+    needs: [verify]
+    container:
+      image: node:24-alpine
+    env:
+      DOCKER_HOST: tcp://host.docker.internal:2375
+      REGISTRY_HOST: git.dev.konbi.cc
+      REGISTRY_USER: ${{ vars.FORGEJO_REGISTRY_USER }}
+      REGISTRY_TOKEN: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+    steps:
+      - name: Check out source
+        uses: https://data.forgejo.org/actions/checkout@v4
+
+      - name: Install Docker CLI
+        run: apk add --no-cache docker-cli
+
+      - name: Build and publish immutable image
+        shell: sh
+        run: |
+          set -eu
+          : "${REGISTRY_USER:?Set the FORGEJO_REGISTRY_USER Actions variable}"
+          : "${REGISTRY_TOKEN:?Set the FORGEJO_PACKAGE_TOKEN Actions secret with package write access}"
+
+          image="${REGISTRY_HOST}/konbi/konbi-bulwark"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+          else
+            tag="sha-${GITHUB_SHA}"
+          fi
+
+          printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY_HOST" \
+            --username "$REGISTRY_USER" --password-stdin
+          docker build --build-arg GIT_COMMIT="$GITHUB_SHA" --tag "$image:$tag" .
+          docker push "$image:$tag"
