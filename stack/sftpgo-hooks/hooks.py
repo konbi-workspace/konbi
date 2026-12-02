@@ -98,6 +98,16 @@ def ensure_folders(groups):
             print(f"folder {name}: created ({code})", flush=True)
         if code in (200, 201): _known_folders.add(name)
 
+LIMITS_FILE = os.environ.get("LIMITS_FILE", "/admin-state/limits.json")
+
+def drive_limit(uid):
+    """The Drive limit in bytes the Admin service set for this person, else the default."""
+    try:
+        with open(LIMITS_FILE) as f: v = json.load(f).get(uid, {}).get("drive")
+        if isinstance(v, int) and v > 0: return v
+    except (OSError, ValueError): pass
+    return QUOTA_MB * 1024 * 1024
+
 def user_object(uid, mail, status=1, groups=()):
     import places
     ensure_folders(groups)
@@ -107,7 +117,7 @@ def user_object(uid, mail, status=1, groups=()):
         folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders])
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
             "permissions": {"/": ["*"], **{f["virtual_path"]: ["*"] for f in folders}},
-            "virtual_folders": folders, "quota_size": QUOTA_MB * 1024 * 1024,
+            "virtual_folders": folders, "quota_size": drive_limit(uid),
             "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
                         "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
 

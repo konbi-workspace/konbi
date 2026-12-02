@@ -17,7 +17,7 @@ import html, json, os, re, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_store as store
+import admin_quota, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -88,9 +88,10 @@ def clean_aliases(values, uid, taken):
     return out
 
 class Admin:
-    def __init__(self, lldap=None, steps=None, mail=None):
+    def __init__(self, lldap=None, steps=None, mail=None, servers=None):
         self.ldap = lldap or Lldap()
         self.steps = steps or Steps()
+        self.servers = servers or admin_quota.Servers()
         self.mail = mail   # fn(to, subject, body) or None: the link is shown to the administrator instead
         self._seen = {}
 
@@ -105,7 +106,10 @@ class Admin:
     def view(self, p, admins=None):
         m = store.meta(p["uid"])
         state = m.get("state") or "active"
-        return {**p, "outside": p["outside"], "state": state, "quota": m.get("quota") or store.defaults()["quota"],
+        total = m.get("total")          # None: nobody set a space for this person (made before Admin): no limit is applied
+        usage = m.get("usage") or {}
+        used = {"mail": None, "drive": (usage.get("used") or {}).get("drive"), "photos": (usage.get("used") or {}).get("photos")}
+        return {**p, "outside": p["outside"], "state": state, "space": {"total": total, "used": used, "at": usage.get("at")},
                 "steps": m.get("steps") or {s: "done" for s in STEP_NAMES}, "invited": m.get("invited") or p["created"],
                 "last": m.get("last"), "admin": ADMIN_GROUP in p["groups"]}
 
@@ -126,13 +130,35 @@ class Admin:
         groups = clean_groups(f.get("groups", store.defaults()["groups"]), known)
         taken = {a for p in everyone for a in p["aliases"]} | {p["mail"] for p in everyone}
         aliases = clean_aliases(f.get("aliases"), uid, taken)
-        quota = {k: float(f.get("quota", {}).get(k, v)) for k, v in store.defaults()["quota"].items()}
+        total = self.total_from(f.get("total"))
         mail = f"{uid}@{DOMAIN}"
         store.journal_add(who, "invite", uid, f"invited, invitation for {clean['outside']}")
         self.ldap.create(uid, mail, clean["name"], clean["outside"], aliases)
-        store.set_meta(uid, state="invited", quota=quota, invited=time.strftime("%Y-%m-%d"), steps={"ldap": "done", "mail": "waiting", "drive": "waiting", "photos": "waiting", "invite": "waiting"})
+        store.set_meta(uid, state="invited", total=total, invited=time.strftime("%Y-%m-%d"), steps={"ldap": "done", "mail": "waiting", "drive": "waiting", "photos": "waiting", "invite": "waiting"})
         self._groups(uid, groups, who)
         return self.finish(who, uid, send=True)
+
+    @staticmethod
+    def total_from(value):
+        try: v = float(value) if value is not None else store.defaults()["total"]
+        except (TypeError, ValueError): raise Error("bad space")
+        if not 0.1 <= v <= 1000: raise Error("bad space")
+        return v
+
+    def sync_space(self, uid):
+        """Measure what the person holds and set each server's limit (admin_quota.py)."""
+        p = self.ldap.person(uid)
+        if not p or "files" not in p["groups"]: return
+        total = store.meta(uid).get("total")
+        if not total: return
+        store.set_meta(uid, usage=admin_quota.sync_person(self.servers, uid, p["mail"], total))
+
+    def sync_all(self):
+        for p in self.ldap.people():
+            m = store.meta(p["uid"])
+            if self.is_service(p) or m.get("state") == "disabled" or not m.get("total"): continue
+            try: self.sync_space(p["uid"])
+            except Exception as e: print(f"space {p['uid']}: {type(e).__name__}: {str(e)[:120]}", flush=True)
 
     def _groups(self, uid, wanted, who):
         by = {g["name"]: g for g in self.ldap.groups()}
@@ -165,6 +191,9 @@ class Admin:
                 except Exception as e: store.journal_add(who, "failure", uid, f"invitation mail failed: {str(e)[:120]}")
             else: steps["invite"] = "done"
         store.set_meta(uid, steps=steps)
+        if all(steps.get(n) == "done" for n in ("drive", "photos")):
+            try: self.sync_space(uid)
+            except Exception as e: store.journal_add(who, "failure", uid, f"space limits not set: {str(e)[:120]}")
         person = self.view(self.ldap.person(uid))
         return {"person": person, "link": link, "message": self.message(who, p, link) if link else None}
 
@@ -204,10 +233,12 @@ class Admin:
             store.journal_add(who, "account", uid, f"outside address changed to {o}"); self.ldap.update(uid, outside=o)
         if "name" in f and str(f["name"]).strip():
             store.journal_add(who, "account", uid, "name changed"); self.ldap.update(uid, name=str(f["name"]).strip()[:120])
-        if "quota" in f:
-            q = {k: float(f["quota"][k]) for k in ("mail", "drive", "photos") if isinstance(f["quota"].get(k), (int, float)) and 0 <= f["quota"][k] <= 1000}
-            store.journal_add(who, "storage", uid, "space: " + ", ".join(f"{k} {v} GB" for k, v in q.items()))
-            store.set_meta(uid, quota={**(store.meta(uid).get("quota") or store.defaults()["quota"]), **q})
+        if "total" in f:
+            total = self.total_from(f["total"])
+            store.journal_add(who, "storage", uid, f"space: {total:g} GB for mail, files and photos together")
+            store.set_meta(uid, total=total)
+            try: self.sync_space(uid)
+            except Exception as e: store.journal_add(who, "failure", uid, f"space limits not set: {str(e)[:120]}")
         return self.view(self.ldap.person(uid))
 
     def admin_count(self, everyone): return sum(1 for p in everyone if ADMIN_GROUP in p["groups"])
@@ -398,6 +429,13 @@ def serve():
     except Exception as e: print(f"schema: {e}", flush=True)
     Handler.admin = InviteHandler.admin = admin
     threading.Thread(target=lambda: ThreadingHTTPServer(("0.0.0.0", 8006), InviteHandler).serve_forever(), daemon=True).start()
+    def loop():
+        time.sleep(30)
+        while True:
+            try: admin.sync_all()
+            except Exception as e: print(f"space round: {e}", flush=True)
+            time.sleep(int(os.environ.get("SPACE_SECONDS", "300")))
+    threading.Thread(target=loop, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", 8005), Handler).serve_forever()
 
 def make_mailer():

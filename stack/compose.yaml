@@ -146,6 +146,7 @@ services:
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
     volumes:
       - hooks-state:/state
+      - admin-state:/admin-state:ro                          # limits.json: each person's Drive limit (Admin)
       - sftpgo-data:/srv/sftpgo:ro                           # places.py: looks at the folder a shared one moves into
     depends_on: [lldap]
     healthcheck:                                             # sign-in hooks, key provisioning, Drive's shared folders

@@ -302,8 +302,15 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
 - **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
   them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos
   in place: nothing removes them yet (the 30 days of the specification are not built).
-- **Not yet:** limits are recorded (`/admin-state/people.json`), not enforced by Stalwart,
-  SFTPGo or Immich; the people list shows no space used; last sign-in is empty.
+- **Space:** one limit per person for mail, Drive and Photos together (5 GB by default, in
+  Defaults or per person). Every 5 minutes (`SPACE_SECONDS`) `admin_quota.py` measures what each
+  person holds in SFTPGo and Immich and sets each server's limit to that plus what is left of the
+  total, so nobody can pass the total by more than they add between two rounds. The Drive limit is
+  also written to `limits.json` (volume `admin-state`, read-only in `sftpgo-hooks`), which keeps
+  SFTPGo's sign-in hook from putting the default back. **Mail is not counted** (Stalwart is left
+  alone; it needs an account allowed to read and set quotas). People made before Admin have no
+  space set: nothing limits them until an administrator sets one.
+- **Not yet:** last sign-in is empty.
 - **Journal:** `/admin-state/journal.jsonl` (volume `admin-state`), written before each change.
 - Tests: `tests/test_admin_service.py` (LLDAP and the other servers faked), run like the others.
 

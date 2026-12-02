@@ -5,7 +5,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 sys.path.insert(0, "/app")
 os.environ.setdefault("MAIL_DOMAIN", "konbi.test")
-import admin_service as svc, admin_store as store
+import admin_quota, admin_service as svc, admin_store as store
 from admin_lldap import Error
 
 class FakeLdap:
@@ -40,12 +40,27 @@ class FakeSteps:
     def drive(self, uid, mail): self._do("drive", uid)
     def photos(self, uid, mail): self._do("photos", uid)
 
+class FakeServers:
+    GB = 1024 ** 3
+    def __init__(self): self.used = {"drive": 1 * self.GB, "photos": 2 * self.GB}; self.limits = {}
+    def usage(self, uid, mail): return dict(self.used)
+    def set_limits(self, uid, mail, drive=None, photos=None): self.limits[uid] = {"drive": drive, "photos": photos}
+
+class Space(unittest.TestCase):
+    def test_plan_offers_what_is_left_to_each_server(self):
+        gb = admin_quota.GB
+        limits, free = admin_quota.plan(5, {"drive": 1 * gb, "photos": 2 * gb})
+        self.assertEqual(free, 2 * gb); self.assertEqual(limits, {"drive": 3 * gb, "photos": 4 * gb})
+        limits, free = admin_quota.plan(5, {"drive": 3 * gb, "photos": 3 * gb})          # over: no room anywhere
+        self.assertEqual((free, limits), (0, {"drive": 3 * gb, "photos": 3 * gb}))
+
 class Admin(unittest.TestCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
         p = mock.patch.object(store, "DIR", d.name); p.start(); self.addCleanup(p.stop)
-        self.ldap, self.steps = FakeLdap(), FakeSteps()
-        self.a = svc.Admin(self.ldap, self.steps)
+        self.ldap, self.steps, self.servers = FakeLdap(), FakeSteps(), FakeServers()
+        lim = mock.patch.object(admin_quota, "LIMITS", d.name + "/limits.json"); lim.start(); self.addCleanup(lim.stop)
+        self.a = svc.Admin(self.ldap, self.steps, servers=self.servers)
         self.f = {"first": "Marie", "last": "Dupont", "outside": "marie@example.org", "groups": ["mail", "files", "konbi"]}
 
     def test_invite_makes_everything_and_a_link(self):
@@ -59,6 +74,15 @@ class Admin(unittest.TestCase):
         m = r["message"]                                   # the administrator's own message, for the composer
         self.assertEqual((m["to"], m["subject"]), ("marie@example.org", "Your konbi account"))
         self.assertIn(r["link"], m["body"]); self.assertTrue(m["body"].rstrip().endswith("root1"))
+
+    def test_one_space_for_all_three(self):
+        r = self.a.invite("root1", {**self.f, "total": 8})["person"]
+        self.assertEqual(r["space"]["total"], 8); self.assertEqual(r["space"]["used"]["drive"], 1024 ** 3)
+        lim = self.servers.limits["marie.dupont"]; self.assertEqual(lim["drive"], (1 + 5) * 1024 ** 3)   # 8 - 1 - 2 = 5 left
+        self.a.update("root1", "marie.dupont", {"total": 4})
+        self.assertEqual(self.servers.limits["marie.dupont"]["drive"], 2 * 1024 ** 3)
+        self.assertEqual(json.load(open(admin_quota.LIMITS))["marie.dupont"]["drive"], 2 * 1024 ** 3)
+        with self.assertRaises(Error): self.a.update("root1", "marie.dupont", {"total": 0})
 
     def test_the_link_works_once_and_sets_the_password(self):
         link = self.a.invite("root1", self.f)["link"]; token = link.rsplit("/", 1)[1]
@@ -116,7 +140,8 @@ class Http(unittest.TestCase):
         store.DIR = cls.dir.name + "/state"
         cls.keys = cls.dir.name + "/keys.json"; svc.KEYS = cls.keys
         json.dump({"k-admin": "root1|admin", "k-user": "alice|admin", "k-other": "root1|drive-projects"}, open(cls.keys, "w"))
-        svc.Handler.admin = svc.Admin(FakeLdap(), FakeSteps())
+        svc.Handler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())
+        admin_quota.LIMITS = cls.dir.name + "/limits.json"
         svc.Handler.log_message = lambda *a: None
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), svc.Handler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -147,7 +172,7 @@ class Http(unittest.TestCase):
 
 class InvitePage(unittest.TestCase):
     def test_the_page_draws(self):
-        svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps())
+        svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())
         d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); store.DIR = d.name
         token = store.make_invite("alice", 7)
         server = ThreadingHTTPServer(("127.0.0.1", 0), svc.InviteHandler)

@@ -4,7 +4,7 @@ import hashlib, json, os, secrets, threading, time
 
 DIR = os.environ.get("ADMIN_STATE_DIR", "/admin-state")
 JOURNAL_KEEP = 500
-DEFAULTS = {"groups": ["mail", "files", "konbi"], "quota": {"mail": 2, "drive": 5, "photos": 5}, "inviteDays": 7}
+DEFAULTS = {"groups": ["mail", "files", "konbi"], "total": 5, "inviteDays": 7}   # total: GB for mail, Drive and Photos together
 _lock = threading.Lock()
 
 def _path(name): return os.path.join(DIR, name)
@@ -38,13 +38,12 @@ def journal(limit=JOURNAL_KEEP):
 
 def defaults():
     d = _load("defaults.json", {})
-    return {**DEFAULTS, **d, "quota": {**DEFAULTS["quota"], **d.get("quota", {})}}
+    return {**DEFAULTS, **{k: v for k, v in d.items() if k in DEFAULTS}}
 
 def set_defaults(new):
     d = defaults()
     if isinstance(new.get("groups"), list): d["groups"] = [str(g) for g in new["groups"]][:20]
-    for k, v in (new.get("quota") or {}).items():
-        if k in d["quota"] and isinstance(v, (int, float)) and 0 <= v <= 1000: d["quota"][k] = v
+    if isinstance(new.get("total"), (int, float)) and 0.1 <= new["total"] <= 1000: d["total"] = new["total"]
     if isinstance(new.get("inviteDays"), int) and 1 <= new["inviteDays"] <= 30: d["inviteDays"] = new["inviteDays"]
     with _lock: _save("defaults.json", d)
     return d
