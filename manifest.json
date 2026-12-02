@@ -1,11 +1,11 @@
 {
   "id": "admin",
   "name": "Admin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "konbi",
-  "description": "Admin: invite people, set up their accounts and manage them. For the server's administrators only. (Mock-up: sample data, nothing is saved.)",
+  "description": "Admin: invite people, set up their accounts and manage them, in Settings. For the server's administrators only. (Mock-up: sample data, nothing is saved.)",
   "type": "ui-extension",
-  "permissions": ["ui:app-page"],
+  "permissions": ["ui:settings-section"],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
   "locales": {

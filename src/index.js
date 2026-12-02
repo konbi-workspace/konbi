@@ -1,12 +1,14 @@
-// konbi Admin for Bulwark (SPEC.md). Version 0.1: the screens with sample data.
+// konbi Admin for Bulwark (SPEC.md): a page in Settings, for the server's administrators.
 import { createElement as h } from 'react';
 import { getApi, setApi } from './lib/host.js';
+import { checkAdmin, isAdmin } from './lib/admin.js';
 import { AdminPage } from './ui/page.js';
 
 export async function activate(api) {
   setApi(api);
-  await api.ui.setPages([{ id: 'admin', title: api.i18n.t('page.title'), icon: 'shield', order: 110 }]);
+  await checkAdmin(api);
 }
 
 const slot = (Component) => (props) => h(Component, { ...props, api: getApi() });
-export const slots = { 'app-page': { component: slot(AdminPage), fill: true } };
+// shouldShow decides whether Settings lists the page at all (not only whether it draws).
+export const slots = { 'settings-page': { component: slot(AdminPage), shouldShow: () => isAdmin() } };

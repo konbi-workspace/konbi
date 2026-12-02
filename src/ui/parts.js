@@ -15,8 +15,7 @@ export function NavRow({ icon, label, active, color, count, onClick }) {
 
 export function Header({ api, title, narrow, openMenu, children }) {
   return h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '8px 16px', boxSizing: 'border-box', borderBottom: '1px solid var(--color-border)', flex: 'none', flexWrap: 'wrap' } },
-    narrow ? h('button', { type: 'button', onClick: openMenu, 'aria-label': api.i18n.t('nav.menu'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '☰') : null,
-    h('h1', { style: { font: 'inherit', fontWeight: 600, fontSize: 16, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' } }, title),
+        h('h1', { style: { font: 'inherit', fontWeight: 600, fontSize: 16, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '60%' } }, title),
     h('div', { style: { flex: 1 } }),
     children);
 }
