@@ -64,13 +64,16 @@ check_stalwart() {
   trap 'rm -rf "$scratch"' EXIT
   cp -a "$OUT/volumes/stalwart-data" "$scratch/data"
   mkdir "$scratch/export"
-  docker run --rm --network none -v "$scratch/data:/var/lib/stalwart" -v "$scratch/export:/export" \
+  # The server runs as an unprivileged user in its container: let it write in the scratch copy.
+  chmod 755 "$scratch"; chmod -R a+rwX "$scratch/data" "$scratch/export"
+  log=$(docker run --rm --network none -v "$scratch/data:/var/lib/stalwart" -v "$scratch/export:/export" \
     -v "$STACK/stalwart/config.json:/etc/stalwart/config.json:ro" \
-    --entrypoint /usr/local/bin/stalwart "$STALWART_IMAGE" -c /etc/stalwart/config.json -e /export >/dev/null 2>&1 \
-    && [ -n "$(ls -A "$scratch/export")" ]
-  rc=$?
+    --entrypoint /usr/local/bin/stalwart "$STALWART_IMAGE" -c /etc/stalwart/config.json -e /export 2>&1) || rc=1
+  case $log in *Failed*|*rror*) rc=1;; esac
+  [ -n "$(find "$scratch/export" -type f -size +0 | head -1)" ] || rc=1
+  [ "${rc:-0}" = 0 ] || echo "$log" | tail -5 >&2
   rm -rf "$scratch"; trap - EXIT
-  return $rc
+  return "${rc:-0}"
 }
 if ! check_stalwart; then
   rsync -a --delete "$VOL/${PROJECT}_stalwart-data/_data/" "$OUT/volumes/stalwart-data/" || fail "rsync stalwart-data (2nd)"
