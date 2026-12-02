@@ -134,6 +134,30 @@ class Admin(unittest.TestCase):
     def test_admin_check_follows_ldap(self):
         self.assertTrue(self.a.is_admin("root1")); self.assertFalse(self.a.is_admin("alice")); self.assertFalse(self.a.is_admin("nobody"))
 
+class Forgot(Admin):
+    def setUp(self):
+        super().setUp(); self.sent = []
+        self.a.mailer = lambda to, subject, body: self.sent.append((to, subject, body))
+        self.ldap.users["alice"]["outside"] = "alice@example.org"
+
+    def test_a_link_goes_to_the_outside_address(self):
+        self.assertTrue(self.a.forgot("alice"))
+        to, subject, body = self.sent[0]
+        self.assertEqual(to, "alice@example.org"); self.assertIn("/invite/", body)
+        token = body.split("/invite/")[1].split()[0]
+        self.assertEqual(self.a.set_password(token, "a brand new password"), "alice")
+
+    def test_by_address_and_nothing_for_others(self):
+        self.assertTrue(self.a.forgot("Alice@konbi.test"))
+        self.assertFalse(self.a.forgot("nobody")); self.assertFalse(self.a.forgot("root1"))   # root1 has no outside address
+        self.assertFalse(self.a.forgot("stalwart")); self.assertEqual(len(self.sent), 1)
+
+    def test_not_for_a_disabled_person_and_limited(self):
+        self.a.disable("root1", "alice"); self.assertFalse(self.a.forgot("alice"))
+        self.a.enable("root1", "alice")
+        for _ in range(5): self.a.forgot("alice")
+        self.assertEqual(len(self.sent), 2)                                  # three asks an hour for a name, the refused one included
+
 class Own(Admin):
     def test_change_own_password(self):
         self.a.change_password("alice", {"current": "alice-pass-1", "new": "a much longer one"})
@@ -204,6 +228,8 @@ class InvitePage(unittest.TestCase):
             c.request("POST" if body else "GET", path, body, {"Content-Type": "application/x-www-form-urlencoded"} if body else {})
             r = c.getresponse(); out = (r.status, r.read().decode(), r.getheader("Clear-Site-Data")); c.close(); return out
         self.assertEqual(get("/healthz")[0], 200)
+        s, text, _ = get("/forgot"); self.assertEqual(s, 200); self.assertIn("Forgot your password", text)
+        s, text, _ = get("/forgot", "who=nobody"); self.assertEqual(s, 200); self.assertIn("Check your mail", text)   # the same for anyone
         s, text, _ = get(f"/invite/{token}"); self.assertEqual(s, 200); self.assertIn("Choose a password", text)
         self.assertEqual(get("/invite/" + "x" * 30)[0], 410)
         self.assertEqual(get(f"/invite/{token}", "password=abcdefghij&again=different1")[0], 400)

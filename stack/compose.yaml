@@ -175,6 +175,8 @@ services:
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
+      MAILER_PASSWORD: ${MAILER_PASSWORD}
       ADMIN_KEYS: /keys/admin-keys.json
       ADMIN_STATE_DIR: /admin-state
     volumes:

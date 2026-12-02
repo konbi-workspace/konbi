@@ -88,13 +88,15 @@ def clean_aliases(values, uid, taken):
     return out
 
 class Admin:
-    def __init__(self, lldap=None, steps=None, mail=None, servers=None):
+    def __init__(self, lldap=None, steps=None, mail=None, servers=None, mailer=None):
         self.ldap = lldap or Lldap()
         self.steps = steps or Steps()
         self.servers = servers or admin_quota.Servers()
         self.mail = mail   # fn(to, subject, body) or None: the link is shown to the administrator instead
         self._seen = {}
         self._tries = {}
+        self.mailer = mailer      # fn(to, subject, body): sends the reset link by itself (invitations are the administrator's own messages)
+        self._asked = {}
 
     def is_admin(self, uid):
         t, ok = self._seen.get(uid, (0, False))
@@ -306,6 +308,29 @@ class Admin:
         self.ldap.set_password(uid, new)
         return {"ok": True}
 
+    RESET_HOURS = 1
+
+    def forgot(self, who, ip=""):
+        """"I forgot my password": a one-time link goes to the person's outside address. The
+        answer never says whether anyone matched. Returns True when mail was sent."""
+        key = str(who or "").strip().lower()
+        if not key or len(key) > 120 or not self.mailer: return False
+        now = time.time()
+        for k in (key, "ip:" + ip):
+            self._asked[k] = [t for t in self._asked.get(k, []) if now - t < 3600]
+        if len(self._asked[key]) >= 3 or len(self._asked["ip:" + ip]) >= 10: return False
+        self._asked[key].append(now); self._asked["ip:" + ip].append(now)
+        found = [p for p in self.ldap.people() if not self.is_service(p) and key in (p["uid"], p["mail"].lower(), *[a.lower() for a in p["aliases"]])]
+        if len(found) != 1: return False
+        p = found[0]
+        if not p["outside"] or store.meta(p["uid"]).get("state") == "disabled": return False
+        link = f"{WEBMAIL}/invite/{store.make_invite(p['uid'], self.RESET_HOURS / 24)}"
+        store.journal_add(p["uid"], "account", p["uid"], "asked for a new password (link sent to the outside address)")
+        self.mailer(p["outside"], "Your konbi password", (
+            f"Hello {p['name'].split()[0]},\n\nsomeone asked to reset the password of {p['mail']}. If it was you, choose a new one here (the link works once, for {self.RESET_HOURS} hour):\n\n{link}\n\n"
+            f"If it was not you, ignore this message: nothing changes.\n\nkonbi"))
+        return True
+
     def set_password(self, token, password):
         if len(password) < MIN_PASSWORD or len(password) > 200: raise Error("password too short" if len(password) < MIN_PASSWORD else "bad password")
         uid = store.use_invite(token)
@@ -417,6 +442,12 @@ class InviteHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'")
         self.end_headers(); self.wfile.write(raw)
 
+    def forgot_form(self, note=""):
+        return ('<h1>Forgot your password? / Mot de passe oublié ?</h1><p>Enter your username or your konbi address. If an outside address is on file, a link to choose a new password is sent there. / '
+                'Entrez votre identifiant ou votre adresse konbi : un lien pour choisir un nouveau mot de passe est envoyé à l\'adresse extérieure connue.</p>' +
+                (f'<p>{html.escape(note)}</p>' if note else '') +
+                '<form method="post" action="/forgot"><input name="who" placeholder="username or name@..." autocomplete="username" required autofocus maxlength="120"><button>Send the link / Envoyer le lien</button></form>')
+
     def token(self):
         m = re.match(r"^/invite/([A-Za-z0-9_-]{20,80})$", self.path.split("?", 1)[0])
         return m.group(1) if m else None
@@ -428,11 +459,13 @@ class InviteHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/healthz": return self.page(200, "ok")
+        if self.path.split("?", 1)[0] == "/forgot": return self.page(200, self.forgot_form())
         t = self.token()
         if t and store.peek_invite(t): return self.page(200, self.form())
         self.page(410, "<h1>This link no longer works</h1><p>It was used, or it expired. Ask for a new one.</p>")
 
     def do_POST(self):
+        if self.path.split("?", 1)[0] == "/forgot": return self.forgot_post()
         t = self.token(); ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
         now = time.time(); self.tries[ip] = [x for x in self.tries.get(ip, []) if now - x < 600] + [now]
         if len(self.tries[ip]) > 20: return self.page(429, "<h1>Too many tries</h1><p>Wait a few minutes.</p>")
@@ -450,8 +483,20 @@ class InviteHandler(BaseHTTPRequestHandler):
         link = html.escape(WEBMAIL + "/", quote=True)
         self.page(200, f'<h1>Your password is saved</h1><p>You are signed out of any other account in this browser. Sign in with your new password.</p><p><a href="{link}" style="color:#a5b4fc">Sign in to konbi</a></p>', fresh=True)
 
+def _forgot_post(self):
+    from urllib.parse import parse_qs
+    ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+    n = min(int(self.headers.get("Content-Length") or 0), 2048)
+    who = (parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("who") or [""])[0]
+    try: self.admin.forgot(who, ip)
+    except Exception as e: self.log_message("forgot: %s", type(e).__name__)
+    # the same answer whoever matched
+    self.page(200, "<h1>Check your mail / Vérifiez votre messagerie</h1><p>If this account has an outside address on file, a link was sent there. It works once, for one hour. / "
+                   "Si ce compte a une adresse extérieure connue, un lien y a été envoyé. Il fonctionne une fois, pendant une heure.</p>")
+InviteHandler.forgot_post = _forgot_post
+
 def serve():
-    admin = Admin(mail=make_mailer())
+    admin = Admin(mailer=make_mailer())
     try: admin.ldap.ensure_schema()
     except Exception as e: print(f"schema: {e}", flush=True)
     Handler.admin = InviteHandler.admin = admin

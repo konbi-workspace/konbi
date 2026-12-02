@@ -10,7 +10,8 @@ authentication_backend:
   password_change:
     disable: false
   password_reset:
-    disable: true          # needs mail to the outside (README, "Not ready for real use")
+    disable: false
+    custom_url: https://mail.{{ env "BASE_DOMAIN" }}/forgot   # admin-service sends the link (the sign-in page's "Reset password")
   ldap:
     implementation: lldap
     address: ldap://lldap:3890

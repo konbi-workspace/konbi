@@ -32,6 +32,8 @@ def accounts(env):
         ("webmail-signin", f"webmail@{mail}", "konbi webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),
         # Writes the team address book (scripts/sync-directory.py), which takes a member of konbi.
         ("directory-sync", f"directory-sync@{mail}", "konbi directory sync", [], ["mail", "konbi"], "DIRECTORY_SYNC_PASSWORD", False),
+        # Sends the password-reset mail (admin-service) as no-reply@; reads and writes no mailbox.
+        ("mailer", f"no-reply@{mail}", "konbi (no reply)", [], ["mail"], "MAILER_PASSWORD", False),
     ]
     tests = [
         ("alice", f"alice@{mail}", "Alice Test", [f"a@{mail}", f"contact@{mail}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD", False),
