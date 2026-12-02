@@ -29,7 +29,7 @@ OUTSIDE_RE = re.compile(r"^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$")
 # Not for a person: addresses with a meaning, and the service accounts.
 RESERVED = {"admin", "root", "postmaster", "webmaster", "info", "abuse", "noreply", "no-reply", "konbi", "changeme",
             "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer"}
-SERVICE_ACCOUNTS = {"stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer"}
+SERVICE_ACCOUNTS = {"admin", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer"}
 SYSTEM_GROUPS = {"lldap_admin", "lldap_password_manager", "lldap_strict_readonly"}
 GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 MIN_PASSWORD = 10

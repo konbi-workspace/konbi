@@ -279,6 +279,31 @@ manual.
 in recovery mode) to the DNS, and add on `stalwart.<BASE_DOMAIN>` the TXT record `v=spf1 a -all`.
 A new installation has new keys; they aren't renewed.
 
+## Admin: people and their accounts
+
+Administrators (members of `lldap_admin`) have **Admin** in Settings > Add-ons (plugin
+`bulwark-admin`, listed only for them; webmail konbi28 and later). It invites people, changes
+their groups, addresses and limits, disables, enables and deletes them, and keeps a journal.
+
+- **Service:** `admin-service` (same image as `sftpgo-hooks`, port 8005 inside the stack,
+  `sftpgo-hooks/admin_service.py`). It alone holds the LLDAP administrator's password. Bulwark
+  gives each administrator a key (`admin/service` in `PLUGIN_PROVISION`, only for `lldap_admin`
+  members) and the service asks LLDAP on every call whether that person still is one.
+- **Inviting** makes the LLDAP account (the person's outside address is the attribute
+  `inviteEmail`), the groups, the mailbox (a probe that makes Stalwart create it), the Drive
+  account and the Photos account, then a one-time link (7 days) to
+  `https://mail.<domain>/invite/<token>`, a page of the service (port 8006) where the person
+  chooses a password. **Until the stack can send mail** (`MAILER_USER` and `MAILER_PASSWORD` set
+  on `admin-service`; not done), the administrator is shown the link once and passes it on.
+  A step that fails is shown on the person and retried with "Try again".
+- **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
+  them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos
+  in place: nothing removes them yet (the 30 days of the specification are not built).
+- **Not yet:** limits are recorded (`/admin-state/people.json`), not enforced by Stalwart,
+  SFTPGo or Immich; the people list shows no space used; last sign-in is empty.
+- **Journal:** `/admin-state/journal.jsonl` (volume `admin-state`), written before each change.
+- Tests: `tests/test_admin_service.py` (LLDAP and the other servers faked), run like the others.
+
 ## Not ready for real use
 
 What an installed server still lacks:
