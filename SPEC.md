@@ -1,0 +1,113 @@
+# Admin: people and their accounts, inside the webmail (bulwark-admin)
+
+Status: specification, 2026-12-02. Decided by lip the same day: a plugin in the webmail, an
+invitation by mail, and creating a person sets up everything (mailbox, aliases, quota, Drive,
+Photos, groups), with disable, delete and reset.
+
+## Goal
+
+Today an administrator makes every account by hand (LLDAP's own admin page, then scripts).
+**Admin** is an app of the webmail, in the menu bar for members of `lldap_admin` only, where
+the server's administrator creates a person and everything they need exists when the person
+first signs in, and later changes, disables or deletes them. It is the first step to opening
+the server to test users; it is not self-registration.
+
+Design comes first: the screens follow Bulwark's (list with a reading pane as Drive and Mail,
+the ui-kit, Tabs for long forms, phone layout), and are shown to lip before the service behind
+them is finished.
+
+## Screens
+
+1. **People** (list, reading pane on the right): name, username, address, groups, state (invited,
+   active, disabled), storage used. Filter box; filters by group and state. "Invite someone".
+2. **Invite someone** (dialog): first name, last name, username (suggested, checked free),
+   the person's outside email address (where the invitation goes), groups (checkboxes with a
+   short explanation of each), extra addresses (aliases), mailbox quota, Drive quota,
+   Photos quota. Defaults come from **Defaults** (below). Nothing is created until "Send
+   invitation".
+3. **A person** (reading pane): tabs **Account** (names, outside address, state, last sign-in,
+   resend the invitation, send a password reset, disable/enable), **Access** (groups, aliases),
+   **Storage** (quotas and use of mail, Drive, Photos; change), **Danger** (delete).
+4. **Groups**: the groups, their members, and the shared folder and album each makes (read-only
+   here; made in LLDAP). Create a group; add or remove members.
+5. **Defaults**: default groups, quotas, the invitation's text, how long an invitation lasts.
+6. **Journal**: who did what and when (every change from this app), last 500 entries.
+
+Everything is in French, English and German like the other plugins.
+
+## What "create a person" does (in this order; each step can be retried)
+
+1. LLDAP: the person (uid, email = `<uid>@<mail domain>`, names, groups, aliases in the
+   `mailAlias1..5` slots, the outside address in a new attribute `inviteEmail`).
+2. Stalwart: the mailbox now (not at first use), with the quota and the aliases.
+3. SFTPGo: the Drive user, with its quota and its group folders (`sftpgo-hooks`).
+4. Immich: the Photos account, with its quota (no sign-in of its own).
+5. The directory and the team address book (`sync-directory.py`'s work for this person).
+6. The invitation: a one-time link (valid 7 days, one use) by mail to the outside address,
+   sent by Stalwart from `no-reply@<domain>`. The link opens Authelia's password page; the
+   password is set there, the person is then signed in.
+
+A failed step is shown on the person ("Drive account: failed, retry") and never leaves a
+half-made person invisible. "Retry" runs the missing steps only (every step is idempotent).
+
+Disable: LLDAP account disabled, sessions and app passwords ended, SFTPGo and Immich accounts
+disabled; data kept. Enable reverses it. **Delete**: asks for the username typed, then removes
+the accounts; the data (mail, Drive files, photos) is kept for 30 days in a "deleted" state
+and then removed by a nightly job, unless "delete now" is chosen. Reset: one-time link by mail
+as the invitation.
+
+## Where the code lives
+
+- **Plugin** `bulwark-admin` (this repository): the UI, as the other plugins; no secret in it.
+- **Service** `admin-service` (infra/stack/admin-service, its own container, port 8005): the
+  only place that holds LLDAP's admin password, Stalwart's management credentials, SFTPGo's and
+  Immich's admin keys. It is not part of `sftpgo-hooks` (whose break-in must not give these
+  away), see issue 28.
+- **Keys:** the same scheme as Drive's (`provision.py`): Bulwark gives each person a key, named
+  for the plugin purpose (`admin`), sent through Bulwark's proxy; the service finds the person
+  from the key. **On every call it asks LLDAP whether that person is in `lldap_admin`** (never
+  trusts the key alone, never caches longer than 60 s). The key opens `/admin/*` routes only
+  (`key_routes.py`).
+- The plugin is installed by `install-plugins.py` and **enabled only for `lldap_admin`**
+  (Bulwark's per-group plugin policy; if it can't do that, the plugin shows nothing to others
+  and the service refuses them anyway).
+
+## Security
+
+- An administrator account can create people who can read mail: it needs the second factor.
+  Authelia's policy for the webmail's Admin routes requires 2FA (as `ldap.`).
+- Every change is in the journal (who, what, when, from which address), written before the
+  change; the journal is append-only in the service's volume.
+- Rate limit: 30 changes a minute per administrator, 20 invitations an hour.
+- No password is ever shown to the administrator, or stored: the person chooses it. No
+  invitation link is shown in the list after sending; "resend" makes a new one and cancels the old.
+- A username may not be one of the reserved ones (`admin`, `root`, `postmaster`, `webmaster`,
+  `info`, `abuse`, `noreply`, `no-reply`, service accounts) or an existing alias or group address.
+- The last administrator can't be disabled, deleted or removed from `lldap_admin`.
+
+## Needed first (other issues)
+
+- **Mail from the stack** (infra: Authelia and the service send through Stalwart as
+  `no-reply@`): password reset and the invitation depend on it. Today Authelia writes its codes
+  to a file.
+- **Stalwart's management API** used with a dedicated principal (not the master password) that may
+  create and change accounts and quotas only.
+- Quotas: how Stalwart (per account), SFTPGo (per user) and Immich (per user) are set, one
+  function each (`quota.py`), tested against the three.
+
+## Order of work
+
+1. This spec; issue; the screens as a mock-up in the webmail for lip's judgment (People, Invite,
+   A person), with fake data.
+2. `admin-service`: LLDAP steps and the journal, tests (`tests/test_admin_service.py`).
+3. Mailbox, Drive and Photos steps with quotas.
+4. Invitations and reset by mail (needs mail from the stack).
+5. Disable, delete (30 days), the nightly job.
+6. Groups, Defaults, Journal screens; German and French; README, wiki decision, e2e test.
+
+## Open questions
+
+- Is the outside address kept after the person has signed in (for recovery), or dropped? (Advice:
+  kept, it is what a reset is sent to.)
+- Quotas by default: mail 2 GB, Drive 5 GB, Photos 5 GB? (The VPS has 40 GB disk, 27 free.)
+- Invitation text: konbi's, in the language of the administrator's choice per invitation.
