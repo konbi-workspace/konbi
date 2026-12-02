@@ -29,6 +29,10 @@ import {
   PWA_INSTALL_PROMPT_VISIBILITY_EVENT,
 } from "@/components/pwa-install-prompt";
 
+// konbi: no notification card, for anybody. Push itself is untouched and
+// Settings > Notifications can still turn it on.
+const KONBI_NO_NOTIFICATION_PROMPT = true;
+
 const DISMISSED_KEY_PREFIX = "bulwark.push.onboarding.dismissed.v1.";
 export const PUSH_NOTIFICATION_PROMPT_DELAY_MS = 1_000;
 export const MUTES_RESYNC_DELAY_MS = 1_000;
@@ -117,7 +121,8 @@ export function PushNotificationPrompt() {
   const userPushRelayUrl = useSettingsStore((state) => state.pushRelayUrl);
   // Organisation > Devices > No notification prompt for the active account:
   // no card. Push itself is untouched, and Settings can still turn it on.
-  const noNotificationPrompt = useDevicePolicy().noNotificationPrompt;
+  const policyNoNotificationPrompt = useDevicePolicy().noNotificationPrompt;
+  const noNotificationPrompt = KONBI_NO_NOTIFICATION_PROMPT || policyNoNotificationPrompt;
   // Sits where the install card does: keep off an open composer's Send button.
   const composing = useUIStore((state) => state.composingCount > 0);
 
