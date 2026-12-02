@@ -155,12 +155,13 @@ class InvitePage(unittest.TestCase):
         def get(path, body=None):
             c = http.client.HTTPConnection(*server.server_address, timeout=10)
             c.request("POST" if body else "GET", path, body, {"Content-Type": "application/x-www-form-urlencoded"} if body else {})
-            r = c.getresponse(); out = (r.status, r.read().decode(), r.getheader("Location")); c.close(); return out
+            r = c.getresponse(); out = (r.status, r.read().decode(), r.getheader("Clear-Site-Data")); c.close(); return out
         self.assertEqual(get("/healthz")[0], 200)
         s, text, _ = get(f"/invite/{token}"); self.assertEqual(s, 200); self.assertIn("Choose a password", text)
         self.assertEqual(get("/invite/" + "x" * 30)[0], 410)
         self.assertEqual(get(f"/invite/{token}", "password=abcdefghij&again=different1")[0], 400)
-        s, _, loc = get(f"/invite/{token}", "password=abcdefghijkl&again=abcdefghijkl"); self.assertEqual(s, 303)
+        s, text, wipe = get(f"/invite/{token}", "password=abcdefghijkl&again=abcdefghijkl")
+        self.assertEqual(s, 200); self.assertIn("cookies", wipe); self.assertIn("Sign in", text)    # nobody else's session stays
         self.assertEqual(get(f"/invite/{token}")[0], 410)
 
 if __name__ == "__main__": unittest.main()

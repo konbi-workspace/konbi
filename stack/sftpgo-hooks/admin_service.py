@@ -348,9 +348,13 @@ class InviteHandler(BaseHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
         if self.path != "/healthz": self.log_message('"%s /invite/..." %s', self.command, getattr(code, "value", code))
 
-    def page(self, code, inner):
+    def page(self, code, inner, fresh=False):
+        """`fresh`: the browser forgets every sign-in of this site (cookies, storage), so that
+        whoever was signed in there before (the administrator who invited, on the same computer)
+        is not the person who lands in the webmail next."""
         raw = PAGE.replace("@@", inner).encode()
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
+        if fresh: self.send_header("Clear-Site-Data", '"cache", "cookies", "storage"')
         self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'")
         self.end_headers(); self.wfile.write(raw)
@@ -385,7 +389,8 @@ class InviteHandler(BaseHTTPRequestHandler):
         except Error as e: return self.page(400, self.form(e.code))
         except Exception as e:
             self.log_message("invite: %s", type(e).__name__); return self.page(502, "<h1>That did not work</h1><p>Try again in a moment.</p>")
-        self.send_response(303); self.send_header("Location", WEBMAIL + "/"); self.send_header("Content-Length", "0"); self.end_headers()
+        link = html.escape(WEBMAIL + "/", quote=True)
+        self.page(200, f'<h1>Your password is saved</h1><p>You are signed out of any other account in this browser. Sign in with your new password.</p><p><a href="{link}" style="color:#a5b4fc">Sign in to konbi</a></p>', fresh=True)
 
 def serve():
     admin = Admin(mail=make_mailer())
