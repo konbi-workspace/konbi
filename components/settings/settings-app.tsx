@@ -326,7 +326,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   );
   // konbi: a settings page whose plugin has a shouldShow that says no (Admin, for people who
   // aren't administrators) gets no entry in the menu either, not an empty page.
-  const [pageShown, setPageShown] = useState<Record<string, boolean>>({});
+  const [pluginPageShown, setPluginPageShown] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let live = true;
     for (const offer of pluginPageOffers) {
@@ -334,8 +334,8 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       const active = getActivePlugin(offer.pluginId);
       if (!active) continue;
       active.background.evaluateShouldShow('settings-page', {})
-        .then((show) => { if (live) setPageShown((prev) => (prev[offer.pluginId] === show ? prev : { ...prev, [offer.pluginId]: show })); })
-        .catch(() => { if (live) setPageShown((prev) => ({ ...prev, [offer.pluginId]: false })); });
+        .then((show) => { if (live) setPluginPageShown((prev) => (prev[offer.pluginId] === show ? prev : { ...prev, [offer.pluginId]: show })); })
+        .catch(() => { if (live) setPluginPageShown((prev) => ({ ...prev, [offer.pluginId]: false })); });
     }
     return () => { live = false; };
   }, [pluginPageOffers]);
@@ -799,7 +799,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     // plugin that offers one, and an entry for each plugin that offers only a
     // `settings-section` slot (e.g. S/MIME key & certificate manager). A plugin
     // with both gets the page entry only, with the section on its page.
-    ...pluginPageOffers.filter((offer) => !offer.hasShouldShow || pageShown[offer.pluginId] === true).map((offer): TabDef => ({
+    ...pluginPageOffers.filter((offer) => !offer.hasShouldShow || pluginPageShown[offer.pluginId] === true).map((offer): TabDef => ({
       id: `${PLUGIN_PAGE_PREFIX}${offer.pluginId}` as PluginPageTabId,
       label: getActivePlugin(offer.pluginId)?.plugin.name || offer.pluginId,
       icon: Puzzle,
