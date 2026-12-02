@@ -13,7 +13,7 @@
  */
 import type { ReactNode } from "react";
 import {
-  CalendarDays,
+  CalendarCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -101,16 +101,6 @@ const VIEW_LABEL: Record<CalendarViewMode, string> = {
   tasks: "hidden boot-cal-tasks:inline",
 };
 
-/** The phone's view pill drawn as current. */
-const PILL_ON: Record<CalendarViewMode, string> = {
-  month: "boot-cal-month:bg-primary boot-cal-month:text-primary-foreground",
-  week: "boot-cal-week:bg-primary boot-cal-week:text-primary-foreground",
-  day: "boot-cal-day:bg-primary boot-cal-day:text-primary-foreground",
-  agenda: "boot-cal-agenda:bg-primary boot-cal-agenda:text-primary-foreground",
-  // Only there when tasks are on.
-  tasks: "hidden boot-cal-tasks-on:flex boot-cal-tasks:bg-primary boot-cal-tasks:text-primary-foreground",
-};
-
 /** Tasks have no dates to step through and no events to search. */
 const NOT_TASKS = "boot-cal-tasks:hidden";
 
@@ -124,12 +114,11 @@ function ToolbarIcon({ className, children }: { className?: string; children: Re
 }
 
 /** IconButton size icon-lg: the phone toolbar's 44px buttons. */
-function PhoneIcon({ outline, className, children }: { outline?: boolean; className?: string; children: ReactNode }) {
+function PhoneIcon({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <span
       className={cn(
         "flex items-center justify-center h-11 w-11 shrink-0 rounded-md [&_svg]:size-5",
-        outline && "border border-input bg-background",
         className,
       )}
     >
@@ -171,7 +160,7 @@ function Title({ tasks, w }: { tasks?: string; w: string }) {
   );
 }
 
-/** CalendarToolbar: the 57px desktop and tablet row, the two-row phone header. */
+/** CalendarToolbar: the 57px row, on desktop, tablet and phone. */
 function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
   const views = text?.views;
   return (
@@ -223,51 +212,28 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
       </div>
 
       <div className="desk:hidden border-b border-border bg-background">
-        <div className="flex flex-col gap-1 px-2 py-2">
-          <div className="flex flex-wrap items-center gap-1">
-            <PhoneIcon className="-ms-1">
-              <Menu />
+        <div className="flex items-center px-2 h-14">
+          <PhoneIcon className="-ms-1">
+            <Menu />
+          </PhoneIcon>
+          <span className="flex flex-1 items-center gap-1 ps-1.5 h-5 min-w-0 text-sm font-semibold">
+            <Title tasks={views?.tasks} w="5rem" />
+            <ChevronDown className="w-3 h-3 shrink-0" />
+          </span>
+          <PhoneIcon className={cn("max-[22.5rem]:hidden", NOT_TASKS)}>
+            <CalendarCheck />
+          </PhoneIcon>
+          <PhoneIcon className={NOT_TASKS}>
+            <Search />
+          </PhoneIcon>
+          {/* PhoneHeaderActions: the shell's ⋮ and the account avatar. */}
+          <div className="flex items-center gap-1 flex-shrink-0 ms-auto">
+            <PhoneIcon>
+              <MoreVertical />
             </PhoneIcon>
-            <PhoneIcon className={NOT_TASKS}>
-              <ChevronLeft />
-            </PhoneIcon>
-            {/* Below 400px the title takes a line of its own. */}
-            <span className="flex flex-1 items-center justify-center h-5 min-w-0 text-sm font-semibold max-[25rem]:order-first max-[25rem]:basis-full max-[25rem]:ps-1 max-[25rem]:justify-start">
-              <Title tasks={views?.tasks} w="5rem" />
+            <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
+              <Circle className="w-8 h-8" />
             </span>
-            <PhoneIcon className={NOT_TASKS}>
-              <ChevronRight />
-            </PhoneIcon>
-            <span className={cn("flex items-center h-8 px-2.5 ms-0.5 shrink-0 text-sm font-medium", NOT_TASKS)}>
-              <Word text={text?.today} w="2.25rem" />
-            </span>
-            {/* PhoneHeaderActions: the shell's ⋮ and the account avatar. */}
-            <div className="flex items-center gap-1 flex-shrink-0 ms-auto">
-              <PhoneIcon>
-                <MoreVertical />
-              </PhoneIcon>
-              <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-                <Circle className="w-8 h-8" />
-              </span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="flex flex-1 border border-border rounded-md overflow-hidden">
-              {MODES.map((v) => (
-                <span
-                  key={v}
-                  className={cn("flex flex-auto items-center justify-center min-h-11 px-1.5 text-[0.6875rem] font-medium text-muted-foreground", PILL_ON[v])}
-                >
-                  {views ? views[v] : <Bar className="h-2" w="2rem" />}
-                </span>
-              ))}
-            </div>
-            <PhoneIcon outline className={NOT_TASKS}>
-              <Search />
-            </PhoneIcon>
-            <PhoneIcon outline>
-              <CalendarDays />
-            </PhoneIcon>
           </div>
         </div>
       </div>
