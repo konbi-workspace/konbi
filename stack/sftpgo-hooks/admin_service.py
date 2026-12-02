@@ -165,14 +165,23 @@ class Admin:
                 except Exception as e: store.journal_add(who, "failure", uid, f"invitation mail failed: {str(e)[:120]}")
             else: steps["invite"] = "done"
         store.set_meta(uid, steps=steps)
-        return {"person": self.view(self.ldap.person(uid)), "link": link}
+        person = self.view(self.ldap.person(uid))
+        return {"person": person, "link": link, "message": self.message(who, p, link) if link else None}
 
     def new_link(self, uid):
         return f"{WEBMAIL}/invite/{store.make_invite(uid, store.defaults()['inviteDays'])}"
 
-    def invitation(self, p, link):
+    def invitation(self, p, link, sender=""):
+        """(subject, text) of the invitation, from the administrator who sends it."""
         days = store.defaults()["inviteDays"]
-        return ("Your konbi account", f"Hello {p['name'].split()[0]},\n\nan account was made for you: {p['mail']}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nkonbi")
+        return ("Your konbi account", f"Hello {p['name'].split()[0]},\n\nan account was made for you: {p['mail']}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nWith it you sign in at {WEBMAIL}.\n\n{sender or 'konbi'}")
+
+    def message(self, who, p, link):
+        """The invitation as the administrator's own message: the webmail's composer opens with
+        it, and the administrator presses Send. Nothing is sent from here."""
+        sender = (self.ldap.person(who) or {}).get("name", "")
+        subject, text = self.invitation(p, link, sender)
+        return {"to": p["outside"], "subject": subject, "body": text}
 
     def update(self, who, uid, f):
         p = self.ldap.person(uid)
@@ -223,7 +232,7 @@ class Admin:
         store.journal_add(who, "account", uid, "enabled; groups restored, a new link to choose a password")
         self._groups(uid, clean_groups(before, known), who)
         store.set_meta(uid, state="invited")
-        return {"person": self.view(self.ldap.person(uid)), "link": self.new_link(uid)} if not self.mail else self._mail_link(who, uid)
+        return self._mail_link(who, uid)
 
     def reinvite(self, who, uid):
         p = self.ldap.person(uid)
@@ -234,8 +243,8 @@ class Admin:
     def _mail_link(self, who, uid):
         p = self.ldap.person(uid); link = self.new_link(uid)
         if self.mail and p["outside"]:
-            self.mail(p["outside"], *self.invitation(p, link)); link = None
-        return {"person": self.view(p), "link": link}
+            self.mail(p["outside"], *self.invitation(p, link, (self.ldap.person(who) or {}).get("name", ""))); return {"person": self.view(p), "link": None, "message": None}
+        return {"person": self.view(p), "link": link, "message": self.message(who, p, link)}
 
     def delete(self, who, uid, confirm):
         p = self.ldap.person(uid)

@@ -56,6 +56,9 @@ class Admin(unittest.TestCase):
         self.assertEqual({c[0] for c in self.steps.calls}, {"mail", "drive", "photos"})
         self.assertTrue(r["link"].endswith(r["link"].rsplit("/", 1)[1]) and "/invite/" in r["link"])
         self.assertEqual(store.journal()[-1]["kind"], "invite")
+        m = r["message"]                                   # the administrator's own message, for the composer
+        self.assertEqual((m["to"], m["subject"]), ("marie@example.org", "Your konbi account"))
+        self.assertIn(r["link"], m["body"]); self.assertTrue(m["body"].rstrip().endswith("root1"))
 
     def test_the_link_works_once_and_sets_the_password(self):
         link = self.a.invite("root1", self.f)["link"]; token = link.rsplit("/", 1)[1]
