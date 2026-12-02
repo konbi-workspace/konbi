@@ -15,6 +15,9 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+// konbi: no install card and no browser banner, whatever the Devices policy says.
+const KONBI_NO_INSTALL_PROMPT = true;
+
 const DISMISSED_KEY = "pwa-install-dismissed";
 // "Not now" holds the card back for a week, in every account on this browser.
 const SNOOZED_UNTIL_KEY = "pwa-install-snoozed-until";
@@ -59,7 +62,8 @@ export function PWAInstallPrompt() {
   // Organisation > Devices > No install prompt, if any account signed in
   // here has it: no card, and the browser's own install banner is held back
   // too. The browser's menu can still install Bulwark.
-  const noInstallPrompt = useStrictestDevices().noInstallPrompt;
+  // konbi: never, for anybody (the policy below is kept so the setting still exists).
+  const noInstallPrompt = KONBI_NO_INSTALL_PROMPT || useStrictestDevices().noInstallPrompt;
 
   useEffect(() => {
     if (noInstallPrompt) {
