@@ -21,6 +21,11 @@ sh scripts/setup-stalwart.sh
 docker compose up -d --build   # builds on the dev server only (compose.dev.yaml)
 retry python3 -I scripts/setup-immich.py
 docker compose up -d           # sftpgo-hooks takes a new Immich key
+# send.sh replaces icons/ with a new folder; a running Caddy keeps seeing the deleted one (empty,
+# so every icon is a 404 and no browser offers to install). Same folder? Then nothing to do.
+if [ "$(stat -c %i icons)" != "$(docker compose exec -T caddy stat -c %i /etc/caddy/icons 2>/dev/null || true)" ]; then
+  docker compose up -d --force-recreate caddy
+fi
 # Every konbi member in Bulwark's directory (Stalwart creates accounts from LLDAP on first use).
 retry python3 -I scripts/sync-directory.py
 retry curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"
