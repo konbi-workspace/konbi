@@ -141,4 +141,23 @@ class Http(unittest.TestCase):
         self.assertEqual(self.ask("POST", "/admin/people", "k-admin", {"first": "Jo", "last": "Li", "outside": "jo@example.org"})[0], 409)
         self.assertEqual(self.ask("GET", "/admin/journal", "k-admin")[1][0]["target"], "jo.li")
 
+
+class InvitePage(unittest.TestCase):
+    def test_the_page_draws(self):
+        svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps())
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); store.DIR = d.name
+        token = store.make_invite("alice", 7)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), svc.InviteHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start(); self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        def get(path, body=None):
+            c = http.client.HTTPConnection(*server.server_address, timeout=10)
+            c.request("POST" if body else "GET", path, body, {"Content-Type": "application/x-www-form-urlencoded"} if body else {})
+            r = c.getresponse(); out = (r.status, r.read().decode(), r.getheader("Location")); c.close(); return out
+        self.assertEqual(get("/healthz")[0], 200)
+        s, text, _ = get(f"/invite/{token}"); self.assertEqual(s, 200); self.assertIn("Choose a password", text)
+        self.assertEqual(get("/invite/" + "x" * 30)[0], 410)
+        self.assertEqual(get(f"/invite/{token}", "password=abcdefghij&again=different1")[0], 400)
+        s, _, loc = get(f"/invite/{token}", "password=abcdefghijkl&again=abcdefghijkl"); self.assertEqual(s, 303)
+        self.assertEqual(get(f"/invite/{token}")[0], 410)
+
 if __name__ == "__main__": unittest.main()

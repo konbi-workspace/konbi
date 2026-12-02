@@ -328,7 +328,7 @@ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:c
 main{width:min(380px,92vw);background:#1e293b;border-radius:14px;padding:28px}h1{font-size:20px;margin:0 0 8px}p{color:#94a3b8;margin:0 0 18px}
 input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:inherit;font:inherit;margin-bottom:12px}
 button{width:100%;padding:11px;border:0;border-radius:8px;background:#6366f1;color:#fff;font:inherit;font-weight:600;cursor:pointer}.e{color:#fca5a5}</style></head>
-<body><main>%s</main></body></html>"""
+<body><main>@@</main></body></html>"""
 
 class InviteHandler(BaseHTTPRequestHandler):
     """Port 8006: the page behind an invitation link."""
@@ -340,7 +340,7 @@ class InviteHandler(BaseHTTPRequestHandler):
         if self.path != "/healthz": self.log_message('"%s /invite/..." %s', self.command, getattr(code, "value", code))
 
     def page(self, code, inner):
-        raw = (PAGE % inner).encode()
+        raw = PAGE.replace("@@", inner).encode()
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'")
