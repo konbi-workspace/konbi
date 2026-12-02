@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-02)
+
+- It works: people, groups, defaults and the journal come from the Admin service (infra stack, admin-service). Inviting makes the account, the mailbox, Drive and Photos accounts and a one-time link, shown once; disable, enable, delete, groups, addresses, limits.
+
 ## 0.2.1 (2026-12-02)
 
 - Journal: search, filter by kind of change, days as headings, an icon and a badge per entry, empty state, and a note that entries are written first and can't be edited.

@@ -1,6 +1,6 @@
 # Admin: people and their accounts, inside the webmail (bulwark-admin)
 
-Status: specification, 2026-12-02. Decided by lip the same day: a plugin in the webmail, an
+Status: 2026-12-02: version 0.3 works for people, groups, defaults and the journal, with the account, mailbox, Drive and Photos steps; the link is shown to the administrator (no mail from the stack yet); quotas are recorded, not enforced; no 30-day delete job. Specification of 2026-12-02. Decided by lip the same day: a plugin in the webmail, an
 invitation by mail, and creating a person sets up everything (mailbox, aliases, quota, Drive,
 Photos, groups), with disable, delete and reset.
 

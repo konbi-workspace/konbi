@@ -1,138 +1,167 @@
 // People: the list, and beside it the person (or the invitation), as Drive and Mail do.
 import { createElement as h, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Checkbox, Field, Icon, Input, ListRow, ProgressBar, Row, SearchInput, Stack, Tabs, Text, ToolbarButton } from '@plugin-host/ui';
-import { DOMAIN, PEOPLE } from '../lib/mock.js';
-import { Header, Note, Section } from './parts.js';
+import { errorText } from '../lib/service.js';
+import { Header, Loaded, Note, Section, useLoad } from './parts.js';
 
 const TONE = { active: 'success', invited: 'info', disabled: 'warning' };
 const STEPS = ['ldap', 'mail', 'drive', 'photos', 'invite'];
+const GROUPS = ['mail', 'files', 'konbi', 'lldap_admin'];
 
-export function PeopleView({ api, narrow, openMenu }) {
+export function PeopleView({ api, svc, narrow }) {
   const t = api.i18n.t;
-  const [people, setPeople] = useState(PEOPLE);
+  const state = useLoad(() => svc.people(), [svc]);
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState(PEOPLE[1].uid);          // 'invite' = the form
+  const [sel, setSel] = useState(null);            // a uid, or 'invite'
+  const [link, setLink] = useState(null);          // {uid, link}: shown once
+  const people = state.data || [];
   const shown = useMemo(() => people.filter((p) => `${p.name} ${p.uid} ${p.outside}`.toLowerCase().includes(q.toLowerCase())), [people, q]);
   const person = people.find((p) => p.uid === sel);
-  const patch = (uid, change) => setPeople((l) => l.map((p) => (p.uid === uid ? { ...p, ...change } : p)));
-  const showPane = !narrow || sel;
+  const fail = (e) => api.toast.error(errorText(t, e));
+  const done = async (uid, result) => {                       // result: {person, link} or a person
+    const p = result?.person || result;
+    await state.reload();
+    if (result?.link) setLink({ uid: p.uid, name: p.name, address: p.outside, link: result.link });
+    setSel(p?.uid || uid);
+  };
+  const act = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { fail(e); return null; } };
 
   const list = h('div', { style: { width: narrow ? '100%' : 340, flex: narrow ? '1 1 auto' : '0 0 340px', borderInlineEnd: narrow ? 0 : '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', minHeight: 0 } },
     h('div', { style: { padding: '8px 12px' } }, h(SearchInput, { value: q, onChange: setQ, placeholder: t('people.filter'), label: t('people.filter') })),
     h('div', { style: { overflowY: 'auto', flex: 1 } },
+      shown.length === 0 ? h(Note, null, people.length ? t('people.noMatch') : t('people.empty')) : null,
       shown.map((p) => h('div', { key: p.uid, style: { background: sel === p.uid ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', cursor: 'pointer' }, onClick: () => setSel(p.uid) },
-        h(ListRow, { title: p.name, subtitle: `${p.uid}@${DOMAIN}`, icon: 'user', actions: h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)) })))));
+        h(ListRow, { title: p.name, subtitle: p.mail, icon: 'user', actions: h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)) })))));
 
-  const pane = sel === 'invite'
-    ? h(Invite, { api, narrow, openMenu, onClose: () => setSel(null), onSent: (p) => { setPeople((l) => [p, ...l]); setSel(p.uid); api.toast?.success?.(t('inv.sentTo', { address: p.outside })); } })
-    : person ? h(Person, { key: person.uid, api, p: person, narrow, openMenu, patch: (c) => patch(person.uid, c), back: () => setSel(null), remove: () => { setPeople((l) => l.filter((x) => x.uid !== person.uid)); setSel(null); } })
-    : h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, h(Text, { tone: 'muted' }, t('people.none')));
+  let pane;
+  if (link) pane = h(LinkView, { api, info: link, onClose: () => setLink(null) });
+  else if (sel === 'invite') pane = h(Invite, { api, svc, narrow, onClose: () => setSel(null), onDone: act(async (f) => { const r = await svc.invite(f); await done(null, r); }) });
+  else if (person) pane = h(Person, { key: person.uid, api, svc, p: person, narrow, back: () => setSel(null), act, done, reload: state.reload, gone: async () => { setSel(null); await state.reload(); } });
+  else pane = h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, h(Text, { tone: 'muted' }, t('people.none')));
 
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    narrow && sel ? null : h(Header, { api, title: t('nav.people'), narrow, openMenu },
-      h(ToolbarButton, { icon: 'user-plus', label: t('people.invite'), onClick: () => setSel('invite') })),
-    h(Note, null, t('mock')),
-    h('div', { style: { display: 'flex', flex: 1, minHeight: 0 } }, !narrow || !sel ? list : null, showPane ? h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, pane) : null));
+  return h(Loaded, { api, state }, () => h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
+    narrow && (sel || link) ? null : h(Header, { title: t('nav.people') }, h(ToolbarButton, { icon: 'user-plus', label: t('people.invite'), onClick: () => { setLink(null); setSel('invite'); } })),
+    h('div', { style: { display: 'flex', flex: 1, minHeight: 0 } }, !narrow || !(sel || link) ? list : null,
+      !narrow || sel || link ? h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, pane) : null)));
 }
 
-function Person({ api, p, narrow, openMenu, patch, back, remove }) {
+function LinkView({ api, info, onClose }) {
+  const t = api.i18n.t;
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(info.link); setCopied(true); } catch { /* the link is selectable */ } };
+  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
+    h(Header, { title: `${t('link.title')}: ${info.name}` }, h(Button, { variant: 'secondary', onClick: onClose }, t('link.close'))),
+    h(Section, null,
+      h(Text, null, t('link.text', { address: info.address || '…', days: 7 })), h('div', { style: { height: 12 } }),
+      h(Input, { readOnly: true, value: info.link, onFocus: (e) => e.target.select() }), h('div', { style: { height: 12 } }),
+      h(Button, { variant: 'primary', onClick: copy }, copied ? t('link.copied') : t('link.copy'))));
+}
+
+function Person({ api, svc, p, narrow, back, act, done, reload, gone }) {
   const t = api.i18n.t;
   const [tab, setTab] = useState('account');
-  const failed = STEPS.some((s) => p.steps[s] === 'failed');
-  const header = h(Header, { api, title: p.name, narrow, openMenu },
+  const header = h(Header, { title: p.name },
     narrow ? h(ToolbarButton, { icon: 'arrow-left', label: t('nav.close'), compact: true, onClick: back }) : null,
     h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)));
+  const common = { api, svc, p, act, done, reload, gone };
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
     header,
     h(Tabs, { label: p.name, value: tab, onChange: setTab, tabs: ['account', 'access', 'storage', 'danger'].map((id) => ({ id, label: t(`tab.${id}`) })) }),
     h('div', { style: { overflowY: 'auto', flex: 1, paddingBottom: 24 } },
-      tab === 'account' ? h(Account, { api, p, patch, failed }) : tab === 'access' ? h(Access, { api, p, patch }) : tab === 'storage' ? h(Storage, { api, p }) : h(Danger, { api, p, remove })));
+      tab === 'account' ? h(Account, common) : tab === 'access' ? h(Access, common) : tab === 'storage' ? h(Storage, common) : h(Danger, common)));
 }
 
 const Fact = ({ label, children }) => h('div', { style: { display: 'flex', gap: 12, padding: '6px 0', fontSize: 14 } },
   h('span', { style: { flex: '0 0 180px', color: 'var(--color-muted-foreground)' } }, label), h('span', { style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } }, children));
 
-function Account({ api, p, patch, failed }) {
+function Account({ api, svc, p, act, done, reload }) {
   const t = api.i18n.t;
-  const mark = (s) => (s === 'done' ? h(Icon, { name: 'circle-check' }) : s === 'failed' ? h(Icon, { name: 'alert-triangle' }) : h(Icon, { name: 'clock' }));
+  const failed = STEPS.filter((s) => p.steps[s] === 'failed');
+  const mark = (s) => (s === 'done' ? 'circle-check' : s === 'failed' ? 'alert-triangle' : 'clock');
   return h('div', null,
     h(Section, null,
       h(Fact, { label: t('acc.name') }, p.name),
       h(Fact, { label: t('acc.username') }, p.uid),
-      h(Fact, { label: t('acc.address') }, `${p.uid}@${DOMAIN}`),
-      h(Fact, { label: t('acc.outside') }, p.outside),
+      h(Fact, { label: t('acc.address') }, p.mail),
+      h(Fact, { label: t('acc.outside') }, p.outside || '—'),
       h(Fact, { label: t('acc.created') }, p.invited),
       h(Fact, { label: t('acc.lastSignIn') }, p.last || t('acc.never'))),
     h(Section, { title: t('acc.setup') },
-      failed ? h(Alert, { tone: 'warning' }, t('acc.failed')) : null,
-      STEPS.map((s) => h(ListRow, { key: s, title: t(`acc.step.${s}`), icon: mark(p.steps[s]),
-        subtitle: t(`acc.${p.steps[s]}`),
-        actions: p.steps[s] === 'failed' ? h(Button, { variant: 'secondary', onClick: () => patch({ steps: { ...p.steps, [s]: 'done' } }) }, t('acc.retry')) : null }))),
+      p.state === 'disabled' ? null : STEPS.map((s) => h(ListRow, { key: s, title: t(`acc.step.${s}`), icon: mark(p.steps[s]), subtitle: t(`acc.${p.steps[s]}`) })),
+      failed.length ? h(Row, null, h(Button, { variant: 'secondary', onClick: act(async () => { await done(p.uid, await svc.retry(p.uid)); }) }, t('acc.retry'))) : null),
     h(Section, null,
       h(Row, null,
-        p.state === 'invited' ? h(Button, { variant: 'secondary', onClick: () => {} }, t('acc.resend')) : h(Button, { variant: 'secondary', onClick: () => {} }, t('acc.reset')),
-        p.state === 'disabled' ? h(Button, { variant: 'secondary', onClick: () => patch({ state: 'active' }) }, t('acc.enable')) : h(Button, { variant: 'secondary', onClick: () => patch({ state: 'disabled' }) }, t('acc.disable')))));
+        p.state === 'disabled' ? null : h(Button, { variant: 'secondary', onClick: act(async () => { await done(p.uid, await svc.newLink(p.uid)); }) }, p.state === 'invited' ? t('acc.resend') : t('acc.sendLink')),
+        p.state === 'disabled'
+          ? h(Button, { variant: 'secondary', onClick: act(async () => { await done(p.uid, await svc.enable(p.uid)); }) }, t('acc.enable'))
+          : h(Button, { variant: 'secondary', onClick: act(async () => { await svc.disable(p.uid); await reload(); }) }, t('acc.disable')))));
 }
 
-export function GroupChecks({ api, value, onChange }) {
+export function GroupChecks({ api, value, onChange, groups = GROUPS }) {
   const t = api.i18n.t;
-  return h(Stack, null, ['mail', 'files', 'konbi', 'lldap_admin'].map((g) => h(Checkbox, { key: g, checked: value.includes(g), label: t(`grp.${g}`), hint: t(`grp.${g}Help`),
-    onChange: (on) => onChange(on ? [...value, g] : value.filter((x) => x !== g)) })));
+  return h(Stack, null, groups.map((g) => {
+    const label = t(`grp.${g}`); const named = label !== `grp.${g}`;
+    return h(Checkbox, { key: g, checked: value.includes(g), label: named ? label : g, hint: named ? t(`grp.${g}Help`) : undefined,
+      onChange: (on) => onChange(on ? [...value, g] : value.filter((x) => x !== g)) });
+  }));
 }
 
-function Access({ api, p, patch }) {
+function Access({ api, svc, p, act, reload }) {
   const t = api.i18n.t;
+  const groupsState = useLoad(() => svc.groups(), [svc]);
   const [groups, setGroups] = useState(p.groups);
   const [aliases, setAliases] = useState(p.aliases);
   const [add, setAdd] = useState('');
+  const names = (groupsState.data || []).filter((g) => !g.system).map((g) => g.name);
   return h('div', null,
-    h(Section, { title: t('access.groups') }, h(Text, { tone: 'muted' }, t('access.groupsHelp')), h('div', { style: { height: 8 } }), h(GroupChecks, { api, value: groups, onChange: setGroups })),
+    h(Section, { title: t('access.groups') }, h(Text, { tone: 'muted' }, t('access.groupsHelp')), h('div', { style: { height: 8 } }), h(GroupChecks, { api, value: groups, onChange: setGroups, groups: names.length ? names : GROUPS })),
     h(Section, { title: t('access.aliases') },
       aliases.map((a) => h(ListRow, { key: a, title: a, icon: 'mail', actions: h(Button, { variant: 'secondary', onClick: () => setAliases(aliases.filter((x) => x !== a)) }, '×') })),
-      h(Row, null, h(Input, { value: add, onChange: (e) => setAdd(e.target.value), placeholder: `name@${DOMAIN}` }), h(Button, { variant: 'secondary', onClick: () => { if (add) { setAliases([...aliases, add.includes('@') ? add : `${add}@${DOMAIN}`]); setAdd(''); } } }, t('access.aliasAdd')))),
-    h(Section, null, h(Button, { variant: 'primary', onClick: () => patch({ groups, aliases }) }, t('access.save'))));
+      h(Row, null, h(Input, { value: add, onChange: (e) => setAdd(e.target.value), placeholder: 'name' }), h(Button, { variant: 'secondary', onClick: () => { const v = add.trim(); if (v) { setAliases([...aliases, v]); setAdd(''); } } }, t('access.aliasAdd')))),
+    h(Section, null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { groups, aliases }); await reload(); api.toast.success(t('people.saved')); }) }, t('access.save'))));
 }
 
-function Storage({ api, p }) {
+function Storage({ api, svc, p, act, reload }) {
   const t = api.i18n.t;
-  return h('div', null, h(Section, null, ['mail', 'drive', 'photos'].map((k) => {
-    const [used, quota] = p.quota[k];
-    return h('div', { key: k, style: { padding: '8px 0' } },
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 6 } }, h('span', null, t(`stor.${k}`)), h('span', { style: { color: 'var(--color-muted-foreground)' } }, t('stor.of', { used: `${used} GB`, quota: `${quota} GB` }))),
-      h(ProgressBar, { value: used / quota }));
-  })));
+  const [q, setQ] = useState(p.quota);
+  return h('div', null, h(Section, { title: t('tab.storage') },
+    h(Text, { tone: 'muted' }, t('stor.help')), h('div', { style: { height: 12 } }),
+    h(Stack, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: t('stor.limit', { name: t(`stor.${k}`) }) },
+      h(Input, { type: 'number', min: 0, value: String(q[k]), onChange: (e) => setQ({ ...q, [k]: Number(e.target.value) || 0 }) }))),
+      h('div', null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { quota: q }); await reload(); api.toast.success(t('people.saved')); }) }, t('stor.save'))))));
 }
 
-function Danger({ api, p, remove }) {
+function Danger({ api, svc, p, act, gone }) {
   const t = api.i18n.t;
   const [typed, setTyped] = useState('');
-  const [now, setNow] = useState(false);
   return h(Section, { title: t('danger.title') },
     h(Text, { tone: 'muted' }, t('danger.text')), h('div', { style: { height: 12 } }),
     h(Stack, null,
       h(Field, { label: t('danger.type') }, h(Input, { value: typed, onChange: (e) => setTyped(e.target.value), placeholder: p.uid })),
-      h(Checkbox, { checked: now, onChange: setNow, label: t('danger.now') }),
-      h('div', null, h(Button, { variant: 'destructive', disabled: typed !== p.uid, onClick: remove }, t('danger.delete', { name: p.name })))));
+      h('div', null, h(Button, { variant: 'destructive', disabled: typed !== p.uid, onClick: act(async () => { await svc.remove(p.uid, typed); api.toast.success(t('danger.done')); await gone(); }) }, t('danger.delete', { name: p.name })))));
 }
 
-function Invite({ api, narrow, openMenu, onClose, onSent }) {
+function Invite({ api, svc, narrow, onClose, onDone }) {
   const t = api.i18n.t;
-  const [f, setF] = useState({ first: '', last: '', uid: '', outside: '', groups: ['mail', 'files', 'konbi'], mail: 2, drive: 5, photos: 5 });
-  const set = (c) => setF((x) => ({ ...x, ...c }));
-  const uid = f.uid || `${f.first}.${f.last}`.toLowerCase().replace(/[^a-z0-9.]/g, '').replace(/^\.|\.$/g, '');
-  const ok = f.first && f.last && uid && /^\S+@\S+\.\S+$/.test(f.outside);
-  const send = () => onSent({ uid, name: `${f.first} ${f.last}`, outside: f.outside, state: 'invited', groups: f.groups, aliases: [], last: null, invited: new Date().toISOString().slice(0, 10),
-    quota: { mail: [0, f.mail], drive: [0, f.drive], photos: [0, f.photos] }, steps: { ldap: 'done', mail: 'done', drive: 'done', photos: 'done', invite: 'done' } });
+  const defaults = useLoad(() => svc.defaults(), [svc]);
+  const groupsState = useLoad(() => svc.groups(), [svc]);
+  const [f, setF] = useState(null);
+  const d = defaults.data;
+  const form = f || (d ? { first: '', last: '', uid: '', outside: '', groups: d.groups, quota: d.quota } : null);
+  const set = (c) => setF({ ...form, ...c });
+  if (!form) return h(Loaded, { api, state: defaults }, () => null);
+  const uid = form.uid || `${form.first}.${form.last}`.toLowerCase().replace(/[^a-z0-9.]/g, '').replace(/^\.|\.$/g, '');
+  const ok = form.first && form.last && uid && /^\S+@\S+\.\S+$/.test(form.outside);
+  const names = (groupsState.data || []).filter((g) => !g.system).map((g) => g.name);
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Header, { api, title: t('inv.title'), narrow, openMenu }, h(Button, { variant: 'secondary', onClick: onClose }, t('inv.cancel'))),
+    h(Header, { title: t('inv.title') }, h(Button, { variant: 'secondary', onClick: onClose }, t('inv.cancel'))),
     h('div', { style: { overflowY: 'auto', flex: 1, padding: '8px 16px 24px', maxWidth: 560 } },
       h(Stack, null,
-        h(Row, null, h(Field, { label: t('inv.first') }, h(Input, { value: f.first, onChange: (e) => set({ first: e.target.value }) })), h(Field, { label: t('inv.last') }, h(Input, { value: f.last, onChange: (e) => set({ last: e.target.value }) }))),
-        h(Field, { label: t('inv.username'), hint: t('inv.usernameHelp', { address: `${uid || '…'}@${DOMAIN}` }) }, h(Input, { value: f.uid, onChange: (e) => set({ uid: e.target.value }), placeholder: uid })),
-        h(Field, { label: t('inv.outside'), hint: t('inv.outsideHelp') }, h(Input, { value: f.outside, onChange: (e) => set({ outside: e.target.value }), placeholder: 'name@example.org' })),
-        h(Section, { title: t('inv.groups') }, h(GroupChecks, { api, value: f.groups, onChange: (groups) => set({ groups }) })),
+        h(Row, null, h(Field, { label: t('inv.first') }, h(Input, { value: form.first, onChange: (e) => set({ first: e.target.value }) })), h(Field, { label: t('inv.last') }, h(Input, { value: form.last, onChange: (e) => set({ last: e.target.value }) }))),
+        h(Field, { label: t('inv.username'), hint: t('inv.usernameHelp', { address: `${uid || '…'}@${(d && d.domain) || ''}` }) }, h(Input, { value: form.uid, onChange: (e) => set({ uid: e.target.value }), placeholder: uid })),
+        h(Field, { label: t('inv.outside'), hint: t('inv.outsideHelp') }, h(Input, { value: form.outside, onChange: (e) => set({ outside: e.target.value }), placeholder: 'name@example.org' })),
+        h(Section, { title: t('inv.groups') }, h(GroupChecks, { api, value: form.groups, onChange: (groups) => set({ groups }), groups: names.length ? names : GROUPS })),
         h(Section, { title: t('inv.quotas') },
-          h(Row, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: `${t(`stor.${k}`)} (GB)` }, h(Input, { type: 'number', value: String(f[k]), onChange: (e) => set({ [k]: Number(e.target.value) || 0 }) }))))),
-        ok ? h(Text, { tone: 'muted' }, t('inv.sentTo', { address: f.outside })) : null,
-        h('div', null, h(Button, { variant: 'primary', disabled: !ok, onClick: send }, t('inv.send'))))));
+          h(Row, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: `${t(`stor.${k}`)} (GB)` }, h(Input, { type: 'number', min: 0, value: String(form.quota[k]), onChange: (e) => set({ quota: { ...form.quota, [k]: Number(e.target.value) || 0 } }) }))))),
+        h('div', null, h(Button, { variant: 'primary', disabled: !ok, onClick: () => onDone({ first: form.first, last: form.last, uid: form.uid || undefined, outside: form.outside, groups: form.groups, quota: form.quota }) }, t('inv.send'))))));
 }

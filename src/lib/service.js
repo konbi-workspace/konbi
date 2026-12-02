@@ -1,0 +1,42 @@
+// The Admin service (sftpgo-hooks admin_service.py, port 8005) through Bulwark's proxy.
+const CREDENTIAL = 'service';
+
+export async function adminService(api) {
+  let list = [];
+  try { list = await api.proxy.accounts(); } catch { return null; }
+  const a = Array.isArray(list) ? list.find((x) => x.credentialId === CREDENTIAL) : null;
+  if (!a?.connected || !a.origin) return null;
+  const base = String(a.origin).replace(/\/+$/, '');
+  const call = async (method, path, body) => {
+    const init = { method, responseType: 'text' };
+    if (body !== undefined) { init.body = JSON.stringify(body); init.headers = { 'Content-Type': 'application/json' }; }
+    const res = await api.proxy.fetch(CREDENTIAL, base + path, init);
+    if (res?.proxyError) throw new Error(res.proxyError);
+    let data = null;
+    try { data = res?.body ? JSON.parse(res.body) : null; } catch { /* empty */ }
+    if (!res || res.status >= 400) throw Object.assign(new Error(data?.error || `HTTP ${res?.status}`), { code: data?.error, status: res?.status });
+    return data;
+  };
+  const one = (uid, rest = '') => `/admin/people/${encodeURIComponent(uid)}${rest}`;
+  return {
+    whoami: () => call('GET', '/admin/whoami'),
+    people: () => call('GET', '/admin/people'),
+    invite: (f) => call('POST', '/admin/people', f),
+    update: (uid, f) => call('PUT', one(uid), f),
+    disable: (uid) => call('POST', one(uid, '/disable')),
+    enable: (uid) => call('POST', one(uid, '/enable')),
+    newLink: (uid) => call('POST', one(uid, '/invite')),
+    retry: (uid) => call('POST', one(uid, '/retry')),
+    remove: (uid, confirm) => call('DELETE', one(uid), { confirm }),
+    groups: () => call('GET', '/admin/groups'),
+    defaults: () => call('GET', '/admin/defaults'),
+    setDefaults: (d) => call('PUT', '/admin/defaults', d),
+    journal: () => call('GET', '/admin/journal'),
+  };
+}
+
+/** A readable message for an error of the service. */
+export function errorText(t, e) {
+  const k = `err.${e?.code}`; const v = t(k);
+  return v && v !== k ? v : t('err.other', { message: e?.message || '?' });
+}
