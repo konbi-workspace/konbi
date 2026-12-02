@@ -324,6 +324,21 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     () => pluginOffersForSlot('settings-page'),
     () => pluginOffersForSlot('settings-page'),
   );
+  // konbi: a settings page whose plugin has a shouldShow that says no (Admin, for people who
+  // aren't administrators) gets no entry in the menu either, not an empty page.
+  const [pageShown, setPageShown] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    let live = true;
+    for (const offer of pluginPageOffers) {
+      if (!offer.hasShouldShow) continue;
+      const active = getActivePlugin(offer.pluginId);
+      if (!active) continue;
+      active.background.evaluateShouldShow('settings-page', {})
+        .then((show) => { if (live) setPageShown((prev) => (prev[offer.pluginId] === show ? prev : { ...prev, [offer.pluginId]: show })); })
+        .catch(() => { if (live) setPageShown((prev) => ({ ...prev, [offer.pluginId]: false })); });
+    }
+    return () => { live = false; };
+  }, [pluginPageOffers]);
   const pluginPageIds = useMemo(() => new Set(pluginPageOffers.map((offer) => offer.pluginId)), [pluginPageOffers]);
   const pluginSectionIds = useMemo(() => new Set(pluginSettingsOffers.map((offer) => offer.pluginId)), [pluginSettingsOffers]);
   // Consume the one-shot deep-link key so a section gear only steers this one
@@ -784,7 +799,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     // plugin that offers one, and an entry for each plugin that offers only a
     // `settings-section` slot (e.g. S/MIME key & certificate manager). A plugin
     // with both gets the page entry only, with the section on its page.
-    ...pluginPageOffers.map((offer): TabDef => ({
+    ...pluginPageOffers.filter((offer) => !offer.hasShouldShow || pageShown[offer.pluginId] === true).map((offer): TabDef => ({
       id: `${PLUGIN_PAGE_PREFIX}${offer.pluginId}` as PluginPageTabId,
       label: getActivePlugin(offer.pluginId)?.plugin.name || offer.pluginId,
       icon: Puzzle,
