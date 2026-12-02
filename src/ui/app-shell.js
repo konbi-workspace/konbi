@@ -37,9 +37,11 @@ const styles = {
   // Never sideways: rows shrink and names end in an ellipsis (full path on hover).
   scroll: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0', minWidth: 0 },
   group: {
-    display: 'flex', alignItems: 'center', gap: 4, padding: '12px 14px 4px', fontSize: 12,
-    color: 'var(--color-muted-foreground)', background: 'none', border: 0, width: '100%', cursor: 'pointer', textAlign: 'start',
+    // As Mail's section titles: 14 px, semibold, the foreground colour, 20 px above (12 for the first).
+    display: 'flex', alignItems: 'center', gap: 6, padding: '20px 12px 4px', fontSize: 14, fontWeight: 600, lineHeight: '20px',
+    fontFamily: 'inherit', color: 'var(--color-foreground)', background: 'none', border: 0, width: '100%', cursor: 'pointer', textAlign: 'start',
   },
+  groupFirst: { paddingTop: 12 },
   row: (active, indent) => ({
     display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, boxSizing: 'border-box', overflow: 'hidden', border: 0, cursor: 'pointer', textAlign: 'start',
     padding: `7px 12px 7px ${indent ? 26 : 14}px`, fontSize: 14,
@@ -148,9 +150,9 @@ function FolderTree({ api, tree, active, homeActive, onHome, onOpen, onMove, sha
     h('div', { role: 'group' }, rows.map(row)));
 }
 
-function Group({ label, open, onToggle, children }) {
+function Group({ label, open, onToggle, first = false, children }) {
   return h('div', null,
-    h('button', { type: 'button', style: styles.group, onClick: onToggle, 'aria-expanded': open },
+    h('button', { type: 'button', style: first ? { ...styles.group, ...styles.groupFirst } : styles.group, onClick: onToggle, 'aria-expanded': open },
       h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'xs' }), label),
     open ? children : null);
 }
@@ -261,7 +263,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       h('span', { style: { flex: 1 } }, t('page.title')),
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
-      h(Group, { label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
+      h(Group, { first: true, label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
         h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove, sharedPaths })),
       sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
         sharedFolders.map((folder) => h(NavRow, {

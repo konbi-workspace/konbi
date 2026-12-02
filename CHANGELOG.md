@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.3 (2026-12-02)
+
+- The sidebar's section titles (My files, Shared with me, Links) look like Mail's: 14 px, semibold, in the text colour.
+
 ## 0.34.2 (2026-12-02)
 
 - Shared folders have a separate **Shared with me** list; they no longer appear in Home or personal folder listings.
