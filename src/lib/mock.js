@@ -12,9 +12,13 @@ export const GROUP_LIST = [
   { id: 'files', members: 3, folder: null, album: null },
   { id: 'mail', members: 4, folder: null, album: null },
 ];
+// kind: invite | account | access | storage | disable | delete | failure. `who` is the administrator.
 export const JOURNAL = [
-  ['2026-12-02 09:12', 'lip', 'invited marie (marie.dupont@example.fr)'],
-  ['2026-12-02 09:12', 'lip', 'Drive account for marie: failed (retry offered)'],
-  ['2026-12-01 18:40', 'lip', 'disabled sophie'],
-  ['2026-11-28 10:03', 'lip', 'invited jean (jean.martin@example.com)'],
+  { at: '2026-12-02 09:12', who: 'lip', kind: 'failure', target: 'marie', text: 'Drive account failed: SFTPGo answered 503 (retry offered)' },
+  { at: '2026-12-02 09:12', who: 'lip', kind: 'invite', target: 'marie', text: 'invited, invitation sent to marie.dupont@example.fr' },
+  { at: '2026-12-01 18:40', who: 'lip', kind: 'disable', target: 'sophie', text: 'disabled; sessions and app passwords ended' },
+  { at: '2026-12-01 16:05', who: 'lip', kind: 'storage', target: 'jean', text: 'Photos space changed from 2 GB to 5 GB' },
+  { at: '2026-12-01 16:02', who: 'lip', kind: 'access', target: 'jean', text: 'added to group konbi; address j.martin@konbi.cc added' },
+  { at: '2026-11-28 10:03', who: 'lip', kind: 'invite', target: 'jean', text: 'invited, invitation sent to jean.martin@example.com' },
+  { at: '2026-11-26 14:20', who: 'lip', kind: 'account', target: 'lip', text: 'first administrator made by the install' },
 ];

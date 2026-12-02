@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Admin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "konbi",
   "description": "Admin: invite people, set up their accounts and manage them, in Settings. For the server's administrators only. (Mock-up: sample data, nothing is saved.)",
   "type": "ui-extension",
@@ -40,7 +40,8 @@
       "inv.sentTo": "The invitation is sent to {address} and lasts 7 days.",
       "groups.members": "{count} members", "groups.folder": "Shared folder", "groups.album": "Album", "groups.new": "New group",
       "defaults.groups": "Groups for a new person", "defaults.quotas": "Space for a new person", "defaults.invitation": "The invitation", "defaults.days": "Lasts (days)",
-      "journal.empty": "Nothing yet.",
+      "journal.empty": "Nothing found", "journal.emptyHint": "No entry matches. Clear the filter or the search.", "journal.search": "Search the journal", "journal.kind": "Kind of change", "journal.note": "Every change made here is written before it is made, and can't be edited or removed. The last 500 are shown.",
+      "journal.kind.all": "All", "journal.kind.invite": "Invitations", "journal.kind.account": "Accounts", "journal.kind.access": "Access", "journal.kind.storage": "Space", "journal.kind.disable": "Disabled", "journal.kind.delete": "Deleted", "journal.kind.failure": "Failures",
       "last": "You are the last administrator: this can't be done."
     }
   }
