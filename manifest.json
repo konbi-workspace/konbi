@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Admin",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "konbi",
   "description": "Admin: invite people, set up their accounts and manage them, in Settings. For the server's administrators only.",
   "type": "ui-extension",
@@ -139,15 +139,26 @@
       "acc.sendLink": "New link to choose a password",
       "acc.enabled": "Enabled. A new link is ready.",
       "acc.disabled": "Disabled.",
-      "stor.help": "Limits for this person. They are recorded now; the servers enforce them later.",
+      "stor.help": "One space for everything this person keeps. The servers are kept in line every few minutes, so a person can pass it only briefly.",
       "stor.limit": "{name} limit (GB)",
-      "stor.save": "Save the limits",
+      "stor.save": "Save the space",
       "danger.done": "Deleted.",
       "defaults.saved": "Saved.",
       "groups.system": "System",
       "groups.empty": "No groups.",
       "link.write": "Write the invitation",
-      "link.orCopy": "Or copy the link"
+      "link.orCopy": "Or copy the link",
+      "stor.total": "Space for mail, files and photos together (GB)",
+      "stor.used": "{used} of {total} GB used",
+      "stor.mailUnknown": "Mail isn't counted yet.",
+      "stor.updated": "Measured {at}",
+      "stor.notMeasured": "Not measured yet.",
+      "stor.files": "Files",
+      "stor.photosShort": "Photos",
+      "err.bad space": "Enter a space between 0.1 and 1000 GB.",
+      "inv.space": "Space for mail, files and photos together (GB)",
+      "defaults.space": "Space (GB)",
+      "stor.noLimit": "No space is set for this person: nothing limits them. Set one below."
     }
   },
   "credentials": {

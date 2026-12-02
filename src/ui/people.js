@@ -126,14 +126,27 @@ function Access({ api, svc, p, act, reload }) {
     h(Section, null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { groups, aliases }); await reload(); api.toast.success(t('people.saved')); }) }, t('access.save'))));
 }
 
+const GB = 1024 ** 3;
+const gb = (bytes) => Math.round((bytes / GB) * 10) / 10;
+
 function Storage({ api, svc, p, act, reload }) {
   const t = api.i18n.t;
-  const [q, setQ] = useState(p.quota);
+  const [total, setTotal] = useState(p.space.total || 5);
+  const { used } = p.space;
+  const known = ['drive', 'photos'].filter((k) => typeof used[k] === 'number');
+  const sum = known.reduce((n, k) => n + used[k], 0);
   return h('div', null, h(Section, { title: t('tab.storage') },
+    known.length && p.space.total ? h('div', null,
+      h('div', { style: { fontSize: 14, marginBottom: 6 } }, t('stor.used', { used: gb(sum), total: p.space.total })),
+      h(ProgressBar, { value: Math.min(1, sum / (p.space.total * GB)), label: t('tab.storage') }),
+      h('div', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', marginTop: 6 } },
+        `${t('stor.files')} ${gb(used.drive || 0)} GB · ${t('stor.photosShort')} ${gb(used.photos || 0)} GB · ${t('stor.mailUnknown')}` + (p.space.at ? ` · ${t('stor.updated', { at: p.space.at })}` : '')))
+      : h(Text, { tone: 'muted' }, p.space.total ? t('stor.notMeasured') : t('stor.noLimit')),
+    h('div', { style: { height: 20 } }),
     h(Text, { tone: 'muted' }, t('stor.help')), h('div', { style: { height: 12 } }),
-    h(Stack, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: t('stor.limit', { name: t(`stor.${k}`) }) },
-      h(Input, { type: 'number', min: 0, value: String(q[k]), onChange: (e) => setQ({ ...q, [k]: Number(e.target.value) || 0 }) }))),
-      h('div', null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { quota: q }); await reload(); api.toast.success(t('people.saved')); }) }, t('stor.save'))))));
+    h(Stack, null,
+      h(Field, { label: t('stor.total') }, h(Input, { type: 'number', min: 0.1, step: 0.5, value: String(total), onChange: (e) => setTotal(Number(e.target.value) || 0) })),
+      h('div', null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { total }); await reload(); api.toast.success(t('people.saved')); }) }, t('stor.save'))))));
 }
 
 function Danger({ api, svc, p, act, gone }) {
@@ -152,7 +165,7 @@ function Invite({ api, svc, narrow, onClose, onDone }) {
   const groupsState = useLoad(() => svc.groups(), [svc]);
   const [f, setF] = useState(null);
   const d = defaults.data;
-  const form = f || (d ? { first: '', last: '', uid: '', outside: '', groups: d.groups, quota: d.quota } : null);
+  const form = f || (d ? { first: '', last: '', uid: '', outside: '', groups: d.groups, total: d.total } : null);
   const set = (c) => setF({ ...form, ...c });
   if (!form) return h(Loaded, { api, state: defaults }, () => null);
   const uid = form.uid || `${form.first}.${form.last}`.toLowerCase().replace(/[^a-z0-9.]/g, '').replace(/^\.|\.$/g, '');
@@ -166,7 +179,6 @@ function Invite({ api, svc, narrow, onClose, onDone }) {
         h(Field, { label: t('inv.username'), hint: t('inv.usernameHelp', { address: `${uid || '…'}@${(d && d.domain) || ''}` }) }, h(Input, { value: form.uid, onChange: (e) => set({ uid: e.target.value }), placeholder: uid })),
         h(Field, { label: t('inv.outside'), hint: t('inv.outsideHelp') }, h(Input, { value: form.outside, onChange: (e) => set({ outside: e.target.value }), placeholder: 'name@example.org' })),
         h(Section, { title: t('inv.groups') }, h(GroupChecks, { api, value: form.groups, onChange: (groups) => set({ groups }), groups: names.length ? names : GROUPS })),
-        h(Section, { title: t('inv.quotas') },
-          h(Row, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: `${t(`stor.${k}`)} (GB)` }, h(Input, { type: 'number', min: 0, value: String(form.quota[k]), onChange: (e) => set({ quota: { ...form.quota, [k]: Number(e.target.value) || 0 } }) }))))),
-        h('div', null, h(Button, { variant: 'primary', disabled: !ok, onClick: () => onDone({ first: form.first, last: form.last, uid: form.uid || undefined, outside: form.outside, groups: form.groups, quota: form.quota }) }, t('inv.send'))))));
+        h(Field, { label: t('inv.space') }, h(Input, { type: 'number', min: 0.1, step: 0.5, value: String(form.total), onChange: (e) => set({ total: Number(e.target.value) || 0 }) })),
+        h('div', null, h(Button, { variant: 'primary', disabled: !ok, onClick: () => onDone({ first: form.first, last: form.last, uid: form.uid || undefined, outside: form.outside, groups: form.groups, total: form.total }) }, t('inv.send'))))));
 }

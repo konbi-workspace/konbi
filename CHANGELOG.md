@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 (2026-12-02)
+
+- One space for mail, files and photos together (5 GB by default), set per person and in Defaults. Storage shows what is used (files and photos; mail is not counted yet) and the servers' limits follow every few minutes.
+
 ## 0.4.0 (2026-12-02)
 
 - The invitation is the administrator's own message: "Write the invitation" opens the webmail's composer with the text and the link, addressed to the person's outside address, and the administrator sends it from their own address. The link can still be copied.

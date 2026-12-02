@@ -24,7 +24,7 @@ export function DefaultsView({ api, svc }) {
     const save = async () => { try { await svc.setDefaults(v); setEdit(null); await state.reload(); api.toast.success(t('defaults.saved')); } catch (e) { api.toast.error(errorText(t, e)); } };
     return h('div', { style: { maxWidth: 560 } },
       h(Section, { title: t('defaults.groups') }, h(GroupChecks, { api, value: v.groups, onChange: (groups) => setEdit({ ...v, groups }), groups: names.length ? names : ['mail', 'files', 'konbi'] })),
-      h(Section, { title: t('defaults.quotas') }, h(Stack, null, ['mail', 'drive', 'photos'].map((k) => h(Field, { key: k, label: `${t(`stor.${k}`)} (GB)` }, h(Input, { type: 'number', min: 0, value: String(v.quota[k]), onChange: (e) => setEdit({ ...v, quota: { ...v.quota, [k]: Number(e.target.value) || 0 } }) }))))),
+      h(Section, { title: t('defaults.quotas') }, h(Field, { label: t('defaults.space') }, h(Input, { type: 'number', min: 0.1, step: 0.5, value: String(v.total), onChange: (e) => setEdit({ ...v, total: Number(e.target.value) || 0 }) }))),
       h(Section, { title: t('defaults.invitation') }, h(Field, { label: t('defaults.days') }, h(Input, { type: 'number', min: 1, max: 30, value: String(v.inviteDays), onChange: (e) => setEdit({ ...v, inviteDays: Number(e.target.value) || 1 }) }))),
       h(Section, null, h(Button, { variant: 'primary', disabled: !edit, onClick: save }, t('access.save'))));
   });
