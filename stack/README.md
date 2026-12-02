@@ -47,12 +47,12 @@ for them. The mail domain is `konbi.test`, so no mail leaves the stack.
 - **SFTPGo** accounts are created on first login for members of `files`, by `sftpgo-hooks`
   (P1). Someone who leaves `files` is disabled on their next login.
 - **Group folders:** every LLDAP group a person belongs to (except `mail`, `files`, `lldap_*`)
-  is a shared folder at the top of their Drive (`/konbi`; each person may move it into a folder of their own), one storage for all members
+  is a shared folder in Drive's separate **Shared with me** list (`/konbi`; each person may move it into a folder of their own), one storage for all members
   (`/srv/sftpgo/groups/<group>`, SFTPGo folder `group-<group>`). The hooks keep them in line
   with LLDAP at each login and every minute (Drive's API key skips the login hooks). A new
   group whose name was another folder's gets the directory `<name> (2)`.
-- **Where shared folders appear** (wiki decision 58): at the top of Drive, or wherever each
-  person moved them. `sftpgo-hooks/places.py` keeps that per person (`shared-places.json` in
+- **Where shared folders appear** (wiki decision 58): in Drive's separate **Shared with me**
+  list, at the top of their SFTPGo path or wherever each person moved them. `sftpgo-hooks/places.py` keeps that per person (`shared-places.json` in
   `hooks-state`) and sets it as the virtual path on their SFTPGo user; SFTPGo refuses those
   moves itself, so Drive asks `POST /drive/move` (and `GET /drive/shared`) on port 8004,
   with the key `drive/projects`. To check the folder moved into, `sftpgo-hooks` mounts
