@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 (2026-12-02)
+
+- The full-screen viewer uses the theme's colours and the kit's icons (heart, info, plus, link, mail, download, trash, close, arrows) instead of text symbols and emoji.
+
 ## 1.5.1 (2026-12-01)
 
 - The phone's upload button stays round under themes that restyle buttons (Aurora Glass). The theme's gradient and glow reach it with webmail konbi27 or later.

@@ -4,11 +4,15 @@
 // add to album, share, download, archive, delete (or restore in the trash).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Text } from '@plugin-host/ui';
+import { Icon, Text } from '@plugin-host/ui';
 import { MAX_BUFFERED_BYTES } from '../lib/immich.js';
 import { formatBytes } from '../lib/format.js';
 
-const btn = { minWidth: 40, height: 40, padding: '0 10px', borderRadius: 20, border: 0, background: 'rgba(255,255,255,.12)', color: '#fff', fontSize: 15, cursor: 'pointer', font: 'inherit' };
+// The theme's own colours (the Aurora/Neon skins included), not fixed greys; the icons are the
+// kit's (Tabler), like the rest of the app.
+const btn = { minWidth: 40, height: 40, padding: '0 10px', borderRadius: 20, border: '1px solid var(--color-border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+  background: 'color-mix(in srgb, var(--color-card) 85%, transparent)', color: 'var(--color-foreground)', fontSize: 15, cursor: 'pointer', font: 'inherit' };
+const icon = (name, color) => h('span', { style: { display: 'flex', color } }, h(Icon, { name, size: 'md' }));
 
 export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) {
   const t = api.i18n.t;
@@ -80,13 +84,13 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   const nav = (label, side, to) => h('button', {
     type: 'button', 'aria-label': label, onClick: () => onIndex(to), disabled: to < 0 || to >= list.length,
     style: { position: 'absolute', [side]: 12, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, borderRadius: 22, border: 0,
-      background: 'rgba(255,255,255,.15)', color: '#fff', fontSize: 22, cursor: 'pointer', opacity: to < 0 || to >= list.length ? 0.3 : 1, zIndex: 1 },
-  }, side === 'left' ? '‹' : '›');
+      background: 'color-mix(in srgb, var(--color-card) 85%, transparent)', border: '1px solid var(--color-border)', color: 'var(--color-foreground)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer', opacity: to < 0 || to >= list.length ? 0.3 : 1, zIndex: 1 },
+  }, icon(side === 'left' ? 'chevron-left' : 'chevron-right'));
   const tool = (label, text, onClick, extra = {}) => h('button', { type: 'button', 'aria-label': label, title: label, onClick, style: btn, ...extra }, text);
 
   return h('div', {
     role: 'dialog', 'aria-modal': 'true', 'data-testid': 'photo-viewer',
-    style: { position: 'fixed', inset: 0, zIndex: 50, background: '#0b0c0e', display: 'flex' },
+    style: { position: 'fixed', inset: 0, zIndex: 50, background: 'var(--color-background)', color: 'var(--color-foreground)', display: 'flex' },
     onTouchStart: (e) => { touch.current = e.touches[0]?.clientX ?? null; },
     onTouchEnd: (e) => {
       const x0 = touch.current; const x1 = e.changedTouches[0]?.clientX;
@@ -96,22 +100,22 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   },
     h('div', { style: { position: 'relative', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 } },
       h('div', { style: { position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, justifyContent: 'flex-end', zIndex: 2, flexWrap: 'wrap' } },
-        tool(fav ? t('viewer.unfavorite') : t('viewer.favorite'), fav ? '♥' : '♡', toggleFav, { 'data-testid': 'viewer-favorite', 'aria-pressed': fav }),
-        tool(t('viewer.info'), 'ⓘ', () => setPanel((p) => !p), { 'data-testid': 'viewer-info' }),
-        actions?.addToAlbum && !trash ? tool(t('sel.addToAlbum'), '＋', () => actions.addToAlbum([asset.id])) : null,
-        actions?.share && !trash ? tool(t('sel.share'), '🔗', () => actions.share([asset.id])) : null,
-        actions?.attach && !trash ? tool(t('sel.attach'), '✉', () => actions.attach([asset.id])) : null,
-        actions?.download ? tool(t('sel.download'), '⤓', () => actions.download([asset.id])) : null,
-        trash ? tool(t('sel.restore'), '↺', restore, { 'data-testid': 'viewer-restore' }) : tool(t('sel.delete'), '🗑', del, { 'data-testid': 'viewer-delete' }),
-        tool(t('viewer.close'), '×', onClose, { style: { ...btn, fontSize: 20 } })),
+        tool(fav ? t('viewer.unfavorite') : t('viewer.favorite'), icon('heart', fav ? 'var(--color-destructive)' : undefined), toggleFav, { 'data-testid': 'viewer-favorite', 'aria-pressed': fav }),
+        tool(t('viewer.info'), icon('info-circle'), () => setPanel((p) => !p), { 'data-testid': 'viewer-info' }),
+        actions?.addToAlbum && !trash ? tool(t('sel.addToAlbum'), icon('plus'), () => actions.addToAlbum([asset.id])) : null,
+        actions?.share && !trash ? tool(t('sel.share'), icon('link'), () => actions.share([asset.id])) : null,
+        actions?.attach && !trash ? tool(t('sel.attach'), icon('mail'), () => actions.attach([asset.id])) : null,
+        actions?.download ? tool(t('sel.download'), icon('download'), () => actions.download([asset.id])) : null,
+        trash ? tool(t('sel.restore'), icon('arrow-back-up'), restore, { 'data-testid': 'viewer-restore' }) : tool(t('sel.delete'), icon('trash'), del, { 'data-testid': 'viewer-delete' }),
+        tool(t('viewer.close'), icon('x'), onClose)),
       nav(t('viewer.prev'), 'left', index - 1),
       nav(t('viewer.next'), 'right', index + 1),
       !media ? h(Text, { tone: 'muted' }, '…')
-        : media.error ? h('div', { style: { color: '#eee', padding: 24, textAlign: 'center' } }, h('div', null, media.error),
+        : media.error ? h('div', { style: { color: 'var(--color-foreground)', padding: 24, textAlign: 'center' } }, h('div', null, media.error),
             actions?.origin ? h('button', { type: 'button', onClick: () => void api.ui.openExternalUrl(`${actions.origin}/photos/${asset.id}`), style: { ...btn, marginTop: 14, padding: '0 16px' } }, t('viewer.openInImmich')) : null)
         : media.video ? h('video', { src: media.url, controls: true, autoPlay: true, 'data-testid': 'photo-video', 'data-bytes': media.bytes, style: { maxWidth: '92%', maxHeight: '84%' } })
         : h('img', { src: media.url, alt: info?.originalFileName || '', 'data-testid': 'photo-full', style: { maxWidth: '92%', maxHeight: '84%', objectFit: 'contain' } }),
-      asset.date ? h('div', { style: { position: 'absolute', bottom: 14, left: 0, right: 0, textAlign: 'center', color: '#ccc', fontSize: 13 } },
+      asset.date ? h('div', { style: { position: 'absolute', bottom: 14, left: 0, right: 0, textAlign: 'center', color: 'var(--color-muted-foreground)', fontSize: 13 } },
         new Date(asset.date).toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' })) : null),
     panel ? h(InfoPanel, { api, immich, info, onChanged: actions?.changed }) : null);
 }
@@ -124,7 +128,7 @@ function InfoPanel({ api, immich, info, onChanged }) {
   const e = info.exifInfo || {};
   const place = [e.city, e.state, e.country].filter(Boolean).join(', ');
   const camera = [e.make, e.model].filter(Boolean).join(' ');
-  const row = (label, value) => (value ? h('div', { style: { marginBottom: 12 } }, h('div', { style: { fontSize: 12, color: '#999' } }, label), h('div', null, value)) : null);
+  const row = (label, value) => (value ? h('div', { style: { marginBottom: 12 } }, h('div', { style: { fontSize: 12, color: 'var(--color-muted-foreground)' } }, label), h('div', null, value)) : null);
   const saveDesc = async () => {
     if (desc === (e.description || '')) return;
     try { await immich.updateOne(info.id, { description: desc }); onChanged?.(); } catch (err) { api.toast.error(err.message); }
@@ -133,7 +137,7 @@ function InfoPanel({ api, immich, info, onChanged }) {
     h('div', { style: { fontWeight: 600, marginBottom: 16 } }, t('viewer.info')),
     h('textarea', {
       value: desc, placeholder: t('info.addDescription'), rows: 2, onChange: (ev) => setDesc(ev.target.value), onBlur: saveDesc,
-      style: { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.08)', color: '#eee', border: '1px solid #444', borderRadius: 6, padding: 8, font: 'inherit', marginBottom: 16, resize: 'vertical' },
+      style: { width: '100%', boxSizing: 'border-box', background: 'var(--color-background)', color: 'var(--color-foreground)', border: '1px solid var(--color-border)', borderRadius: 6, padding: 8, font: 'inherit', marginBottom: 16, resize: 'vertical' },
     }),
     row(t('info.date'), info.localDateTime ? new Date(info.localDateTime).toLocaleString(api.i18n.getLocale?.() || undefined, { dateStyle: 'long', timeStyle: 'short' }) : null),
     row(t('info.file'), [info.originalFileName, e.exifImageWidth && e.exifImageHeight ? `${e.exifImageWidth} × ${e.exifImageHeight}` : null, e.fileSizeInByte ? formatBytes(e.fileSizeInByte) : null].filter(Boolean).join(' · ')),
@@ -141,4 +145,4 @@ function InfoPanel({ api, immich, info, onChanged }) {
     row(t('info.place'), place));
 }
 
-const panelStyle = { width: 300, flex: 'none', background: '#16181c', color: '#ddd', padding: 16, overflowY: 'auto', fontSize: 14, borderInlineStart: '1px solid #2a2d33' };
+const panelStyle = { width: 300, flex: 'none', background: 'var(--color-card)', color: 'var(--color-card-foreground, var(--color-foreground))', padding: 16, overflowY: 'auto', fontSize: 14, borderInlineStart: '1px solid var(--color-border)' };
