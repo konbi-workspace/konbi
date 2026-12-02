@@ -8,6 +8,7 @@ the signature and age, that the person may use the app (LLDAP), and answers
   drive/sftpgo    a user-scope SFTPGo API key (connect.issue_key)
   drive/projects  a key of konbi's service for Drive on port 8004 (drive_service.py)
   photos/immich   an Immich key with the Photos plugin's permissions (immich_connect)
+  admin/service   a key of the Admin service on port 8005 (admin_service.py), for members of lldap_admin only
 """
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,6 +30,9 @@ def backends():
         out["photos/immich"] = (im.issue, photos, im.public)
     import drive_service as ds
     out["drive/projects"] = (ds.issue, lambda info: bool(info[1]), ds.ORIGIN)   # Drive: shared folders
+    import admin_keys
+    from hooks import is_admin_dn
+    out["admin/service"] = (admin_keys.issue, lambda info: is_admin_dn(info[0]), admin_keys.ORIGIN)   # Admin: administrators only
     return out
 
 def uid_of(username, owners=uids_of_mail):

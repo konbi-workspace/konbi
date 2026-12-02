@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 RUN pip install --no-cache-dir ldap3==2.9.1
-COPY hooks.py key_routes.py connect.py immich_connect.py provision.py group_albums.py drive_service.py places.py /app/
+COPY hooks.py key_routes.py connect.py immich_connect.py provision.py group_albums.py drive_service.py places.py admin_keys.py admin_service.py admin_lldap.py admin_store.py /app/
 RUN mkdir -p /state && chown 65534 /state
 USER 65534
-EXPOSE 8000 8003 8004
+EXPOSE 8000 8003 8004 8005 8006
 CMD ["python", "-u", "/app/hooks.py"]

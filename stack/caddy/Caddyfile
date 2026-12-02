@@ -37,7 +37,13 @@ mail.{$BASE_DOMAIN} {
 	import icon /icon-maskable-light-512x512.png maskable-light-512.png
 	import icon /icon-maskable-dark-192x192.png maskable-dark-192.png
 	import icon /icon-maskable-dark-512x512.png maskable-dark-512.png
-	reverse_proxy bulwark:3000
+	# The page behind an invitation link (admin-service, port 8006): choose a password.
+	handle /invite/* {
+		reverse_proxy admin-service:8006
+	}
+	handle {
+		reverse_proxy bulwark:3000
+	}
 }
 
 stalwart.{$BASE_DOMAIN} {

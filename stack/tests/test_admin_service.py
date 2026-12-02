@@ -1,0 +1,144 @@
+"""The Admin service (sftpgo-hooks admin_service.py), with LLDAP and the other servers faked:
+  docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_admin_service.py"""
+import http.client, json, os, sys, tempfile, threading, unittest
+from http.server import ThreadingHTTPServer
+from unittest import mock
+sys.path.insert(0, "/app")
+os.environ.setdefault("MAIL_DOMAIN", "konbi.test")
+import admin_service as svc, admin_store as store
+from admin_lldap import Error
+
+class FakeLdap:
+    def __init__(self):
+        self.users = {}; self.gid = {"mail": 1, "files": 2, "konbi": 3, "lldap_admin": 4}; self.members = {g: set() for g in self.gid}; self.passwords = {}
+        for u, groups in (("root1", ["lldap_admin", "mail", "files"]), ("alice", ["mail", "files"])):
+            self.users[u] = {"uid": u, "mail": f"{u}@konbi.test", "name": u, "created": "2026-11-26", "outside": "", "aliases": []}
+            for g in groups: self.members[g].add(u)
+    def _p(self, uid):
+        u = self.users.get(uid)
+        return {**u, "groups": sorted(g for g, m in self.members.items() if uid in m)} if u else None
+    def people(self): return [self._p(u) for u in self.users]
+    def person(self, uid): return self._p(uid)
+    def groups(self): return [{"id": i, "name": n, "members": sorted(self.members[n]), "mail": ""} for n, i in self.gid.items()]
+    def create(self, uid, email, name, outside, aliases): self.users[uid] = {"uid": uid, "mail": email, "name": name, "created": "2026-12-02", "outside": outside, "aliases": list(aliases)}
+    def update(self, uid, name=None, outside=None, aliases=None):
+        u = self.users[uid]
+        if name is not None: u["name"] = name
+        if outside is not None: u["outside"] = outside
+        if aliases is not None: u["aliases"] = list(aliases)
+    def delete(self, uid): self.users.pop(uid)
+    def add_to(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].add(uid)
+    def remove_from(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].discard(uid)
+    def set_password(self, uid, pw): self.passwords[uid] = pw
+
+class FakeSteps:
+    def __init__(self): self.calls = []; self.fail = set()
+    def _do(self, n, uid):
+        if n in self.fail: raise RuntimeError(f"{n} down")
+        self.calls.append((n, uid))
+    def mailbox(self, uid, mail): self._do("mail", uid)
+    def drive(self, uid, mail): self._do("drive", uid)
+    def photos(self, uid, mail): self._do("photos", uid)
+
+class Admin(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        p = mock.patch.object(store, "DIR", d.name); p.start(); self.addCleanup(p.stop)
+        self.ldap, self.steps = FakeLdap(), FakeSteps()
+        self.a = svc.Admin(self.ldap, self.steps)
+        self.f = {"first": "Marie", "last": "Dupont", "outside": "marie@example.org", "groups": ["mail", "files", "konbi"]}
+
+    def test_invite_makes_everything_and_a_link(self):
+        r = self.a.invite("root1", self.f)
+        self.assertEqual(r["person"]["uid"], "marie.dupont")
+        self.assertEqual(r["person"]["groups"], ["files", "konbi", "mail"])
+        self.assertEqual(r["person"]["outside"], "marie@example.org")
+        self.assertEqual({c[0] for c in self.steps.calls}, {"mail", "drive", "photos"})
+        self.assertTrue(r["link"].endswith(r["link"].rsplit("/", 1)[1]) and "/invite/" in r["link"])
+        self.assertEqual(store.journal()[-1]["kind"], "invite")
+
+    def test_the_link_works_once_and_sets_the_password(self):
+        link = self.a.invite("root1", self.f)["link"]; token = link.rsplit("/", 1)[1]
+        self.assertEqual(self.a.set_password(token, "correct horse battery"), "marie.dupont")
+        self.assertEqual(self.ldap.passwords["marie.dupont"], "correct horse battery")
+        with self.assertRaises(Error): self.a.set_password(token, "another long password")
+
+    def test_short_password_does_not_use_the_link(self):
+        token = self.a.invite("root1", self.f)["link"].rsplit("/", 1)[1]
+        with self.assertRaises(Error): self.a.set_password(token, "short")
+        self.assertEqual(self.a.set_password(token, "long enough password"), "marie.dupont")
+
+    def test_a_failed_step_is_kept_and_retried(self):
+        self.steps.fail = {"drive"}
+        r = self.a.invite("root1", self.f)
+        self.assertEqual(r["person"]["steps"]["drive"], "failed"); self.assertIsNone(r["link"])
+        self.steps.fail = set()
+        r = self.a.finish("root1", "marie.dupont", send=True)
+        self.assertEqual(r["person"]["steps"]["drive"], "done"); self.assertIn("/invite/", r["link"])
+
+    def test_refused_names(self):
+        for bad in ({"uid": "admin"}, {"uid": "postmaster"}, {"uid": "alice"}, {"uid": "Bad Name"}, {"outside": "nobody"}, {"outside": "x@konbi.test"}, {"first": ""}):
+            with self.assertRaises(Error, msg=bad): self.a.invite("root1", {**self.f, **bad})
+        self.assertNotIn("marie.dupont", self.ldap.users)
+
+    def test_the_last_administrator_stays(self):
+        with self.assertRaises(Error): self.a.update("alice", "root1", {"groups": ["mail"]})
+        with self.assertRaises(Error): self.a.disable("alice", "root1")
+        with self.assertRaises(Error): self.a.delete("alice", "root1", "root1")
+
+    def test_disable_and_enable(self):
+        self.a.disable("root1", "alice")
+        self.assertEqual(self.ldap.person("alice")["groups"], []); self.assertIn("alice", self.ldap.passwords)
+        r = self.a.enable("root1", "alice")
+        self.assertEqual(self.ldap.person("alice")["groups"], ["files", "mail"]); self.assertIn("/invite/", r["link"])
+        with self.assertRaises(Error): self.a.disable("root1", "root1")
+
+    def test_delete_needs_the_name(self):
+        with self.assertRaises(Error): self.a.delete("root1", "alice", "ali")
+        self.a.delete("root1", "alice", "alice"); self.assertNotIn("alice", self.ldap.users)
+
+    def test_aliases(self):
+        self.a.update("root1", "alice", {"aliases": ["a", "contact@konbi.test"]})
+        self.assertEqual(self.ldap.users["alice"]["aliases"], ["a@konbi.test", "contact@konbi.test"])
+        with self.assertRaises(Error): self.a.update("root1", "root1", {"aliases": ["a@konbi.test"]})
+        with self.assertRaises(Error): self.a.update("root1", "alice", {"aliases": ["info"]})
+
+    def test_admin_check_follows_ldap(self):
+        self.assertTrue(self.a.is_admin("root1")); self.assertFalse(self.a.is_admin("alice")); self.assertFalse(self.a.is_admin("nobody"))
+
+class Http(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        store.DIR = cls.dir.name + "/state"
+        cls.keys = cls.dir.name + "/keys.json"; svc.KEYS = cls.keys
+        json.dump({"k-admin": "root1|admin", "k-user": "alice|admin", "k-other": "root1|drive-projects"}, open(cls.keys, "w"))
+        svc.Handler.admin = svc.Admin(FakeLdap(), FakeSteps())
+        svc.Handler.log_message = lambda *a: None
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), svc.Handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+    @classmethod
+    def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close(); cls.dir.cleanup()
+
+    def ask(self, method, path, key=None, body=None):
+        c = http.client.HTTPConnection(*self.server.server_address, timeout=10)
+        c.request(method, path, json.dumps(body) if body is not None else None, {"Authorization": f"Bearer {key}"} if key else {})
+        r = c.getresponse(); raw = r.read(); c.close()
+        return r.status, json.loads(raw) if raw else None
+
+    def test_who_may_call(self):
+        self.assertEqual(self.ask("GET", "/admin/people")[0], 401)
+        self.assertEqual(self.ask("GET", "/admin/people", "nope")[0], 401)
+        self.assertEqual(self.ask("GET", "/admin/people", "k-other")[0], 401)          # a key for another plugin
+        self.assertEqual(self.ask("GET", "/admin/people", "k-user")[0], 403)           # not an administrator
+        self.assertEqual(self.ask("GET", "/admin/whoami", "k-admin"), (200, {"admin": True, "uid": "root1"}))
+
+    def test_people_and_invite(self):
+        s, people = self.ask("GET", "/admin/people", "k-admin"); self.assertEqual(s, 200)
+        self.assertEqual({p["uid"] for p in people}, {"root1", "alice"})
+        s, r = self.ask("POST", "/admin/people", "k-admin", {"first": "Jo", "last": "Li", "outside": "jo@example.org"})
+        self.assertEqual((s, r["person"]["uid"]), (200, "jo.li"))
+        self.assertEqual(self.ask("POST", "/admin/people", "k-admin", {"first": "Jo", "last": "Li", "outside": "jo@example.org"})[0], 409)
+        self.assertEqual(self.ask("GET", "/admin/journal", "k-admin")[1][0]["target"], "jo.li")
+
+if __name__ == "__main__": unittest.main()

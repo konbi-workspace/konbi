@@ -62,7 +62,7 @@ services:
   bulwark:
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi28}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi29}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -84,10 +84,10 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004,http://admin-service:8005
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision"}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision"}'
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -154,6 +154,39 @@ services:
       timeout: 20s
     mem_limit: 512m                                          # peaked under 100 MB on dev
 
+  # The Admin app's service (bulwark-admin, wiki decision on Admin): people and their accounts.
+  # The only container with the LLDAP administrator's password. Its keys come from
+  # sftpgo-hooks (hooks-state, read-only here); mail.<domain>/invite/ reaches port 8006.
+  admin-service:
+    image: konbi-sftpgo-hooks
+    command: ["python", "-u", "/app/admin_service.py"]
+    restart: unless-stopped
+    environment:
+      LLDAP_ADMIN_PASSWORD: ${LLDAP_ADMIN_PASSWORD}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}      # the steps reuse sftpgo-hooks' lookups
+      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      FILES_GROUP: files
+      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}
+      PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
+      IMMICH_URL: http://immich-server:2283
+      IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
+      IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      ADMIN_KEYS: /keys/admin-keys.json
+      ADMIN_STATE_DIR: /admin-state
+    volumes:
+      - hooks-state:/keys:ro
+      - admin-state:/admin-state
+      - sftpgo-data:/srv/sftpgo:ro
+    depends_on: [lldap, sftpgo-hooks]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8005, 8006)]"]
+      interval: 30s
+      timeout: 20s
+    mem_limit: 256m
+
   sftpgo:
     image: drakkan/sftpgo:v2.7.6
     restart: unless-stopped
@@ -216,6 +249,7 @@ services:
 
 volumes:
   hooks-state:
+  admin-state:
   immich-data:
   immich-db:
   authelia-data:

@@ -54,6 +54,13 @@ def lookup(uid):
                 f"cn={FILES_GROUP},ou=groups,{BASE_DN}".lower() in [d.lower() for d in dns], team_groups(dns),
                 str(e.cn) if "cn" in e and str(e.cn) else uid)
 
+def is_admin_dn(dn):
+    """Is this person (their DN) in LLDAP's lldap_admin group?"""
+    with Connection(server, BIND_DN, BIND_PW, auto_bind=True) as c:
+        c.search(dn, "(objectClass=*)", search_scope="BASE", attributes=["memberOf"])
+        want = f"cn=lldap_admin,ou=groups,{BASE_DN}".lower()
+        return bool(c.entries) and want in [str(g).lower() for g in (c.entries[0].memberOf.values if "memberOf" in c.entries[0] else [])]
+
 def uids_of_mail(mail):
     """The usernames of the people whose own address this is (lower case)."""
     with Connection(server, BIND_DN, BIND_PW, auto_bind=True) as c:
