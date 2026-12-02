@@ -1,13 +1,14 @@
 {
   "id": "admin",
   "name": "Admin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "konbi",
   "description": "Admin: invite people, set up their accounts and manage them, in Settings. For the server's administrators only.",
   "type": "ui-extension",
   "permissions": [
     "ui:settings-section",
-    "http:proxy"
+    "http:proxy",
+    "compose:open"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -129,8 +130,8 @@
       "people.noMatch": "Nobody matches.",
       "people.saved": "Saved.",
       "people.you": "you",
-      "link.title": "Invitation link",
-      "link.text": "The link works once and lasts {days} days. Send it to {address}: it is shown only now.",
+      "link.title": "Invitation",
+      "link.text": "{name} has an account. Send the invitation from your own address: the message opens in your mail with the link, ready for you to read and send to {address}. The link works once and lasts {days} days, and is shown only now.",
       "link.copy": "Copy",
       "link.copied": "Copied",
       "link.close": "Done",
@@ -144,7 +145,9 @@
       "danger.done": "Deleted.",
       "defaults.saved": "Saved.",
       "groups.system": "System",
-      "groups.empty": "No groups."
+      "groups.empty": "No groups.",
+      "link.write": "Write the invitation",
+      "link.orCopy": "Or copy the link"
     }
   },
   "credentials": {

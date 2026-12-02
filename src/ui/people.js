@@ -21,7 +21,7 @@ export function PeopleView({ api, svc, narrow }) {
   const done = async (uid, result) => {                       // result: {person, link} or a person
     const p = result?.person || result;
     await state.reload();
-    if (result?.link) setLink({ uid: p.uid, name: p.name, address: p.outside, link: result.link });
+    if (result?.link) setLink({ uid: p.uid, name: p.name, address: p.outside, link: result.link, message: result.message });
     setSel(p?.uid || uid);
   };
   const act = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { fail(e); return null; } };
@@ -49,12 +49,17 @@ function LinkView({ api, info, onClose }) {
   const t = api.i18n.t;
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(info.link); setCopied(true); } catch { /* the link is selectable */ } };
+  // The administrator's own message: the composer opens filled in, and they press Send.
+  const write = () => info.message && api.compose.open({ to: [info.message.to], subject: info.message.subject, body: info.message.body });
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
     h(Header, { title: `${t('link.title')}: ${info.name}` }, h(Button, { variant: 'secondary', onClick: onClose }, t('link.close'))),
     h(Section, null,
-      h(Text, null, t('link.text', { address: info.address || '…', days: 7 })), h('div', { style: { height: 12 } }),
-      h(Input, { readOnly: true, value: info.link, onFocus: (e) => e.target.select() }), h('div', { style: { height: 12 } }),
-      h(Button, { variant: 'primary', onClick: copy }, copied ? t('link.copied') : t('link.copy'))));
+      h(Text, null, t('link.text', { name: info.name, address: info.address || '…', days: 7 })), h('div', { style: { height: 12 } }),
+      info.message ? h(Button, { variant: 'primary', onClick: write }, t('link.write')) : null,
+      h('div', { style: { height: 20 } }),
+      h(Text, { tone: 'muted' }, t('link.orCopy')), h('div', { style: { height: 8 } }),
+      h(Input, { readOnly: true, value: info.link, onFocus: (e) => e.target.select() }), h('div', { style: { height: 8 } }),
+      h(Button, { variant: 'secondary', onClick: copy }, copied ? t('link.copied') : t('link.copy'))));
 }
 
 function Person({ api, svc, p, narrow, back, act, done, reload, gone }) {

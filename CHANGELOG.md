@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-12-02)
+
+- The invitation is the administrator's own message: "Write the invitation" opens the webmail's composer with the text and the link, addressed to the person's outside address, and the administrator sends it from their own address. The link can still be copied.
+
 ## 0.3.0 (2026-12-02)
 
 - It works: people, groups, defaults and the journal come from the Admin service (infra stack, admin-service). Inviting makes the account, the mailbox, Drive and Photos accounts and a one-time link, shown once; disable, enable, delete, groups, addresses, limits.
