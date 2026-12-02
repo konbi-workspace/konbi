@@ -74,6 +74,13 @@ class Lldap:
     def remove_from(self, uid, gid): self.gql("mutation($u: String!, $g: Int!) { removeUserFromGroup(userId: $u, groupId: $g) { ok } }", u=uid, g=gid)
     def create_group(self, name): return self.gql("mutation($n: String!) { createGroup(name: $n) { id } }", n=name)["createGroup"]["id"]
 
+    def check_password(self, uid, password):
+        """Is this the person's password now? (An LDAP bind as them.)"""
+        if not password: return False
+        c = Connection(Server(LDAP_URL), f"uid={uid},ou=people,{BASE_DN}", password)
+        try: return bool(c.bind())
+        finally: c.unbind()
+
     def set_password(self, uid, password):
         """LDAP password change as the LLDAP administrator (no old password needed)."""
         c = Connection(Server(LDAP_URL), f"uid=admin,ou=people,{BASE_DN}", self.password, auto_bind=True)

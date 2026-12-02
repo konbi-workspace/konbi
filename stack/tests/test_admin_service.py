@@ -30,6 +30,7 @@ class FakeLdap:
     def add_to(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].add(uid)
     def remove_from(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].discard(uid)
     def set_password(self, uid, pw): self.passwords[uid] = pw
+    def check_password(self, uid, pw): return self.passwords.get(uid, "alice-pass-1") == pw
 
 class FakeSteps:
     def __init__(self): self.calls = []; self.fail = set()
@@ -133,13 +134,27 @@ class Admin(unittest.TestCase):
     def test_admin_check_follows_ldap(self):
         self.assertTrue(self.a.is_admin("root1")); self.assertFalse(self.a.is_admin("alice")); self.assertFalse(self.a.is_admin("nobody"))
 
+class Own(Admin):
+    def test_change_own_password(self):
+        self.a.change_password("alice", {"current": "alice-pass-1", "new": "a much longer one"})
+        self.assertEqual(self.ldap.passwords["alice"], "a much longer one")
+        self.assertEqual(store.journal()[0]["text"], "changed their own password")
+        for bad in ({"current": "nope", "new": "a much longer one"}, {"current": "a much longer one", "new": "short"}, {"current": "a much longer one", "new": "a much longer one"}):
+            with self.assertRaises(Error, msg=bad): self.a.change_password("alice", bad)
+
+    def test_guessing_is_stopped(self):
+        for _ in range(5):
+            with self.assertRaises(Error): self.a.change_password("alice", {"current": "wrong", "new": "a long enough one"})
+        with self.assertRaises(Error) as e: self.a.change_password("alice", {"current": "alice-pass-1", "new": "a long enough one"})
+        self.assertEqual(e.exception.code, "too many tries")
+
 class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dir = tempfile.TemporaryDirectory()
         store.DIR = cls.dir.name + "/state"
         cls.keys = cls.dir.name + "/keys.json"; svc.KEYS = cls.keys
-        json.dump({"k-admin": "root1|admin", "k-user": "alice|admin", "k-other": "root1|drive-projects"}, open(cls.keys, "w"))
+        json.dump({"k-admin": "root1|admin", "k-user": "alice|admin", "k-other": "root1|drive-projects", "k-own": "alice|account", "k-own-admin": "root1|account"}, open(cls.keys, "w"))
         svc.Handler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())
         admin_quota.LIMITS = cls.dir.name + "/limits.json"
         svc.Handler.log_message = lambda *a: None
@@ -160,6 +175,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/admin/people", "k-other")[0], 401)          # a key for another plugin
         self.assertEqual(self.ask("GET", "/admin/people", "k-user")[0], 403)           # not an administrator
         self.assertEqual(self.ask("GET", "/admin/whoami", "k-admin"), (200, {"admin": True, "uid": "root1"}))
+
+    def test_the_password_key_opens_only_the_password_route(self):
+        self.assertEqual(self.ask("GET", "/admin/people", "k-own-admin")[0], 403)               # an administrator's own-password key is not an admin key
+        self.assertEqual(self.ask("POST", "/account/password", "k-admin", {"current": "x", "new": "y" * 12})[0], 403)   # nor the admin key a password key
+        self.assertEqual(self.ask("POST", "/account/password", "k-own", {"current": "bad", "new": "y" * 12})[0], 403)    # wrong current password
+        self.assertEqual(self.ask("POST", "/account/password", "k-own", {"current": "alice-pass-1", "new": "y" * 12}), (200, {"ok": True}))
+        self.assertEqual(self.ask("POST", "/account/password", None)[0], 401)
 
     def test_people_and_invite(self):
         s, people = self.ask("GET", "/admin/people", "k-admin"); self.assertEqual(s, 200)

@@ -4,6 +4,9 @@ import json, os, re, secrets, threading
 
 ORIGIN = "http://admin-service:8005"
 PURPOSE = "admin"
+ACCOUNT = "account"     # the Password page's key: one's own password, nothing else
+
+def issue_account(uid, info): return issue(uid, info, ACCOUNT)
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "admin-keys.json")
 _lock = threading.Lock()
 
@@ -12,10 +15,10 @@ def _load():
         with open(KEYS) as f: return json.load(f)
     except (OSError, ValueError): return {}
 
-def issue(uid, info):
-    """A fresh key for uid; their older one stops working."""
+def issue(uid, info, purpose=PURPOSE):
+    """A fresh key for uid; their older one of this purpose stops working."""
     key = secrets.token_urlsafe(32)
-    tag = f"{uid}|{PURPOSE}"
+    tag = f"{uid}|{purpose}"
     with _lock:
         d = {k: v for k, v in _load().items() if v != tag}
         d[key] = tag

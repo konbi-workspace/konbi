@@ -94,6 +94,7 @@ class Admin:
         self.servers = servers or admin_quota.Servers()
         self.mail = mail   # fn(to, subject, body) or None: the link is shown to the administrator instead
         self._seen = {}
+        self._tries = {}
 
     def is_admin(self, uid):
         t, ok = self._seen.get(uid, (0, False))
@@ -289,6 +290,22 @@ class Admin:
         store.drop_meta(uid)
         return {"ok": True}
 
+    def change_password(self, uid, f):
+        """A person changes their own password: the current one is checked first, and tries are
+        limited (a stolen key must not guess it)."""
+        now = time.time()
+        tries = [t for t in self._tries.get(uid, []) if now - t < 600]
+        if len(tries) >= 5: raise Error("too many tries", 429)
+        cur, new = str(f.get("current", "")), str(f.get("new", ""))
+        if len(new) < MIN_PASSWORD or len(new) > 200: raise Error("password too short" if len(new) < MIN_PASSWORD else "bad password")
+        if new == cur: raise Error("same password")
+        if not self.ldap.check_password(uid, cur):
+            self._tries[uid] = tries + [now]; raise Error("wrong password", 403)
+        self._tries[uid] = []
+        store.journal_add(uid, "account", uid, "changed their own password")
+        self.ldap.set_password(uid, new)
+        return {"ok": True}
+
     def set_password(self, token, password):
         if len(password) < MIN_PASSWORD or len(password) > 200: raise Error("password too short" if len(password) < MIN_PASSWORD else "bad password")
         uid = store.use_invite(token)
@@ -306,7 +323,7 @@ def _holder(header):
         with open(KEYS) as f: v = json.load(f).get(m.group(1))
     except (OSError, ValueError): return None
     uid, _, purpose = str(v or "").partition("|")
-    return uid if uid and purpose == "admin" else None
+    return (uid, purpose) if uid and purpose in ("admin", "account") else None
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-admin"
@@ -329,14 +346,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self):
         if self.path == "/healthz": return self.send(200, {"ok": True})
-        uid = _holder(self.headers.get("Authorization"))
-        if not uid: return self.send(401, {"error": "unknown key"})
+        held = _holder(self.headers.get("Authorization"))
+        if not held: return self.send(401, {"error": "unknown key"})
+        uid, purpose = held
         a = self.admin
-        if not a.is_admin(uid): return self.send(403, {"error": "not an administrator"})
         path = self.path.split("?", 1)[0].rstrip("/")
         parts = path.split("/")[1:]       # admin, people, <uid>, <action>
-        if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         m, p = self.command, parts[1:]
+        if parts[:1] == ["account"]:      # one's own: a key made for the Password page, nothing else
+            if purpose != "account": return self.send(403, {"error": "not for this key"})
+            try:
+                if m == "POST" and p == ["password"]: return self.send(200, a.change_password(uid, self.body()))
+                return self.send(404, {"error": "not found"})
+            except Error as e: return self.send(e.status, {"error": e.code})
+            except Exception as e:
+                self.log_message("account: %s", type(e).__name__); return self.send(502, {"error": "upstream"})
+        if purpose != "admin": return self.send(403, {"error": "not for this key"})
+        if not a.is_admin(uid): return self.send(403, {"error": "not an administrator"})
+        if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         try:
             if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid})
             if m == "GET" and p == ["people"]: return self.send(200, a.people())

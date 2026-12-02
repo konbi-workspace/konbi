@@ -314,6 +314,15 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
 - **Journal:** `/admin-state/journal.jsonl` (volume `admin-state`), written before each change.
 - Tests: `tests/test_admin_service.py` (LLDAP and the other servers faked), run like the others.
 
+## Password page
+
+Everybody has **Password** in Settings > Add-ons (plugin `bulwark-account`): the current password,
+the new one twice (10 characters or more). `admin-service` checks the current password by an
+LDAP bind as the person (5 wrong tries in 10 minutes stop it), then sets the new one in LLDAP,
+which Authelia, Stalwart and SFTPGo all check. The key (`account/service` in `PLUGIN_PROVISION`)
+opens that one route and nothing of Admin. Authelia's own page (`auth.<domain>`) still works.
+Forgotten passwords: an administrator sends a new link (Admin, "New link to choose a password").
+
 ## Not ready for real use
 
 What an installed server still lacks:
