@@ -233,7 +233,7 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   Drive 0.34.0 and Photos 1.5.0 add the same button for uploading). Since konbi27 a theme's
   component styles (Aurora Glass) also reach the UI kit in plugin frames, and the headers of
   Calendar, Tasks and Files have the plain background; Drive 0.34.1 and Photos 1.5.1 keep the
-  phone'"'s upload button round. Since konbi28 a plugin'"'s Settings page can be hidden from some people (its slot'"'s shouldShow): Admin (bulwark-admin) is a Settings page for administrators.
+  phone's upload button round. Since konbi28 a plugin's Settings page can be hidden from some people (its slot's shouldShow): Admin (bulwark-admin) is a Settings page for administrators.
   Removed on 2026-12-01 (konbi25): calls, account menu entries, plugins' settings page and
   menu-only actions, `openAppPage`, `runAppAction`, mail and calendar keywords, the UI kit's
   Avatar, a page's badge and place in the menu, a provisioning secret per service (the
