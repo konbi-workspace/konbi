@@ -1,0 +1,17 @@
+{
+  "name": "bulwark-account",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --format=cjs --platform=browser --target=es2020 --charset=utf8 --jsx=automatic --outfile=dist/index.js --external:react --external:react-dom --external:react-dom/client --external:react/jsx-runtime --external:@plugin-host --external:@plugin-host/ui",
+    "package": "npm run build && node scripts/package.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1",
+    "jszip": "^3.10.1",
+    "vitest": "^4.1.11"
+  }
+}
