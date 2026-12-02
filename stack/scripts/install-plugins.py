@@ -5,7 +5,7 @@ directory sync's account left out of the directory). Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
 Default: the zips in ../plugins; where there are none (the dev server), those built next to
 this repository (`npm run package` in bulwark-sftpgo and bulwark-immich)."""
-import glob, http.cookiejar, json, os, re, sys, urllib.request, uuid
+import glob, http.cookiejar, io, json, os, re, sys, urllib.request, uuid, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 env = {}
@@ -58,10 +58,27 @@ zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.
         or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich")])
 missing = [z for z in zips if not os.path.exists(z)]
 if missing: sys.exit(f"missing: {', '.join(missing)} (put the plugins' zips in stack/plugins)")
+def for_this_server(path):
+    """The zip's bytes with the frame origins (the pages a plugin may embed) set to this
+    server's own editors. A manifest carries the development server's; Bulwark's CSP lets a
+    plugin frame only what the manifest names."""
+    raw = open(path, "rb").read()
+    with zipfile.ZipFile(io.BytesIO(raw)) as zin:
+        manifest = json.loads(zin.read("manifest.json"))
+        if "frameOrigins" not in manifest: return raw
+        origins = [CONFIG[manifest["id"]][key] for key in ("editorUrl", "drawUrl") if key in CONFIG.get(manifest["id"], {})]
+        if not origins or manifest["frameOrigins"] == origins: return raw
+        manifest["frameOrigins"] = origins
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                zout.writestr(item, (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode() if item.filename == "manifest.json" else zin.read(item.filename))
+        return out.getvalue()
+
 for z in zips:
     boundary = uuid.uuid4().hex
     body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{os.path.basename(z)}\"\r\n"
-            f"Content-Type: application/zip\r\n\r\n").encode() + open(z, "rb").read() + f"\r\n--{boundary}--\r\n".encode()
+            f"Content-Type: application/zip\r\n\r\n").encode() + for_this_server(z) + f"\r\n--{boundary}--\r\n".encode()
     res = call("POST", "/api/admin/plugins", body, f"multipart/form-data; boundary={boundary}")
     plugin = res.get("plugin", res)
     pid, version = plugin["id"], plugin.get("version")
