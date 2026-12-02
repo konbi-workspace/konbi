@@ -55,9 +55,9 @@ const styles = {
   main: { flex: 1, minWidth: 0, height: '100%', overflowY: 'auto' },
 };
 
-function NavRow({ icon, label, count, active, indent, color, title, dragPath, onClick }) {
+function NavRow({ icon, label, count, active, indent, color, title, dragPath, treeAligned, onClick }) {
   return h('button', {
-    type: 'button', style: styles.row(active, indent), onClick, 'aria-current': active ? 'page' : undefined,
+    type: 'button', style: treeAligned ? { ...styles.row(active), paddingInlineStart: 30, gap: 8 } : styles.row(active, indent), onClick, 'aria-current': active ? 'page' : undefined,
     title,
     ...(dragPath ? dragProps(dragPath) : {}),
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
@@ -267,7 +267,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         sharedFolders.map((folder) => h(NavRow, {
           key: `${folder.path}:${folder.name}`, icon: 'folder', label: folder.name, title: folder.path,
           active: sharedActive && (target === folder.path || target.startsWith(`${folder.path}/`)),
-          dragPath: folder.path, onClick: () => go(pagePath(folder.path)),
+          dragPath: folder.path, treeAligned: true, onClick: () => go(pagePath(folder.path)),
         }))) : null,
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),

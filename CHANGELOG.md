@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.5 (2026-12-02)
+
+- The first folder under Shared with me lines up with the first folder under Home (icon and name).
+
 ## 0.34.4 (2026-12-02)
 
 - "My files" is now **Home**, and the Home row under it is gone: the title opens the root folder (files can be dropped on it), the chevron folds the list.
