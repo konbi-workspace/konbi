@@ -329,15 +329,21 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const [pluginPageShown, setPluginPageShown] = useState<Record<string, boolean>>({});
   useEffect(() => {
     let live = true;
-    for (const offer of pluginPageOffers) {
-      if (!offer.hasShouldShow) continue;
-      const active = getActivePlugin(offer.pluginId);
-      if (!active) continue;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    // The plugin may still be finding out (its background asks its server): ask again a few times.
+    const ask = (pluginId: string, attempt: number) => {
+      const active = getActivePlugin(pluginId);
+      if (!active) return;
       active.background.evaluateShouldShow('settings-page', {})
-        .then((show) => { if (live) setPluginPageShown((prev) => (prev[offer.pluginId] === show ? prev : { ...prev, [offer.pluginId]: show })); })
-        .catch(() => { if (live) setPluginPageShown((prev) => ({ ...prev, [offer.pluginId]: false })); });
-    }
-    return () => { live = false; };
+        .then((show) => {
+          if (!live) return;
+          setPluginPageShown((prev) => (prev[pluginId] === show ? prev : { ...prev, [pluginId]: show }));
+          if (!show && attempt < 8) timers.push(setTimeout(() => ask(pluginId, attempt + 1), 1500));
+        })
+        .catch(() => { if (live) setPluginPageShown((prev) => ({ ...prev, [pluginId]: false })); });
+    };
+    for (const offer of pluginPageOffers) if (offer.hasShouldShow) ask(offer.pluginId, 0);
+    return () => { live = false; timers.forEach(clearTimeout); };
   }, [pluginPageOffers]);
   const pluginPageIds = useMemo(() => new Set(pluginPageOffers.map((offer) => offer.pluginId)), [pluginPageOffers]);
   const pluginSectionIds = useMemo(() => new Set(pluginSettingsOffers.map((offer) => offer.pluginId)), [pluginSettingsOffers]);
