@@ -770,19 +770,21 @@ Drive asks and links; the **Projects** app creates and shows projects.
   change the remembered folder.
 - Sent to the service: folder paths. Never file names or contents.
 
-### F18 Moving shared folders (0.26.0; konbi, wiki decision 58)
+### F18 Shared folders in their own list (0.26.0; konbi, wiki decision 58)
 Asked by lip: folders have no fixed place; "Dupont villa" couldn't be put in "Projets".
-- A shared folder (a team's or project's) starts at the top of Drive. Each person may keep
-  it in one of their **own** folders: drag it there, or drop it on Home to bring it back.
-  No file moves and nobody's access changes; others see no difference. WebDAV and phones
-  show the same place.
+- Shared folders appear in a separate **Shared with me** list, outside **My files**. Their
+  mount paths are hidden from Home and personal folder listings; opening a list entry takes
+  the person directly to that shared folder. WebDAV and phones keep using the SFTPGo path.
+- Each person may still keep a shared folder in one of their **own** folders: drag it from
+  the separate list, or drop it on Home to bring it back. No file moves and nobody's access
+  changes; others see no difference.
 - A folder of mine that holds shared folders can be moved and renamed; they go along.
 - Refused, with the reason: into another shared folder (only I would see it there),
   renaming a shared folder (the project is renamed instead), deleting it, and deleting a
   folder that holds one ("Move that out first").
 - The file server refuses these moves itself, so Drive asks konbi's service when it does:
   `POST /drive/move {from, to}`, `GET /drive/shared` (credential `projects`). Without the
-  service, shared folders stay at the top and Drive says so.
+  service, Drive cannot show the separate shared-folder list or move these folders.
 - Known limits: share links made to files inside it stop working after a move; a file
   program that empties folders one file at a time (SFTP) can delete shared files inside a
   folder being deleted, as it can inside any shared folder.

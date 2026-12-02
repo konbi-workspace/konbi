@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.2 (2026-12-02)
+
+- Shared folders have a separate **Shared with me** list; they no longer appear in Home or personal folder listings.
+
 ## 0.34.1 (2026-12-01)
 
 - The phone's upload button stays round under themes that restyle buttons (Aurora Glass). The theme's gradient and glow reach it with webmail konbi27 or later.

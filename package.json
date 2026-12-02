@@ -1,6 +1,6 @@
 {
   "name": "bulwark-sftpgo",
-  "version": "0.34.1",
+  "version": "0.34.2",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",

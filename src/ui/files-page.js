@@ -26,7 +26,7 @@ import { connectionMessage, useConnection } from './connection-ui.js';
 import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
-import { AppShell, MenuButton } from './app-shell.js';
+import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -81,6 +81,8 @@ function App({ api, client, connection, path, active }) {
   const [reloadKey, setReloadKey] = useState(0);
   const uploadRef = useRef(null);
   const [menu, setMenu] = useState(false);
+  const sharedFolders = useSharedFolders(api, reloadKey);
+  const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
@@ -126,9 +128,9 @@ function App({ api, client, connection, path, active }) {
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, menu, setMenu }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu }, main);
 }
 
 /**
@@ -163,7 +165,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, config = null, onMove, appKey }) {
+function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set() }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -171,11 +173,16 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const [busy, setBusy] = useState(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
+  const visibleBrowser = sharedPaths.size ? {
+    ...browser,
+    entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
+    shown: browser.shown.filter((entry) => !sharedPaths.has(entry.path)),
+  } : browser;
 
   const selected = useMemo(() => {
-    const hit = place.select && browser.entries.find((e) => e.path === place.select);
+    const hit = place.select && visibleBrowser.entries.find((e) => e.path === place.select);
     return hit ? new Map([[hit.path, hit]]) : new Map();
-  }, [place.select, browser.entries]);
+  }, [place.select, visibleBrowser.entries]);
   const file = [...selected.values()][0] ?? null;
   // The reading pane (F19): there is room, and the selected file has a preview or an editor.
   // An open file with unsaved changes stays, whatever happens to the window or the list.
@@ -428,8 +435,8 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const phoneUpload = narrow && !file;
   const list = h(Page, { flush: true },
     toolbar,
-    place.resolving && !browser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
-      api, browser, mode: 'manage', selected, columns: !paneFile, compact: !!paneFile, empty, onMove,
+    place.resolving && !visibleBrowser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
+      api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: !!paneFile, empty, onMove,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,

@@ -4,11 +4,12 @@
 // and the content on the right. On phones the menu folds behind a button.
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, Text, ToolbarButton } from '@plugin-host/ui';
+import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
 import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
+import { projectsClient } from '../lib/projects.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -51,9 +52,11 @@ const styles = {
   main: { flex: 1, minWidth: 0, height: '100%', overflowY: 'auto' },
 };
 
-function NavRow({ icon, label, count, active, indent, color, onClick }) {
+function NavRow({ icon, label, count, active, indent, color, title, dragPath, onClick }) {
   return h('button', {
     type: 'button', style: styles.row(active, indent), onClick, 'aria-current': active ? 'page' : undefined,
+    title,
+    ...(dragPath ? dragProps(dragPath) : {}),
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
@@ -62,7 +65,7 @@ function NavRow({ icon, label, count, active, indent, color, onClick }) {
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
-function FolderTree({ api, tree, active, onOpen, homeActive, onHome, onMove }) {
+function FolderTree({ api, tree, active, homeActive, onHome, onOpen, onMove, sharedPaths }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -72,7 +75,14 @@ function FolderTree({ api, tree, active, onOpen, homeActive, onHome, onMove }) {
     const id = setTimeout(() => tree.toggle(over), 700);
     return () => clearTimeout(id);
   }, [over]);
-  const rows = useMemo(() => visibleRows(tree.branches, tree.expanded), [tree.branches, tree.expanded]);
+  const branches = useMemo(() => {
+    if (!sharedPaths.size) return tree.branches;
+    return new Map([...tree.branches].map(([path, branch]) => [path, {
+      ...branch,
+      folders: (branch.folders || []).filter((folder) => !sharedPaths.has(folder.path)),
+    }]));
+  }, [tree.branches, sharedPaths]);
+  const rows = useMemo(() => visibleRows(branches, tree.expanded), [branches, tree.expanded]);
   const [focus, setFocus] = useState(null); // index into rows; -1 = Home
   const refs = useRef([]);
   const homeRef = useRef(null);
@@ -209,17 +219,39 @@ export function useSidebarData(client, reloadKey) {
   return data;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, menu = false, setMenu = () => {}, children }) {
+/** Shared mounts are listed separately from a person's own folder tree. */
+export function useSharedFolders(api, reloadKey) {
+  const [folders, setFolders] = useState([]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const service = await projectsClient(api);
+        const list = service ? await service.shared() : [];
+        if (live) setFolders(Array.isArray(list) ? list.filter((folder) => folder?.name && folder?.path) : []);
+      } catch {
+        if (live) setFolders([]);
+      }
+    })();
+    return () => { live = false; };
+  }, [api, reloadKey]);
+  return folders;
+}
+
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
   const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
-  const tree = useFolderTree(client, reloadKey, target === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(target) : target);
-  const active = target === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(target) : currentFolder(target, tree.branches);
+  const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
+  const sharedActive = target !== null && sharedFolders.some((folder) => target === folder.path || target.startsWith(`${folder.path}/`));
+  const personalTarget = sharedActive ? null : target;
+  const tree = useFolderTree(client, reloadKey, personalTarget === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(personalTarget) : personalTarget);
+  const active = personalTarget === null ? null : route.kind === 'edit' || route.kind === 'view' ? parentPath(personalTarget) : currentFolder(personalTarget, tree.branches);
   // Look inside the current folder too, so its chevron shows only when it has subfolders.
   const known = active && active !== '/' && tree.branches.get(parentPath(active))?.folders?.some((f) => f.path === active);
   useEffect(() => { if (known && !tree.branches.has(active)) tree.load(active); }, [known, active, tree.branches]);
-  const [open, setOpen] = useState({ files: true, links: true });
+  const [open, setOpen] = useState({ files: true, shared: true, links: true });
   const go = (path) => { setMenu(false); void openRoute(api, path); };
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
@@ -230,7 +262,13 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove, sharedPaths })),
+      sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
+        sharedFolders.map((folder) => h(NavRow, {
+          key: `${folder.path}:${folder.name}`, icon: 'folder', label: folder.name, title: folder.path,
+          active: sharedActive && (target === folder.path || target.startsWith(`${folder.path}/`)),
+          dragPath: folder.path, onClick: () => go(pagePath(folder.path)),
+        }))) : null,
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
