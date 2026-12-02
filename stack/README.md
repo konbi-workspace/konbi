@@ -321,7 +321,14 @@ the new one twice (10 characters or more). `admin-service` checks the current pa
 LDAP bind as the person (5 wrong tries in 10 minutes stop it), then sets the new one in LLDAP,
 which Authelia, Stalwart and SFTPGo all check. The key (`account/service` in `PLUGIN_PROVISION`)
 opens that one route and nothing of Admin. Authelia's own page (`auth.<domain>`) still works.
-Forgotten passwords: an administrator sends a new link (Admin, "New link to choose a password").
+**Forgot your password:** the sign-in page's *Reset password* goes to `https://mail.<domain>/forgot`
+(Authelia's `password_reset.custom_url`; its own reset stays off). Someone enters a username or an
+address; if that account has an outside address on file (set when invited) and isn't disabled, a
+one-time link (1 hour) is mailed there by `admin-service` as `no-reply@` (LLDAP account `mailer`,
+`MAILER_PASSWORD`). The page answers the same whoever matched; 3 asks an hour per name, 10 per
+address. The link opens the same page as an invitation. An administrator can still send a new
+link (Admin, "New link to choose a password"). People made before Admin have no outside address:
+set one in Admin first.
 
 ## Not ready for real use
 
