@@ -1,5 +1,5 @@
 // The SFTPGo app's frame, laid out like Bulwark's Contacts and Calendar: a
-// left menu (header with the app name and Upload, My files as a folder tree
+// left menu (header with the app name and Upload, Home with its folders as a tree
 // (SPEC F11), Links with share and upload links, the account at the bottom)
 // and the content on the right. On phones the menu folds behind a button.
 
@@ -41,6 +41,7 @@ const styles = {
     display: 'flex', alignItems: 'center', gap: 6, padding: '20px 12px 4px', fontSize: 14, fontWeight: 600, lineHeight: '20px',
     fontFamily: 'inherit', color: 'var(--color-foreground)', background: 'none', border: 0, width: '100%', cursor: 'pointer', textAlign: 'start',
   },
+  groupButton: { display: 'flex', alignItems: 'center', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' },
   groupFirst: { paddingTop: 12 },
   row: (active, indent) => ({
     display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, boxSizing: 'border-box', overflow: 'hidden', border: 0, cursor: 'pointer', textAlign: 'start',
@@ -67,7 +68,7 @@ function NavRow({ icon, label, count, active, indent, color, title, dragPath, on
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
-function FolderTree({ api, tree, active, homeActive, onHome, onOpen, onMove, sharedPaths }) {
+function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -93,13 +94,8 @@ function FolderTree({ api, tree, active, homeActive, onHome, onOpen, onMove, sha
     (focus === -1 ? homeRef.current : refs.current[focus])?.focus();
   }, [focus, rows]);
   const activeIndex = rows.findIndex((r) => r.path === active);
-  const tabIndexFor = (i) => ((focus ?? (activeIndex >= 0 ? activeIndex : -1)) === i ? 0 : -1);
+  const tabIndexFor = (i) => ((focus ?? Math.max(activeIndex, 0)) === i ? 0 : -1);
   const onKey = (i) => (e) => {
-    if (i === -1) {
-      if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); setFocus(0); }
-      else if (e.key === 'Enter') { e.preventDefault(); onHome(); }
-      return;
-    }
     const act = treeKey(e.key, rows, i);
     if (!act) return;
     e.preventDefault();
@@ -141,19 +137,21 @@ function FolderTree({ api, tree, active, homeActive, onHome, onOpen, onMove, sha
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
-  return h('div', { role: 'tree', 'aria-label': t('app.myFiles') },
-    h('div', { role: 'treeitem', 'aria-level': 1, 'aria-selected': homeActive, 'data-path': '/', ...(onMove ? dropProps('/', onMove, setOver) : {}), style: over === '/' ? hover : undefined },
-      h('button', { type: 'button', ref: homeRef, tabIndex: (focus ?? (activeIndex >= 0 ? activeIndex : -1)) === -1 ? 0 : -1, onKeyDown: onKey(-1), onFocus: () => setFocus(-1),
-        style: styles.row(homeActive), onClick: onHome, 'aria-current': homeActive ? 'page' : undefined },
-      h('span', { style: { display: 'flex', width: 16, color: ICON_COLORS.home } }, h(Icon, { name: 'home', size: 'md' })),
-      h('span', { style: styles.label }, t('browser.home')))),
+  return h('div', { role: 'tree', 'aria-label': t('app.home') },
     h('div', { role: 'group' }, rows.map(row)));
 }
 
-function Group({ label, open, onToggle, first = false, children }) {
+function Group({ label, open, onToggle, first = false, current = false, onLabel = null, dropTo = null, children }) {
+  const [over, setOver] = useState(null);
+  const style = { ...styles.group, ...(first ? styles.groupFirst : {}), ...(over ? { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' } : {}) };
+  // With onLabel the title opens something (Home) and the chevron alone folds the group.
+  const chevron = h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'xs' });
   return h('div', null,
-    h('button', { type: 'button', style: first ? { ...styles.group, ...styles.groupFirst } : styles.group, onClick: onToggle, 'aria-expanded': open },
-      h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'xs' }), label),
+    onLabel
+      ? h('div', { style: { ...style, cursor: 'default' }, ...(dropTo ? dropTo(setOver) : {}) },
+        h('button', { type: 'button', onClick: onToggle, 'aria-expanded': open, 'aria-label': label, style: styles.groupButton }, chevron),
+        h('button', { type: 'button', onClick: onLabel, 'aria-current': current ? 'page' : undefined, style: { ...styles.groupButton, flex: 1, textAlign: 'start', color: current ? 'var(--color-primary)' : 'inherit' } }, label))
+      : h('button', { type: 'button', style, onClick: onToggle, 'aria-expanded': open }, chevron, label),
     open ? children : null);
 }
 
@@ -263,8 +261,8 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       h('span', { style: { flex: 1 } }, t('page.title')),
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
-      h(Group, { first: true, label: t('app.myFiles'), open: open.files, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, homeActive: active === '/', onHome: () => go(''), onOpen: (p) => go(pagePath(p)), onMove, sharedPaths })),
+      h(Group, { first: true, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths })),
       sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
         sharedFolders.map((folder) => h(NavRow, {
           key: `${folder.path}:${folder.name}`, icon: 'folder', label: folder.name, title: folder.path,

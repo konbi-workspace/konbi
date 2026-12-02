@@ -387,7 +387,7 @@ SFTPGo-specific; Nextcloud has no equivalent in its plugin.
 > **Changed in 0.8.0 (lip, 2026-11-26):** one app instead of two pages. A
 > single nav-rail entry **SFTPGo** (`files`) opens an app laid out like
 > Bulwark's Contacts and Calendar: a left menu (header with the app name and
-> Upload; **My files** with Home and the top-level folders; **Links** with
+> Upload; **Home** (the title opens the root) with the top-level folders; **Links** with
 > **Share links** and **Upload links** and their counts; the signed-in account
 > at the bottom) and the folder or link list on the right. On phones the menu
 > opens from a button in each view's toolbar. URLs:
@@ -515,7 +515,7 @@ use it, and EdenText still downloads a document as PDF (F9). Nothing replaces th
 Today the left menu lists Home and the top-level folders only. To reach
 `Projects/2026/Clients`, people click through the list. The menu becomes a tree:
 
-- Every folder in **My files** has a chevron. Clicking it opens or closes the
+- Every folder in **Home** has a chevron. Clicking it opens or closes the
   folder in place and shows its subfolders, indented one level, loaded when first
   opened (one `client.list`, folders only), with a small spinner meanwhile.
 - Clicking a folder's **name** opens it on the right, as today. Opening a folder
@@ -772,7 +772,7 @@ Drive asks and links; the **Projects** app creates and shows projects.
 
 ### F18 Shared folders in their own list (0.26.0; konbi, wiki decision 58)
 Asked by lip: folders have no fixed place; "Dupont villa" couldn't be put in "Projets".
-- Shared folders appear in a separate **Shared with me** list, outside **My files**. Their
+- Shared folders appear in a separate **Shared with me** list, outside **Home**. Their
   mount paths are hidden from Home and personal folder listings; opening a list entry takes
   the person directly to that shared folder. WebDAV and phones keep using the SFTPGo path.
 - Each person may still keep a shared folder in one of their **own** folders: drag it from

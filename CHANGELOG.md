@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.4 (2026-12-02)
+
+- "My files" is now **Home**, and the Home row under it is gone: the title opens the root folder (files can be dropped on it), the chevron folds the list.
+
 ## 0.34.3 (2026-12-02)
 
 - The sidebar's section titles (My files, Shared with me, Links) look like Mail's: 14 px, semibold, in the text colour.
