@@ -39,3 +39,11 @@ describe('paths', () => {
     expect(hostOf('https://files.example.com')).toBe('files.example.com');
   });
 });
+
+import { sharedBreadcrumb as _sharedBreadcrumb, compactBreadcrumb as _compactBreadcrumb } from '../src/lib/paths.js';
+import { test as _test, expect as _expect } from 'vitest';
+_test('inside a shared folder the trail starts at Shared with me', () => {
+  _expect(_sharedBreadcrumb('/konbi/a/b', '/konbi').map((c) => [c.name, c.path, !!c.shared]))
+    .toEqual([['', '/konbi', true], ['konbi', '/konbi', false], ['a', '/konbi/a', false], ['b', '/konbi/a/b', false]]);
+  _expect(_compactBreadcrumb('/konbi', { sharedRoot: '/konbi' }).length).toBe(2);
+});

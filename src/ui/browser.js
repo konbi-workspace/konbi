@@ -46,15 +46,15 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
 }
 
 /** Breadcrumbs and the filter box. */
-export function browserBar({ api, browser, path, onNavigate }) {
+export function browserBar({ api, browser, path, onNavigate, sharedRoot = null }) {
   const t = api.i18n.t;
   return [
     // Deep paths collapse in the middle and the crumbs may shrink, so they never
     // push into the toolbar's buttons.
     h('div', { key: 'crumbs', style: { minWidth: 0, flex: '0 1 auto', overflow: 'hidden', whiteSpace: 'nowrap' }, title: path },
       h(Breadcrumbs, {
-        items: compactBreadcrumb(path).map((c) => ({ id: c.path, label: c.name || t('browser.home') })),
-        onSelect: (id) => onNavigate(id),
+        items: compactBreadcrumb(path, { sharedRoot }).map((c) => ({ id: c.shared ? `shared:${c.path}` : c.path, label: c.shared ? t('app.sharedWithMe') : c.name || t('browser.home') })),
+        onSelect: (id) => onNavigate(id.startsWith('shared:') ? id.slice(7) : id),
         label: t('browser.location'),
       })),
     h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: t('browser.filter'), label: t('browser.filter') }),

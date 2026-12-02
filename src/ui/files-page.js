@@ -173,6 +173,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const [busy, setBusy] = useState(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
+  const sharedRoot = [...sharedPaths].find((s) => folder === s || folder.startsWith(`${s}/`)) ?? null;
   const visibleBrowser = sharedPaths.size ? {
     ...browser,
     entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
@@ -385,12 +386,12 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
     // Phones, and beside the pane: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,
       lead,
-      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[1],
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[1],
       h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
   } else if (paneFile) {
     const link = projectAction({ api, project });
     toolbar = h(Toolbar, null,
-      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) })[0],
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[0],
       h(ToolbarSpacer, null),
       h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
@@ -404,7 +405,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
         ],
       }));
   } else {
-    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p) });
+    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot });
     toolbar = h(Toolbar, null,
       lead,
       crumbs,

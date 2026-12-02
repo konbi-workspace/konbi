@@ -68,12 +68,25 @@ export function breadcrumb(path) {
 }
 
 /**
+ * Inside a shared folder the trail starts at "Shared with me" (`shared: true`, which leads
+ * to the shared folder itself), not at Home: [shared, the shared folder, its subfolders…].
+ */
+export function sharedBreadcrumb(path, sharedRoot) {
+  const root = normalizePath(sharedRoot);
+  const rest = normalizePath(path).slice(root.length).split('/').filter(Boolean);
+  const crumbs = [{ name: '', path: root, shared: true }, { name: root.split('/').pop(), path: root }];
+  let acc = root;
+  for (const part of rest) { acc += '/' + part; crumbs.push({ name: part, path: acc }); }
+  return crumbs;
+}
+
+/**
  * A breadcrumb that fits a toolbar: Home, "…" for the middle, the last `keep`
  * folders; names longer than `max` characters are shortened. "…" leads to the
  * folder just above the ones shown.
  */
-export function compactBreadcrumb(path, { keep = 2, max = 28 } = {}) {
-  const crumbs = breadcrumb(path);
+export function compactBreadcrumb(path, { keep = 2, max = 28, sharedRoot = null } = {}) {
+  const crumbs = sharedRoot ? sharedBreadcrumb(path, sharedRoot) : breadcrumb(path);
   const short = (c) => (c.name.length > max ? { ...c, name: c.name.slice(0, max - 1) + '…', full: c.name } : c);
   if (crumbs.length <= keep + 2) return crumbs.map(short);
   const hidden = crumbs.slice(1, crumbs.length - keep);

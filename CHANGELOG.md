@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.6 (2026-12-02)
+
+- Inside a shared folder the path at the top starts with **Shared with me**, not Home.
+
 ## 0.34.5 (2026-12-02)
 
 - The first folder under Shared with me lines up with the first folder under Home (icon and name).
