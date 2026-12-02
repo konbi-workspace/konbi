@@ -6,7 +6,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi31`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
+| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi32`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -227,7 +227,7 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
   sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
   is at `/apps/<plugin>` (decision 63). Build with
-  `git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi31 -` in the clone (the
+  `git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi32 -` in the clone (the
   Dockerfile sets a 6 GB Node heap).
   On phones, every app's floating button is 56 px (konbi26: Contacts and Files were 44 px;
   Drive 0.34.0 and Photos 1.5.0 add the same button for uploading). Since konbi27 a theme's
