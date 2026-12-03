@@ -71,6 +71,10 @@ END
 swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
 grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 echo 'vm.swappiness = 10' > /etc/sysctl.d/90-konbi.conf
+# The system logs stay under 100 MB: the disk is for mail, photos and files.
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/konbi.conf
+systemctl restart systemd-journald
 sysctl -q -p /etc/sysctl.d/90-konbi.conf
 
 mkdir -p /etc/systemd/resolved.conf.d
