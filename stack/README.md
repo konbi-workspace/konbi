@@ -202,7 +202,7 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   distribution lists (`MailingList`) are internal-only, so they can't come from LLDAP.
 - **CORS is permissive** on Stalwart, because Bulwark's browser code calls JMAP directly.
 - **Re-applying Stalwart config restarts Stalwart.** It's applied in recovery mode, so there's no standing admin API key yet.
-- **IMAPS and SMTP certificate:** with a Cloudflare token, Stalwart gets its own Let's Encrypt certificate for `stalwart.<domain>` (ACME DNS-01 through Cloudflare, `stalwart/dns-cloudflare.ndjson.tmpl`, contact `postmaster@<mail domain>`) and renews it itself. Without a token it keeps its self-signed one.
+- **IMAPS and SMTP certificate:** with a Cloudflare token, Stalwart gets its own Let's Encrypt certificate for `stalwart.<domain>` and `mail.<domain>`, the names mail programs are given (ACME DNS-01 through Cloudflare, `stalwart/dns-cloudflare.ndjson.tmpl`, contact `postmaster@<mail domain>`) and renews it itself. Without a token it keeps its self-signed one.
 - **Bulwark's admin login is rate-limited.** Installing the plugin many times in a row
   (`install-plugins.py`) can get HTTP 429; wait a minute.
 - **EdenText runs inside Bulwark's plugin sandbox**, so its origin is opaque: no
