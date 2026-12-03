@@ -8,6 +8,7 @@
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Loading, Text } from '@plugin-host/ui';
 import { bucketAssets } from '../lib/immich.js';
+import { videoLength } from '../lib/format.js';
 import { justify, monthLabel } from '../lib/layout.js';
 import { selectRange, toggle } from '../lib/selection.js';
 
@@ -174,5 +175,5 @@ export function Tile({ asset, width, height, root, thumbs, immich, selection, or
       style: { ...check(selected, hover || selecting || selected), position: 'absolute', left: 6, top: 6 },
     }, selected ? '✓' : '') : null,
     asset.isFavorite ? h('span', { style: { position: 'absolute', left: 8, bottom: 4, color: '#fff', fontSize: 14, textShadow: '0 1px 2px rgba(0,0,0,.7)', pointerEvents: 'none' } }, '♥') : null,
-    !asset.isImage ? h('span', { style: { position: 'absolute', right: 6, top: 4, color: '#fff', fontSize: 12, textShadow: '0 1px 2px rgba(0,0,0,.7)', pointerEvents: 'none' } }, '▶ ' + (asset.duration ? String(asset.duration).replace(/^0:0?|\.\d+$/g, '') : '')) : null);
+    !asset.isImage ? h('span', { style: { position: 'absolute', right: 6, top: 4, color: '#fff', fontSize: 12, textShadow: '0 1px 2px rgba(0,0,0,.7)', pointerEvents: 'none' } }, '▶ ' + videoLength(asset.duration)) : null);
 }

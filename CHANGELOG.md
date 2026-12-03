@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3 (2026-12-03)
+
+- A video's length shows as minutes and seconds (**▶ 0:06**) in the grids; it showed Immich's milliseconds (▶ 6000).
+
 ## 1.5.2 (2026-12-02)
 
 - The full-screen viewer uses the theme's colours and the kit's icons (heart, info, plus, link, mail, download, trash, close, arrows) instead of text symbols and emoji.
