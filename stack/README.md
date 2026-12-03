@@ -15,7 +15,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 | https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
-| IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (self-signed cert in dev) |
+| IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (Let's Encrypt via Cloudflare DNS-01 when configured; otherwise self-signed) |
 
 `*.dev.konbi.cc` points at this server (DNS only, in Cloudflare), and Caddy gets Let's Encrypt certificates
 for them. The mail domain is `konbi.test`, so no mail leaves the stack.
@@ -132,7 +132,8 @@ Immich, and installs Drive and Photos.
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
 | `scripts/up.sh` | Installs the stack or brings it back to what this folder says: runs the scripts below in order |
 | `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, a DNS resolver for the containers (the spam filter's blocklists refuse a hosting company's), fail2ban for SSH, swap |
-| `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH |
+| `scripts/prepare-backup.sh` and `scripts/backup.sh` | Configure a nightly, pull-based backup export; see [Backup and restore](BACKUP.md) for paths, monitoring and tested restore coverage |
+| `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH; removes old webmail images there (keeps the two newest and those in use) and untagged leftovers |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
@@ -332,16 +333,25 @@ set one in Admin first.
 
 ## Not ready for real use
 
-What an installed server still lacks:
+This is a development stack, and the install instructions above are not a production deployment recipe. Before using it for real data, close or explicitly accept these operational gaps:
 
-- **Sending to other servers needs DNS set by hand:** the reverse name of the server's address
-  (at its host) is `stalwart.<BASE_DOMAIN>`, the name the mail server gives to others; the SPF and
-  DMARC records, unless the mail server publishes SPF itself ([DNS records](#dns-records)).
-- **Second factor codes are written to a file** in the `authelia` container, not sent; there is
-  no password reset by mail.
-- **No backups.**
-- **An update isn't rehearsed:** `send.sh` and `up.sh` again, then recreate `caddy` and
-  `authelia` if their files changed.
+- **Mail delivery needs production DNS work.** Set the server IP's reverse DNS to
+  `stalwart.<BASE_DOMAIN>` at the hosting provider and configure/verify MX, SPF, DKIM and DMARC
+  for the real mail domain. Stalwart can publish DKIM and SPF through Cloudflare when configured;
+  see [DNS records](#dns-records). The dev mail domain `konbi.test` cannot send real mail.
+- **Second-factor delivery is unfinished.** Authelia writes enrollment codes to a file in the
+  container instead of sending them through a production notifier. Password reset by mail is
+  implemented for accounts with an outside address, but that depends on the configured mailer
+  account and working outbound mail.
+- **Backups are implemented; full recovery is not yet rehearsed.** The nightly export and a
+  component-level restore were checked on 2026-12-02. A complete stack restore, including service
+  startup and application-level checks, has not been performed. See [Backup and restore](BACKUP.md).
+- **The production release path is incomplete.** `send.sh` still takes images and plugin ZIPs from
+  local builds and sibling repositories. The Compose deployment should use immutable registry and
+  package artifacts; see the root [deployment artifact policy](../README.md#deployment-artifact-policy).
+- **Updates are not rehearsed.** Practice an update and rollback on a disposable server, including
+  configuration changes that require recreating Caddy or Authelia, before adopting a production
+  release process.
 
 ## Checks
 

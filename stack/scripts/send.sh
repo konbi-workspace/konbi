@@ -43,6 +43,17 @@ else
   echo "images: already there"
 fi
 
+# Keep the server tight: of the webmail's images, only the two newest, the one just sent and any
+# in use stay (the one before is there to go back to); untagged leftovers go. Never fails a send.
+ssh "$host" "sh -s -- $(echo $images)" <<'PRUNE' || echo "note: old images not removed" >&2
+all=$(docker images --format '{{.Repository}}:{{.Tag}}' konbi-bulwark | grep -v '<none>' | sort -V)
+keep=$( { printf '%s\n' "$@"; echo "$all" | tail -n 2; docker ps -a --format '{{.Image}}'; } )
+for image in $all; do
+  echo "$keep" | grep -qxF "$image" || { docker rmi "$image" >/dev/null && echo "removed old image $image"; }
+done
+docker image prune -f >/dev/null
+PRUNE
+
 echo "sending the configuration ($(git rev-parse --short HEAD)) and the plugins"
 # These folders hold nothing of the server's own: emptied, so that removed files go too.
 ssh "$host" 'mkdir -p konbi/stack/plugins konbi/stack/extra && cd konbi/stack && rm -rf authelia caddy edentext icons scripts stalwart plugins/*.zip'
