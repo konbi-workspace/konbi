@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0 (2026-12-03)
+
+- **Large files open.** Files over 24 MB failed with "too large", in the preview, the editors and Download. They now come in 16 MB pieces, up to 200 MB (editors: 100 MB, what Save can send back). Attaching a copy to mail stays at 24 MB.
+- **Keys:** beside the list, **↑** and **↓** go through the folder's files and **Escape** closes the pane. Full size, **←** and **→** (or the arrows in the bar) go to the previous and next file.
+- Pictures and PDFs already seen reopen at once; small ones next to the open file are fetched ahead.
+- **Every file opens in the pane.** Without a preview it shows its size, date, folder and share links, with Download, Share and Attach.
+- **Phones and narrow windows:** a tap opens the file full size, with its actions in the bar, instead of selecting it first.
+- **Pictures:** zoom with the wheel or two fingers, drag to move around, turn (the file isn't changed); a click still switches between fitted and actual size.
+
 ## 0.34.6 (2026-12-02)
 
 - Inside a shared folder the path at the top starts with **Shared with me**, not Home.

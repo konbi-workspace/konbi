@@ -1,21 +1,25 @@
 // The reading pane beside the file list (SPEC F19), as Mail shows the open email: a file
-// Drive can preview or edit opens there as soon as it is selected. One bar on top: its
-// name, the editor's state and Save, the file's actions; the file under it.
+// opens there as soon as it is selected, in its editor, its preview or, without either,
+// its details. One bar on top: its name, the editor's state and Save, the file's actions; the file under it.
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { DOWNLOAD_LIMIT } from '../lib/client.js';
 import { formatSize } from '../lib/format.js';
-import { PANE_AUTO_LIMIT, PANE_LIST, paneListWidth } from '../lib/preview.js';
+import { PANE_AUTO_LIMIT, PANE_LIST, paneListWidth, previewKind, tooBig } from '../lib/preview.js';
 import { editPath, openRoute, viewPath } from '../lib/routes.js';
 import { ViewerView } from './viewer-view.js';
 import { EditorView } from './editor-view.js';
 
 const WIDTH_KEY = 'drive.listWidth';
 
-export function FilePane({ api, client, connection, file, action, config, actions, onChanged, onClose }) {
+export function FilePane({ api, client, connection, file, action, config, actions, fileActions, onChanged, onClose }) {
   const t = api.i18n.t;
   const [asked, setAsked] = useState(null);             // a large file the person chose to open
-  const waits = file.size > PANE_AUTO_LIMIT && asked !== file.path;
+  // Only what would really be fetched waits.
+  const kind = previewKind(file.name);
+  const fetches = file.size <= DOWNLOAD_LIMIT && (action === 'edit' || (!!kind && !tooBig(kind, file.size)));
+  const waits = fetches && file.size > PANE_AUTO_LIMIT && asked !== file.path;
   const full = () => void openRoute(api, (action === 'view' ? viewPath : editPath)(file.path));
   /** The pane's bar; the viewer or editor adds its state and buttons. */
   const head = (state = '', buttons = null) => h(Toolbar, null,
@@ -33,8 +37,8 @@ export function FilePane({ api, client, connection, file, action, config, action
   if (waits) {
     body = h(EmptyState, { icon: 'file', title: t('pane.large', { size: formatSize(file.size, api.i18n.getLocale?.()) }),
       actions: h(Button, { size: 'sm', onClick: () => setAsked(file.path) }, t('pane.open')) });
-  } else if (action === 'view') body = h(ViewerView, { ...shared, size: file.size });
-  else body = config === null ? h(Loading, { label: t('editor.loading') }) : h(EditorView, { ...shared, editorUrl: config.editorUrl || '' });
+  } else if (action === 'view') body = h(ViewerView, { ...shared, entry: file, actions: fileActions });
+  else body = config === null ? h(Loading, { label: t('editor.loading') }) : h(EditorView, { ...shared, entry: file, editorUrl: config.editorUrl || '' });
   return h('section', { 'data-testid': 'drive-pane', 'aria-label': file.name, style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%' } },
     waiting ? head() : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }, body));

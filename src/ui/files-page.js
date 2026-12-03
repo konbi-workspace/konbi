@@ -8,7 +8,6 @@
 
 import { isFixedFolder, moveTarget } from '../lib/dnd.js';
 import { moveItem } from '../lib/shared.js';
-import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
@@ -16,10 +15,9 @@ import {
 import { getApi } from '../lib/host.js';
 import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
 import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
-import { SftpgoError, errorText } from '../lib/errors.js';
+import { errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
-import { attachable } from '../lib/attach.js';
-import { attachToNewMessage, canDownload, deleteEntry, downloadToComputer, renameEntry } from '../lib/files.js';
+import { deleteEntry, renameEntry } from '../lib/files.js';
 import { baseName, cleanName, joinPath, normalizePath, parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
 import { connectionMessage, useConnection } from './connection-ui.js';
@@ -31,13 +29,12 @@ import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '..
 import { canPreview, paneAction, PANE_LIST } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
 import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
-import { isToolImage } from '../lib/images.js';
-import { sizeChange } from './image-dialog.js';
+import { keyIntent, neighbour } from '../lib/browse.js';
+import { useFileActions } from './file-actions.js';
+import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { HelpView } from './help-view.js';
-import { ViewerView } from './viewer-view.js';
 import { documentName, drawingName, isEditable, markdownName, sheetName } from '../lib/documents.js';
-import { EditorView } from './editor-view.js';
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
@@ -120,15 +117,12 @@ function App({ api, client, connection, path, active }) {
   // Admin settings: the document editor and the PDF service.
   const [config, setConfig] = useState(null);
   useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
-  const editorUrl = config === null ? null : (config.editorUrl || '');
-  const main = route.kind === 'view'
-    ? (config === null ? null : h(ViewerView, { key: route.target, api, client, connection, path: route.target, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
-    : route.kind === 'edit'
-    ? (editorUrl === null ? null : h(EditorView, { key: route.target, api, client, connection, path: route.target, editorUrl, drawUrl: config.drawUrl || '', lead, onChanged: changed }))
+  const main = route.kind === 'view' || route.kind === 'edit'
+    ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu }, main);
 }
@@ -139,11 +133,19 @@ function App({ api, client, connection, path, active }) {
  */
 function usePlace(client, target) {
   const [place, setPlace] = useState({ folder: target, select: null, resolving: true });
+  const folderRef = useRef(null);
+  if (!place.resolving) folderRef.current = place.folder;
   useEffect(() => {
     let live = true;
     setPlace((p) => ({ ...p, resolving: true }));
     (async () => {
       try {
+        // Going from file to file: the folder's listing already says it is one.
+        const parent = target === '/' ? null : parentPath(target);
+        if (parent !== null && parent === folderRef.current) {
+          const known = (await client.list(parent)).find((e) => e.path === target && !e.isDir);
+          if (known) { if (live) setPlace({ folder: parent, select: known.path, resolving: false }); return; }
+        }
         await client.list(target);
         if (live) setPlace({ folder: target, select: null, resolving: false });
       } catch (err) {
@@ -165,12 +167,11 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set() }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set() }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
-  const [busy, setBusy] = useState(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
   const sharedRoot = [...sharedPaths].find((s) => folder === s || folder.startsWith(`${s}/`)) ?? null;
@@ -200,15 +201,13 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const go = async (path) => {
     if (!(await openRoute(api, pagePath(path)))) api.toast.error(t('files.cantNavigate'));
   };
-  const fail = (err) => {
-    if (err instanceof SftpgoError && err.code === 'cancelled') return;
-    connection.report(err);
-    api.toast.error(errorText(t, err));
-  };
-  const run = async (kind, fn) => {
-    setBusy(kind);
-    try { await fn(); } catch (err) { fail(err); } finally { setBusy(null); }
-  };
+  const actions = useFileActions({
+    api, client, connection,
+    open: async (to) => { await go(to); },
+    gone: async (to) => { await go(to); },
+    changed: () => reload(),
+  });
+  const { busy, run, unsaved, compress, share } = actions;
   const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
   useEffect(() => { if (uploadRef) uploadRef.current = () => void openUpload(); });
 
@@ -272,54 +271,42 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   const edit = (entry) => void openRoute(api, editPath(entry.path));
   const view = (entry) => void openRoute(api, viewPath(entry.path));
 
-  // Image tools (F16): in the browser; the dialog saves the result.
-  const imageTools = (entry) => run('image', async () => {
-    const result = await api.ui.openDialog({
-      title: t('img.title', { name: entry.name }), slot: 'plugin-dialog', width: 520,
-      extraProps: { view: 'image', path: entry.path, name: entry.name, size: entry.size },
-    });
-    if (result?.path) { api.toast.success(t('img.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); onChanged?.(); await go(result.path); reload(); }
-  });
-
-  // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
-  const compress = (entry) => run('zip', async () => {
-    const bytes = await client.zip([entry.path]);
-    const dest = await planUpload(client, parentPath(entry.path), zipName(entry.name));
-    await client.upload(dest, bytes);
-    api.toast.success(t('zip.made', { name: baseName(dest) }));
-    onChanged?.(); await go(dest); reload();
-  });
-  // Unzip (F12): read it here, write every file into a new folder next to it.
-  const extract = (entry) => run('unzip', async () => {
-    const zip = readZip(await client.download(entry));
-    const into = await planUpload(client, parentPath(entry.path), extractFolderName(entry.name));
-    await client.mkdir(into);
-    for (const f of zip.folders) await client.mkdir(joinRelative(into, f));
-    let done = 0;
-    for (const f of zip.files) {
-      await client.upload(joinRelative(into, f.path), await f.read());
-      done += 1;
-    }
-    api.toast.success(t('zip.extracted', { count: done, name: baseName(into) }));
-    onChanged?.(); await go(into); reload();
-  });
-
-  const share = (entry) => run('share', async () => {
-    const result = await api.ui.openDialog({
-      title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
-      extraProps: { view: 'share', path: entry.path, name: entry.name, isDir: !!entry.isDir },
-    });
-    if (result?.id) { api.toast.success(t('share.made')); onChanged?.(); }
-  });
-
-  // Beside the pane, clicking the open file again keeps it, as in Mail.
-  const select = (entry) => { if (paneFile?.path !== entry.path) void go(file?.path === entry.path ? folder : entry.path); };
+  // Beside the pane, clicking the open file again keeps it, as in Mail. Without room for
+  // the pane (phones), a click opens the file full size.
+  const hasPane = !room || room >= PANE_LIST.both;
+  const select = (entry) => {
+    if (!hasPane) { void openRoute(api, (paneAction(entry) === 'edit' ? editPath : viewPath)(entry.path)); return; }
+    if (paneFile?.path !== entry.path) void go(file?.path === entry.path ? folder : entry.path);
+  };
   // The pane's ×, also when the address already moved on (the browser's Back button).
   const closePane = async () => {
     if (!(await mayLeave())) return;
     kept.current = null; redraw((n) => n + 1);
     await go(folder);
   };
+  // Beside the pane: ↑ and ↓ go through the files, Escape closes it.
+  const aimed = useRef(null);                           // asked for, not yet shown
+  if (aimed.current === place.select) aimed.current = null;
+  const listRef = useRef(null);
+  const keys = useRef(null);
+  keys.current = active && paneFile ? (event) => {
+    const intent = keyIntent(event);
+    if (intent === 'close') { event.preventDefault(); void closePane(); return; }
+    if (intent !== 'up' && intent !== 'down') return;
+    event.preventDefault();
+    const next = neighbour(visibleBrowser.shown, aimed.current ?? paneFile.path, intent === 'up' ? -1 : 1);
+    if (!next) return;
+    aimed.current = next.path;
+    const row = [...(listRef.current?.querySelectorAll('[data-drag-path]') ?? [])].find((el) => el.getAttribute('data-drag-path') === next.path)?.firstElementChild;
+    row?.focus(); row?.scrollIntoView?.({ block: 'nearest' });
+    void go(next.path).then(() => { if (hasUnsaved()) aimed.current = null; });   // stayed
+  } : null;
+  useEffect(() => {
+    const onKey = (e) => keys.current?.(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useAhead(client, visibleBrowser.shown, paneFile?.path ?? null);
   // Projects (F17): "Create project" on a folder that isn't in one, else its project.
   const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
   const tight = useNarrow(TIGHT);
@@ -353,24 +340,7 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
   });
 
   // What can be done with the selected file: in the list's bar, or on top of the pane.
-  const unsaved = () => { if (!hasUnsaved()) return false; api.toast.error(t('pane.saveFirst')); return true; };
-  const fileActions = (small) => (!file ? null : [
-    isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
-    isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
-    canDownload(file) ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void run('download', () => downloadToComputer(api, client, file)) }) : null,
-    h(NewMenu, {
-      key: 'more',
-      label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
-      items: [
-        ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void run('attach', () => attachToNewMessage(api, client, file)) }] : []),
-        { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
-        ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
-        { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, file); if (to) await go(to); }); } },
-        { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void run('delete', async () => { if (await deleteEntry(api, client, file)) { api.toast.success(t('files.deleted', { name: file.name })); await go(folder); reload(); } }); } },
-      ],
-    }),
-  ]);
+  const fileActions = (small) => actions.buttons(file, small);
 
   let toolbar;
   if (file && !paneFile) {
@@ -446,9 +416,9 @@ function FilesBrowser({ api, client, connection, target, narrow, uploadRef, onCh
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
-    h('div', { key: 'list', 'data-testid': 'drive-list', style: paneFile ? { flex: 'none', width: listWidth, minWidth: 0, height: '100%', overflow: 'auto' } : { flex: 1, minWidth: 0, height: '100%' } }, list),
+    h('div', { key: 'list', ref: listRef, 'data-testid': 'drive-list', style: paneFile ? { flex: 'none', width: listWidth, minWidth: 0, height: '100%', overflow: 'auto' } : { flex: 1, minWidth: 0, height: '100%' } }, list),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
     paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },
-      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), onChanged: reload, onClose: () => void closePane() })) : null,
+      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), fileActions: actions, onChanged: reload, onClose: () => void closePane() })) : null,
     phoneUpload ? h(PhoneUploadButton, { key: 'upload', testid: 'drive-upload-button', label: t('files.upload'), disabled: !!busy, onClick: () => void openUpload() }) : null);
 }

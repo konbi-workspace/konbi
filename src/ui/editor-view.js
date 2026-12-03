@@ -5,6 +5,7 @@
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { UPLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
@@ -20,8 +21,8 @@ function themeColours() {
 }
 
 // `head(state, buttons)`: in the reading pane, whose bar shows the name and the way out
-// and takes these.
-export function EditorView({ api, client, connection, path, editorUrl, drawUrl, lead = null, onChanged, head = null }) {
+// and takes these; `extra` and `onBack`: the full view's.
+export function EditorView({ api, client, connection, path, entry = null, editorUrl, drawUrl, lead = null, onChanged, head = null, extra = null, onBack }) {
   const t = api.i18n.t;
   const name = baseName(path);
   const editor = editorFor(name, { editorUrl, drawUrl });
@@ -74,7 +75,7 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
             ai: false, dictation: false,                          // documents and voices stay here
             ...(editor.kind === 'sheet' ? { colors: themeColours() } : {}) });
           let bytes = null;
-          try { bytes = await client.download({ path, name, size: 0 }); } catch (err) {
+          try { bytes = await client.download({ path, name, size: entry?.size ?? 0 }, { limit: UPLOAD_LIMIT }); } catch (err) {
             if (!(err instanceof SftpgoError && err.code === 'not_found')) throw err;
           }
           if (!live) return;
@@ -100,7 +101,7 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
   }, [path, origin]);
 
   useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
-  const close = () => openRoute(api, pagePath(path));
+  const close = onBack ?? (() => openRoute(api, pagePath(path)));
   // Exports: a PDF of a document is downloaded; whiteboard pictures are saved
   // next to the drawing in Drive.
   const exportAs = async (format) => {
@@ -127,10 +128,11 @@ export function EditorView({ api, client, connection, path, editorUrl, drawUrl, 
     head ? head(state, buttons) : h(Toolbar, null,
       lead,
       h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
-      h(Text, { weight: 'medium', truncate: true }, name),
+      h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),
       h(Text, { tone: 'muted', size: 'sm' }, state),
       h(ToolbarSpacer, null),
-      buttons),
+      buttons,
+      extra),
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('iframe', {
       ref: frameRef, key: path, src: `${origin}${editor.page}`, title: t('editor.frameTitle', { name }),

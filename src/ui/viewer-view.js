@@ -1,28 +1,37 @@
 // A file previewed in place inside Drive (/apps/drive/files/~view/<path>):
-// text (editable, saved back to SFTPGo), pictures, PDFs (pdf-reader.js). Nothing goes
-// through SFTPGo's own web pages.
+// text (editable, saved back to SFTPGo), pictures (image-view.js), PDFs (pdf-reader.js);
+// any other file shows its details (file-info.js). Nothing goes through SFTPGo's own web
+// pages.
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { DOWNLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName } from '../lib/paths.js';
-import { TEXT_EDIT_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
+import { formatSize } from '../lib/format.js';
+import { FileInfo } from './file-info.js';
+import { useImageViewer } from './image-view.js';
+import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
-// `head(state, buttons)`: in the reading pane, whose bar shows the name and the way out
-// and takes these; only a PDF's controls need a second bar.
-export function ViewerView({ api, client, connection, path, size = 0, drawUrl, lead = null, onChanged, head = null }) {
+// `entry`: the file as listed. `head(state, buttons)`: in the reading pane, whose bar shows
+// the name and the way out and takes these; `extra` and `onBack`: the full view's. A
+// picture's or PDF's controls go on a second bar. `actions`: for the details (FileInfo).
+export function ViewerView({ api, client, connection, path, entry, actions = null, drawUrl, lead = null, onChanged, head = null, extra = null, onBack }) {
   const t = api.i18n.t;
   const name = baseName(path);
   const kind = previewKind(name);
+  const size = entry?.size ?? 0;
+  const none = size > DOWNLOAD_LIMIT ? t('view.huge') : !kind ? t('view.unsupported') : tooBig(kind, size) ? t('view.tooBig') : '';
   const [state, setState] = useState({ status: 'loading' }); // loading | ready | error
   const [text, setText] = useState('');
   const [saved, setSaved] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [url, setUrl] = useState(null);
+  const [fetched, setFetched] = useState(0);           // of a large file, in percent
   const bytesRef = useRef(null);
   const dirty = kind === 'text' && text !== saved;
   const dirtyRef = useRef(false);
@@ -30,11 +39,15 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
 
   useEffect(() => {
     let live = true, objectUrl = null;
-    setState({ status: 'loading' }); setError(null); setUrl(null);
+    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0);
+    if (none) return undefined;
+    const stop = new AbortController();
     (async () => {
       try {
-        if (tooBig(kind, size)) throw Object.assign(new Error(t('view.tooBig')), { tooBig: true });
-        const bytes = await client.download({ path, name, size });
+        const file = { path, name, size, modified: entry?.modified };
+        const progress = (done, total) => { if (live && done < total) setFetched(Math.round((done / total) * 100)); };
+        // Text is saved back: always the file as it is now. The rest may come from memory.
+        const bytes = kind === 'text' ? await client.download(file, { signal: stop.signal, limit: TEXT_VIEW_LIMIT }) : await client.read(file, { signal: stop.signal, onProgress: progress });
         if (!live) return;
         if (kind === 'text') {
           if (looksBinary(bytes)) throw new Error(t('view.binary'));
@@ -53,7 +66,7 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
         if (live) setState({ status: 'error', error: err });
       }
     })();
-    return () => { live = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+    return () => { live = false; stop.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [path]);
 
   const save = async () => {
@@ -77,34 +90,37 @@ export function ViewerView({ api, client, connection, path, size = 0, drawUrl, l
   }, []);
 
   useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
-  const close = () => openRoute(api, pagePath(path));
+  const close = onBack ?? (() => openRoute(api, pagePath(path)));
 
   const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl });
+  const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
+  const controls = pdf.controls ?? image.controls;
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
   const saveButton = editable
     ? h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: saving, disabled: !dirty || saving, onClick: () => void save() })
     : null;
   let body;
-  if (state.status === 'loading') body = h(Loading, { label: t('editor.loading') });
+  if (none) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: none, actions });
+  else if (state.status === 'loading') body = h(Loading, { label: fetched ? t('view.loading', { percent: fetched, size: formatSize(size, api.i18n.getLocale?.()) }) : t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
-  else if (kind === 'image') body = h(ImageView, { url, name });
+  else if (kind === 'image') body = image.body;
   else if (kind === 'pdf') body = pdf.body;
   else body = h(TextEditor, { value: text, onChange: setText, readOnly: !editable, label: name });
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
     head
-      ? [h('div', { key: 'head', style: { flex: 'none' } }, head(status, saveButton)),
-        pdf.controls ? h(Toolbar, { key: 'controls' }, h(ToolbarSpacer, null), pdf.controls) : null]
+      ? h('div', { style: { flex: 'none' } }, head(status, saveButton))
       : h(Toolbar, null,
         lead,
         h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
-        h(Text, { weight: 'medium', truncate: true }, name),
+        h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),
         status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
         h(ToolbarSpacer, null),
-        pdf.controls,
-        saveButton),
+        saveButton,
+        extra),
+    controls ? h(Toolbar, null, h(ToolbarSpacer, null), controls) : null,
     pdf.bar,
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' } }, body));
@@ -118,15 +134,4 @@ function TextEditor({ value, onChange, readOnly, label }) {
       font: '13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', tabSize: 4,
       background: 'var(--color-background)', color: 'var(--color-foreground)' },
   });
-}
-
-function ImageView({ url, name }) {
-  const [fit, setFit] = useState(true);
-  return h('div', {
-    style: { flex: 1, display: 'flex', alignItems: fit ? 'center' : 'flex-start', justifyContent: fit ? 'center' : 'flex-start',
-      padding: 16, minHeight: 0, background: 'repeating-conic-gradient(var(--color-muted) 0% 25%, transparent 0% 50%) 50% / 20px 20px' },
-  }, url ? h('img', {
-    src: url, alt: name, 'data-testid': 'drive-image', onClick: () => setFit(!fit),
-    style: fit ? { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', cursor: 'zoom-in' } : { cursor: 'zoom-out' },
-  }) : null);
 }

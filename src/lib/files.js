@@ -1,6 +1,7 @@
 // What the Files page does with one entry: download, attach to a new
 // message, rename, delete. Pattern from Bulwark's Nextcloud plugin (AGPL-3.0).
 
+import { DOWNLOAD_LIMIT } from './client.js';
 import { SftpgoError, errorFromException, mailError } from './errors.js';
 import { attachable, mimeType } from './attach.js';
 import { cleanName, joinPath, parentPath } from './paths.js';
@@ -10,7 +11,7 @@ import { moveItem, removeItem } from './shared.js';
 const BLOCKED_EXT = new Set('exe msi bat cmd com scr ps1 vbs vbe js jse wsf hta jar lnk app dmg pkg sh command html htm xhtml shtml svg mhtml xml'.split(' '));
 
 export function canDownload(entry) {
-  if (!entry || entry.isDir || !attachable(entry)) return false;
+  if (!entry || entry.isDir || (Number(entry.size) || 0) > DOWNLOAD_LIMIT) return false;
   const name = String(entry.name ?? '');
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
   return !BLOCKED_EXT.has(ext);
@@ -19,7 +20,7 @@ export function canDownload(entry) {
 /** Save a file from SFTPGo to the user's computer. */
 export async function downloadToComputer(api, client, entry, { signal } = {}) {
   if (!canDownload(entry)) throw new SftpgoError('forbidden', { detail: entry?.name });
-  const bytes = await client.download(entry, { signal });
+  const bytes = await client.download(entry, { signal, limit: DOWNLOAD_LIMIT });
   try {
     await api.ui.downloadFile({ content: bytes, filename: entry.name, contentType: mimeType(entry.name) });
   } catch (err) {

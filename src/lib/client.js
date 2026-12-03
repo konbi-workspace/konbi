@@ -3,6 +3,7 @@
 // sees the key (SPEC §3, §4).
 
 import { SftpgoError, errorFromException, errorFromResponse, isTransient } from './errors.js';
+import { createByteCache } from './cache.js';
 import { joinPath, normalizePath } from './paths.js';
 
 export const CREDENTIAL = 'sftpgo';
@@ -10,6 +11,9 @@ export const CREDENTIAL = 'sftpgo';
 /** How long a folder listing is reused, in ms. */
 export const LIST_TTL = 3000;
 export const BUFFERED_LIMIT = 24 * 1024 * 1024;
+/** Largest file taken at all: bigger than BUFFERED_LIMIT, it comes in pieces (Range). */
+export const DOWNLOAD_LIMIT = 200 * 1024 * 1024;
+export const PIECE = 16 * 1024 * 1024;
 /** Largest upload through the proxy (its request body limit). SFTPGo's REST API has no chunked upload. */
 export const UPLOAD_LIMIT = 100 * 1024 * 1024;
 const DIR_BIT = 2147483648; // Go's fs.ModeDir
@@ -72,6 +76,7 @@ export function sortEntries(entries, locale) {
 export function createClient(api, origin, opts = {}) {
   const base = `${origin}/api/v2/user`;
   const listings = new Map();
+  const cache = createByteCache(opts.cache);
   const now = () => Date.now();
   return {
     origin,
@@ -95,7 +100,7 @@ export function createClient(api, origin, opts = {}) {
     },
 
     /** Forgets cached listings (after a change made elsewhere, or Refresh). */
-    forget() { listings.clear(); },
+    forget() { listings.clear(); cache.clear(); },
 
     /** The names in `path`; an empty list when the folder doesn't exist yet. */
     async names(path) {
@@ -107,13 +112,49 @@ export function createClient(api, origin, opts = {}) {
       }
     },
 
-    /** A file's bytes (Uint8Array). Files over BUFFERED_LIMIT are refused as too_large. */
-    async download(entry, { signal, onProgress } = {}) {
-      if ((Number(entry.size) || 0) > BUFFERED_LIMIT) throw new SftpgoError('too_large', { detail: entry.name });
-      const res = await sftpgoRequest(api, `${base}/files?path=${encodeURIComponent(normalizePath(entry.path))}`, { responseType: 'arraybuffer', signal }, opts);
-      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
-      onProgress?.(bytes.byteLength, bytes.byteLength);
-      return bytes;
+    /** A file's bytes (Uint8Array). Files over `limit` are refused as too_large; one over
+     * BUFFERED_LIMIT (the proxy's limit for one answer) is fetched in pieces. */
+    async download(entry, { signal, onProgress, limit = BUFFERED_LIMIT } = {}) {
+      const size = Number(entry.size) || 0;
+      if (size > limit) throw new SftpgoError('too_large', { detail: entry.name });
+      const url = `${base}/files?path=${encodeURIComponent(normalizePath(entry.path))}`;
+      const fetchBytes = async (headers) => {
+        const res = await sftpgoRequest(api, url, { responseType: 'arraybuffer', signal, ...(headers ? { headers } : {}) }, opts);
+        return { res, bytes: res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0)) };
+      };
+      if (size <= BUFFERED_LIMIT) {
+        const { bytes } = await fetchBytes();
+        onProgress?.(bytes.byteLength, bytes.byteLength);
+        return bytes;
+      }
+      const all = new Uint8Array(size);
+      let stamp = null;
+      for (let from = 0; from < size; from += PIECE) {
+        if (signal?.aborted) throw new SftpgoError('cancelled');
+        const to = Math.min(from + PIECE, size) - 1;
+        const { res, bytes } = await fetchBytes({ Range: `bytes=${from}-${to}` });
+        const header = (name) => Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
+        const total = /\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1];
+        const seen = String(header('last-modified') ?? '');
+        // Pieces of two versions of a file would make a third that never existed.
+        if (res.status !== 206 || bytes.byteLength !== to - from + 1 || (total && Number(total) !== size) || (stamp !== null && seen !== stamp)) {
+          throw new SftpgoError('changed', { detail: entry.name });
+        }
+        stamp = seen;
+        all.set(bytes, from);
+        onProgress?.(to + 1, size);
+      }
+      return all;
+    },
+
+    /** download(), remembered for the previews: the same version of a file (path, date,
+     * size) is fetched once. Never for what will be edited and saved back. */
+    async read(entry, { signal, onProgress, limit = DOWNLOAD_LIMIT } = {}) {
+      const size = Number(entry.size) || 0;
+      const load = () => this.download(entry, { signal, onProgress, limit });
+      if (!entry.modified || !size || size > cache.each) return load();
+      // A shared request isn't cancelled by one of those waiting for it.
+      return cache.get(`${normalizePath(entry.path)}\n${entry.modified}\n${size}`, () => this.download(entry, { limit }));
     },
 
     /** A zip of files and folders, made by SFTPGo (Uint8Array). */
@@ -127,7 +168,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Writes `body` (ArrayBuffer, Uint8Array or Blob) to `path`, making missing folders. Overwrites. */
     async upload(path, body, { signal, onProgress } = {}) {
-      listings.clear();
+      listings.clear(); cache.clear();
       const p = normalizePath(path);
       await sftpgoRequest(api, `${base}/files/upload?path=${encodeURIComponent(p)}&mkdir_parents=true`, {
         method: 'POST',
@@ -142,18 +183,15 @@ export function createClient(api, origin, opts = {}) {
 
     /** Makes a folder (and its parents). */
     async mkdir(path) {
-      listings.clear();
+      listings.clear(); cache.clear();
       const p = normalizePath(path);
       await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(p)}&mkdir_parents=true`, { method: 'POST', responseType: 'text' }, opts);
       return p;
     },
 
-    /** Drop remembered listings: something changed outside these calls. */
-    forget() { listings.clear(); },
-
     /** Renames or moves a file or folder to the full path `target`. */
     async move(path, target) {
-      listings.clear();
+      listings.clear(); cache.clear();
       const from = normalizePath(path); const to = normalizePath(target);
       await sftpgoRequest(api, `${base}/file-actions/move?path=${encodeURIComponent(from)}&target=${encodeURIComponent(to)}`, { method: 'POST', responseType: 'text' }, opts);
       return to;
@@ -161,7 +199,7 @@ export function createClient(api, origin, opts = {}) {
 
     /** Deletes a file, or a folder with everything in it. */
     async remove(entry) {
-      listings.clear();
+      listings.clear(); cache.clear();
       const p = normalizePath(entry.path);
       if (p === '/') throw new SftpgoError('bad_path');
       await sftpgoRequest(api, `${base}/${entry.isDir ? 'dirs' : 'files'}?path=${encodeURIComponent(p)}`, { method: 'DELETE', responseType: 'text' }, opts);

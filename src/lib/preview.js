@@ -1,5 +1,5 @@
-// What Drive can show in place: text (editable), pictures, PDFs (Markdown opens in
-// the konbi Markdown editor instead, see documents.js), (konbi PDF viewer, pdf.js). See ui/viewer-view.js.
+// What Drive can show in place: text (editable), pictures, PDFs (konbi PDF viewer, pdf.js;
+// Markdown opens in the konbi Markdown editor instead, see documents.js). See ui/viewer-view.js.
 
 import { isEditable } from './documents.js';
 
@@ -36,8 +36,9 @@ export function previewKind(entry) {
 
 export const canPreview = (entry) => previewKind(entry) !== null;
 
-/** What selecting a file opens beside the list (SPEC F19): 'view', 'edit' or nothing. */
-export const paneAction = (entry) => (!entry || entry.isDir ? null : canPreview(entry) ? 'view' : isEditable(entry) ? 'edit' : null);
+/** What selecting a file opens (SPEC F19): its editor, or the view, which shows a preview
+ * where there is one and the file's details where there isn't; nothing for a folder. */
+export const paneAction = (entry) => (!entry || entry.isDir ? null : !canPreview(entry) && isEditable(entry) ? 'edit' : 'view');
 /** A larger file waits for a click before it is fetched into the pane. */
 export const PANE_AUTO_LIMIT = 25 * 1024 * 1024;
 /** The list beside the pane, in px; `both`: the least room for the two side by side. */

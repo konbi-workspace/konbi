@@ -17,7 +17,7 @@ export class SftpgoError extends Error {
 export const ERROR_CODES = [
   'not_connected', 'auth', 'forbidden', 'not_found', 'exists', 'quota', 'too_large', 'rate_limited',
   'timeout', 'unreachable', 'blocked', 'server', 'cancelled', 'wrong_server', 'bad_answer', 'bad_path',
-  'rejected', 'login_expired', 'denied', 'no_signin', 'attach_refused', 'mail_upload', 'mail_rate_limited', 'too_large_upload',
+  'rejected', 'login_expired', 'denied', 'no_signin', 'attach_refused', 'mail_upload', 'mail_rate_limited', 'too_large_upload', 'changed',
   'zip_failed', 'shared_inside', 'shared_name', 'shared_delete', 'shared_held', 'unknown',
 ];
 

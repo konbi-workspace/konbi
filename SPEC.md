@@ -812,6 +812,22 @@ pane, like email".
   Back button and closing the tab don't ask.
 - A file over 25 MB is fetched into the pane only after "Open it here".
 
+**0.35.0** (asked by lip: improve the preview further) changes the above:
+- **Every file** opens in the pane; without a preview or editor it shows its details: size,
+  date, folder, share links to copy, Download, Share link, Attach.
+- **Without room for the pane** a click opens the file full size (`~view/`, `~edit/`), which
+  has the file's actions; Close goes back to the folder.
+- **Keys:** beside the list ↑ and ↓ move through the files (folders skipped), Escape closes
+  the pane. Full size ← and → go to the previous and next file, Escape closes. Keys stay with
+  text fields, menus, the divider and the viewer's own frames.
+- **Large files:** over 24 MB (the proxy's limit for one answer) a file is fetched with
+  `Range` in 16 MB pieces, up to 200 MB (editors 100 MB). Pieces of two versions are refused.
+- Pictures and PDFs fetched once are kept in memory (96 MB, 32 MB each; keyed by path, date
+  and size; emptied by any change); the neighbours up to 10 MB are fetched ahead. Text and
+  editors always fetch.
+- **Pictures** (F14): wheel or pinch zooms, drag moves, a button turns the view only.
+- Checked by `test/drive-app.test.mjs`, `test/browse.test.mjs` and `test/client.test.mjs`.
+
 ### F20 Drive stays loaded (0.29.0; konbi, wiki decision 113)
 Asked by lip: "keep plugin pages loaded if [the numbers] agree".
 - Drive's page asks to be kept (`keepAlive`, webmail konbi21): using another app and coming

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../test-utils/fake-api.mjs';
-import { createClient, sftpgoRequest, toEntry } from '../src/lib/client.js';
+import { DOWNLOAD_LIMIT, createClient, sftpgoRequest, toEntry } from '../src/lib/client.js';
 
 const ok = (body) => ({ status: 200, ok: true, headers: {}, body });
 const noSleep = { sleep: async () => {} };
@@ -60,5 +60,40 @@ describe('sftpgoRequest retries', () => {
     const api2 = fakeApi({ handlers: { 'proxy.fetch': async () => ({ status: 401, ok: false, headers: {}, body: '' }) } });
     await expect(sftpgoRequest(api2, 'https://f/x', {}, noSleep)).rejects.toMatchObject({ code: 'auth' });
     expect(api2.calls('proxy.fetch')).toHaveLength(1);
+  });
+});
+
+describe('client.download of a large file', () => {
+  const MB = 1024 * 1024;
+  const size = 40 * MB;
+  const serve = (stamp = () => 'Thu, 03 Dec 2026 10:00:00 GMT') => fakeApi({ handlers: { 'proxy.fetch': async (_c, _url, init) => {
+    const m = /bytes=(\d+)-(\d+)/.exec(init.headers?.Range ?? '');
+    if (!m) return { status: 200, ok: true, headers: {}, body: new Uint8Array(3).buffer };
+    const [from, to] = [Number(m[1]), Number(m[2])];
+    return { status: 206, ok: true, headers: { 'content-range': `bytes ${from}-${to}/${size}`, 'last-modified': stamp(from) }, body: new Uint8Array(to - from + 1).fill(from / MB).buffer };
+  } } });
+  it('comes in pieces, in order, when the caller allows the size', async () => {
+    const api = serve();
+    const client = createClient(api, 'https://f');
+    await expect(client.download({ path: '/big.pdf', size })).rejects.toMatchObject({ code: 'too_large' });
+    const bytes = await client.download({ path: '/big.pdf', size }, { limit: DOWNLOAD_LIMIT });
+    expect(bytes.byteLength).toBe(size);
+    expect([bytes[0], bytes[16 * MB], bytes[size - 1]]).toEqual([0, 16, 32]);
+    expect(api.calls('proxy.fetch').map((c) => c.args[2].headers.Range)).toEqual([`bytes=0-${16 * MB - 1}`, `bytes=${16 * MB}-${32 * MB - 1}`, `bytes=${32 * MB}-${size - 1}`]);
+  });
+  it('refuses pieces of two versions', async () => {
+    const client = createClient(serve((from) => String(from)), 'https://f');
+    await expect(client.download({ path: '/big.pdf', size }, { limit: DOWNLOAD_LIMIT })).rejects.toMatchObject({ code: 'changed' });
+  });
+  it('reads a version once, until something changes', async () => {
+    const api = serve();
+    const client = createClient(api, 'https://f');
+    const file = { path: '/a.png', size: 3, modified: 5 };
+    await client.read(file); await client.read(file);
+    expect(api.calls('proxy.fetch')).toHaveLength(1);
+    await client.read({ ...file, modified: 6 });
+    await client.remove({ path: '/other' });
+    await client.read(file);
+    expect(api.calls('proxy.fetch')).toHaveLength(4);
   });
 });

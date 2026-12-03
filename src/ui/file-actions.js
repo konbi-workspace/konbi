@@ -1,0 +1,98 @@
+// What can be done with a file (or zipped and shared folder), wherever it is open: the
+// list's bar, the reading pane, the full view. Moved here from files-page.js.
+
+import { createElement as h, useState } from 'react';
+import { ToolbarButton } from '@plugin-host/ui';
+import { SftpgoError, errorText } from '../lib/errors.js';
+import { attachable } from '../lib/attach.js';
+import { attachToNewMessage, canDownload, deleteEntry, downloadToComputer, renameEntry } from '../lib/files.js';
+import { isToolImage } from '../lib/images.js';
+import { hasUnsaved } from '../lib/leave.js';
+import { baseName, parentPath } from '../lib/paths.js';
+import { planUpload } from '../lib/save.js';
+import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
+import { sizeChange } from './image-dialog.js';
+import { NewMenu } from './new-menu.js';
+
+/**
+ * `open(path)` shows a file or folder that was just made or renamed; `gone(folder)` leaves
+ * a deleted file; `changed()` lists again. Without a client (not connected) nothing runs.
+ */
+export function useFileActions({ api, client, connection, open, gone, changed }) {
+  const t = api.i18n.t;
+  const [busy, setBusy] = useState(null);
+  const [shared, setShared] = useState(0);              // links made here, so they show
+  const fail = (err) => {
+    if (err instanceof SftpgoError && err.code === 'cancelled') return;
+    connection.report(err);
+    api.toast.error(errorText(t, err));
+  };
+  const run = async (kind, fn) => {
+    setBusy(kind);
+    try { await fn(); } catch (err) { fail(err); } finally { setBusy(null); }
+  };
+  const unsaved = () => { if (!hasUnsaved()) return false; api.toast.error(t('pane.saveFirst')); return true; };
+
+  // Image tools (F16): in the browser; the dialog saves the result.
+  const imageTools = (entry) => run('image', async () => {
+    const result = await api.ui.openDialog({
+      title: t('img.title', { name: entry.name }), slot: 'plugin-dialog', width: 520,
+      extraProps: { view: 'image', path: entry.path, name: entry.name, size: entry.size },
+    });
+    if (result?.path) { api.toast.success(t('img.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); await open(result.path); changed(); }
+  });
+  // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
+  const compress = (entry) => run('zip', async () => {
+    const bytes = await client.zip([entry.path]);
+    const dest = await planUpload(client, parentPath(entry.path), zipName(entry.name));
+    await client.upload(dest, bytes);
+    api.toast.success(t('zip.made', { name: baseName(dest) }));
+    await open(dest); changed();
+  });
+  // Unzip (F12): read it here, write every file into a new folder next to it.
+  const extract = (entry) => run('unzip', async () => {
+    const zip = readZip(await client.download(entry));
+    const into = await planUpload(client, parentPath(entry.path), extractFolderName(entry.name));
+    await client.mkdir(into);
+    for (const f of zip.folders) await client.mkdir(joinRelative(into, f));
+    let done = 0;
+    for (const f of zip.files) {
+      await client.upload(joinRelative(into, f.path), await f.read());
+      done += 1;
+    }
+    api.toast.success(t('zip.extracted', { count: done, name: baseName(into) }));
+    await open(into, true); changed();
+  });
+  const share = (entry) => run('share', async () => {
+    const result = await api.ui.openDialog({
+      title: t('share.title', { name: entry.name || t('browser.home') }), slot: 'plugin-dialog', width: 520,
+      extraProps: { view: 'share', path: entry.path, name: entry.name, isDir: !!entry.isDir },
+    });
+    if (result?.id) { api.toast.success(t('share.made')); setShared((n) => n + 1); changed(); }
+  });
+  const download = (entry) => run('download', () => downloadToComputer(api, client, entry));
+  const attach = (entry) => run('attach', () => attachToNewMessage(api, client, entry));
+  const rename = (entry) => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, entry); if (to) { await open(to); changed(); } }); };
+  const remove = (entry) => { if (!unsaved()) void run('delete', async () => { if (await deleteEntry(api, client, entry)) { api.toast.success(t('files.deleted', { name: entry.name })); await gone(parentPath(entry.path)); changed(); } }); };
+
+  /** The toolbar buttons of a file; `small` leaves out labels, `tight` puts Download in the menu. */
+  const buttons = (file, small, tight = false) => (!file ? null : [
+    isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
+    isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
+    canDownload(file) && !tight ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void download(file) }) : null,
+    h(NewMenu, {
+      key: 'more',
+      label: t('files.fileActions'),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      items: [
+        ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
+        ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
+        { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
+        ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
+        { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => rename(file) },
+        { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => remove(file) },
+      ],
+    }),
+  ]);
+  return { busy, shared, run, unsaved, compress, share, download, attach, buttons };
+}

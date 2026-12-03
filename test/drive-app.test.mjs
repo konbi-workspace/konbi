@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+// The Drive page as a whole, against a fake SFTPGo: browsing with the keys, the pane for a
+// file without a preview, a tap without room for the pane, the full view's arrows.
+import { afterEach, describe, expect, it } from 'vitest';
+import { createElement as h, useState } from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fakeApi } from '../test-utils/fake-api.mjs';
+import { setApi } from '../src/lib/host.js';
+import { FilesPage } from '../src/ui/files-page.js';
+
+const O = 'https://files.example.com';
+const NAMES = ['a.txt', 'b.zip', 'c.png'];
+let width = 1200;
+Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
+afterEach(() => { cleanup(); width = 1200; });
+
+function start(path) {
+  let show;
+  const at = { path };
+  const api = fakeApi({ handlers: {
+    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }],
+    'config.get': async () => ({ serverUrl: O }),
+    'proxy.fetch': async (_c, url) => {
+      const u = new URL(url);
+      const p = u.searchParams.get('path');
+      if (u.pathname.endsWith('/shares')) return { status: 200, ok: true, headers: {}, body: [] };
+      if (u.pathname.endsWith('/dirs')) {
+        if (p !== '/') return { status: 404, ok: false, headers: {}, body: '' };
+        return { status: 200, ok: true, headers: {}, body: NAMES.map((name) => ({ name, mode: 420, size: 5, last_modified: '2026-12-01T10:00:00Z' })) };
+      }
+      return { status: 200, ok: true, headers: {}, body: new TextEncoder().encode('hello').buffer };
+    },
+    'ui.openPage': async (_id, next) => { at.path = next; act(() => show(next)); return true; },
+  } });
+  setApi(api);
+  URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
+  function Tab() { const [p, set] = useState(path); show = set; return h(FilesPage, { path: p }); }
+  render(h(Tab));
+  return { api, at };
+}
+const press = (key) => fireEvent.keyDown(document.body, { key });
+
+describe('Drive', () => {
+  it('goes through the files with the arrows, and Escape closes the pane', async () => {
+    const { at } = start('a.txt');
+    await waitFor(() => expect(screen.getByTestId('drive-text-editor').value).toBe('hello'));
+    press('ArrowDown');
+    await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('b.zip'));
+    expect(at.path).toBe('b.zip');
+    press('ArrowDown');
+    await waitFor(() => expect(screen.getByTestId('image-controls')).toBeTruthy());
+    expect(at.path).toBe('c.png');
+    press('Escape');
+    await waitFor(() => expect(screen.queryByTestId('drive-pane')).toBe(null));
+    expect(at.path).toBe('');
+  });
+  it('opens the file full size on a click where there is no room for the pane', async () => {
+    width = 380;
+    const { at } = start('');
+    fireEvent.click(await screen.findByText('b.zip'));
+    await waitFor(() => expect(screen.getByTestId('file-info')).toBeTruthy());
+    expect(at.path).toBe('~view/b.zip');
+    fireEvent.click(screen.getByRole('button', { name: 'editor.close' }));
+    await waitFor(() => expect(at.path).toBe(''));
+  });
+  it('has the folder\'s previous and next file in the full view', async () => {
+    const { at } = start('~view/a.txt');
+    await waitFor(() => expect(screen.getByTestId('view-place')).toBeTruthy());
+    press('ArrowDown');
+    expect(at.path).toBe('~view/a.txt');
+    press('ArrowRight');
+    await waitFor(() => expect(at.path).toBe('~view/b.zip'));
+    fireEvent.click(screen.getByRole('button', { name: 'view.next' }));
+    await waitFor(() => expect(at.path).toBe('~view/c.png'));
+    press('Escape');
+    await waitFor(() => expect(at.path).toBe('c.png'));
+  });
+});

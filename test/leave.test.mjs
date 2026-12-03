@@ -42,9 +42,9 @@ describe('unsaved changes', () => {
 
 describe('what opens beside the list', async () => {
   const { paneAction, paneListWidth, PANE_LIST } = await import('../src/lib/preview.js');
-  it('previews what can be shown, edits what has an editor, else nothing', () => {
+  it('previews or shows the details, and edits what has an editor', () => {
     expect(['a.pdf', 'a.png', 'a.txt', 'a.docx', 'a.md', 'a.excalidraw', 'a.zip', 'a.mp4'].map((name) => paneAction({ name })))
-      .toEqual(['view', 'view', 'view', 'edit', 'edit', 'edit', null, null]);
+      .toEqual(['view', 'view', 'view', 'edit', 'edit', 'edit', 'view', 'view']);
     expect(paneAction({ name: 'a.pdf', isDir: true })).toBe(null);
     expect(paneAction(null)).toBe(null);
   });
