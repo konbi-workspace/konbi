@@ -38,6 +38,52 @@ GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 MIN_PASSWORD = 10
 _lock = threading.Lock()
 
+# What people outside read: the invitation, the "forgot my password" mail and the page behind
+# their links. The invitation is in the administrator's webmail language, the rest in the
+# reader's browser's; English where it is neither.
+TEXTS = {
+ "en": {
+  "invite.subject": "Your {brand} account",
+  "invite.body": "Hello {first},\n\nan account was made for you: {mail}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nWith it you sign in at {webmail}.\n\n{sender}",
+  "reset.subject": "Your {brand} password",
+  "reset.body": "Hello {first},\n\nsomeone asked to reset the password of {mail}. If it was you, choose a new one here (the link works once, for {hours} hour):\n\n{link}\n\nIf it was not you, ignore this message: nothing changes.\n\n{brand}",
+  "welcome": "Welcome to {brand}", "choose": "Choose a password for your account.", "password": "Password (10 characters or more)", "again": "Again", "save": "Save and sign in",
+  "gone": "This link no longer works", "gone.text": "It was used, or it expired. Ask for a new one.",
+  "tries": "Too many tries", "tries.text": "Wait a few minutes.", "differ": "The two passwords differ.", "short": "The password needs 10 characters or more.",
+  "failed": "That did not work", "failed.text": "Try again in a moment.", "saved": "Your password is saved",
+  "saved.text": "You are signed out of any other account in this browser. Sign in with your new password.", "signin": "Sign in to {brand}"},
+ "fr": {
+  "invite.subject": "Votre compte {brand}",
+  "invite.body": "Bonjour {first},\n\nun compte a été créé pour vous : {mail}.\nChoisissez votre mot de passe ici (le lien fonctionne une fois, pendant {days} jours) :\n\n{link}\n\nVous vous connecterez ensuite sur {webmail}.\n\n{sender}",
+  "reset.subject": "Votre mot de passe {brand}",
+  "reset.body": "Bonjour {first},\n\nla réinitialisation du mot de passe de {mail} a été demandée. Si c'est vous, choisissez-en un nouveau ici (le lien fonctionne une fois, pendant {hours} heure) :\n\n{link}\n\nSi ce n'est pas vous, ignorez ce message : rien ne change.\n\n{brand}",
+  "welcome": "Bienvenue sur {brand}", "choose": "Choisissez un mot de passe pour votre compte.", "password": "Mot de passe (10 caractères ou plus)", "again": "Encore une fois", "save": "Enregistrer et se connecter",
+  "gone": "Ce lien ne fonctionne plus", "gone.text": "Il a déjà servi ou il a expiré. Demandez-en un nouveau.",
+  "tries": "Trop d'essais", "tries.text": "Attendez quelques minutes.", "differ": "Les deux mots de passe sont différents.", "short": "Le mot de passe doit faire au moins 10 caractères.",
+  "failed": "Cela n'a pas fonctionné", "failed.text": "Réessayez dans un instant.", "saved": "Votre mot de passe est enregistré",
+  "saved.text": "Tout autre compte ouvert dans ce navigateur est déconnecté. Connectez-vous avec votre nouveau mot de passe.", "signin": "Se connecter à {brand}"},
+ "de": {
+  "invite.subject": "Ihr {brand}-Konto",
+  "invite.body": "Hallo {first},\n\nfür Sie wurde ein Konto angelegt: {mail}.\nWählen Sie hier Ihr Passwort (der Link funktioniert einmal, {days} Tage lang):\n\n{link}\n\nDamit melden Sie sich unter {webmail} an.\n\n{sender}",
+  "reset.subject": "Ihr {brand}-Passwort",
+  "reset.body": "Hallo {first},\n\nfür {mail} wurde ein neues Passwort angefordert. Waren Sie das, wählen Sie es hier (der Link funktioniert einmal, {hours} Stunde lang):\n\n{link}\n\nWaren Sie das nicht, ignorieren Sie diese Nachricht: Nichts ändert sich.\n\n{brand}",
+  "welcome": "Willkommen bei {brand}", "choose": "Wählen Sie ein Passwort für Ihr Konto.", "password": "Passwort (mindestens 10 Zeichen)", "again": "Wiederholen", "save": "Speichern und anmelden",
+  "gone": "Dieser Link funktioniert nicht mehr", "gone.text": "Er wurde benutzt oder ist abgelaufen. Fordern Sie einen neuen an.",
+  "tries": "Zu viele Versuche", "tries.text": "Warten Sie einige Minuten.", "differ": "Die beiden Passwörter sind verschieden.", "short": "Das Passwort braucht mindestens 10 Zeichen.",
+  "failed": "Das hat nicht geklappt", "failed.text": "Versuchen Sie es gleich noch einmal.", "saved": "Ihr Passwort ist gespeichert",
+  "saved.text": "Andere Konten in diesem Browser wurden abgemeldet. Melden Sie sich mit Ihrem neuen Passwort an.", "signin": "Bei {brand} anmelden"},
+}
+
+def language(wanted):
+    """The first language we have in a locale or an Accept-Language header; English else."""
+    for part in str(wanted or "").split(","):
+        code = part.strip()[:2].lower()
+        if code in TEXTS: return code
+    return "en"
+
+def text(lang, key, **values):
+    return TEXTS[language(lang)][key].format(brand=brand.NAME, **values)
+
 class Steps:
     """The parts of an account other than LLDAP's. Each is idempotent and raises on failure."""
     def mailbox(self, uid, mail):
@@ -98,10 +144,10 @@ class Admin(admin_groups.Groups):
         self.ldap = lldap or Lldap()
         self.steps = steps or Steps()
         self.servers = servers or admin_quota.Servers()
-        self.mail = mail   # fn(to, subject, body) or None: the link is shown to the administrator instead
+        self.mail = mail   # invitations: fn(to, subject, body, reply_to=) or None: the link is shown to the administrator instead
         self._seen = {}
         self._tries = {}
-        self.mailer = mailer      # fn(to, subject, body): sends the reset link by itself (invitations are the administrator's own messages)
+        self.mailer = mailer      # fn(to, subject, body): sends the "forgot my password" link
         self._asked = {}
 
     def is_admin(self, uid):
@@ -142,7 +188,7 @@ class Admin(admin_groups.Groups):
         self.ldap.create(uid, mail, clean["name"], clean["outside"], aliases)
         store.set_meta(uid, state="invited", total=total, invited=time.strftime("%Y-%m-%d"), steps={"ldap": "done", "mail": "waiting", "drive": "waiting", "photos": "waiting", "invite": "waiting"})
         self._groups(uid, groups, who)
-        return self.finish(who, uid, send=True)
+        return self.finish(who, uid, send=True, lang=f.get("lang"))
 
     @staticmethod
     def total_from(value):
@@ -174,7 +220,7 @@ class Admin(admin_groups.Groups):
         for g in have - set(wanted):
             if g in by: self.ldap.remove_from(uid, by[g]["id"])
 
-    def finish(self, who, uid, send=False):
+    def finish(self, who, uid, send=False, lang=None):
         """Run the steps that aren't done; the invitation last. Returns the person and, when
         nobody sent the link by mail, the link itself (shown once)."""
         p = self.ldap.person(uid)
@@ -187,36 +233,46 @@ class Admin(admin_groups.Groups):
             try: getattr(self.steps, "mailbox" if name == "mail" else name)(uid, p["mail"]); steps[name] = "done"
             except Exception as e:
                 steps[name] = "failed"; store.journal_add(who, "failure", uid, f"{name} step failed: {str(e)[:120]}")
-        link = None
+        link, how = None, {}
         if steps.get("invite") != "done" and send and all(steps.get(n) == "done" for n in ("mail", "drive", "photos")):
             link = self.new_link(uid)
-            steps["invite"] = "done" if not self.mail else steps["invite"]
-            if self.mail:
-                try:
-                    self.mail(p["outside"], *self.invitation(p, link)); steps["invite"] = "done"; link = None
-                except Exception as e: store.journal_add(who, "failure", uid, f"invitation mail failed: {str(e)[:120]}")
-            else: steps["invite"] = "done"
+            how = self.send_invitation(who, p, link, lang)
+            if how.get("sentTo"): link = None
+            steps["invite"] = "failed" if how.get("mailFailed") else "done"
         store.set_meta(uid, steps=steps)
         if all(steps.get(n) == "done" for n in ("drive", "photos")):
             try: self.sync_space(uid)
             except Exception as e: store.journal_add(who, "failure", uid, f"space limits not set: {str(e)[:120]}")
         person = self.view(self.ldap.person(uid))
-        return {"person": person, "link": link, "message": self.message(who, p, link) if link else None}
+        return {"person": person, "link": link, "message": self.message(who, p, link, lang) if link else None, **how}
 
     def new_link(self, uid):
         return f"{WEBMAIL}/invite/{store.make_invite(uid, store.defaults()['inviteDays'])}"
 
-    def invitation(self, p, link, sender=""):
-        """(subject, text) of the invitation, from the administrator who sends it."""
-        days = store.defaults()["inviteDays"]
-        return (f"Your {brand.NAME} account", f"Hello {p['name'].split()[0]},\n\nan account was made for you: {p['mail']}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nWith it you sign in at {WEBMAIL}.\n\n{sender or brand.NAME}")
+    def send_invitation(self, who, p, link, lang=None):
+        """Mail the link to the person's outside address; replies go to the administrator.
+        {sentTo} when it left; {mailFailed} when it couldn't (the link is then shown to the
+        administrator); {} where the service sends no mail."""
+        if not (self.mail and p["outside"]): return {}
+        sender = self.ldap.person(who) or {}
+        try: self.mail(p["outside"], *self.invitation(p, link, sender.get("name", ""), lang), reply_to=sender.get("mail") or None)
+        except Exception as e:
+            store.journal_add(who, "failure", p["uid"], f"invitation mail failed: {str(e)[:120]}")
+            return {"mailFailed": True}
+        store.journal_add(who, "invite", p["uid"], f"invitation sent to {p['outside']}")
+        return {"sentTo": p["outside"]}
 
-    def message(self, who, p, link):
-        """The invitation as the administrator's own message: the webmail's composer opens with
-        it, and the administrator presses Send. Nothing is sent from here."""
+    def invitation(self, p, link, sender="", lang=None):
+        """(subject, text) of the invitation, from the administrator who sends it."""
+        values = {"first": p["name"].split()[0], "mail": p["mail"], "days": store.defaults()["inviteDays"], "link": link, "webmail": WEBMAIL, "sender": sender or brand.NAME}
+        return text(lang, "invite.subject"), text(lang, "invite.body", **values)
+
+    def message(self, who, p, link, lang=None):
+        """The invitation as the administrator's own message, when the service couldn't send it:
+        the webmail's composer opens with it, and the administrator presses Send."""
         sender = (self.ldap.person(who) or {}).get("name", "")
-        subject, text = self.invitation(p, link, sender)
-        return {"to": p["outside"], "subject": subject, "body": text}
+        subject, body = self.invitation(p, link, sender, lang)
+        return {"to": p["outside"], "subject": subject, "body": body}
 
     def update(self, who, uid, f):
         p = self.ldap.person(uid)
@@ -261,7 +317,7 @@ class Admin(admin_groups.Groups):
         self._seen.pop(uid, None)
         return self.view(self.ldap.person(uid))
 
-    def enable(self, who, uid):
+    def enable(self, who, uid, lang=None):
         p = self.ldap.person(uid)
         if not p: raise Error("not found", 404)
         before = store.meta(uid).get("groupsBefore") or store.defaults()["groups"]
@@ -269,19 +325,22 @@ class Admin(admin_groups.Groups):
         store.journal_add(who, "account", uid, "enabled; groups restored, a new link to choose a password")
         self._groups(uid, clean_groups(before, known), who)
         store.set_meta(uid, state="invited")
-        return self._mail_link(who, uid)
+        return self._mail_link(who, uid, lang)
 
-    def reinvite(self, who, uid):
+    def reinvite(self, who, uid, lang=None):
         p = self.ldap.person(uid)
         if not p: raise Error("not found", 404)
         store.journal_add(who, "invite", uid, "new link to choose a password")
-        return self._mail_link(who, uid)
+        return self._mail_link(who, uid, lang)
 
-    def _mail_link(self, who, uid):
+    def _mail_link(self, who, uid, lang=None):
         p = self.ldap.person(uid); link = self.new_link(uid)
-        if self.mail and p["outside"]:
-            self.mail(p["outside"], *self.invitation(p, link, (self.ldap.person(who) or {}).get("name", ""))); return {"person": self.view(p), "link": None, "message": None}
-        return {"person": self.view(p), "link": link, "message": self.message(who, p, link)}
+        how = self.send_invitation(who, p, link, lang)
+        if how.get("sentTo"):
+            steps = store.meta(uid).get("steps")
+            if steps: store.set_meta(uid, steps={**steps, "invite": "done"})
+            return {"person": self.view(self.ldap.person(uid)), "link": None, "message": None, **how}
+        return {"person": self.view(p), "link": link, "message": self.message(who, p, link, lang), **how}
 
     def delete(self, who, uid, confirm):
         p = self.ldap.person(uid)
@@ -313,7 +372,7 @@ class Admin(admin_groups.Groups):
 
     RESET_HOURS = 1
 
-    def forgot(self, who, ip=""):
+    def forgot(self, who, ip="", lang=None):
         """"I forgot my password": a one-time link goes to the person's outside address. The
         answer never says whether anyone matched. Returns True when mail was sent."""
         key = str(who or "").strip().lower()
@@ -329,9 +388,7 @@ class Admin(admin_groups.Groups):
         if not p["outside"] or store.meta(p["uid"]).get("state") == "disabled": return False
         link = f"{WEBMAIL}/invite/{store.make_invite(p['uid'], self.RESET_HOURS / 24)}"
         store.journal_add(p["uid"], "account", p["uid"], "asked for a new password (link sent to the outside address)")
-        self.mailer(p["outside"], f"Your {brand.NAME} password", (
-            f"Hello {p['name'].split()[0]},\n\nsomeone asked to reset the password of {p['mail']}. If it was you, choose a new one here (the link works once, for {self.RESET_HOURS} hour):\n\n{link}\n\n"
-            f"If it was not you, ignore this message: nothing changes.\n\n{brand.NAME}"))
+        self.mailer(p["outside"], text(lang, "reset.subject"), text(lang, "reset.body", first=p["name"].split()[0], mail=p["mail"], hours=self.RESET_HOURS, link=link))
         return True
 
     def set_password(self, token, password):
@@ -403,9 +460,9 @@ class Handler(BaseHTTPRequestHandler):
                 if m == "PUT" and len(p) == 2: return self.send(200, a.update(uid, target, self.body()))
                 if m == "DELETE" and len(p) == 2: return self.send(200, a.delete(uid, target, self.body().get("confirm")))
                 if m == "POST" and len(p) == 3 and p[2] == "disable": return self.send(200, a.disable(uid, target))
-                if m == "POST" and len(p) == 3 and p[2] == "enable": return self.send(200, a.enable(uid, target))
-                if m == "POST" and len(p) == 3 and p[2] == "invite": return self.send(200, a.reinvite(uid, target))
-                if m == "POST" and len(p) == 3 and p[2] == "retry": return self.send(200, a.finish(uid, target, send=False))
+                if m == "POST" and len(p) == 3 and p[2] == "enable": return self.send(200, a.enable(uid, target, self.body().get("lang")))
+                if m == "POST" and len(p) == 3 and p[2] == "invite": return self.send(200, a.reinvite(uid, target, self.body().get("lang")))
+                if m == "POST" and len(p) == 3 and p[2] == "retry": return self.send(200, a.finish(uid, target, send=True, lang=self.body().get("lang")))
             if m == "GET" and p == ["groups"]: return self.send(200, a.groups())
             if m == "POST" and p == ["groups"]:
                 with _lock: return self.send(200, a.create_group(uid, self.body()))
@@ -426,7 +483,7 @@ class Handler(BaseHTTPRequestHandler):
 
     do_GET = do_POST = do_PUT = do_DELETE = route
 
-PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+PAGE = """<!doctype html><html lang="%LANG%"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico"><title>%BRAND%</title><style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.5 system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
 main{width:min(380px,92vw);background:#1e293b;border-radius:14px;padding:28px}h1{font-size:20px;margin:0 0 8px}p{color:#94a3b8;margin:0 0 18px}
@@ -447,7 +504,7 @@ class InviteHandler(BaseHTTPRequestHandler):
         """`fresh`: the browser forgets every sign-in of this site (cookies, storage), so that
         whoever was signed in there before (the administrator who invited, on the same computer)
         is not the person who lands in the webmail next."""
-        raw = PAGE.replace("%BRAND%", html.escape(brand.NAME)).replace("@@", inner).encode()
+        raw = PAGE.replace("%LANG%", self.lang()).replace("%BRAND%", html.escape(brand.NAME)).replace("@@", inner).encode()
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         if fresh: self.send_header("Clear-Site-Data", '"cache", "cookies", "storage"')
         self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
@@ -465,43 +522,49 @@ class InviteHandler(BaseHTTPRequestHandler):
         m = re.match(r"^/invite/([A-Za-z0-9_-]{20,80})$", self.path.split("?", 1)[0])
         return m.group(1) if m else None
 
+    def lang(self): return language(self.headers.get("Accept-Language"))
+
+    def t(self, key, **values): return html.escape(text(self.lang(), key, **values))
+
+    def note(self, code, key): return self.page(code, f'<h1>{self.t(key)}</h1><p>{self.t(key + ".text")}</p>')
+
     def form(self, error=""):
-        return (f'<h1>Welcome to {html.escape(brand.NAME)}</h1><p>Choose a password for your account.</p>' + (f'<p class="e">{html.escape(error)}</p>' if error else "") +
-                '<form method="post"><input type="password" name="password" placeholder="Password (10 characters or more)" autocomplete="new-password" minlength="10" required autofocus>'
-                '<input type="password" name="again" placeholder="Again" autocomplete="new-password" minlength="10" required><button>Save and sign in</button></form>')
+        return (f'<h1>{self.t("welcome")}</h1><p>{self.t("choose")}</p>' + (f'<p class="e">{html.escape(error)}</p>' if error else "") +
+                f'<form method="post"><input type="password" name="password" placeholder="{self.t("password")}" autocomplete="new-password" minlength="10" required autofocus>'
+                f'<input type="password" name="again" placeholder="{self.t("again")}" autocomplete="new-password" minlength="10" required><button>{self.t("save")}</button></form>')
 
     def do_GET(self):
         if self.path == "/healthz": return self.page(200, "ok")
         if self.path.split("?", 1)[0] == "/forgot": return self.page(200, self.forgot_form())
         t = self.token()
         if t and store.peek_invite(t): return self.page(200, self.form())
-        self.page(410, "<h1>This link no longer works</h1><p>It was used, or it expired. Ask for a new one.</p>")
+        self.note(410, "gone")
 
     def do_POST(self):
         if self.path.split("?", 1)[0] == "/forgot": return self.forgot_post()
         t = self.token(); ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
         now = time.time(); self.tries[ip] = [x for x in self.tries.get(ip, []) if now - x < 600] + [now]
-        if len(self.tries[ip]) > 20: return self.page(429, "<h1>Too many tries</h1><p>Wait a few minutes.</p>")
-        if not t or not store.peek_invite(t): return self.page(410, "<h1>This link no longer works</h1><p>It was used, or it expired. Ask for a new one.</p>")
+        if len(self.tries[ip]) > 20: return self.note(429, "tries")
+        if not t or not store.peek_invite(t): return self.note(410, "gone")
         from urllib.parse import parse_qs
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         f = parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
         pw, again = (f.get("password") or [""])[0], (f.get("again") or [""])[0]
-        if pw != again: return self.page(400, self.form("The two passwords differ."))
-        if len(pw) < MIN_PASSWORD: return self.page(400, self.form("The password needs 10 characters or more."))
+        if pw != again: return self.page(400, self.form(text(self.lang(), "differ")))
+        if len(pw) < MIN_PASSWORD: return self.page(400, self.form(text(self.lang(), "short")))
         try: self.admin.set_password(t, pw)
         except Error as e: return self.page(400, self.form(e.code))
         except Exception as e:
-            self.log_message("invite: %s", type(e).__name__); return self.page(502, "<h1>That did not work</h1><p>Try again in a moment.</p>")
+            self.log_message("invite: %s", type(e).__name__); return self.note(502, "failed")
         link = html.escape(WEBMAIL + "/", quote=True)
-        self.page(200, f'<h1>Your password is saved</h1><p>You are signed out of any other account in this browser. Sign in with your new password.</p><p><a href="{link}" style="color:#a5b4fc">Sign in to {html.escape(brand.NAME)}</a></p>', fresh=True)
+        self.page(200, f'<h1>{self.t("saved")}</h1><p>{self.t("saved.text")}</p><p><a href="{link}" style="color:#a5b4fc">{self.t("signin")}</a></p>', fresh=True)
 
 def _forgot_post(self):
     from urllib.parse import parse_qs
     ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
     n = min(int(self.headers.get("Content-Length") or 0), 2048)
     who = (parse_qs(self.rfile.read(n).decode("utf-8", "replace")).get("who") or [""])[0]
-    try: self.admin.forgot(who, ip)
+    try: self.admin.forgot(who, ip, self.headers.get("Accept-Language"))
     except Exception as e: self.log_message("forgot: %s", type(e).__name__)
     # the same answer whoever matched
     self.page(200, "<h1>Check your mail / Vérifiez votre messagerie</h1><p>If this account has an outside address on file, a link was sent there. It works once, for one hour. / "
@@ -511,7 +574,8 @@ InviteHandler.forgot_post = _forgot_post
 def serve():
     import directory
     threading.Thread(target=directory.loop, daemon=True).start()        # who finds whom in Contacts
-    admin = Admin(mailer=make_mailer())
+    send = make_mailer()
+    admin = Admin(mail=send, mailer=send)
     try: admin.ldap.ensure_schema()
     except Exception as e: print(f"schema: {e}", flush=True)
     Handler.admin = InviteHandler.admin = admin
@@ -529,11 +593,14 @@ def make_mailer():
     """Sends the invitation through Stalwart as the mailer account; None until it is set up."""
     user, pw = os.environ.get("MAILER_USER"), os.environ.get("MAILER_PASSWORD")
     if not (user and pw): return None
-    def send(to, subject, text):
+    def send(to, subject, text, reply_to=None):
         import smtplib, ssl
         from email.message import EmailMessage
-        from email.utils import formataddr
-        m = EmailMessage(); m["From"] = formataddr((brand.NAME, user)); m["To"] = to; m["Subject"] = subject; m.set_content(text)
+        from email.utils import formataddr, formatdate, make_msgid
+        m = EmailMessage(); m["From"] = formataddr((brand.NAME, user)); m["To"] = to; m["Subject"] = subject
+        m["Date"] = formatdate(localtime=False); m["Message-ID"] = make_msgid(domain=user.rsplit("@", 1)[-1])
+        if reply_to: m["Reply-To"] = reply_to
+        m.set_content(text)
         ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE   # inside the stack: Stalwart's own certificate
         with smtplib.SMTP_SSL(os.environ.get("STALWART_HOST", "stalwart"), 465, context=ctx, timeout=30) as s:
             s.login(user, pw); s.send_message(m)

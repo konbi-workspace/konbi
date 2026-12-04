@@ -351,11 +351,10 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
   `inviteEmail`), the groups, the mailbox (a probe that makes Stalwart create it), the Drive
   account and the Photos account, then a one-time link (7 days) to
   `https://mail.<domain>/invite/<token>`, a page of the service (port 8006) where the person
-  chooses a password. **The administrator sends the invitation:** Admin shows the link once and
-  "Write the invitation" opens the webmail's composer with the text and the link, addressed to the
-  person's outside address, from the administrator's own mailbox; they press Send (nothing is sent
-  by the service, so no mail account of its own is needed; `MAILER_USER` and `MAILER_PASSWORD`
-  would make the service send by itself, unused).
+  chooses a password. **The service sends the invitation** to the outside address, from
+  `no-reply@<domain>` (`MAILER_PASSWORD`), with the administrator as Reply-To, in their webmail language (en,
+  fr, de); the page behind the link follows the reader's browser. If it can't, Admin shows the
+  link once: "Write the invitation" opens the webmail's composer with it.
   A step that fails is shown on the person and retried with "Try again".
 - **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
   them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos

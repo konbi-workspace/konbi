@@ -165,6 +165,48 @@ class Forgot(Admin):
         for _ in range(5): self.a.forgot("alice")
         self.assertEqual(len(self.sent), 2)                                  # three asks an hour for a name, the refused one included
 
+class MailedInvitations(unittest.TestCase):
+    def setUp(self):
+        Admin.setUp(self); self.sent = []; self.broken = False
+        def mail(to, subject, body, reply_to=None):
+            if self.broken: raise OSError("mail server away")
+            self.sent.append((to, body, reply_to))
+        self.a.mail = mail
+        self.ldap.users["alice"]["outside"] = "alice@example.org"
+
+    def test_sent_by_itself_and_replies_to_the_administrator(self):
+        got = self.a.reinvite("root1", "alice")
+        self.assertEqual((got["sentTo"], got["link"], got["message"]), ("alice@example.org", None, None))
+        to, body, reply_to = self.sent[0]
+        self.assertEqual((to, reply_to), ("alice@example.org", self.ldap.person("root1")["mail"])); self.assertIn("/invite/", body)
+
+    def test_the_link_is_shown_when_the_mail_cannot_leave(self):
+        self.broken = True
+        got = self.a.reinvite("root1", "alice")
+        self.assertTrue(got["mailFailed"]); self.assertIn("/invite/", got["link"]); self.assertEqual(got["message"]["to"], "alice@example.org")
+
+    def test_a_new_account_gets_it_once_complete(self):
+        self.steps.fail = {"drive"}
+        got = self.a.invite("root1", self.f)
+        self.assertEqual((self.sent, got["link"]), ([], None))              # not before the account works
+        self.steps.fail = set()
+        got = self.a.finish("root1", "marie.dupont", send=True)             # "Retry"
+        self.assertEqual((got["sentTo"], got["link"], got["person"]["steps"]["invite"]), ("marie@example.org", None, "done"))
+        self.a.finish("root1", "marie.dupont", send=True); self.assertEqual(len(self.sent), 1)
+
+class Languages(unittest.TestCase):
+    def test_every_text_in_every_language(self):
+        for lang, texts in svc.TEXTS.items(): self.assertEqual(set(texts), set(svc.TEXTS["en"]), lang)
+
+    def test_a_locale_or_a_browser_header(self):
+        self.assertEqual([svc.language(x) for x in ("fr", "de-CH,fr;q=0.8", "es,fr;q=0.8", "es", None)], ["fr", "de", "fr", "en", "en"])
+
+    def test_the_invitation_in_the_administrator_s_language(self):
+        Admin.setUp(self); sent = []
+        self.a.mail = lambda to, subject, body, reply_to=None: sent.append((subject, body))
+        self.a.invite("root1", {**self.f, "lang": "fr"})
+        self.assertEqual(sent[0][0], "Votre compte konbi"); self.assertTrue(sent[0][1].startswith("Bonjour Marie,")); self.assertIn("/invite/", sent[0][1])
+
 class Own(Admin):
     def test_change_own_password(self):
         self.a.change_password("alice", {"current": "alice-pass-1", "new": "a much longer one"})
