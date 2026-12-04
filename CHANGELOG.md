@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.0 (2026-12-04)
+
+- French: every text of the app; sizes in octets (Ko, Mo, Go). The English upload question reads "a Drive link".
+
 ## 0.35.1 (2026-12-04)
 
 - Texts name no brand, so the stack can be installed under any (help page, admin settings).

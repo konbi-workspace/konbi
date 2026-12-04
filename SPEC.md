@@ -648,7 +648,8 @@ Answered, or settled by what was built:
 3. **LLDAP fork:** `konbi-lldap` exists; the stack runs the upstream image unchanged.
 4. **Deprovisioning:** konbi doesn't delete a removed person's data (lip, #18).
 6. **Publishing:** not to the Bulwark extension directory (lip, #20).
-7. **Languages:** English and French are enough (lip, #21). French isn't built yet (#55).
+7. **Languages:** English and French are enough (lip, #21). French is built since 0.36.0 (#55);
+   the German texts stay.
 8. **Share URL:** no link out to another app's page; share links get a konbi page (lip,
    #22). Not built yet (#56): today they open SFTPGo's share page.
 

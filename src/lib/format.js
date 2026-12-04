@@ -1,6 +1,7 @@
 // Sizes and dates in the user's language. From Bulwark's Nextcloud plugin (AGPL-3.0).
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+const FRENCH_UNITS = ['o', 'Ko', 'Mo', 'Go', 'To'];
 
 export function formatSize(bytes, locale) {
   let n = Number(bytes) || 0;
@@ -13,7 +14,8 @@ export function formatSize(bytes, locale) {
   } catch {
     text = n.toFixed(digits);
   }
-  return `${text} ${UNITS[unit]}`;
+  const units = String(locale || '').startsWith('fr') ? FRENCH_UNITS : UNITS;
+  return `${text} ${units[unit]}`;
 }
 
 export function formatDate(ms, locale) {
