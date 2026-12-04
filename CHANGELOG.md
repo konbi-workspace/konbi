@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.4 (2026-12-04)
+
+- Texts name no brand, so the stack can be installed under any; group albums are recognised whatever the brand in their description.
+
 ## 1.5.3 (2026-12-03)
 
 - A video's length shows as minutes and seconds (**▶ 0:06**) in the grids; it showed Immich's milliseconds (▶ 6000).

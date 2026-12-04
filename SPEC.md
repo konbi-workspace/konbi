@@ -165,7 +165,9 @@ longer runs. Built up to 1.3.0 (git history). Places and albums are how photos a
 ### F15 Group albums
 - For each LLDAP team group (same rule as Drive's group folders: not `mail`, `files`,
   `photos`, `lldap_*`), an album **"<group>"** shared with every member as editor,
-  owned by an Immich service user `konbi`. Members join and leave with the group (a sync
+  owned by an Immich service user `<brand> group albums` (the stack's `BRAND_NAME`), its
+  description ending in `(<brand> group album)`: the app recognises any `(... group album)`.
+  Members join and leave with the group (a sync
   in the connect service, every minute like Drive's). What members add stays theirs;
   the album shows it to the group.
 

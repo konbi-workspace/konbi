@@ -50,7 +50,7 @@ function useLoad(fn, onError, api) {
 }
 
 /** An album konbi keeps for a team group (sftpgo-hooks/group_albums.py). */
-export const isGroupAlbum = (a) => /\(konbi group album\)/.test(a?.description || '');
+export const isGroupAlbum = (a) => /\([^()]*group album\)/.test(a?.description || '');
 
 export function AlbumsView({ api, immich, thumbs, go, onError, narrow, openMenu }) {
   const t = api.i18n.t;
