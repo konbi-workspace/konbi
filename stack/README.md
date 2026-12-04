@@ -140,7 +140,7 @@ Immich, and installs Drive and Photos.
 | `scripts/brand-icons.sh` | A server's own icons, in `brand/icons` (run by `up.sh`) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
-| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
+| `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`) and smaller copies of PDFs (`shrink.py`, [Shrinking PDFs](#shrinking-pdfs)); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
@@ -295,6 +295,17 @@ The Admin service keeps the books (`sftpgo-hooks/directory.py`, every minute). `
 group it writes for, and as a member can read what that group shares. When someone leaves a group, the same round makes the mail server empty its caches: left alone, it goes on
 letting them into the group's mailbox and books (seen for over 10 minutes). Everyone still shares the team's mailbox,
 folder and address `<TEAM_NAME>@`: on a private server, take that into account before using them.
+
+## Shrinking PDFs
+
+Drive's **Reduce size** (PDF menu; light, medium, strong) saves a smaller copy beside the file. `shrink.py` (in
+`sftpgo-hooks`) fetches it from SFTPGo with a key of the person made for that job and deleted after, so their
+rights and quota apply; `pdf-shrink` rewrites it with **Ghostscript** (AGPL-3.0, Debian's package, unchanged; it
+makes the `konbi-sftpgo-hooks` image about 80 MB larger).
+
+Ghostscript reads whatever people upload, so `pdf-shrink` runs it apart: no secrets, no capabilities, 512 MB, one
+CPU, one file at a time, on an internal network it shares with `sftpgo-hooks` only, whose ports refuse it.
+Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-hooks` restarts.
 
 ## DNS records
 

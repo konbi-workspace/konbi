@@ -194,4 +194,5 @@ if __name__ == "__main__":
         threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
     import drive_service
     threading.Thread(target=drive_service.serve, daemon=True).start() # port 8004: Drive's shared folders
-    ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+    import shrink
+    shrink.Server(("0.0.0.0", 8000), Handler).serve_forever()

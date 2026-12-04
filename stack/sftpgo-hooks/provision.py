@@ -91,4 +91,5 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve():
     Handler.table = backends()
-    ThreadingHTTPServer(("0.0.0.0", 8003), Handler).serve_forever()
+    import shrink
+    shrink.Server(("0.0.0.0", 8003), Handler).serve_forever()

@@ -151,11 +151,29 @@ services:
       - admin-state:/admin-state:ro                          # limits.json: each person's Drive limit (Admin)
       - sftpgo-data:/srv/sftpgo:ro                           # places.py: looks at the folder a shared one moves into
     depends_on: [lldap]
+    networks: [default, shrink]
     healthcheck:                                             # sign-in hooks, key provisioning, Drive's shared folders
       test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]"]
       interval: 30s
       timeout: 20s
     mem_limit: 512m                                          # peaked under 100 MB on dev
+
+  # Drive's "Reduce size" for PDFs (README, "Shrinking PDFs"): Ghostscript reads files people
+  # hand it, so it runs apart, with no secrets and a network of its own that leads nowhere.
+  pdf-shrink:
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/app/shrink_engine.py"]
+    networks: [shrink]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    cpus: 1.0
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8007/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
 
   # The Admin app's service (bulwark-admin, wiki decision on Admin): people and their accounts.
   # The only container with the LLDAP administrator's password. Its keys come from
@@ -256,6 +274,10 @@ services:
       - immich-db:/var/lib/postgresql/data
     shm_size: 128mb
     restart: unless-stopped
+
+networks:
+  shrink:
+    internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
 
 volumes:
   hooks-state:

@@ -7,9 +7,10 @@ plugin calls and nothing else. A route a plugin starts to call is added here
 import re
 
 ROUTES = {
-    # Drive, bulwark-sftpgo ("drive/projects"): where shared folders are, and its questions
-    # about projects (answered "none").
-    "drive-projects": [("GET", "/project-folder"), ("GET", "/project-folders"), ("GET", "/drive/shared"), ("POST", "/drive/move")],
+    # Drive, bulwark-sftpgo ("drive/projects"): where shared folders are, smaller copies of PDFs,
+    # and its questions about projects (answered "none").
+    "drive-projects": [("GET", "/project-folder"), ("GET", "/project-folders"), ("GET", "/drive/shared"), ("POST", "/drive/move"),
+                       ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+")],
 }
 
 def allowed(purpose, method, path):

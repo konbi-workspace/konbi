@@ -6,6 +6,8 @@ the plugin as "Authorization: Bearer <key>" through Bulwark's proxy, which only 
 here. The key names the user and opens the plugin's routes only (key_routes.py):
   GET    /drive/shared     my shared folders and where they are
   POST   /drive/move       {from, to}: move a shared folder, or a folder of mine that holds one
+  POST   /drive/shrink     {path, level, word}: a smaller copy of a PDF -> {job} (shrink.py)
+  GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
   GET    /project-folders  -> []   Drive asks about projects; the stack has none
   GET    /project-folder   -> {}
 """
@@ -75,9 +77,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
-        if path != "/drive/shared" and path not in NO_PROJECTS: return self.send(404, {"error": "not found"})
+        job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
+        if path != "/drive/shared" and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
+        if job:
+            import shrink
+            try: return self.send(200, shrink.status(uid, job.group(1)))
+            except shrink.Error as e: return self.send(e.status, {"error": e.code})
         if path in NO_PROJECTS: return self.send(200, NO_PROJECTS[path])
         import places
         try: self.send(200, places.shared(uid))
@@ -85,21 +92,37 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: self._failed(e)
 
     def do_POST(self):
-        if self.path.split("?", 1)[0] != "/drive/move": return self.send(404, {"error": "not found"})
+        path = self.path.split("?", 1)[0]
+        if path not in ("/drive/move", "/drive/shrink"): return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
+        try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 8 * 1024)) or b"{}")
+        except ValueError: return self.send(400, {"error": "bad json"})
+        if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
+        if path == "/drive/shrink": return self._shrink(uid, body)
         import places
         try:
-            try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 8 * 1024)) or b"{}")
-            except ValueError: return self.send(400, {"error": "bad json"})
             places.move(uid, body.get("from"), body.get("to"))
             self.log_message("shared folder moved by %s", uid)
             self.send(200, {"ok": True})
         except places.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
+    def _shrink(self, uid, body):
+        import shrink
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})   # not (or no longer) a Drive user
+            job = shrink.submit(uid, info[1], body.get("path"), body.get("level"), body.get("word"))
+            self.log_message("shrink asked by %s", uid)
+            self.send(202, {"job": job})
+        except shrink.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
     def _failed(self, e):
         self.log_message("drive: %s", type(e).__name__); self.send(502, {"error": "upstream"})
 
 def serve():
-    ThreadingHTTPServer(("0.0.0.0", 8004), Handler).serve_forever()
+    import shrink
+    shrink.Server(("0.0.0.0", 8004), Handler).serve_forever()
