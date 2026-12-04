@@ -21,7 +21,9 @@ export function PeopleView({ api, svc, narrow }) {
   const done = async (uid, result) => {                       // result: {person, link} or a person
     const p = result?.person || result;
     await state.reload();
-    if (result?.link) setLink({ uid: p.uid, name: p.name, address: p.outside, link: result.link, message: result.message });
+    if (result?.link) setLink({ uid: p.uid, name: p.name, address: p.outside, link: result.link, message: result.message, failed: !!result.mailFailed });
+    else setLink(null);
+    if (result?.sentTo) api.toast.success(t('link.sentMail', { address: result.sentTo }));
     setSel(p?.uid || uid);
   };
   const act = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { fail(e); return null; } };
@@ -54,6 +56,8 @@ function LinkView({ api, info, onClose }) {
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
     h(Header, { title: `${t('link.title')}: ${info.name}` }, h(Button, { variant: 'secondary', onClick: onClose }, t('link.close'))),
     h(Section, null,
+      info.failed ? h(Alert, { tone: 'warning' }, t('link.failed')) : null,
+      info.failed ? h('div', { style: { height: 12 } }) : null,
       h(Text, null, t('link.text', { name: info.name, address: info.address || '…', days: 7 })), h('div', { style: { height: 12 } }),
       info.message ? h(Button, { variant: 'primary', onClick: write }, t('link.write')) : null,
       h('div', { style: { height: 20 } }),

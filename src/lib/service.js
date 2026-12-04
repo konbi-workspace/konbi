@@ -18,15 +18,17 @@ export async function adminService(api) {
     return data;
   };
   const one = (uid, rest = '') => `/admin/people/${encodeURIComponent(uid)}${rest}`;
+  // The invitation is written in the administrator's webmail language.
+  const lang = () => ({ lang: api.i18n.getLocale?.() || 'en' });
   return {
     whoami: () => call('GET', '/admin/whoami'),
     people: () => call('GET', '/admin/people'),
-    invite: (f) => call('POST', '/admin/people', f),
+    invite: (f) => call('POST', '/admin/people', { ...f, ...lang() }),
     update: (uid, f) => call('PUT', one(uid), f),
     disable: (uid) => call('POST', one(uid, '/disable')),
-    enable: (uid) => call('POST', one(uid, '/enable')),
-    newLink: (uid) => call('POST', one(uid, '/invite')),
-    retry: (uid) => call('POST', one(uid, '/retry')),
+    enable: (uid) => call('POST', one(uid, '/enable'), lang()),
+    newLink: (uid) => call('POST', one(uid, '/invite'), lang()),
+    retry: (uid) => call('POST', one(uid, '/retry'), lang()),
     remove: (uid, confirm) => call('DELETE', one(uid), { confirm }),
     groups: () => call('GET', '/admin/groups'),
     createGroup: (name) => call('POST', '/admin/groups', { name }),

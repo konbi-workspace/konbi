@@ -74,6 +74,10 @@ the accounts; the data (mail, Drive files, photos) is kept for 30 days in a "del
 and then removed by a nightly job, unless "delete now" is chosen. Reset: one-time link by mail
 as the invitation.
 
+Since 0.8.0 (asked by lip): the service sends the invitation by itself, from `no-reply@<domain>`, with the
+administrator as Reply-To; also on "Resend", "Enable" and a "Retry" that completes a person. Only when it
+can't be sent (or no `MAILER_PASSWORD`) is the link shown, to be sent by the administrator.
+
 ## Where the code lives
 
 - **Plugin** `bulwark-admin` (this repository): the UI, as the other plugins; no secret in it.
@@ -128,4 +132,5 @@ as the invitation.
 - Is the outside address kept after the person has signed in (for recovery), or dropped? (Advice:
   kept, it is what a reset is sent to.)
 - Quotas by default: mail 2 GB, Drive 5 GB, Photos 5 GB? (The VPS has 40 GB disk, 27 free.)
-- Invitation text: konbi's, in the language of the administrator's choice per invitation.
+- Invitation text: konbi's, in the administrator's webmail language (en, fr, de; since 0.8.0). The page
+  behind the link and the reset mail follow the reader's browser.
