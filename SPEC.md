@@ -33,7 +33,7 @@ them is finished.
 5. **Defaults**: default groups, quotas, the invitation's text, how long an invitation lasts.
 6. **Journal**: who did what and when (every change from this app), last 500 entries.
 
-Everything is in French, English and German like the other plugins.
+English and French (0.7.0); no German yet.
 
 ## Groups (0.6.0, 2026-12-04)
 

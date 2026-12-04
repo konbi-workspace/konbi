@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-04)
+
+- French: every text of the app.
+
 ## 0.6.0 (2026-12-04)
 
 - The app is now **Users & groups**.
