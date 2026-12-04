@@ -1,7 +1,7 @@
 {
   "id": "account",
   "name": "Password",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "konbi",
   "description": "Change your password, in Settings. The password is the one for mail, Drive, Photos and the sign-in page.",
   "type": "ui-extension",
@@ -10,7 +10,7 @@
   "minAppVersion": "1.21.2",
   "credentials": {
     "service": {
-      "label": "Password (konbi server)",
+      "label": "Password (server)",
       "scope": "user",
       "inject": { "type": "header", "name": "Authorization", "prefix": "Bearer " }
     }
@@ -18,7 +18,7 @@
   "locales": {
     "en": {
       "title": "Change your password",
-      "intro": "This is the password you use to sign in to konbi, and for mail programs and WebDAV. After you change it, apps that remember the old one ask for the new one.",
+      "intro": "This is the password you use to sign in, and for mail programs and WebDAV. After you change it, apps that remember the old one ask for the new one.",
       "current": "Current password", "new": "New password", "newHelp": "At least 10 characters.", "again": "New password again",
       "save": "Change the password", "saving": "Changing…",
       "done": "Your password is changed.", "unavailable": "Changing the password isn't available on this server.",
@@ -29,7 +29,7 @@
     },
     "fr": {
       "title": "Changer votre mot de passe",
-      "intro": "C'est le mot de passe de votre connexion à konbi, des logiciels de messagerie et du WebDAV. Après le changement, les applications qui retiennent l'ancien demandent le nouveau.",
+      "intro": "C'est le mot de passe de votre connexion, des logiciels de messagerie et du WebDAV. Après le changement, les applications qui retiennent l'ancien demandent le nouveau.",
       "current": "Mot de passe actuel", "new": "Nouveau mot de passe", "newHelp": "10 caractères au moins.", "again": "Nouveau mot de passe, encore",
       "save": "Changer le mot de passe", "saving": "Changement…",
       "done": "Votre mot de passe est changé.", "unavailable": "Le changement de mot de passe n'est pas disponible sur ce serveur.",
@@ -40,7 +40,7 @@
     },
     "de": {
       "title": "Passwort ändern",
-      "intro": "Dies ist das Passwort für Ihre Anmeldung bei konbi, für Mailprogramme und WebDAV. Nach der Änderung fragen Apps, die das alte gespeichert haben, nach dem neuen.",
+      "intro": "Dies ist das Passwort für Ihre Anmeldung, für Mailprogramme und WebDAV. Nach der Änderung fragen Apps, die das alte gespeichert haben, nach dem neuen.",
       "current": "Aktuelles Passwort", "new": "Neues Passwort", "newHelp": "Mindestens 10 Zeichen.", "again": "Neues Passwort wiederholen",
       "save": "Passwort ändern", "saving": "Wird geändert…",
       "done": "Ihr Passwort wurde geändert.", "unavailable": "Das Ändern des Passworts ist auf diesem Server nicht verfügbar.",
