@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1 (2026-12-04)
+
+- Texts name no brand, so the stack can be installed under any (help page, admin settings).
+
 ## 0.35.0 (2026-12-03)
 
 - **Large files open.** Files over 24 MB failed with "too large", in the preview, the editors and Download. They now come in 16 MB pieces, up to 200 MB (editors: 100 MB, what Save can send back). Attaching a copy to mail stays at 24 MB.

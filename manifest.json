@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -348,7 +348,7 @@
       "help.intro": "Reach your Drive from other programs: map it as a drive on your computer, sync it, or use a file transfer app. Group folders show up next to your own files.",
       "help.account": "Your account",
       "help.user": "User name",
-      "help.password": "Password: your konbi password (the one you sign in to mail with).",
+      "help.password": "Password: the one you sign in to mail with.",
       "help.webdav.title": "WebDAV",
       "help.webdav.what": "Works in Windows Explorer, macOS Finder, Linux file managers and most file apps. Recommended.",
       "help.sftp.title": "SFTP",
@@ -705,7 +705,7 @@
       "help.intro": "Greife aus anderen Programmen auf dein Drive zu: als Laufwerk einbinden, synchronisieren oder mit einer Übertragungs-App. Gruppenordner erscheinen neben deinen Dateien.",
       "help.account": "Dein Konto",
       "help.user": "Benutzername",
-      "help.password": "Passwort: dein konbi-Passwort (dasselbe wie für Mail).",
+      "help.password": "Passwort: dasselbe wie für Mail.",
       "help.webdav.title": "WebDAV",
       "help.webdav.what": "Funktioniert im Windows-Explorer, macOS-Finder, Linux-Dateimanagern und den meisten Datei-Apps. Empfohlen.",
       "help.sftp.title": "SFTP",
@@ -748,7 +748,7 @@
       }
     },
     "projects": {
-      "label": "Projects (konbi server)",
+      "label": "Projects (server)",
       "scope": "user",
       "inject": {
         "type": "header",
@@ -768,7 +768,7 @@
     "signIn": {
       "type": "boolean",
       "label": "Connect by signing in",
-      "description": "Users connect by approving access on a page next to SFTPGo (konbi's connect service at /konbi-connect). Turn off if your SFTPGo has no such service: users then paste an API key an administrator created.",
+      "description": "Users connect by approving access on a page next to SFTPGo (a connect service at /konbi-connect). Turn off if your SFTPGo has no such service: users then paste an API key an administrator created.",
       "default": true
     },
     "editorUrl": {
@@ -780,8 +780,8 @@
     },
     "drawUrl": {
       "type": "string",
-      "label": "Whiteboard and spreadsheet editors (konbi draw)",
-      "description": "Address of the konbi draw pages the plugin embeds to create and edit .excalidraw whiteboards, Markdown files and .xlsx spreadsheets, and to show PDFs. It must also be in the plugin's frameOrigins.",
+      "label": "Whiteboard and spreadsheet editors (draw pages)",
+      "description": "Address of the draw pages the plugin embeds to create and edit .excalidraw whiteboards, Markdown files and .xlsx spreadsheets, and to show PDFs. It must also be in the plugin's frameOrigins.",
       "placeholder": "https://draw.example.com",
       "default": ""
     },
