@@ -107,6 +107,10 @@ draw.{$BASE_DOMAIN} {
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
 	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
 	header Access-Control-Allow-Origin "*"
+	# The pages name their scripts by content: a page kept from before an update asks for
+	# scripts that are gone, and the viewer or editor stays blank. So pages are always asked for.
+	@pages path / *.html
+	header @pages Cache-Control "no-cache"
 	import icon /favicon.ico favicon.ico
 	reverse_proxy draw:80
 }

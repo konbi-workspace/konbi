@@ -58,7 +58,7 @@ try:
             page.wait_for_timeout(2500)
             f = page_frame(page, path.rsplit("/", 1)[-1], 40)
             until(lambda: f.get_by_test_id("pdf-controls").count() == 1, page, 30)
-            v = next(x for x in page.frames if x.url.endswith("/pdf.html"))
+            v = next(x for x in page.frames if "/pdf.html" in x.url)
             until(lambda: v.locator(".page[data-page-number='1'] .textLayer span").count() > 0, page, 30)
             page.wait_for_timeout(800)
             return f, v
@@ -115,7 +115,7 @@ try:
         tab = opened.value
         ok["a web link opens a new tab"] = until(lambda: tab.url == WEB, page)
         tab.close(); page.wait_for_timeout(500)
-        ok["and the reader stays"] = "/apps/drive/files/~view/" in page.url and v.url.endswith("/pdf.html")
+        ok["and the reader stays"] = "/apps/drive/files/~view/" in page.url and "/pdf.html" in v.url
         v.locator(".annotationLayer a[href^='mailto:']").click()
         ok["a mail link starts a message"] = until(lambda: "/apps/drive" not in page.url and page.get_by_text(MAIL).count() > 0, page)
         page.screenshot(path="/out/pdf-mail.png")
