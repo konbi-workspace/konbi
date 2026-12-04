@@ -15,7 +15,7 @@ vi.mock('@/lib/impersonation/app-password', () => ({
   revokeImpersonationCredential: stalwart.revoke,
 }));
 
-import { askAuthelia, autheliaCookie, isMailboxAddress, openMailbox, readKonbiSignInConfig } from '@/lib/konbi/sign-in';
+import { askAuthelia, autheliaCookie, endAutheliaSession, isMailboxAddress, openMailbox, readKonbiSignInConfig } from '@/lib/konbi/sign-in';
 
 const env = {
   KONBI_AUTHELIA_URL: 'http://authelia:9091/',
@@ -44,6 +44,29 @@ describe('autheliaCookie', () => {
     for (const header of [null, '', 'xauthelia_session=1; authelia_session_2=2', 'authelia_session']) {
       expect(autheliaCookie(header)).toBeUndefined();
     }
+  });
+});
+
+describe('endAutheliaSession', () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  it('signs the cookie out under Authelia\'s public host', async () => {
+    fetchMock.mockResolvedValue(new Response('{"status":"OK"}', { status: 200 }));
+    await endAutheliaSession(config, 'abc', '10.0.0.1');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect([url, init.method]).toEqual(['http://authelia:9091/api/logout', 'POST']);
+    expect(init.headers).toMatchObject({ Cookie: 'authelia_session=abc', 'X-Forwarded-Host': 'auth.example.org', 'X-Forwarded-Proto': 'https' });
+  });
+
+  it('asks nothing without a cookie, and fails when Authelia does', async () => {
+    await endAutheliaSession(config, undefined, '');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValue(new Response(null, { status: 500 }));
+    await expect(endAutheliaSession(config, 'abc', '')).rejects.toThrow('500');
   });
 });
 

@@ -107,6 +107,35 @@ export async function askAuthelia(
   return user && mailbox ? { state: 'signed-in', user, mailbox } : { state: 'signed-out' };
 }
 
+/**
+ * End the Authelia session the browser's cookie names. Throws when Authelia
+ * can't be asked or refuses. Authelia picks the cookie's domain by the host
+ * asked for, so its public one is named.
+ */
+export async function endAutheliaSession(
+  config: KonbiSignInConfig,
+  sessionCookie: string | undefined,
+  clientIp: string,
+): Promise<void> {
+  if (!sessionCookie || /[;,\s]/.test(sessionCookie)) return;
+  const authelia = new URL(config.autheliaPublicUrl);
+  const response = await fetch(`${config.autheliaUrl}/api/logout`, {
+    method: 'POST',
+    headers: {
+      Cookie: `${AUTHELIA_COOKIE}=${sessionCookie}`,
+      'Content-Type': 'application/json',
+      'X-Forwarded-Proto': authelia.protocol.slice(0, -1),
+      'X-Forwarded-Host': authelia.host,
+      ...(/^[0-9a-fA-F.:]+$/.test(clientIp) ? { 'X-Forwarded-For': clientIp } : {}),
+    },
+    body: '{}',
+    redirect: 'manual',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(AUTHELIA_TIMEOUT_MS),
+  });
+  if (response.status !== 200) throw new Error(`Authelia answered HTTP ${response.status}`);
+}
+
 /** `%` and `:` would change what the master login means. */
 export function isMailboxAddress(mailbox: string, masterUser: string): boolean {
   return /^[^\s%:@,]+@[^\s%:@,]+$/.test(mailbox) && mailbox.toLowerCase() !== masterUser.toLowerCase();

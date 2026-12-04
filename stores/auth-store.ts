@@ -69,7 +69,7 @@ import {
 } from '@/lib/auth/lite-tokens';
 import { clearLiteOAuthFlow, readLiteOAuthFlow } from '@/lib/auth/lite-oauth';
 import { consumeSignedOut, markSignedOut } from '@/lib/auto-sso-guards';
-import { autheliaSignOutUrl } from '@/lib/konbi/sign-out';
+import { autheliaSignOutUrl, endAutheliaSessionFirst } from '@/lib/konbi/sign-out';
 
 /** config.json `oauthRevokeOnSignOut`: whether Lite revokes refresh tokens it lets go of. */
 const liteRevokesTokens = () => getCachedConfig()?.oauthRevokeOnSignOut !== false;
@@ -2935,6 +2935,9 @@ export const useAuthStore = create<AuthState>()(
         // Signing out on purpose may be stopped by the user (unsent mail in
         // the offline outbox would be lost); an automatic one may not.
         if (userInitiated && !(await passSignOutGates(accountId ?? 'all'))) return;
+        // konbi: with no other account to stay in, this ends the Authelia sign-in too.
+        const lastAccount = !accountStore.accounts.some((a) => a.id !== accountId && !a.awaitingSignIn);
+        if (userInitiated && !wasDemoMode && lastAccount && getCachedConfig()?.konbiSignInUrl) await endAutheliaSessionFirst();
 
         await beforeLogoutHooks(accountId ?? 'all', { keepLocalStore: keepLocalData, userInitiated });
         // A session that only ran out comes back with the next sign-in, push included.
@@ -3116,6 +3119,7 @@ export const useAuthStore = create<AuthState>()(
       logoutAll: async (options) => {
         const userInitiated = options?.endProviderSession !== false;
         if (userInitiated && !(await passSignOutGates('all'))) return;
+        if (userInitiated && !get().isDemoMode && getCachedConfig()?.konbiSignInUrl) await endAutheliaSessionFirst();
         const keepLocalData = options?.keepLocalData === true;
         // Before anything goes, while the accounts are still there to be named.
         if (options?.sessionLimit) {

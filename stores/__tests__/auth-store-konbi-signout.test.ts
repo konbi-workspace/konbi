@@ -36,8 +36,19 @@ describe('konbi sign-out', () => {
     expect(consumeSignedOut()).toBe(false);             // no note left to sign out a second time
   });
 
+  it.each(['logout', 'logoutAll'] as const)('%s ends the Authelia session while other tabs still see the account', async (how) => {
+    const seen: [string, string, number][] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      seen.push([String(url), init?.method ?? 'GET', useAccountStore.getState().accounts.length]);
+      return { ok: true, status: 200, json: async () => ({}) };
+    }));
+    await useAuthStore.getState()[how]();
+    expect(seen[0]).toEqual(['/api/auth/konbi', 'DELETE', 1]);
+  });
+
   it('leaves Authelia alone when the session only ran out', async () => {
     await useAuthStore.getState().logout({ endProviderSession: false });
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).not.toContain('/api/auth/konbi');
     expect(replaced.mock.calls).toEqual([['/en/login']]);
   });
 });

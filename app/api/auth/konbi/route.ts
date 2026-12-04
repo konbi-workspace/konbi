@@ -12,6 +12,7 @@ import {
   KONBI_SESSION_TTL_SEC,
   askAuthelia,
   autheliaCookie,
+  endAutheliaSession,
   isMailboxAddress,
   openMailbox,
   readKonbiSignInConfig,
@@ -75,4 +76,24 @@ export async function POST(request: NextRequest) {
     });
     return answer({ error: 'mailbox_unavailable' }, 502);
   }
+}
+
+/**
+ * konbi: DELETE - end the browser's Authelia session, as the first step of a
+ * sign-out: another tab noticing the sign-out then finds nobody to sign back in.
+ */
+export async function DELETE(request: NextRequest) {
+  const config = readKonbiSignInConfig();
+  if (!config) return new NextResponse('Not found', { status: 404 });
+  const crossOrigin = rejectCrossOriginRequest(request);
+  if (crossOrigin) return crossOrigin;
+  try {
+    await endAutheliaSession(config, autheliaCookie(request.headers.get('cookie')), getClientIP(request));
+  } catch (error) {
+    logger.error('konbi sign-out: the Authelia session could not be ended', {
+      error: error instanceof Error ? error.message : 'Unknown',
+    });
+    return answer({ error: 'sign_out_unavailable' }, 502);
+  }
+  return answer({ ended: true });
 }
