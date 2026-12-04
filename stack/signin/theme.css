@@ -1,0 +1,71 @@
+/* konbi's sign-in page (Authelia), dressed as the landing page: dark ground, Geist, the sign's blue.
+   The neon rules are the landing's (neon.py), with the sign off until class "play". */
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(geist.woff2) format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(geist-mono.woff2) format("woff2"); }
+:root { --bg: #11111b; --panel: #181825; --fg: #cdd6f4; --muted: #a6adc8; --line: #2c2e44; --primary: #89b4fa; --bright: #f4f7ff; --halo: #2459ff; color-scheme: dark;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { background: var(--bg) !important; color: var(--fg); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+body, #root, #root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, input, label, div, li) { font-family: var(--sans) !important; }
+
+#konbi-sign { position: relative; isolation: isolate; display: grid; justify-items: center; width: min(100% - 48px, 460px); margin: 0 auto; padding-top: clamp(20px, 6vh, 64px); }
+#konbi-sign.neon { --blue: #4f83ee; --blue-halo: #2459ff; --blue-core: #dbe7ff; --white: #f4f7ff; --white-halo: #9db9ff; --white-core: #ffffff; --dead: #39384f; }
+#konbi-sign.neon .spill { display: block; z-index: -1; left: 50%; top: 50%; width: min(120vw, 1300px); aspect-ratio: 2 / 1; transform: translate(-50%, -55%); pointer-events: none;
+  background: radial-gradient(closest-side, rgb(36 89 255 / .22), rgb(36 89 255 / .07) 55%, transparent); }
+#konbi-sign.neon .tubes { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: none; stroke-linecap: round; stroke-linejoin: round; }
+#konbi-sign.neon .wet { transform: scaleY(-1); opacity: .3; filter: blur(2.5px); margin-top: -1%;
+  -webkit-mask-image: linear-gradient(to top, #000 5%, transparent 75%); mask-image: linear-gradient(to top, #000 5%, transparent 75%); }
+#konbi-sign.neon .blue { --colour: var(--blue); --around: var(--blue-halo); --heart: var(--blue-core); }
+#konbi-sign.neon .white { --colour: var(--white); --around: var(--white-halo); --heart: var(--white-core); }
+#konbi-sign.neon .off { stroke: var(--dead); stroke-width: 2.2; }
+#konbi-sign.neon .halo { stroke: var(--around); stroke-width: 6; opacity: .55; filter: url(#neon-far); }
+#konbi-sign.neon .glow { stroke: var(--around); stroke-width: 3.4; opacity: .95; filter: url(#neon-near); }
+#konbi-sign.neon .glass { stroke: var(--colour); stroke-width: 2.2; }
+#konbi-sign.neon .core { stroke: var(--heart); stroke-width: .75; }
+/* Switching on: the gas runs along the mountain's single line, then each letter catches. Never more than three flashes a second. */
+#konbi-sign.neon.play .letter .lit { animation: neon-catch .75s linear var(--t) both; }
+#konbi-sign.neon.play .flicker .lit { animation: neon-catch .75s linear var(--t) both, neon-tired 7s linear 6s var(--loops, infinite); }
+#konbi-sign.neon.play .mountain .lit path { stroke-dasharray: 1.1 2; animation: neon-run 1.5s cubic-bezier(.45, 0, .3, 1) var(--t) both; }
+#konbi-sign.neon.play .mountain .lit { animation: neon-breathe 5s ease-in-out 4s var(--loops, infinite); }
+#konbi-sign.neon.play .spill { animation: neon-dawn 3.6s ease-in .5s both; }
+@keyframes neon-run { 0% { stroke-dashoffset: 1.1; stroke-opacity: 0; } 2% { stroke-opacity: 1; } 100% { stroke-dashoffset: 0; stroke-opacity: 1; } }
+@keyframes neon-catch { 0% { opacity: 0; } 14% { opacity: .8; } 26% { opacity: .12; } 55% { opacity: 1; } 68% { opacity: .6; } 82%, 100% { opacity: 1; } }
+@keyframes neon-tired { 0%, 88%, 100% { opacity: 1; } 89% { opacity: .25; } 90.5% { opacity: .9; } 94% { opacity: .4; } 95.5% { opacity: 1; } }
+@keyframes neon-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .9; } }
+@keyframes neon-dawn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #konbi-sign.neon.play * { animation: none !important; stroke-dasharray: none !important; } }
+
+#konbi-sign .neon-filters { position: absolute; }
+#konbi-sign .spill { position: absolute; left: 50%; top: 50%; width: min(120vw, 900px); }
+#konbi-sign .wet { margin-bottom: -9%; }
+/* Off: only the unlit glass, until someone asks to sign in. */
+#konbi-sign .lit, #konbi-sign .spill { opacity: 0; transition: opacity .35s ease-out; }
+#konbi-sign.play .lit, #konbi-sign.play .spill { opacity: 1; transition: none; }
+#konbi-sign.neon.play .letter:not(.flicker) .lit { animation: neon-catch .5s linear var(--t) both; }
+#konbi-sign.neon.play .flicker .lit { animation: neon-catch .5s linear var(--t) both, neon-tired 7s linear 4s infinite; }
+#konbi-sign.neon.play .mountain .lit path { animation: neon-run .55s cubic-bezier(.45, 0, .3, 1) var(--t) both; }
+#konbi-sign.neon.play .mountain .lit { animation: neon-breathe 5s ease-in-out 3s infinite; }
+#konbi-sign.neon.play .spill { animation: neon-dawn 1.3s ease-in .2s both; }
+/* Another brand: its name as the sign. */
+#konbi-sign .name { margin: 0; font: 700 clamp(2rem, 9vw, 3.2rem)/1.2 var(--sans); letter-spacing: -.02em; color: #39384f; text-align: center; transition: color .35s, text-shadow .35s; overflow-wrap: anywhere; }
+#konbi-sign.play .name { color: var(--bright); text-shadow: 0 0 10px #9db9ff, 0 0 28px var(--halo), 0 0 64px var(--halo); animation: neon-catch .6s linear .1s both; }
+@media (prefers-reduced-motion: reduce) { #konbi-sign.neon.play * { animation: none !important; stroke-dasharray: none !important; } }
+
+/* The form (Authelia's own, Tailwind with color variables): the landing's colors, panels and blue. */
+:root, :root.dark, body { --background: #11111b !important; --foreground: #cdd6f4 !important; --card: #181825 !important; --card-foreground: #cdd6f4 !important;
+  --popover: #181825 !important; --popover-foreground: #cdd6f4 !important; --primary: #89b4fa !important; --primary-foreground: #11111b !important;
+  --accent: #243158 !important; --accent-foreground: #f4f7ff !important; --muted-foreground: #a6adc8 !important; --border: #2c2e44 !important;
+  --input: #2c2e44 !important; --ring: #89b4fa !important; --secondary: #a6adc8 !important; --muted: #243158 !important; --custom-icon: #cdd6f4 !important; --custom-loading-bar: #89b4fa !important; }
+#root { position: relative; }
+#root header { position: fixed; top: 0; right: 0; z-index: 1; }
+#root [id$="-stage"] { min-height: 0; align-items: flex-start; padding-block: 8px 32px; }
+#root #UserSvg { display: none; }
+#root [class*="min-h-[90vh]"] { min-height: 0; align-items: flex-start; padding-block: 8px 32px; }
+#root p[class*="text-[#5858ff]"] { color: #a6adc8; }
+#root h5 { color: var(--bright); font-weight: 600; letter-spacing: -.02em; text-shadow: 0 0 24px rgb(36 89 255 / .6); }
+#root input[data-slot="floating-input"] { background: var(--panel); border-radius: 10px; }
+#root input[data-slot="floating-input"]:focus { box-shadow: 0 0 18px -6px var(--halo); }
+#root input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px var(--panel) inset; -webkit-text-fill-color: #cdd6f4; }
+#root button[data-slot="button"][data-variant="default"] { background: #243158; color: var(--bright); border: 1px solid #4f83ee; border-radius: 10px; height: 46px; text-transform: none; font-size: 1rem; font-weight: 600; box-shadow: 0 0 22px -6px var(--halo); }
+#root button[data-slot="button"][data-variant="default"]:hover { background: #2d3d70; box-shadow: 0 0 28px -4px var(--halo); }
+#root a[href*="authelia.com"] { display: none; }

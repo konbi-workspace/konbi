@@ -21,7 +21,30 @@
 auth.{$BASE_DOMAIN} {
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
-	reverse_proxy authelia:9091
+	# konbi's look for the sign-in page (README, "The sign-in page"). Authelia takes no style of its own, so its
+	# script is asked for through a few lines that also load ours. The name is Authelia 4.39.28's: with another
+	# version the page is plain Authelia until it is changed here (up.sh says so).
+	@entry {
+		path /static/js/index.CH9gMMud.js
+		not query konbi=orig
+	}
+	handle @entry {
+		header Content-Type "text/javascript; charset=utf-8"
+		header Cache-Control "no-cache"
+		respond `import "./index.CH9gMMud.js?konbi=orig"; export * from "./index.CH9gMMud.js?konbi=orig"; import("/konbi-signin/signin.js").catch(console.error);`
+	}
+	handle /konbi-signin/brand {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "{$BRAND_NAME:konbi}"
+	}
+	handle_path /konbi-signin/* {
+		root * /etc/caddy/signin
+		header Cache-Control "no-cache"
+		file_server
+	}
+	handle {
+		reverse_proxy authelia:9091
+	}
 }
 
 mail.{$BASE_DOMAIN} {

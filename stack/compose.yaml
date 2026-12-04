@@ -20,8 +20,10 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       BASE_DOMAIN: ${BASE_DOMAIN}
+      BRAND_NAME: ${BRAND_NAME:-konbi}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
       - ./extra:/etc/caddy/extra:ro     # a server's own sites (README, "A server's own sites")
       - ${ICONS_DIR:-./icons}:/etc/caddy/icons:ro   # the brand's icon, served in place of each app's
       - caddy-data:/data

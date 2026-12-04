@@ -141,6 +141,7 @@ Immich, and installs Drive and Photos.
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`) and smaller copies of PDFs (`shrink.py`, [Shrinking PDFs](#shrinking-pdfs)); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
+| `signin/` | The sign-in page's look ([The sign-in page](#the-sign-in-page)): script, style, Geist fonts |
 | `caddy/Caddyfile` | TLS and routing; Authelia forward-auth on admin pages; `files.` and `photos.` start pages sent to the webmail |
 | `draw/` | konbi draw: the editor pages Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet; Vite build, nginx image) and the protocol Drive speaks to them |
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
@@ -148,6 +149,19 @@ Immich, and installs Drive and Photos.
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/sync-directory.py` | Brings the address books up to date now ([Directory](#directory)) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |
+
+### The sign-in page
+
+`auth.` is Authelia's own page, dressed as the landing page (`signin/`): dark ground, Geist, the sign's blue, and
+konbi.cc's logo as a neon sign. The sign is **off** when the page loads; asking to sign in (button or Enter, both
+fields filled) lights it, and the page leaves 1.6 s later; a refused password switches it off. Signed-in pages
+(second factor, consent) show it lit; signing out, off. With another `BRAND_NAME`, that name is the sign.
+
+Authelia takes no style of its own, so Caddy answers the request for its script with three lines that load it and
+`signin/signin.js` (`caddy/Caddyfile`). The script's name belongs to Authelia 4.39.28: **after an Authelia update**,
+change it there (`curl https://auth.<domain>/` shows the new one) and look at the page; `up.sh` warns when it no
+longer matches, and the page is then plain Authelia. `signin.js` reads nothing typed: only whether both fields are
+filled, and whether the sign-in was accepted.
 
 ### Settings and brand
 

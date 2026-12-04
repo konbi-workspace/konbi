@@ -1,6 +1,6 @@
 # Authelia for konbi. Rendered by Authelia's template filter
 # (X_AUTHELIA_CONFIG_FILTERS=template); secrets come from AUTHELIA_* env vars and /secrets.
-theme: auto
+theme: dark   # under konbi's own look (signin/, README "The sign-in page")
 server:
   address: tcp://:9091
 log:

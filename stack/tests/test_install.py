@@ -73,5 +73,20 @@ class Key(unittest.TestCase):
         self.assertEqual(self.saved("A=1\n"), "A=1\nKEY=new\n")
         self.assertEqual(self.saved("A=1"), "A=1\nKEY=new\n")
 
+class SignInPage(unittest.TestCase):
+    """The look of the sign-in page (signin/) is loaded by a few lines Caddy answers with."""
+    def test_the_proxy_loads_authelias_own_script_and_ours(self):
+        import re
+        caddy = open("caddy/Caddyfile").read()
+        entry = re.search(r"path /static/js/(index\.[\w-]+\.js)", caddy)[1]
+        lines = re.search(r"respond `(import .*)`", caddy)[1]
+        self.assertEqual(lines.count(f'"./{entry}?konbi=orig"'), 2)
+        self.assertIn('import("/konbi-signin/signin.js").catch', lines)     # without it the page still works
+
+    def test_it_travels_with_the_stack(self):
+        self.assertIn("./signin:/etc/caddy/signin:ro", open("compose.yaml").read())
+        self.assertEqual(open("scripts/send.sh").read().count(" signin "), 2)
+        for name in ("signin.js", "theme.css", "geist.woff2", "LICENCE.txt"): self.assertTrue(os.path.exists(f"signin/{name}"), name)
+
 if __name__ == "__main__":
     unittest.main()
