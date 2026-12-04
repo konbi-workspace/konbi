@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { LoginFrame } from "@/components/auth/login-frame";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useAuthStore } from "@/stores/auth-store";
+import { autheliaSignOutUrl } from "@/lib/konbi/sign-out";
 
 /** On the address Authelia sends back to: still unknown there means stop, not go again. */
 const RETURNED = "from_authelia";
@@ -44,7 +45,7 @@ export function KonbiSignIn({ autheliaUrl, signedOut }: { autheliaUrl: string; s
   const started = useRef(false);
 
   const signOut = useCallback(() => {
-    window.location.replace(`${autheliaUrl}/logout?rd=${encodeURIComponent(`${window.location.origin}/`)}`);
+    window.location.replace(autheliaSignOutUrl(autheliaUrl));
   }, [autheliaUrl]);
 
   const signIn = useCallback(async (asked: boolean) => {

@@ -69,6 +69,7 @@ import {
 } from '@/lib/auth/lite-tokens';
 import { clearLiteOAuthFlow, readLiteOAuthFlow } from '@/lib/auth/lite-oauth';
 import { consumeSignedOut, markSignedOut } from '@/lib/auto-sso-guards';
+import { autheliaSignOutUrl } from '@/lib/konbi/sign-out';
 
 /** config.json `oauthRevokeOnSignOut`: whether Lite revokes refresh tokens it lets go of. */
 const liteRevokesTokens = () => getCachedConfig()?.oauthRevokeOnSignOut !== false;
@@ -1296,6 +1297,15 @@ export { consumeSignedOut };
  * when there is one to end, otherwise straight to the login page.
  */
 function finishSignOut(endSessionUrl: string | null, userInitiated: boolean): void {
+  // konbi: Authelia is the sign-in, so signing out goes straight to its sign-out. By way
+  // of the login page and the note below, that page could lose the note and sign the
+  // person straight back in: it took two sign-outs.
+  const authelia = userInitiated && !endSessionUrl ? getCachedConfig()?.konbiSignInUrl : '';
+  if (authelia) {
+    leavingForProviderLogout = true;
+    replaceWindowLocation(autheliaSignOutUrl(authelia));
+    return;
+  }
   if (userInitiated) markSignedOut();
   if (endSessionUrl) {
     // The desktop build signs in through the system browser, so the provider's
