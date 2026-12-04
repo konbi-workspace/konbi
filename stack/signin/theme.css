@@ -8,7 +8,7 @@ html, body { background: var(--bg) !important; color: var(--fg); }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
 body, #root, #root :is(h1, h2, h3, h4, h5, h6, p, span, a, button, input, label, div, li) { font-family: var(--sans) !important; }
 
-#konbi-sign { position: relative; isolation: isolate; display: grid; justify-items: center; width: min(100% - 48px, 460px); margin: 0 auto; padding-top: clamp(20px, 6vh, 64px); }
+#konbi-sign { position: relative; isolation: isolate; display: grid; justify-items: center; width: min(100% - 48px, 460px); margin: 0 auto; padding-top: clamp(48px, 9vh, 104px); padding-bottom: clamp(36px, 8vh, 96px); }   /* room around the sign */
 #konbi-sign.neon { --blue: #4f83ee; --blue-halo: #2459ff; --blue-core: #dbe7ff; --white: #f4f7ff; --white-halo: #9db9ff; --white-core: #ffffff; --dead: #39384f; }
 #konbi-sign.neon .spill { display: block; z-index: -1; left: 50%; top: 50%; width: min(120vw, 1300px); aspect-ratio: 2 / 1; transform: translate(-50%, -55%); pointer-events: none;
   background: radial-gradient(closest-side, rgb(36 89 255 / .22), rgb(36 89 255 / .07) 55%, transparent); }
