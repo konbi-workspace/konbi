@@ -81,9 +81,10 @@ if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then apply stalwart/dns-cloudflare.ndjson
 # The webmail's sign-in account (README, "Signing in"). Nobody can sign in to the webmail without
 # it, so on a first run it signs in once here and gets the permission straight away.
 ensure webmail "$WEBMAIL_SIGN_IN_PASSWORD" impersonate
-# The account that keeps the address books may also make the server forget what it remembers of
-# the directory, so that leaving a group takes effect (sftpgo-hooks/directory.py).
-ensure directory-sync "$DIRECTORY_SYNC_PASSWORD" sysActionCreate actionInvalidateCaches
+# The account that keeps the address books also makes leaving a group take effect
+# (sftpgo-hooks/directory.py): it may make the server forget what it remembers of the directory,
+# and empty the groups it still holds for someone who has none (reading and changing accounts).
+ensure directory-sync "$DIRECTORY_SYNC_PASSWORD" sysActionCreate actionInvalidateCaches sysAccountQuery sysAccountGet sysAccountUpdate
 
 normal
 echo "stalwart: config applied and restarted"

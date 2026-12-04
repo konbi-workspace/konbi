@@ -95,6 +95,33 @@ class Jmap:
         name, result, _ = self.request("/jmap/", body)["methodResponses"][0]
         if name == "error" or result.get("notCreated"): raise RuntimeError(f"the mail server kept its caches: {json.dumps(result)[:200]}")
 
+    def server(self, method, args):
+        """One of the mail server's own objects (x:...)."""
+        body = {"using": ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"], "methodCalls": [[method, args, "0"]]}
+        name, result, _ = self.request("/jmap/", body)["methodResponses"][0]
+        if name == "error": raise RuntimeError(f"{method}: {json.dumps(result)[:200]}")
+        return result
+
+    def leave_all(self, emails):
+        """Empty the groups the mail server still holds for these people, who have none any
+        more: given an empty list by the directory, it keeps the old one (v1.1.0), and with it
+        their way into those groups' mail, books and calendars. Returns who had some."""
+        ids, position = [], 0
+        while True:
+            page = self.server("x:Account/query", {"position": position, "limit": self.max_get})["ids"]
+            if not page: break
+            ids += page; position += len(page)
+        stale = {}
+        for i in range(0, len(ids), self.max_get):
+            for a in self.server("x:Account/get", {"ids": ids[i:i + self.max_get]})["list"]:
+                address = str(a.get("emailAddress", "")).lower()
+                if address in emails and a.get("memberGroupIds"): stale[a["id"]] = address
+        if stale:
+            result = self.server("x:Account/set", {"update": {i: {"memberGroupIds": {}} for i in stale}})
+            if result.get("notUpdated"): raise RuntimeError(f"groups not emptied: {json.dumps(result['notUpdated'])[:200]}")
+            self.forget()
+        return sorted(stale.values())
+
     def book(self, account):
         books = self.call(account, "AddressBook/get", {})["list"]
         return next((b["id"] for b in books if b.get("isDefault")), None)
@@ -146,15 +173,23 @@ def sync(lldap, password, ask=ask_stalwart, jmap=Jmap, private=PRIVATE):
         stale = [g for g in groups if g not in wanted and not access(g) and attribute(g, "mail") and any(u["id"] == ACCOUNT for u in g["users"])]
         books = wanted + stale
         own = [u["email"] for g in books for u in g["users"] if u["id"] == ACCOUNT]
-        # After a start nothing is known of before: someone may have left a group meanwhile.
+        # Someone joined or left a group: the mail server must ask the directory again. After a start
+        # nothing is known of before: that may have happened meanwhile.
         members = {(g["id"], u["id"]) for g in groups for u in g["users"]}
-        if _members is None or _members - members:
+        if _members is None or _members != members:
             jmap(ACCOUNT, password).forget()
         _members = members
         ask(sorted({u["email"] for g in groups for u in g["users"] if u.get("email") and "@service." not in u["email"]}   # no mailbox
                    | {a for g in groups if (a := attribute(g, "mail"))} | set(own)))
         client = jmap(f"{ACCOUNT}", password)
         failed = []
+        # People left in no group with an address: the mail server doesn't see that by itself.
+        everyone = {u["email"].lower() for g in groups for u in g["users"] if u.get("email")}
+        in_one = {u["email"].lower() for g in groups if attribute(g, "mail") for u in g["users"] if u.get("email")}
+        try:
+            for address in client.leave_all(everyone - in_one): print(f"directory {address}: in no group any more, taken out on the mail server", flush=True)
+        except Exception as e:
+            failed.append(f"leaving groups: {str(e)[:200]}")
         for g in books:
             address = attribute(g, "mail").lower()
             try:

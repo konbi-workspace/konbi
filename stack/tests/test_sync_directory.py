@@ -42,11 +42,36 @@ class FakeJmap:
     def __call__(self, user, password): return self
     forgotten = 0
     def forget(self): self.forgotten += 1
+    left = ()
+    def leave_all(self, emails): self.left = sorted(emails); return []
     def book(self, account): return "book"
     def cards(self, account): return list(self.books[account])
     def save(self, account, create, update, destroy):
         self.books[account] = [c for c in self.books[account] if c["id"] not in destroy] + [{**c, "id": f"n{k}"} for k, c in create.items()]
     def who(self, address): return sorted(c["uid"].replace(d.CARD, "") for c in self.books[address])
+
+class Leaving(unittest.TestCase):
+    def test_those_in_no_addressed_group_are_taken_out_on_the_mail_server(self):
+        d._members = None
+        books = FakeJmap({"konbi@example.org": []})
+        groups = [group(1, "mail", [ADA, BO, CY], mail=False), group(3, "konbi", [ADA, person(d.ACCOUNT)]), group(5, "Quiet", [CY], mail=False)]
+        d.sync(FakeLdap(groups), "pw", ask=lambda a: None, jmap=books, private=True)
+        self.assertEqual(books.left, sorted(p["email"].lower() for p in (BO, CY)))
+
+    def test_only_those_who_still_have_groups_there_are_changed(self):
+        calls = []
+        class Server(d.Jmap):
+            max_get = 2
+            def __init__(self): pass
+            def forget(self): calls.append("forget")
+            def server(self, method, args):
+                if method == "x:Account/query": return {"ids": ["a", "b", "c"][args["position"]:][:2]}
+                if method == "x:Account/get":
+                    all_ = {"a": ("a@x", {"g": True}), "b": ("b@x", {}), "c": ("c@x", {"g": True})}
+                    return {"list": [{"id": i, "emailAddress": all_[i][0], "memberGroupIds": all_[i][1]} for i in args["ids"]]}
+                calls.append(args["update"]); return {}
+        self.assertEqual(Server().leave_all({"a@x", "b@x"}), ["a@x"])
+        self.assertEqual(calls, [{"a": {"memberGroupIds": {}}}, "forget"])
 
 class Privacy(unittest.TestCase):
     def setUp(self):

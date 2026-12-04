@@ -294,7 +294,9 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 
 The Admin service keeps the books (`sftpgo-hooks/directory.py`, every minute). `directory-sync` joins each
 group it writes for, and as a member can read what that group shares. When someone leaves a group, the same round makes the mail server empty its caches: left alone, it goes on
-letting them into the group's mailbox and books (seen for over 10 minutes). Whoever is in the team shares its mailbox,
+letting them into the group's mailbox and books (seen for over 10 minutes). And someone left with **no** group that
+has an address kept the old ones for good (Stalwart 1.1.0 ignores an empty list), so the round empties them on the
+mail server itself: `directory-sync` may read and change accounts there for that. Whoever is in the team shares its mailbox,
 folder and address `<TEAM_NAME>@`: on a private server, take that into account before using them.
 
 ## Shrinking PDFs
