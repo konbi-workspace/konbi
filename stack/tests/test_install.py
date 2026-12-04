@@ -37,13 +37,13 @@ class Brand(unittest.TestCase):
     def test_settings_and_their_defaults(self):
         text = self.written()
         for line in ('BASE_DOMAIN=acme.example.org', 'MAIL_DOMAIN=acme.example.org', 'ADMIN_USER=ada', 'TEAM_NAME=team',
-                     'BRAND_NAME="Acme & Co\'s"', 'BRAND_COLOR="#0f172a"', 'LDAP_BASE_DN=dc=acme,dc=example,dc=org', 'ICONS_DIR=./brand/icons'):
+                     'BRAND_NAME="Acme & Co\'s"', 'BRAND_COLOR="#0f172a"', 'LDAP_BASE_DN=dc=acme,dc=example,dc=org', 'ICONS_DIR=./brand/icons', 'DIRECTORY=open'):
             self.assertIn("\n" + line + "\n", text)
         self.assertIn("\n# CLOUDFLARE_API_TOKEN=\n", text)
 
     def test_refused_values(self):
         for bad in ({"BRAND_NAME": 'a"b'}, {"BRAND_NAME": "a$b"}, {"BRAND_NAME": ""}, {"TEAM_NAME": "files"}, {"TEAM_NAME": "My Team"},
-                    {"ADMIN_USER": "team"}, {"BASE_DOMAIN": "example.com"}, {"BRAND_COLOR": "blue"}, {"BRAND_LOGO": "/nowhere.svg"}):
+                    {"ADMIN_USER": "team"}, {"BASE_DOMAIN": "example.com"}, {"BRAND_COLOR": "blue"}, {"DIRECTORY": "closed"}, {"BRAND_LOGO": "/nowhere.svg"}):
             with self.assertRaises(SystemExit, msg=bad): self.written(**bad)
 
     def test_the_team_is_everyones_group(self):

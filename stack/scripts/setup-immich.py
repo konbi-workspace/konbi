@@ -61,6 +61,8 @@ def main():
             "storageLabelClaim": "preferred_username", "mobileOverrideEnabled": False,
         })
         cfg.setdefault("server", {})["externalDomain"] = f"https://photos.{env['BASE_DOMAIN']}"
+        # In a private directory people are not offered to each other when an album is shared.
+        cfg["server"]["publicUsers"] = (env.get("DIRECTORY") or "open") == "open"
         cfg["machineLearning"]["enabled"] = False   # the whole of it: search by content, faces, text, duplicates
         status, res = call(api, "PUT", "/system-config", cfg, token=token)
         if status != 200: sys.exit(f"save settings failed: {status} {res}")

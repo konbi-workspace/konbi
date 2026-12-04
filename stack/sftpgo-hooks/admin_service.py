@@ -509,6 +509,8 @@ def _forgot_post(self):
 InviteHandler.forgot_post = _forgot_post
 
 def serve():
+    import directory
+    threading.Thread(target=directory.loop, daemon=True).start()        # who finds whom in Contacts
     admin = Admin(mailer=make_mailer())
     try: admin.ldap.ensure_schema()
     except Exception as e: print(f"schema: {e}", flush=True)

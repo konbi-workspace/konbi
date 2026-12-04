@@ -183,6 +183,8 @@ services:
       MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
       ADMIN_KEYS: /keys/admin-keys.json
+      DIRECTORY_SYNC_PASSWORD: ${DIRECTORY_SYNC_PASSWORD}     # directory.py: the address books
+      DIRECTORY: ${DIRECTORY:-open}                           # open or private (README, "Directory")
       ADMIN_STATE_DIR: /admin-state
     volumes:
       - hooks-state:/keys:ro

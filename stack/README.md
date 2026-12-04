@@ -146,7 +146,7 @@ Immich, and installs Drive and Photos.
 | `edentext/` | Shim loaded first in EdenText: in-memory storage and locks inside Bulwark's sandbox |
 | `icons/` | konbi's icon (konbi.cc's logo) for browser tabs and home screens: Caddy serves it at each app's own icon paths (`caddy/Caddyfile`). Made by `scripts/make-icons.sh` from `konbi.svg` (home screens) and `favicon.svg` (a thicker line, for tabs). The installed webmail's launch screen has the dark blue of the dark icon, `#0f172a` (`PWA_BACKGROUND_COLOR` in `compose.yaml`). A new version of an app may name its icons differently: `tests/test_icons.sh` |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
-| `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written by the service account `directory-sync`): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
+| `scripts/sync-directory.py` | Brings the address books up to date now ([Directory](#directory)) |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |
 
 ### Settings and brand
@@ -157,6 +157,7 @@ as environment variables: `BASE_DOMAIN=acme.org ADMIN_USER=ada BRAND_NAME="Acme"
 | Setting | Meaning | Without it in `.env` (older installs) |
 |---|---|---|
 | `BRAND_NAME` | The name people see: webmail, invitation and password mails and pages, "Sign in with ..." in Photos, group albums. In quotes; no `"`, `$`, `` ` `` or `\` | `konbi` |
+| `DIRECTORY` | `open` or `private` ([Directory](#directory)) | `open` |
 | `TEAM_NAME` | Everyone's group, shared folder, address book and address `<TEAM_NAME>@` (`configure.py` proposes `team`). **Set once**: changing it later moves nothing | `konbi` |
 | `BRAND_COLOR` | The installed app's launch screen and the icons' dark ground (`#rrggbb`) | `#0f172a` |
 | `ICONS_DIR` | `./brand/icons`: made by `scripts/brand-icons.sh` from `brand/logo.svg` or `.png` (square), else the name's first letter | `./icons` (konbi's) |
@@ -208,7 +209,7 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
 | `authelia` | `lldap_password_manager` | Service account (lookups and password changes) |
 | `webmail-signin` | `mail` | `webmail@`: opens a person's mailbox once signed in; it can open every mailbox ([Signing in](#signing-in)) |
-| `directory-sync` | `mail`, `konbi` | Writes the team address book (`scripts/sync-directory.py`); password `DIRECTORY_SYNC_PASSWORD`. As a member it can read what the team shares through konbi@; left out of the directory |
+| `directory-sync` | `mail`, the team, each group with an address | Writes the address books (`sftpgo-hooks/directory.py`); password `DIRECTORY_SYNC_PASSWORD`. As a member it can read what the team shares through konbi@; left out of the directory |
 
 Authelia's notifier writes one-time codes, for setting up 2FA, to
 `/config/notification.txt` in the `authelia` container:
@@ -262,9 +263,6 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   `/en/` the official one shows; both work.
 - **Keyboard shortcuts inside plugin frames:** Ctrl+K and other Bulwark shortcuts
   don't work while focus is inside Drive; click outside it first.
-- **Directory: a new member appears after `scripts/sync-directory.py`** (or their first
-  sign-in or mail). Accounts removed or renamed in LLDAP stay in Stalwart until deleted
-  there: the old `team@` group is still listed.
 - **Calendar tasks** are the webmail's own: in the calendar, kept by Stalwart, and synced by
   phones and desktop apps over CalDAV at `https://stalwart.<domain>/dav/`.
 - **Immich has no access to Drive's files** (it had a read-only mount for a trial until
@@ -281,6 +279,22 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
 Caddy also serves the `*.caddy` files of the stack folder's `extra/`, which belongs to the
 server: never committed, left alone by `send.sh`. Files a site serves go in it too
 (`/etc/caddy/extra/...` for Caddy). After a change: `docker compose restart caddy`.
+
+## Directory
+
+`.env` `DIRECTORY` says who finds whom. After changing it: `./scripts/up.sh`.
+
+| | `open` (default) | `private` (a server whose people don't all know each other) |
+|---|---|---|
+| Mail server (JMAP, CalDAV/CardDAV) | lists every account to every account | shows a person their own account and their groups |
+| Contacts | the team's book has every member | each group **with an address** has its members' cards, for its members; `mail`, `files`, `lldap_*` and the team list nobody |
+| Calendar and mail sharing | pick any colleague | colleagues can't be picked from the server's list |
+| Photos, sharing an album | every user is offered | other users aren't listed |
+
+The Admin service keeps the books (`sftpgo-hooks/directory.py`, every minute). `directory-sync` joins each
+group it writes for, and as a member can read what that group shares. When someone leaves a group, the same round makes the mail server empty its caches: left alone, it goes on
+letting them into the group's mailbox and books (seen for over 10 minutes). Everyone still shares the team's mailbox,
+folder and address `<TEAM_NAME>@`: on a private server, take that into account before using them.
 
 ## DNS records
 

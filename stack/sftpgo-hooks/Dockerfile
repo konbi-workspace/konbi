@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 RUN pip install --no-cache-dir ldap3==2.9.1
-COPY brand.py hooks.py key_routes.py connect.py immich_connect.py provision.py group_albums.py drive_service.py places.py admin_keys.py admin_quota.py admin_service.py admin_groups.py admin_lldap.py admin_store.py /app/
+COPY brand.py hooks.py key_routes.py connect.py immich_connect.py provision.py group_albums.py drive_service.py places.py admin_keys.py admin_quota.py admin_service.py admin_groups.py admin_lldap.py admin_store.py directory.py /app/
 RUN mkdir -p /state /admin-state && chown 65534 /state /admin-state
 USER 65534
 EXPOSE 8000 8003 8004 8005 8006

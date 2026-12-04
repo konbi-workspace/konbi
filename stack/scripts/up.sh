@@ -15,6 +15,7 @@ esac
 # An .env without these was made before they existed: konbi.
 [ "${BRAND_NAME:-konbi}" != changeme ] && [ "${TEAM_NAME:-konbi}" != changeme ] \
   || { echo "set BRAND_NAME and TEAM_NAME in .env (scripts/configure.py), then run this again" >&2; exit 1; }
+case ${DIRECTORY:-open} in open|private) ;; *) echo "DIRECTORY in .env: open or private" >&2; exit 1;; esac
 ICONS=${ICONS_DIR:-./icons}
 [ "$ICONS" != ./brand/icons ] || sh scripts/brand-icons.sh
 sh scripts/gen-authelia-secrets.sh
@@ -31,7 +32,7 @@ docker compose up -d           # sftpgo-hooks takes a new Immich key
 if [ "$(stat -c %i "$ICONS")" != "$(docker compose exec -T caddy stat -c %i /etc/caddy/icons 2>/dev/null || true)" ]; then
   docker compose up -d --force-recreate caddy
 fi
-# Every konbi member in Bulwark's directory (Stalwart creates accounts from LLDAP on first use).
+# The address books, now (the Admin service then keeps them; README, "Directory").
 retry python3 -I scripts/sync-directory.py
 retry curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"
 python3 -I scripts/install-plugins.py

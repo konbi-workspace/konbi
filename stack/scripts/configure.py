@@ -16,6 +16,7 @@ def brand(v): return v if 0 < len(v) <= 40 and not re.search(r'["$`\\\x00-\x1f]'
 def team(v): return v if re.fullmatch(r"[a-z][a-z0-9-]{1,31}", v) and v not in RESERVED else None
 def color(v): return v.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
 def logo(v): return v if not v or (v.lower().endswith((".svg", ".png")) and os.path.isfile(v)) else None
+def directory(v): return v.lower() if v.lower() in ("open", "private") else None
 def token(v): return v if re.fullmatch(r"[A-Za-z0-9_-]*", v) else None
 def user(taken):
     return lambda v: v if re.fullmatch(r"[a-z][a-z0-9._-]{1,31}", v) and v not in RESERVED | {taken} else None
@@ -42,6 +43,7 @@ def settings(env, tty):
     s["MAIL_DOMAIN"] = ask(env, tty, "MAIL_DOMAIN", "Domain of the mail addresses", domain, s["BASE_DOMAIN"])
     s["BRAND_NAME"] = ask(env, tty, "BRAND_NAME", "Your brand: the name people see", brand)
     s["TEAM_NAME"] = ask(env, tty, "TEAM_NAME", "Everyone's group and shared address (<name>@)", team, "team")
+    s["DIRECTORY"] = ask(env, tty, "DIRECTORY", "Directory: open (everyone sees everyone) or private (only people sharing a group)", directory, "open")
     s["ADMIN_USER"] = ask(env, tty, "ADMIN_USER", "Your username (the first administrator)", user(s["TEAM_NAME"]))
     s["BRAND_COLOR"] = ask(env, tty, "BRAND_COLOR", "Brand color (dark: launch screen and icon ground)", color, "#0f172a")
     path = ask(env, tty, "BRAND_LOGO", "Logo, a square .svg or .png (empty: the name's first letter)", logo, "")
