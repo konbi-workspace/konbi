@@ -34,7 +34,8 @@ if [ "$(stat -c %i "$ICONS" signin caddy/Caddyfile)" != "$(docker compose exec -
   docker compose up -d --force-recreate caddy
 fi
 # Likewise Authelia and its configuration (a restart signs people out of the sign-in page, not the webmail).
-if [ "$(stat -c %i authelia/configuration.yml)" != "$(docker compose exec -T authelia stat -c %i /config/configuration.yml 2>/dev/null || true)" ]; then
+# By content: send.sh replaces the file every time, changed or not.
+if ! docker compose exec -T authelia cat /config/configuration.yml 2>/dev/null | cmp -s - authelia/configuration.yml; then
   docker compose up -d --force-recreate authelia
 fi
 # The address books, now (the Admin service then keeps them; README, "Directory").
