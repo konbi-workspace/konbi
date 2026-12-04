@@ -105,7 +105,7 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
   const origin = editorOrigin(drawUrl, DEFAULT_DRAW_URL);
   const body = h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } },
     state.failed ? h(Alert, { tone: 'warning' }, t(state.failed)) : null,
-    h('iframe', { ref: frameRef, src: `${origin}/pdf.html`, title: t('view.pdfTitle', { name }), 'data-testid': 'drive-pdf',
+    h('iframe', { ref: frameRef, src: `${origin}/pdf.html?r=2`, title: t('view.pdfTitle', { name }), 'data-testid': 'drive-pdf',
       style: { flex: 1, width: '100%', border: 0, minHeight: 0 } }));
   return { controls, bar, body };
 }

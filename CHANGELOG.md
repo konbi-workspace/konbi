@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.2 (2026-12-04)
+
+- Fixed: PDFs stayed on "Loading" after the viewer's update, in browsers that had kept the old viewer page.
+
 ## 0.36.1 (2026-12-04)
 
 - **Pictures:** the wheel now moves around the picture; **Shift + wheel** zooms (Ctrl + wheel and pinch too). PDFs also zoom with Shift + wheel (konbi draw 0.5.1).
