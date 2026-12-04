@@ -102,9 +102,9 @@ class Jmap:
         if name == "error": raise RuntimeError(f"{method}: {json.dumps(result)[:200]}")
         return result
 
-    def leave_all(self, emails):
-        """Empty the groups the mail server still holds for these people, who have none any
-        more: given an empty list by the directory, it keeps the old one (v1.1.0), and with it
+    def leave_all(self, keep):
+        """Empty the groups the mail server still holds for everyone not in `keep` (the people
+        the directory puts in a group with an address), those deleted or disabled too: given an empty list by the directory, it keeps the old one (v1.1.0), and with it
         their way into those groups' mail, books and calendars. Returns who had some."""
         ids, position = [], 0
         while True:
@@ -115,7 +115,7 @@ class Jmap:
         for i in range(0, len(ids), self.max_get):
             for a in self.server("x:Account/get", {"ids": ids[i:i + self.max_get]})["list"]:
                 address = str(a.get("emailAddress", "")).lower()
-                if address in emails and a.get("memberGroupIds"): stale[a["id"]] = address
+                if address not in keep and a.get("memberGroupIds"): stale[a["id"]] = address
         if stale:
             result = self.server("x:Account/set", {"update": {i: {"memberGroupIds": {}} for i in stale}})
             if result.get("notUpdated"): raise RuntimeError(f"groups not emptied: {json.dumps(result['notUpdated'])[:200]}")
@@ -184,10 +184,11 @@ def sync(lldap, password, ask=ask_stalwart, jmap=Jmap, private=PRIVATE):
         client = jmap(f"{ACCOUNT}", password)
         failed = []
         # People left in no group with an address: the mail server doesn't see that by itself.
-        everyone = {u["email"].lower() for g in groups for u in g["users"] if u.get("email")}
         in_one = {u["email"].lower() for g in groups if attribute(g, "mail") for u in g["users"] if u.get("email")}
         try:
-            for address in client.leave_all(everyone - in_one): print(f"directory {address}: in no group any more, taken out on the mail server", flush=True)
+            # This account is in one itself: if the answer doesn't say so, don't go by it.
+            if not any(u["id"] == ACCOUNT for g in groups if attribute(g, "mail") for u in g["users"]): raise RuntimeError("the directory's answer looks incomplete")
+            for address in client.leave_all(in_one): print(f"directory {address}: in no group any more, taken out on the mail server", flush=True)
         except Exception as e:
             failed.append(f"leaving groups: {str(e)[:200]}")
         for g in books:

@@ -42,8 +42,8 @@ class FakeJmap:
     def __call__(self, user, password): return self
     forgotten = 0
     def forget(self): self.forgotten += 1
-    left = ()
-    def leave_all(self, emails): self.left = sorted(emails); return []
+    kept = None
+    def leave_all(self, keep): self.kept = sorted(keep); return []
     def book(self, account): return "book"
     def cards(self, account): return list(self.books[account])
     def save(self, account, create, update, destroy):
@@ -51,12 +51,12 @@ class FakeJmap:
     def who(self, address): return sorted(c["uid"].replace(d.CARD, "") for c in self.books[address])
 
 class Leaving(unittest.TestCase):
-    def test_those_in_no_addressed_group_are_taken_out_on_the_mail_server(self):
+    def test_only_those_in_an_addressed_group_keep_theirs(self):
         d._members = None
         books = FakeJmap({"konbi@example.org": []})
         groups = [group(1, "mail", [ADA, BO, CY], mail=False), group(3, "konbi", [ADA, person(d.ACCOUNT)]), group(5, "Quiet", [CY], mail=False)]
         d.sync(FakeLdap(groups), "pw", ask=lambda a: None, jmap=books, private=True)
-        self.assertEqual(books.left, sorted(p["email"].lower() for p in (BO, CY)))
+        self.assertEqual(books.kept, sorted(p["email"].lower() for p in (ADA, person(d.ACCOUNT))))
 
     def test_only_those_who_still_have_groups_there_are_changed(self):
         calls = []
@@ -70,7 +70,7 @@ class Leaving(unittest.TestCase):
                     all_ = {"a": ("a@x", {"g": True}), "b": ("b@x", {}), "c": ("c@x", {"g": True})}
                     return {"list": [{"id": i, "emailAddress": all_[i][0], "memberGroupIds": all_[i][1]} for i in args["ids"]]}
                 calls.append(args["update"]); return {}
-        self.assertEqual(Server().leave_all({"a@x", "b@x"}), ["a@x"])
+        self.assertEqual(Server().leave_all({"c@x"}), ["a@x"])        # a@x: left, deleted or disabled
         self.assertEqual(calls, [{"a": {"memberGroupIds": {}}}, "forget"])
 
 class Privacy(unittest.TestCase):
