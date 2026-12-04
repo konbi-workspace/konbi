@@ -10,6 +10,7 @@ import { isToolImage } from '../lib/images.js';
 import { hasUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
+import { isPdf } from '../lib/shrink.js';
 import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { sizeChange } from './image-dialog.js';
 import { NewMenu } from './new-menu.js';
@@ -40,6 +41,15 @@ export function useFileActions({ api, client, connection, open, gone, changed })
       extraProps: { view: 'image', path: entry.path, name: entry.name, size: entry.size },
     });
     if (result?.path) { api.toast.success(t('img.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); await open(result.path); changed(); }
+  });
+  // A smaller copy of a PDF (F22): made on the server, beside the file.
+  const shrink = (entry) => run('shrink', async () => {
+    const result = await api.ui.openDialog({
+      title: t('pdf.title', { name: entry.name }), slot: 'plugin-dialog', width: 520,
+      extraProps: { view: 'shrink', path: entry.path, name: entry.name },
+    });
+    if (result?.path) { api.toast.success(t('pdf.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); await open(result.path); }
+    changed();                                           // closed while it ran: the copy may be there
   });
   // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
   const compress = (entry) => run('zip', async () => {
@@ -83,12 +93,13 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
         ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
+        ...(isPdf(file) ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => { if (!unsaved()) void shrink(file); } }] : []),
         { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => rename(file) },
         { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => remove(file) },
       ],

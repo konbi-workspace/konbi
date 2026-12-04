@@ -5,8 +5,9 @@
 const CREDENTIAL = 'projects';
 
 /**
- * { folderState(path), folders(), shared(), moveShared(from, to) }, or null when there is
- * no konbi service. moveShared resolves to '' when moved, else the service's reason.
+ * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
+ * shrinkState(job) }, or null when there is no konbi service. moveShared resolves to '' when
+ * moved, else the service's reason; shrink to {job} or {error}.
  */
 export async function projectsClient(api) {
   let list = [];
@@ -23,6 +24,16 @@ export async function projectsClient(api) {
     folderState: (path) => get(`/project-folder?path=${encodeURIComponent(path)}`),
     folders: () => get('/project-folders'),
     shared: () => get('/drive/shared'),
+    async shrink(path, level, word) {
+      const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/shrink`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, level, word }), responseType: 'text',
+      });
+      if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
+      let body = {};
+      try { body = JSON.parse(res.body); } catch { /* not the service's answer */ }
+      return res.status < 400 ? body : { error: String(body.error || `HTTP ${res.status}`) };
+    },
+    shrinkState: (job) => get(`/drive/shrink/${encodeURIComponent(job)}`),
     async moveShared(from, to) {
       const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/move`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to }), responseType: 'text',

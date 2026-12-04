@@ -856,3 +856,15 @@ Built into Drive like the other editors, not as a plugin of its own: Drive holds
   two people saving the same file overwrite each other; the package is weeks old, reviewed
   only for what it can reach (network, storage, links, markup).
 - Check: infra `tests/e2e_sheet.py`.
+
+### F22 Reduce a PDF's size (0.37.0)
+Asked by lip: a PDF shrinker without Stirling PDF.
+- **Reduce size…** in a PDF's menu: light, medium (at first) or strong (Ghostscript's presets, pictures down to
+  about 300, 150 or 72 dpi). Text stays text.
+- Done on the server (`pdf-shrink`, asked through konbi's service with the `projects` credential:
+  `POST /drive/shrink`, then `GET /drive/shrink/<job>`), so it goes on if the window is closed.
+- The result is a copy "name (small).pdf" (the word in the person's language); the original is never changed.
+  Not at least 3 % smaller: nothing saved. Up to 200 MB; one file per person, one at a time on the server.
+- A file that is damaged, locked with a password, or that would lose pages is refused. A digital signature
+  isn't valid in the copy. Without the service, the dialog says the server can't do it.
+- Checked by `test/shrink.test.mjs` and `infra/stack/tests/test_shrink.py`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.37.0 (2026-12-04)
+
+- **Reduce size** for a PDF (in the file's menu): light, medium or strong. The server saves a smaller copy beside the file, which isn't changed; if it wouldn't be smaller, nothing is saved. Needs konbi's stack (the `pdf-shrink` service).
+
 ## 0.36.2 (2026-12-04)
 
 - Fixed: PDFs stayed on "Loading" after the viewer's update, in browsers that had kept the old viewer page.
