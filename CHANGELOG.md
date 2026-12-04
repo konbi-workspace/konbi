@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (2026-12-04)
+
+- The app is now **Users & groups**.
+- Groups: create, rename and delete them, add or remove several members, give them an address and other addresses. Needs the stack's Admin service of the same date.
+- A person's name and outside address can be edited.
+
+## 0.5.1 (2026-12-04)
+
+- The admin setting's label names no brand.
+
 ## 0.5.0 (2026-12-02)
 
 - One space for mail, files and photos together (5 GB by default), set per person and in Defaults. Storage shows what is used (files and photos; mail is not counted yet) and the servers' limits follow every few minutes.

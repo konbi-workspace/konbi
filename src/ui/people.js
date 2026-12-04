@@ -6,7 +6,7 @@ import { Header, Loaded, Note, Section, useLoad } from './parts.js';
 
 const TONE = { active: 'success', invited: 'info', disabled: 'warning' };
 const STEPS = ['ldap', 'mail', 'drive', 'photos', 'invite'];
-const GROUPS = ['mail', 'files', 'konbi', 'lldap_admin'];
+const GROUPS = ['mail', 'files', 'lldap_admin'];
 
 export function PeopleView({ api, svc, narrow }) {
   const t = api.i18n.t;
@@ -79,16 +79,27 @@ function Person({ api, svc, p, narrow, back, act, done, reload, gone }) {
 const Fact = ({ label, children }) => h('div', { style: { display: 'flex', gap: 12, padding: '6px 0', fontSize: 14 } },
   h('span', { style: { flex: '0 0 180px', color: 'var(--color-muted-foreground)' } }, label), h('span', { style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' } }, children));
 
+// The name people see and the outside address (invitations and resets go there).
+function Profile({ api, svc, p, act, reload }) {
+  const t = api.i18n.t;
+  const [name, setName] = useState(p.name);
+  const [outside, setOutside] = useState(p.outside || '');
+  const change = { ...(name.trim() && name.trim() !== p.name ? { name: name.trim() } : {}), ...(outside.trim() && outside.trim().toLowerCase() !== (p.outside || '') ? { outside: outside.trim() } : {}) };
+  return h(Stack, null,
+    h(Field, { label: t('acc.name') }, h(Input, { value: name, onChange: (e) => setName(e.target.value) })),
+    h(Field, { label: t('acc.outside') }, h(Input, { type: 'email', value: outside, onChange: (e) => setOutside(e.target.value), placeholder: 'name@example.org' })),
+    h('div', null, h(Button, { variant: 'primary', disabled: !Object.keys(change).length, onClick: act(async () => { await svc.update(p.uid, change); await reload(); api.toast.success(t('people.saved')); }) }, t('access.save'))));
+}
+
 function Account({ api, svc, p, act, done, reload }) {
   const t = api.i18n.t;
   const failed = STEPS.filter((s) => p.steps[s] === 'failed');
   const mark = (s) => (s === 'done' ? 'circle-check' : s === 'failed' ? 'alert-triangle' : 'clock');
   return h('div', null,
+    h(Section, { title: t('acc.profile') }, h(Profile, { api, svc, p, act, reload })),
     h(Section, null,
-      h(Fact, { label: t('acc.name') }, p.name),
       h(Fact, { label: t('acc.username') }, p.uid),
       h(Fact, { label: t('acc.address') }, p.mail),
-      h(Fact, { label: t('acc.outside') }, p.outside || '—'),
       h(Fact, { label: t('acc.created') }, p.invited),
       h(Fact, { label: t('acc.lastSignIn') }, p.last || t('acc.never'))),
     h(Section, { title: t('acc.setup') },

@@ -1,6 +1,6 @@
 {
   "name": "bulwark-admin",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -10,8 +10,13 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "esbuild": "^0.28.1",
+    "jsdom": "^28.1.0",
     "jszip": "^3.10.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "vitest": "^4.1.11"
   }
 }

@@ -1,4 +1,4 @@
-// konbi Admin for Bulwark (SPEC.md): a page in Settings, for the server's administrators.
+// Users & groups for Bulwark (SPEC.md): a page in Settings, for the server's administrators.
 import { createElement as h } from 'react';
 import { getApi, setApi } from './lib/host.js';
 import { checkAdmin, isAdmin } from './lib/admin.js';

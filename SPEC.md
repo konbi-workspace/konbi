@@ -1,4 +1,4 @@
-# Admin: people and their accounts, inside the webmail (bulwark-admin)
+# Users & groups: accounts and groups, inside the webmail (bulwark-admin)
 
 Status: 2026-12-02: version 0.3 works for people, groups, defaults and the journal, with the account, mailbox, Drive and Photos steps; the link is shown to the administrator (no mail from the stack yet); quotas are recorded, not enforced; no 30-day delete job. Specification of 2026-12-02. Decided by lip the same day: a plugin in the webmail, an
 invitation by mail, and creating a person sets up everything (mailbox, aliases, quota, Drive,
@@ -34,6 +34,24 @@ them is finished.
 6. **Journal**: who did what and when (every change from this app), last 500 entries.
 
 Everything is in French, English and German like the other plugins.
+
+## Groups (0.6.0, 2026-12-04)
+
+Asked by lip: better user and group management, and a new name (**Users & groups**; the plugin
+id stays `admin`). This replaces the read-only Groups screen above.
+
+- List with a pane: **Members** (remove; pick several people and add them), **Addresses** (the
+  group's address and up to 5 others), **Settings** (rename; delete, with the name typed).
+- Built in: `mail`, `files`, the team (`TEAM_NAME`) and `lldap_*` can't be renamed or deleted.
+  `mail`, `files` and `lldap_*` have no address; the team's main address is fixed.
+- **Rename:** the shared folder gets the new name on the same directory (no file moves), the album
+  is renamed. Share links made from the folder stop working; a folder someone had moved returns to
+  the top of their Drive.
+- **Delete:** files are kept under a `retired-<name>-<time>` folder in SFTPGo, mounted by nobody;
+  the album stays, no longer a group album, shared as it was. A name with a folder or album left
+  under it can't be taken by a new group.
+- A person's **name** and **outside address** are edited on the Account tab.
+- Service: `infra/stack/sftpgo-hooks/admin_groups.py`.
 
 ## What "create a person" does (in this order; each step can be retried)
 

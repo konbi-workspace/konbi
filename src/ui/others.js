@@ -1,17 +1,9 @@
-// Groups, Defaults and Journal.
+// Defaults and Journal.
 import { createElement as h, useState } from 'react';
 import { Badge, Button, EmptyState, Field, Input, ListRow, SearchInput, Segmented, Stack } from '@plugin-host/ui';
 import { errorText } from '../lib/service.js';
 import { GroupChecks } from './people.js';
 import { Loaded, Note, Section, useLoad } from './parts.js';
-
-export function GroupsView({ api, svc }) {
-  const t = api.i18n.t;
-  const state = useLoad(() => svc.groups(), [svc]);
-  return h(Loaded, { api, state }, (groups) => h('div', null,
-    groups.length ? null : h(Note, null, t('groups.empty')),
-    groups.map((g) => h(ListRow, { key: g.id, title: g.name, icon: 'users', subtitle: [t('groups.members', { count: g.members }), g.mail || null].filter(Boolean).join(' · '), actions: g.system ? h(Badge, null, t('groups.system')) : null }))));
-}
 
 export function DefaultsView({ api, svc }) {
   const t = api.i18n.t;
@@ -23,7 +15,7 @@ export function DefaultsView({ api, svc }) {
     const names = (groupsState.data || []).filter((g) => !g.system && g.name !== 'lldap_admin').map((g) => g.name);
     const save = async () => { try { await svc.setDefaults(v); setEdit(null); await state.reload(); api.toast.success(t('defaults.saved')); } catch (e) { api.toast.error(errorText(t, e)); } };
     return h('div', { style: { maxWidth: 560 } },
-      h(Section, { title: t('defaults.groups') }, h(GroupChecks, { api, value: v.groups, onChange: (groups) => setEdit({ ...v, groups }), groups: names.length ? names : ['mail', 'files', 'konbi'] })),
+      h(Section, { title: t('defaults.groups') }, h(GroupChecks, { api, value: v.groups, onChange: (groups) => setEdit({ ...v, groups }), groups: names.length ? names : ['mail', 'files'] })),
       h(Section, { title: t('defaults.quotas') }, h(Field, { label: t('defaults.space') }, h(Input, { type: 'number', min: 0.1, step: 0.5, value: String(v.total), onChange: (e) => setEdit({ ...v, total: Number(e.target.value) || 0 }) }))),
       h(Section, { title: t('defaults.invitation') }, h(Field, { label: t('defaults.days') }, h(Input, { type: 'number', min: 1, max: 30, value: String(v.inviteDays), onChange: (e) => setEdit({ ...v, inviteDays: Number(e.target.value) || 1 }) }))),
       h(Section, null, h(Button, { variant: 'primary', disabled: !edit, onClick: save }, t('access.save'))));
