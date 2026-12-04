@@ -107,7 +107,7 @@ services:
 
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
-    image: konbi-draw:0.5.0
+    image: konbi-draw:0.5.1
     restart: unless-stopped
 
   authelia:

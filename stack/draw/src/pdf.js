@@ -104,12 +104,13 @@ window.addEventListener('keydown', (e) => {
   else return;
   e.preventDefault();
 });
-// Ctrl + wheel (and a touchpad's pinch) zooms the pages, not the whole webmail.
+// The wheel scrolls; with Shift (or Ctrl, which is also a touchpad's pinch) it zooms the
+// pages, not the whole webmail. Some browsers report a turn with Shift held as sideways.
 container.addEventListener('wheel', (e) => {
-  if (!e.ctrlKey || !doc) return;
+  if (!(e.shiftKey || e.ctrlKey) || !doc) return;
   e.preventDefault();
   fit = null;
-  viewer.updateScale({ scaleFactor: Math.min(1.25, Math.max(0.8, Math.exp(-e.deltaY / 300))), origin: [e.clientX, e.clientY] });
+  viewer.updateScale({ scaleFactor: Math.min(1.25, Math.max(0.8, Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1) / 300))), origin: [e.clientX, e.clientY] });
 }, { passive: false });
 
 async function load(m) {
