@@ -6,7 +6,7 @@ const CREDENTIAL = 'projects';
 
 /**
  * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
- * shrinkState(job) }, or null when there is no konbi service. moveShared resolves to '' when
+ * shrinkState(job), mounts(), addMount(body), removeMount(id) }, or null when there is no konbi service. moveShared resolves to '' when
  * moved, else the service's reason; shrink to {job} or {error}.
  */
 export async function projectsClient(api) {
@@ -24,6 +24,22 @@ export async function projectsClient(api) {
     folderState: (path) => get(`/project-folder?path=${encodeURIComponent(path)}`),
     folders: () => get('/project-folders'),
     shared: () => get('/drive/shared'),
+    mounts: () => get('/drive/mounts'),
+    // Network folders (F23): {path, fingerprints} when added, else {error}.
+    async addMount(mount) {
+      const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/mounts`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mount), responseType: 'text',
+      });
+      if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
+      let body = {};
+      try { body = JSON.parse(res.body); } catch { /* not the service's answer */ }
+      return res.status < 400 ? body : { error: String(body.error || `HTTP ${res.status}`) };
+    },
+    async removeMount(id) {
+      const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/mounts/${encodeURIComponent(id)}`, { method: 'DELETE', responseType: 'text' });
+      if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
+      return res.status < 400;
+    },
     async shrink(path, level, word) {
       const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/shrink`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, level, word }), responseType: 'text',

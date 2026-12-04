@@ -25,6 +25,7 @@ import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
+import { useNetworkFolders } from '../lib/mounts.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -175,6 +176,8 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const [filterOpen, setFilterOpen] = useState(false);
   const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
   const sharedRoot = [...sharedPaths].find((s) => folder === s || folder.startsWith(`${s}/`)) ?? null;
+  // A network folder (F23) is added and removed in Settings, not renamed or deleted here.
+  const networkRoot = useNetworkFolders(api, appKey).has(folder);
   const visibleBrowser = sharedPaths.size ? {
     ...browser,
     entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
@@ -328,8 +331,8 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
     { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
     // The open file moves with its folder: unsaved changes first.
-    { id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => { if (!unsaved()) void renameFolder(); } },
-    ...(withDelete ? [{ id: 'delete', icon: 'trash', label: t('files.deleteFolder'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void deleteFolder(); } }] : []),
+    ...(networkRoot ? [] : [{ id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => { if (!unsaved()) void renameFolder(); } }]),
+    ...(withDelete && !networkRoot ? [{ id: 'delete', icon: 'trash', label: t('files.deleteFolder'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void deleteFolder(); } }] : []),
   ];
 
   // Rename or delete the folder being shown, from its own page.
@@ -390,7 +393,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
         trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
         items: folderItems(false),
       }) : null,
-      folder !== '/' ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)
+      folder !== '/' && !networkRoot ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)
 
   }
 

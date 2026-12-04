@@ -19,7 +19,8 @@ Elsewhere, turn the admin setting **Connect by signing in** off: **Connect** in 
 then asks for an API key an admin issued. The sign-in flow of SPEC §4 v1.5 needs a service
 konbi no longer runs.
 
-Drive has no personal settings, and no page in the webmail's Settings (SPEC F1).
+Drive has no personal preferences (SPEC F1). Its one page in the webmail's Settings is for **network folders**
+(SPEC F23): add a folder of another SFTP server to your own Drive; it has a server icon.
 
 The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
 credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the

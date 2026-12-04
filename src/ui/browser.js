@@ -3,9 +3,10 @@
 // drawn with the app's UI kit. Pattern from Bulwark's Nextcloud plugin (AGPL-3.0).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Breadcrumbs, Button, EmptyState, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
+import { Breadcrumbs, Button, EmptyState, Icon, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
+import { useNetworkFolders } from '../lib/mounts.js';
 import { useState as useDropState } from 'react';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
@@ -70,6 +71,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null }
 export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
+  const network = useNetworkFolders(api);               // shown with a server's icon (F23)
   const locale = api.i18n.getLocale?.();
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
@@ -91,7 +93,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         title: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: entry.isDir ? 'folder' : entry.name,
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(Icon, { name: 'server' }) : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected,
@@ -103,7 +105,8 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
           if (tickable || (mode === 'manage' && !off)) onToggle?.(entry);
         },
       });
-      if (!onMove) return h('div', { key: entry.path, style: { display: 'contents' } }, item);
+      // A network folder stays where it is: the file server doesn't move it.
+      if (!onMove || network.has(entry.path)) return h('div', { key: entry.path, style: { display: 'contents' } }, item);
       // Drag any row onto a folder (here or in the menu) to move it there.
       return h('div', {
         key: entry.path, role: 'none', 'data-drag-path': entry.path, ...dragProps(entry.path),

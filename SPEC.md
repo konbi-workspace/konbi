@@ -287,7 +287,7 @@ permissions it needs. All strings shown to users live in `manifest.json` → `lo
 
 ### F1 Connection; no settings (0.32.0)
 Asked by lip: "remove every setting from drive plugins".
-- No page in the webmail's Settings (no `settings-section`, no `ui:settings-section`) and no
+- No preferences. (Since 0.38.0 the page in Settings holds network folders only, F23.) Until then, no page there (no `settings-section`, no `ui:settings-section`) and no
   personal preferences (no `settingsSchema`). Admin settings (§7) stay: Drive can't work
   without them.
 - Where Drive isn't connected, the app and its dialogs say so with **Connect** (or **Connect
@@ -868,3 +868,22 @@ Asked by lip: a PDF shrinker without Stirling PDF.
 - A file that is damaged, locked with a password, or that would lose pages is refused. A digital signature
   isn't valid in the copy. Without the service, the dialog says the server can't do it.
 - Checked by `test/shrink.test.mjs` and `infra/stack/tests/test_shrink.py`.
+
+### F23 Network folders (0.38.0)
+Asked by lip: a person should be able to add an SFTP folder of their own in Drive's settings, shown with a
+network folder's icon.
+- **Settings > Drive** (`settings-page`): the list of my network folders, and a form: name, server, port
+  (22), account, password or private key (with passphrase), folder on that server (`/`).
+- The folder appears at the top of my Drive, to me only, with a **server icon** in the list, the menu's tree
+  and the folder pickers. It isn't renamed, moved or deleted from Drive's pages: **Remove** in Settings, which
+  deletes nothing on the other server.
+- Done by konbi's service (`projects` credential: `GET`/`POST /drive/mounts`, `DELETE /drive/mounts/<id>`):
+  a virtual folder of the file server, which keeps the secret encrypted and connects. The plugin keeps nothing.
+- The folder is opened once when added; if it doesn't open, nothing stays. The server's host keys are
+  remembered and shown; a server whose key changed is refused (remove it and add it again).
+- Public addresses only, unless the administrator allows a private "host:port" (`DRIVE_NETWORK_HOSTS`).
+  Up to 5 per person. A name already used in Drive is refused; a group's folder of that name, appearing
+  later, goes beside it as "name (2)". Files there don't count in my Drive's limit.
+- A folder an administrator attached is listed too, without its sign-in details, and can't be removed here.
+- Without konbi's service, the page says network folders aren't available.
+- Checked by `test/network.test.mjs` and `infra/stack/tests/test_mounts.py`.

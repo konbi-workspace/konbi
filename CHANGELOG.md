@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.38.0 (2026-12-04)
+
+- **Network folders:** in Settings > Drive, add a folder of another SFTP server (password or private key). It shows in your Drive, to you only, with a server icon; removing it deletes nothing over there. Needs konbi's stack. The plugin asks for one more permission (a page in Settings).
+
 ## 0.37.0 (2026-12-04)
 
 - **Reduce size** for a PDF (in the file's menu): light, medium or strong. The server saves a smaller copy beside the file, which isn't changed; if it wouldn't be smaller, nothing is saved. Needs konbi's stack (the `pdf-shrink` service).

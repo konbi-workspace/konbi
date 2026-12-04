@@ -18,10 +18,10 @@ async function connection(handlers, config = {}) {
 }
 
 describe('settings', () => {
-  it('has none: no page in Settings, no preferences, no permission for either', () => {
+  it('has no preferences: the page in Settings is only for network folders', () => {
     expect(Object.keys(slots)).not.toContain('settings-section');
+    expect(Object.keys(slots)).toContain('settings-page');
     expect(manifest.settingsSchema).toBeUndefined();
-    expect(manifest.permissions).not.toContain('ui:settings-section');
   });
 });
 

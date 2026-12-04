@@ -12,7 +12,9 @@ import { errorText } from './lib/errors.js';
 import { shouldOffer } from './lib/offload.js';
 import { requestBlock } from './lib/requests.js';
 import { refreshCommands } from './lib/commands.js';
+import { createElement as h } from 'react';
 import { PluginDialog } from './ui/dialog.js';
+import { NetworkSettings } from './ui/network-settings.js';
 import { FilesPage } from './ui/files-page.js';
 import { PAGE_ID, SECTIONS, openRoute } from './lib/routes.js';
 
@@ -113,6 +115,8 @@ export const hooks = {
 };
 
 export const slots = {
+  // Settings > Drive: one's own network folders (F23).
+  'settings-page': { component: (props) => h(NetworkSettings, { ...props, api: getApi() }) },
   'plugin-dialog': { component: PluginDialog },
   // fill: the frame takes the whole content area; the app scrolls its own parts.
   'app-page': { component: FilesPage, fill: true },

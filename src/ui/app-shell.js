@@ -10,6 +10,7 @@ import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
+import { useNetworkFolders } from '../lib/mounts.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -20,6 +21,7 @@ export const ICON_COLORS = {
   folder: tint('--color-warning'),     // folder yellow
   shares: tint('--color-chart-2'),     // as Sent
   uploads: tint('--color-info'),
+  network: tint('--color-info'),       // a network folder (F23)
 };
 
 const styles = {
@@ -68,7 +70,7 @@ function NavRow({ icon, label, count, active, indent, color, title, dragPath, tr
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
-function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths }) {
+function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -120,7 +122,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths }) {
     return h('div', {
       key: r.path, role: 'treeitem', 'aria-level': r.level + 1, 'aria-expanded': r.hasChildren ? r.open : undefined, 'aria-selected': on, 'data-path': r.path,
       // Dragged onto another folder it moves there; others can be dropped on it.
-      ...(onMove ? { ...dragProps(r.path), ...dropProps(r.path, onMove, setOver) } : {}),
+      ...(onMove ? { ...(network.has(r.path) ? {} : dragProps(r.path)), ...dropProps(r.path, onMove, setOver) } : {}),
       style: { ...styles.row(on), padding: 0, paddingInlineStart: pad - 18, gap: 0, ...(over === r.path ? hover : {}) },
     },
     h('button', {
@@ -133,7 +135,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths }) {
       style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
-    h('span', { style: { display: 'flex', color: ICON_COLORS.folder } }, h(Icon, { name: r.open ? 'folder-open' : 'folder', size: 'md' })),
+    h('span', { style: { display: 'flex', color: network.has(r.path) ? ICON_COLORS.network : ICON_COLORS.folder } }, h(Icon, { name: network.has(r.path) ? 'server' : r.open ? 'folder-open' : 'folder', size: 'md' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
@@ -241,6 +243,7 @@ export function useSharedFolders(api, reloadKey) {
 export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
+  const network = useNetworkFolders(api, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
   const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
@@ -262,7 +265,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { first: true, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network })),
       sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
         sharedFolders.map((folder) => h(NavRow, {
           key: `${folder.path}:${folder.name}`, icon: 'folder', label: folder.name, title: folder.path,
