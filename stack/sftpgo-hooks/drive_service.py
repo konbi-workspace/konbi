@@ -8,6 +8,9 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   POST   /drive/move       {from, to}: move a shared folder, or a folder of mine that holds one
   POST   /drive/shrink     {path, level, word}: a smaller copy of a PDF -> {job} (shrink.py)
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
+  GET    /drive/mounts     my network folders (mounts.py)
+  POST   /drive/mounts     {name, host, port, username, password | private_key, passphrase?, remote}
+  DELETE /drive/mounts/ID  take one of mine away (nothing is deleted on the other server)
   GET    /project-folders  -> []   Drive asks about projects; the stack has none
   GET    /project-folder   -> {}
 """
@@ -78,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path != "/drive/shared" and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/mounts") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -86,6 +89,7 @@ class Handler(BaseHTTPRequestHandler):
             try: return self.send(200, shrink.status(uid, job.group(1)))
             except shrink.Error as e: return self.send(e.status, {"error": e.code})
         if path in NO_PROJECTS: return self.send(200, NO_PROJECTS[path])
+        if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
         import places
         try: self.send(200, places.shared(uid))
         except places.Error as e: self.send(e.status, {"error": e.code})
@@ -93,19 +97,41 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/drive/move", "/drive/shrink"): return self.send(404, {"error": "not found"})
+        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts"): return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
-        try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 8 * 1024)) or b"{}")
+        most = 32 * 1024 if path == "/drive/mounts" else 8 * 1024          # a private key is long
+        try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), most)) or b"{}")
         except ValueError: return self.send(400, {"error": "bad json"})
         if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
         if path == "/drive/shrink": return self._shrink(uid, body)
+        if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (201, mounts.add(uid, info[1], body)), "added")
         import places
         try:
             places.move(uid, body.get("from"), body.get("to"))
             self.log_message("shared folder moved by %s", uid)
             self.send(200, {"ok": True})
         except places.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def do_DELETE(self):
+        found = re.fullmatch(r"/drive/mounts/([A-Za-z0-9._-]+)", self.path.split("?", 1)[0])
+        if not found: return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        self._mounts(uid, lambda mounts, info: (200, mounts.remove(uid, found.group(1)) or {"ok": True}), "removed")
+
+    def _mounts(self, uid, act, done=None):
+        """Network folders: only for someone who (still) uses Drive."""
+        import mounts
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            status, answer = act(mounts, info)
+            if done: self.log_message("network folder %s by %s", done, uid)
+            self.send(status, answer)
+        except mounts.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
     def _shrink(self, uid, body):

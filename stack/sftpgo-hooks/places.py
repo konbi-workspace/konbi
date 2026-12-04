@@ -66,10 +66,18 @@ def where(uid, group, state=None):
         if not os.path.lexists(f"{hooks.HOME_ROOT}/{uid}{path}"): return path
     return f"/{group}"
 
-def entries(uid, groups):
-    """SFTPGo's virtual_folders for these groups' shared folders."""
-    state = load()
-    return [{"name": f"group-{g}", "virtual_path": where(uid, g, state), "quota_size": -1, "quota_files": -1} for g in groups]
+def entries(uid, groups, taken=()):
+    """SFTPGo's virtual_folders for these groups' shared folders. `taken`: paths of the
+    person's other folders (network folders, mounts.py): two at one path, SFTPGo refuses."""
+    state = load(); used = {t.lower() for t in taken}; out = []
+    for g in groups:
+        path, n = where(uid, g, state), 2
+        if path.lower() in used:
+            path = f"/{g} ({n})"
+            while path.lower() in used: path, n = f"/{g} ({n + 1})", n + 1
+        used.add(path.lower())
+        out.append({"name": f"group-{g}", "virtual_path": path, "quota_size": -1, "quota_files": -1})
+    return out
 
 def mounted(user):
     """{Drive path: group} of the shared folders an SFTPGo user has now."""
@@ -80,7 +88,7 @@ def apply(user, groups):
     `user` is the object as read from SFTPGo; its other settings stay. Returns the status."""
     import connect
     others = [f for f in user.get("virtual_folders") or [] if not f["name"].startswith("group-")]
-    new = entries(user["username"], groups)
+    new = entries(user["username"], groups, [f["virtual_path"] for f in others])
     gone = set(mounted(user))
     perms = {k: v for k, v in (user.get("permissions") or {}).items() if k == "/" or k not in gone}
     perms.update({f["virtual_path"]: ["*"] for f in new})

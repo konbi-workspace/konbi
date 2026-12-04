@@ -111,15 +111,16 @@ def drive_limit(uid):
     return QUOTA_MB * 1024 * 1024
 
 def user_object(uid, mail, status=1, groups=()):
-    import places
+    import mounts, places
     ensure_folders(groups)
     # Each team group is a shared folder, the same storage for every member: at /<group>, or
     # in one of the person's own folders where they moved it (places.py).
+    own, own_perms = mounts.kept(uid)       # their network folders, and any an administrator attached
     with places.lock:
-        folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders])
+        folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders], [f["virtual_path"] for f in own])
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
-            "permissions": {"/": ["*"], **{f["virtual_path"]: ["*"] for f in folders}},
-            "virtual_folders": folders, "quota_size": drive_limit(uid),
+            "permissions": {"/": ["*"], **own_perms, **{f["virtual_path"]: ["*"] for f in folders}},
+            "virtual_folders": folders + own, "quota_size": drive_limit(uid),
             "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
                         "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
 
@@ -159,7 +160,7 @@ SYNC_SECONDS = int(os.environ.get("GROUP_SYNC_SECONDS", "60"))
 def sync_folders(only=None):
     """Give SFTPGo users (all of them, or those named in `only`) the shared folders of their
     LLDAP groups, each where they keep it."""
-    import connect, places
+    import connect, mounts, places
     with places.lock:                     # not while someone is moving one
         code, users = connect.sftpgo("GET", "/api/v2/users?limit=500")
         for u in users or []:
@@ -168,7 +169,8 @@ def sync_folders(only=None):
             groups = info[3] if info and info[2] else []
             ensure_folders(groups)
             groups = [g for g in groups if f"group-{g}" in _known_folders]
-            want = {f["virtual_path"]: f["name"][6:] for f in places.entries(u["username"], groups)}
+            taken = [f["virtual_path"] for f in mounts.attached(u)]
+            want = {f["virtual_path"]: f["name"][6:] for f in places.entries(u["username"], groups, taken)}
             have = places.mounted(u)
             if want == have: continue
             c = places.apply(u, groups)

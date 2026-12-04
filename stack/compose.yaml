@@ -138,6 +138,7 @@ services:
       BRAND_NAME: "${BRAND_NAME:-konbi}"
       TEAM_NAME: ${TEAM_NAME:-konbi}
       FILES_GROUP: files
+      DRIVE_NETWORK_HOSTS: ${DRIVE_NETWORK_HOSTS:-}         # mounts.py: private "host:port" people may still add
       SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py: users, folders, plugin API keys
       PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
       IMMICH_URL: http://immich-server:2283                  # immich_connect.py: Photos accounts and keys

@@ -307,6 +307,18 @@ Ghostscript reads whatever people upload, so `pdf-shrink` runs it apart: no secr
 CPU, one file at a time, on an internal network it shares with `sftpgo-hooks` only, whose ports refuse it.
 Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-hooks` restarts.
 
+## Network folders
+
+In **Settings > Drive** each person may add up to 5 folders of another **SFTP** server (name, address, port,
+account, password or private key, folder there). It shows in their Drive, to them alone, with a server icon.
+`mounts.py` makes an SFTPGo virtual folder `net-<user>-<id>`: SFTPGo keeps the secret, encrypted, and connects.
+Removing it deletes nothing on the other server, and its files don't count in the person's Drive limit.
+
+SFTPGo connects from inside the stack, so only **public addresses** are accepted; `.env` `DRIVE_NETWORK_HOSTS`
+(`host:port`, comma-separated) lets people add private ones, such as the end of a tunnel. The server's host keys
+are read when the folder is added and pinned: if they change, remove the folder and add it again. Folders an
+administrator attached to a person are listed too, and can't be removed there.
+
 ## DNS records
 
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
