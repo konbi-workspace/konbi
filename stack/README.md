@@ -6,7 +6,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi34`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
+| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi35`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
@@ -249,7 +249,7 @@ Authelia's notifier writes one-time codes, for setting up 2FA, to
   *Compose button* setting (Settings > Appearance > Sidebar), with "Top of the folder
   sidebar" as our default; people may move the button over the message list or to the left bar. A page a plugin names after itself
   is at `/apps/<plugin>` (decision 63). Build with
-  `git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi34 -` in the clone (the
+  `git archive HEAD | docker build -t konbi-bulwark:1.22.1-konbi35 -` in the clone (the
   Dockerfile sets a 6 GB Node heap).
   On phones, every app's floating button is 56 px (konbi26: Contacts and Files were 44 px;
   Drive 0.34.0 and Photos 1.5.0 add the same button for uploading). Since konbi27 a theme's
@@ -290,10 +290,11 @@ server: never committed, left alone by `send.sh`. Files a site serves go in it t
 | Contacts | the team's book has every member | each group **with an address** has its members' cards, for its members; `mail`, `files`, `lldap_*` and the team list nobody |
 | Calendar and mail sharing | pick any colleague | colleagues can't be picked from the server's list |
 | Photos, sharing an album | every user is offered | other users aren't listed |
+| New accounts (Users & groups) | the team ticked by default | the team not ticked: no team folder, mailbox, books or album unless given |
 
 The Admin service keeps the books (`sftpgo-hooks/directory.py`, every minute). `directory-sync` joins each
 group it writes for, and as a member can read what that group shares. When someone leaves a group, the same round makes the mail server empty its caches: left alone, it goes on
-letting them into the group's mailbox and books (seen for over 10 minutes). Everyone still shares the team's mailbox,
+letting them into the group's mailbox and books (seen for over 10 minutes). Whoever is in the team shares its mailbox,
 folder and address `<TEAM_NAME>@`: on a private server, take that into account before using them.
 
 ## Shrinking PDFs

@@ -207,6 +207,14 @@ class Languages(unittest.TestCase):
         self.a.invite("root1", {**self.f, "lang": "fr"})
         self.assertEqual(sent[0][0], "Votre compte konbi"); self.assertTrue(sent[0][1].startswith("Bonjour Marie,")); self.assertIn("/invite/", sent[0][1])
 
+class TeamByDefault(unittest.TestCase):
+    def test_not_where_people_are_kept_apart(self):
+        import importlib
+        self.addCleanup(importlib.reload, store)
+        for directory, team in (("open", True), ("private", False)):
+            with mock.patch.dict(os.environ, {"DIRECTORY": directory}):
+                self.assertEqual("konbi" in importlib.reload(store).DEFAULTS["groups"], team, directory)
+
 class Own(Admin):
     def test_change_own_password(self):
         self.a.change_password("alice", {"current": "alice-pass-1", "new": "a much longer one"})

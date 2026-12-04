@@ -5,7 +5,10 @@ import brand
 
 DIR = os.environ.get("ADMIN_STATE_DIR", "/admin-state")
 JOURNAL_KEEP = 500
-DEFAULTS = {"groups": ["mail", "files", brand.TEAM], "total": 5, "inviteDays": 7}   # total: GB for mail, Drive and Photos together
+# Everyone joins the team group (its folder, mailbox, books and album), except where people are
+# kept apart (.env DIRECTORY=private): there it is given by hand.
+TEAM_GROUPS = [] if os.environ.get("DIRECTORY") == "private" else [brand.TEAM]
+DEFAULTS = {"groups": ["mail", "files", *TEAM_GROUPS], "total": 5, "inviteDays": 7}   # total: GB for mail, Drive and Photos together
 _lock = threading.Lock()
 
 def _path(name): return os.path.join(DIR, name)
