@@ -37,6 +37,15 @@ export function zoomBy(view, factor, picture, box, point = { x: 0, y: 0 }) {
 
 export const pan = (view, dx, dy, picture, box) => clamp({ ...view, x: view.x + dx, y: view.y + dy }, picture, box);
 
+/** What a wheel event does: Shift (or Ctrl, which is also a touchpad's pinch) zooms by
+ * `factor`; otherwise the picture moves by dx, dy. Some browsers report a turn with Shift
+ * held as sideways. Wheels that count in lines are brought to pixels. */
+export function wheel(e) {
+  const unit = e.deltaMode ? 33 : 1;
+  if (e.shiftKey || e.ctrlKey) return { factor: Math.exp(-(e.deltaY || e.deltaX) * unit * 0.0015) };
+  return { dx: -e.deltaX * unit || 0, dy: -e.deltaY * unit || 0 };
+}
+
 /** A click: fitted ⇄ actual size (a picture that fits at actual size doubles). */
 export function toggle(view, picture, box, point) {
   if (view.scale !== null) return { ...FITTED, turn: view.turn };

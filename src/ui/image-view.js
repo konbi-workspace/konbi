@@ -1,10 +1,10 @@
-// A picture in Drive's preview (SPEC F14): fitted at first; click for actual size, wheel
-// or two fingers to zoom, drag to move around, a button to turn it. The controls go in
+// A picture in Drive's preview (SPEC F14): fitted at first; click for actual size, Shift +
+// wheel or two fingers to zoom, wheel or drag to move around, a button to turn it. The controls go in
 // the preview's toolbar, like the PDF reader's. Geometry in lib/zoom.js.
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Text, ToolbarButton } from '@plugin-host/ui';
-import { FITTED, ZOOM_STEP, pan, rotate, scaleOf, toggle, zoomBy } from '../lib/zoom.js';
+import { FITTED, ZOOM_STEP, pan, rotate, scaleOf, toggle, wheel, zoomBy } from '../lib/zoom.js';
 
 const CLICK = 4;                                        // px a click may move
 
@@ -23,12 +23,13 @@ export function useImageViewer({ api, url, name }) {
     if (!node) return undefined;
     const measure = () => setBox({ w: node.clientWidth, h: node.clientHeight });
     measure();
-    // Not passive: the wheel zooms the picture, not the page.
+    // Not passive: the wheel moves or zooms the picture, not the page.
     const onWheel = (e) => {
       e.preventDefault();
       const { picture: p, box: b } = size.current;
-      const factor = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015));
-      setView((v) => zoomBy(v, factor, p, b, from(node, e)));
+      const { factor, dx, dy } = wheel(e);
+      const at = from(node, e);
+      setView((v) => (factor ? zoomBy(v, factor, p, b, at) : pan(v, dx, dy, p, b)));
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;

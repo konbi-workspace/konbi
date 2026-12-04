@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1 (2026-12-04)
+
+- **Pictures:** the wheel now moves around the picture; **Shift + wheel** zooms (Ctrl + wheel and pinch too). PDFs also zoom with Shift + wheel (konbi draw 0.5.1).
+
 ## 0.36.0 (2026-12-04)
 
 - French: every text of the app; sizes in octets (Ko, Mo, Go). The English upload question reads "a Drive link".

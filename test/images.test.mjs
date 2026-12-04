@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { planImage, imageResultName, canReplace, isToolImage, sameFormat, IMAGE_TOOLS } from '../src/lib/images.js';
+import { wheel } from '../src/lib/zoom.js';
 
 const src = { width: 4000, height: 3000, name: 'photo.jpg' };
 describe('image tools', () => {
@@ -33,5 +34,17 @@ describe('image tools', () => {
     expect(canReplace('photo.jpeg', 'resize', 'image/jpeg')).toBe(true);
     expect(canReplace('photo.png', 'compress', 'image/webp')).toBe(false);
     expect(canReplace('photo.png', 'convert', 'image/png')).toBe(false);
+  });
+});
+
+describe('the wheel', () => {
+  const turn = (more) => wheel({ deltaX: 0, deltaY: 100, deltaMode: 0, shiftKey: false, ctrlKey: false, ...more });
+  it('moves the picture', () => {
+    expect(turn({})).toEqual({ dx: 0, dy: -100 });
+  });
+  it('zooms with Shift, also when the browser reports it sideways, and with Ctrl', () => {
+    expect(turn({ shiftKey: true }).factor).toBeLessThan(1);
+    expect(turn({ shiftKey: true, deltaY: 0, deltaX: -100 }).factor).toBeGreaterThan(1);
+    expect(turn({ ctrlKey: true }).factor).toBeLessThan(1);
   });
 });

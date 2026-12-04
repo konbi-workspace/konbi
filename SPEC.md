@@ -729,7 +729,7 @@ PDF) and Delete (last, in red).
   - Text is **selected and copied** with the mouse or finger and the usual keys.
   - Controls in Drive's toolbar: page number (type one to go there), zoom out and in, fit the
     width (at first, up to 200 %) or the whole page, **search** (Ctrl+F; Enter and
-    Shift+Enter move between matches, all marked; Escape closes). Ctrl + wheel and Ctrl +/−/0
+    Shift+Enter move between matches, all marked; Escape closes). The wheel scrolls; Shift or Ctrl + wheel and Ctrl +/−/0
     zoom. Narrow screens leave out the percentage and the fit buttons.
   - Links: within the document; web pages in a new tab; mail addresses in a new message.
     Other kinds of address in a file are ignored.
@@ -826,7 +826,7 @@ pane, like email".
 - Pictures and PDFs fetched once are kept in memory (96 MB, 32 MB each; keyed by path, date
   and size; emptied by any change); the neighbours up to 10 MB are fetched ahead. Text and
   editors always fetch.
-- **Pictures** (F14): wheel or pinch zooms, drag moves, a button turns the view only.
+- **Pictures** (F14): the wheel or a drag moves, Shift or Ctrl + wheel and pinch zoom (0.36.1), a button turns the view only.
 - Checked by `test/drive-app.test.mjs`, `test/browse.test.mjs` and `test/client.test.mjs`.
 
 ### F20 Drive stays loaded (0.29.0; konbi, wiki decision 113)
