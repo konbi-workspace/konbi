@@ -19,7 +19,14 @@ class FakeLdap:
         return {**u, "groups": sorted(g for g, m in self.members.items() if uid in m)} if u else None
     def people(self): return [self._p(u) for u in self.users]
     def person(self, uid): return self._p(uid)
-    def groups(self): return [{"id": i, "name": n, "members": sorted(self.members[n]), "mail": ""} for n, i in self.gid.items()]
+    def groups(self): return [{"id": i, "name": n, "members": sorted(self.members[n]), **self.addresses.get(i, {"mail": "", "aliases": []})} for n, i in self.gid.items()]
+    addresses = {}
+    def create_group(self, name): self.gid[name] = max(self.gid.values()) + 1; self.members[name] = set(); self.addresses = dict(self.addresses)
+    def rename_group(self, gid, name):
+        old = next(n for n, i in self.gid.items() if i == gid); self.gid[name] = self.gid.pop(old); self.members[name] = self.members.pop(old)
+    def delete_group(self, gid):
+        old = next(n for n, i in self.gid.items() if i == gid); del self.gid[old], self.members[old]
+    def set_group_addresses(self, gid, mail, aliases, had): self.addresses = {**self.addresses, gid: {"mail": mail, "aliases": list(aliases)}}
     def create(self, uid, email, name, outside, aliases): self.users[uid] = {"uid": uid, "mail": email, "name": name, "created": "2026-12-02", "outside": outside, "aliases": list(aliases)}
     def update(self, uid, name=None, outside=None, aliases=None):
         u = self.users[uid]
@@ -236,5 +243,86 @@ class InvitePage(unittest.TestCase):
         s, text, wipe = get(f"/invite/{token}", "password=abcdefghijkl&again=abcdefghijkl")
         self.assertEqual(s, 200); self.assertIn("cookies", wipe); self.assertIn("Sign in", text)    # nobody else's session stays
         self.assertEqual(get(f"/invite/{token}")[0], 410)
+
+class FakeShares:
+    def __init__(self): self.folders = {}; self.albums = set(); self.fail = set()
+    def folder(self, n): return {"mapped_path": self.folders[n]} if n in self.folders else None
+    def has_album(self, n): return n in self.albums
+    def copy_folder(self, old, new):
+        if old in self.folders: self.folders[new] = self.folders[old]
+    def drop_folder(self, n): self.folders.pop(n, None)
+    def retire_folder(self, n):
+        if n in self.folders: self.folders["retired-" + n] = self.folders.pop(n)
+    def rename_album(self, old, new):
+        if "album" in self.fail: raise Error("upstream", 502)
+        if old in self.albums: self.albums.remove(old); self.albums.add(new)
+    def retire_album(self, n): self.albums.discard(n)
+
+class Groups(unittest.TestCase):
+    def setUp(self):
+        Admin.setUp(self)
+        self.shares = FakeShares(); self.a.shares = self.shares
+
+    def gid(self, name): return self.ldap.gid[name]
+
+    def make(self, name="Sales"):
+        self.a.create_group("root1", {"name": name})
+        self.shares.folders[name] = f"/g/{name}"; self.shares.albums.add(name)
+        return self.gid(name)
+
+    def test_create_and_refused_names(self):
+        self.a.create_group("root1", {"name": "  Sales   team "})
+        self.assertIn("Sales team", [g["name"] for g in self.a.groups()])
+        self.shares.folders["Old"] = "/g/Old"
+        for bad in ("", "mail", "files", "konbi", "lldap_x", "a/b", "sales TEAM", "Old"):
+            with self.assertRaises(Error, msg=bad): self.a.create_group("root1", {"name": bad})
+
+    def test_rename_keeps_the_files_and_follows_everywhere(self):
+        gid = self.make(); self.a.set_members("root1", gid, {"add": ["alice"]}); store.set_defaults({"groups": ["mail", "Sales"]})
+        self.a.change_group("root1", gid, {"name": "Marketing"})
+        self.assertEqual(self.shares.folders, {"Marketing": "/g/Sales"}); self.assertEqual(self.shares.albums, {"Marketing"})
+        self.assertIn("Marketing", self.ldap.person("alice")["groups"])
+        self.assertEqual(store.defaults()["groups"], ["mail", "Marketing"])
+
+    def test_a_failed_rename_changes_nothing(self):
+        gid = self.make(); self.shares.fail = {"album"}
+        with self.assertRaises(Error): self.a.change_group("root1", gid, {"name": "Marketing"})
+        self.assertEqual(self.shares.folders, {"Sales": "/g/Sales"}); self.assertIn("Sales", self.ldap.gid)
+
+    def test_delete_keeps_the_files_aside(self):
+        gid = self.make()
+        with self.assertRaises(Error): self.a.delete_group("root1", gid, "sales")
+        self.a.delete_group("root1", gid, "Sales")
+        self.assertNotIn("Sales", self.ldap.gid); self.assertEqual(self.shares.folders, {"retired-Sales": "/g/Sales"}); self.assertEqual(self.shares.albums, set())
+
+    def test_protected_groups(self):
+        for name in ("mail", "files", "konbi", "lldap_admin"):
+            with self.assertRaises(Error): self.a.delete_group("root1", self.gid(name), name)
+            with self.assertRaises(Error): self.a.change_group("root1", self.gid(name), {"name": "x"})
+        for name in ("mail", "files", "lldap_admin"):
+            with self.assertRaises(Error): self.a.change_group("root1", self.gid(name), {"mail": "x"})
+
+    def test_members(self):
+        gid = self.make()
+        self.a.set_members("root1", gid, {"add": ["alice", "root1"]})
+        self.assertEqual(next(g for g in self.a.groups() if g["id"] == gid)["uids"], ["alice", "root1"])
+        self.a.set_members("root1", gid, {"remove": ["alice"]})
+        self.assertNotIn("Sales", self.ldap.person("alice")["groups"])
+        with self.assertRaises(Error): self.a.set_members("root1", gid, {"add": ["nobody"]})
+        with self.assertRaises(Error): self.a.set_members("root1", self.gid("lldap_admin"), {"remove": ["root1"]})
+        self.a.set_members("root1", self.gid("lldap_admin"), {"add": ["alice"], "remove": ["root1"]})
+        self.assertIn("lldap_admin", self.ldap.person("alice")["groups"])
+
+    def test_addresses(self):
+        gid = self.make(); other = self.make("Other")
+        self.a.change_group("root1", gid, {"mail": "sales", "aliases": ["contact"]})
+        g = next(g for g in self.a.groups() if g["id"] == gid)
+        self.assertEqual((g["mail"], g["aliases"]), ("sales@konbi.test", ["contact@konbi.test"]))
+        for bad in ({"mail": "sales"}, {"mail": "alice"}, {"mail": "admin"}, {"mail": "x@elsewhere.org"}, {"mail": "", "aliases": ["y"]}):
+            with self.assertRaises(Error, msg=bad): self.a.change_group("root1", other, bad)
+        with self.assertRaises(Error): self.a.update("root1", "alice", {"aliases": ["contact"]})
+        with self.assertRaises(Error): self.a.change_group("root1", self.gid("konbi"), {"mail": "else"})
+        self.a.change_group("root1", gid, {"mail": "", "aliases": []})
+        self.assertEqual(next(g for g in self.a.groups() if g["id"] == gid)["mail"], "")
 
 if __name__ == "__main__": unittest.main()

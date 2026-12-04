@@ -1,10 +1,11 @@
 """What the Admin service keeps on its own volume: the journal, the defaults, the invitation
 links (only their hashes) and, per person, what is set up and what is chosen (quotas)."""
 import hashlib, json, os, secrets, threading, time
+import brand
 
 DIR = os.environ.get("ADMIN_STATE_DIR", "/admin-state")
 JOURNAL_KEEP = 500
-DEFAULTS = {"groups": ["mail", "files", "konbi"], "total": 5, "inviteDays": 7}   # total: GB for mail, Drive and Photos together
+DEFAULTS = {"groups": ["mail", "files", brand.TEAM], "total": 5, "inviteDays": 7}   # total: GB for mail, Drive and Photos together
 _lock = threading.Lock()
 
 def _path(name): return os.path.join(DIR, name)
@@ -47,6 +48,18 @@ def set_defaults(new):
     if isinstance(new.get("inviteDays"), int) and 1 <= new["inviteDays"] <= 30: d["inviteDays"] = new["inviteDays"]
     with _lock: _save("defaults.json", d)
     return d
+
+def rename_group(old, new):
+    """Follow a renamed (or, new None, a deleted) group in the defaults and in what a disabled
+    person gets back."""
+    def swap(groups): return [new if g == old else g for g in groups if g != old or new]
+    with _lock:
+        d = _load("defaults.json", {})
+        _save("defaults.json", {**d, "groups": swap(d.get("groups", DEFAULTS["groups"]))})
+        all_ = _load("people.json", {})
+        for m in all_.values():
+            if "groupsBefore" in m: m["groupsBefore"] = swap(m["groupsBefore"])
+        _save("people.json", all_)
 
 # per person: {"quota": {...}, "steps": {...}, "state": "invited|active|disabled", "groupsBefore": [...]}
 def meta(uid): return _load("people.json", {}).get(uid, {})

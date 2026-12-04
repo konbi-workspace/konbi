@@ -43,7 +43,8 @@ class Lldap:
         except Error: return None
 
     def groups(self):
-        return [{"id": g["id"], "name": g["displayName"], "members": [u["id"] for u in g["users"]], "mail": attr(g, "mail")}
+        return [{"id": g["id"], "name": g["displayName"], "members": [u["id"] for u in g["users"]], "mail": attr(g, "mail"),
+                 "aliases": [v for s in ALIAS_SLOTS if (v := attr(g, s))]}
                 for g in self.gql("{ groups { id displayName attributes { name value } users { id } } }")["groups"]]
 
     def ensure_schema(self):
@@ -73,6 +74,20 @@ class Lldap:
     def add_to(self, uid, gid): self.gql("mutation($u: String!, $g: Int!) { addUserToGroup(userId: $u, groupId: $g) { ok } }", u=uid, g=gid)
     def remove_from(self, uid, gid): self.gql("mutation($u: String!, $g: Int!) { removeUserFromGroup(userId: $u, groupId: $g) { ok } }", u=uid, g=gid)
     def create_group(self, name): return self.gql("mutation($n: String!) { createGroup(name: $n) { id } }", n=name)["createGroup"]["id"]
+
+    def rename_group(self, gid, name): self.gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g={"id": gid, "displayName": name})
+    def delete_group(self, gid): self.gql("mutation($i: Int!) { deleteGroup(groupId: $i) { ok } }", i=gid)
+
+    def set_group_addresses(self, gid, mail, aliases, had):
+        """The group's address and its other addresses (`had`: how many it had)."""
+        g, ins, drop = {"id": gid}, [], []
+        if mail: ins.append({"name": "mail", "value": [mail]})
+        else: drop.append("mail")
+        ins += [{"name": ALIAS_SLOTS[i], "value": [a]} for i, a in enumerate(aliases)]
+        drop += ALIAS_SLOTS[len(aliases):max(had, len(aliases))]
+        if ins: g["insertAttributes"] = ins
+        if drop: g["removeAttributes"] = drop
+        self.gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g=g)
 
     def check_password(self, uid, password):
         """Is this the person's password now? (An LDAP bind as them.)"""

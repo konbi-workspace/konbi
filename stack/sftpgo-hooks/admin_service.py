@@ -11,13 +11,16 @@ administrator's password.
   PUT  /admin/people/<uid>              names, groups, addresses
   POST /admin/people/<uid>/disable | enable | invite
   DELETE /admin/people/<uid>            {confirm: <uid>}
-  GET  /admin/groups, GET|PUT /admin/defaults, GET /admin/journal
+  GET|POST /admin/groups                list; {name}: a new group   (admin_groups.py)
+  PUT|DELETE /admin/groups/<id>         {name?, mail?, aliases?}; {confirm: <name>}
+  PUT  /admin/groups/<id>/members       {add: [uid], remove: [uid]}
+  GET|PUT /admin/defaults, GET /admin/journal
 """
 import html, json, os, re, secrets, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_quota, admin_store as store
+import admin_groups, admin_quota, brand, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -27,7 +30,7 @@ ADMIN_GROUP = "lldap_admin"
 UID_RE = re.compile(r"^[a-z][a-z0-9._-]{1,31}$")
 OUTSIDE_RE = re.compile(r"^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$")
 # Not for a person: addresses with a meaning, and the service accounts.
-RESERVED = {"admin", "root", "postmaster", "webmaster", "info", "abuse", "noreply", "no-reply", "konbi", "changeme",
+RESERVED = {"admin", "root", "postmaster", "webmaster", "info", "abuse", "noreply", "no-reply", brand.TEAM, "changeme",
             "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer"}
 SERVICE_ACCOUNTS = {"admin", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer"}
 SYSTEM_GROUPS = {"lldap_admin", "lldap_password_manager", "lldap_strict_readonly"}
@@ -87,8 +90,11 @@ def clean_aliases(values, uid, taken):
     if len(out) > 5: raise Error("too many addresses")
     return out
 
-class Admin:
-    def __init__(self, lldap=None, steps=None, mail=None, servers=None, mailer=None):
+class Admin(admin_groups.Groups):
+    domain, reserved = DOMAIN, RESERVED
+
+    def __init__(self, lldap=None, steps=None, mail=None, servers=None, mailer=None, shares=None):
+        self.shares = shares or admin_groups.Shares()
         self.ldap = lldap or Lldap()
         self.steps = steps or Steps()
         self.servers = servers or admin_quota.Servers()
@@ -121,17 +127,14 @@ class Admin:
 
     def is_service(self, p): return p["uid"] in SERVICE_ACCOUNTS or p["mail"].split("@")[-1].startswith("service.")
 
-    def groups(self):
-        gs = self.ldap.groups()
-        return [{"id": g["id"], "name": g["name"], "members": len(g["members"]), "mail": g["mail"], "system": g["name"] in SYSTEM_GROUPS and g["name"] != ADMIN_GROUP} for g in gs]
-
     # --- changes ---
     def invite(self, who, f):
         everyone = self.ldap.people()
         uid, clean = valid_person(f, {p["uid"] for p in everyone})
         known = {g["name"] for g in self.ldap.groups()}
         groups = clean_groups(f.get("groups", store.defaults()["groups"]), known)
-        taken = {a for p in everyone for a in p["aliases"]} | {p["mail"] for p in everyone}
+        taken = admin_groups.taken_addresses(everyone, self.ldap.groups())
+        if f"{uid}@{DOMAIN}" in taken: raise Error("username taken", 409)
         aliases = clean_aliases(f.get("aliases"), uid, taken)
         total = self.total_from(f.get("total"))
         mail = f"{uid}@{DOMAIN}"
@@ -206,7 +209,7 @@ class Admin:
     def invitation(self, p, link, sender=""):
         """(subject, text) of the invitation, from the administrator who sends it."""
         days = store.defaults()["inviteDays"]
-        return ("Your konbi account", f"Hello {p['name'].split()[0]},\n\nan account was made for you: {p['mail']}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nWith it you sign in at {WEBMAIL}.\n\n{sender or 'konbi'}")
+        return (f"Your {brand.NAME} account", f"Hello {p['name'].split()[0]},\n\nan account was made for you: {p['mail']}.\nChoose your password here (the link works once, for {days} days):\n\n{link}\n\nWith it you sign in at {WEBMAIL}.\n\n{sender or brand.NAME}")
 
     def message(self, who, p, link):
         """The invitation as the administrator's own message: the webmail's composer opens with
@@ -226,7 +229,7 @@ class Admin:
             store.journal_add(who, "access", uid, "groups: " + ", ".join(wanted))
             self._groups(uid, wanted, who)
         if "aliases" in f:
-            taken = {a for q in everyone if q["uid"] != uid for a in q["aliases"]} | {q["mail"] for q in everyone}
+            taken = admin_groups.taken_addresses(everyone, self.ldap.groups(), but_person=uid) | {p["mail"]}
             aliases = clean_aliases(f["aliases"], uid, taken)
             store.journal_add(who, "access", uid, "addresses: " + (", ".join(aliases) or "none"))
             self.ldap.update(uid, aliases=aliases)
@@ -326,9 +329,9 @@ class Admin:
         if not p["outside"] or store.meta(p["uid"]).get("state") == "disabled": return False
         link = f"{WEBMAIL}/invite/{store.make_invite(p['uid'], self.RESET_HOURS / 24)}"
         store.journal_add(p["uid"], "account", p["uid"], "asked for a new password (link sent to the outside address)")
-        self.mailer(p["outside"], "Your konbi password", (
+        self.mailer(p["outside"], f"Your {brand.NAME} password", (
             f"Hello {p['name'].split()[0]},\n\nsomeone asked to reset the password of {p['mail']}. If it was you, choose a new one here (the link works once, for {self.RESET_HOURS} hour):\n\n{link}\n\n"
-            f"If it was not you, ignore this message: nothing changes.\n\nkonbi"))
+            f"If it was not you, ignore this message: nothing changes.\n\n{brand.NAME}"))
         return True
 
     def set_password(self, token, password):
@@ -404,6 +407,15 @@ class Handler(BaseHTTPRequestHandler):
                 if m == "POST" and len(p) == 3 and p[2] == "invite": return self.send(200, a.reinvite(uid, target))
                 if m == "POST" and len(p) == 3 and p[2] == "retry": return self.send(200, a.finish(uid, target, send=False))
             if m == "GET" and p == ["groups"]: return self.send(200, a.groups())
+            if m == "POST" and p == ["groups"]:
+                with _lock: return self.send(200, a.create_group(uid, self.body()))
+            if p[:1] == ["groups"] and len(p) >= 2:
+                if not re.fullmatch(r"\d{1,9}", p[1]): return self.send(404, {"error": "not found"})
+                gid = int(p[1])
+                with _lock:
+                    if m == "PUT" and len(p) == 2: return self.send(200, a.change_group(uid, gid, self.body()))
+                    if m == "DELETE" and len(p) == 2: return self.send(200, a.delete_group(uid, gid, self.body().get("confirm")))
+                    if m == "PUT" and p[2:] == ["members"]: return self.send(200, a.set_members(uid, gid, self.body()))
             if m == "GET" and p == ["defaults"]: return self.send(200, {**store.defaults(), "domain": DOMAIN})
             if m == "PUT" and p == ["defaults"]: store.journal_add(uid, "account", "defaults", "defaults changed"); return self.send(200, store.set_defaults(self.body()))
             if m == "GET" and p == ["journal"]: return self.send(200, store.journal())
@@ -415,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_DELETE = route
 
 PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico"><title>konbi</title><style>
+<meta name="robots" content="noindex"><link rel="icon" href="/favicon.ico"><title>%BRAND%</title><style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.5 system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
 main{width:min(380px,92vw);background:#1e293b;border-radius:14px;padding:28px}h1{font-size:20px;margin:0 0 8px}p{color:#94a3b8;margin:0 0 18px}
 input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:inherit;font:inherit;margin-bottom:12px}
@@ -435,7 +447,7 @@ class InviteHandler(BaseHTTPRequestHandler):
         """`fresh`: the browser forgets every sign-in of this site (cookies, storage), so that
         whoever was signed in there before (the administrator who invited, on the same computer)
         is not the person who lands in the webmail next."""
-        raw = PAGE.replace("@@", inner).encode()
+        raw = PAGE.replace("%BRAND%", html.escape(brand.NAME)).replace("@@", inner).encode()
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         if fresh: self.send_header("Clear-Site-Data", '"cache", "cookies", "storage"')
         self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
@@ -443,8 +455,9 @@ class InviteHandler(BaseHTTPRequestHandler):
         self.end_headers(); self.wfile.write(raw)
 
     def forgot_form(self, note=""):
-        return ('<h1>Forgot your password? / Mot de passe oublié ?</h1><p>Enter your username or your konbi address. If an outside address is on file, a link to choose a new password is sent there. / '
-                'Entrez votre identifiant ou votre adresse konbi : un lien pour choisir un nouveau mot de passe est envoyé à l\'adresse extérieure connue.</p>' +
+        name = html.escape(brand.NAME)
+        return (f'<h1>Forgot your password? / Mot de passe oublié ?</h1><p>Enter your username or your {name} address. If an outside address is on file, a link to choose a new password is sent there. / '
+                f'Entrez votre identifiant ou votre adresse {name} : un lien pour choisir un nouveau mot de passe est envoyé à l\'adresse extérieure connue.</p>' +
                 (f'<p>{html.escape(note)}</p>' if note else '') +
                 '<form method="post" action="/forgot"><input name="who" placeholder="username or name@..." autocomplete="username" required autofocus maxlength="120"><button>Send the link / Envoyer le lien</button></form>')
 
@@ -453,7 +466,7 @@ class InviteHandler(BaseHTTPRequestHandler):
         return m.group(1) if m else None
 
     def form(self, error=""):
-        return ('<h1>Welcome to konbi</h1><p>Choose a password for your account.</p>' + (f'<p class="e">{html.escape(error)}</p>' if error else "") +
+        return (f'<h1>Welcome to {html.escape(brand.NAME)}</h1><p>Choose a password for your account.</p>' + (f'<p class="e">{html.escape(error)}</p>' if error else "") +
                 '<form method="post"><input type="password" name="password" placeholder="Password (10 characters or more)" autocomplete="new-password" minlength="10" required autofocus>'
                 '<input type="password" name="again" placeholder="Again" autocomplete="new-password" minlength="10" required><button>Save and sign in</button></form>')
 
@@ -481,7 +494,7 @@ class InviteHandler(BaseHTTPRequestHandler):
         except Exception as e:
             self.log_message("invite: %s", type(e).__name__); return self.page(502, "<h1>That did not work</h1><p>Try again in a moment.</p>")
         link = html.escape(WEBMAIL + "/", quote=True)
-        self.page(200, f'<h1>Your password is saved</h1><p>You are signed out of any other account in this browser. Sign in with your new password.</p><p><a href="{link}" style="color:#a5b4fc">Sign in to konbi</a></p>', fresh=True)
+        self.page(200, f'<h1>Your password is saved</h1><p>You are signed out of any other account in this browser. Sign in with your new password.</p><p><a href="{link}" style="color:#a5b4fc">Sign in to {html.escape(brand.NAME)}</a></p>', fresh=True)
 
 def _forgot_post(self):
     from urllib.parse import parse_qs
@@ -517,7 +530,8 @@ def make_mailer():
     def send(to, subject, text):
         import smtplib, ssl
         from email.message import EmailMessage
-        m = EmailMessage(); m["From"] = user; m["To"] = to; m["Subject"] = subject; m.set_content(text)
+        from email.utils import formataddr
+        m = EmailMessage(); m["From"] = formataddr((brand.NAME, user)); m["To"] = to; m["Subject"] = subject; m.set_content(text)
         ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE   # inside the stack: Stalwart's own certificate
         with smtplib.SMTP_SSL(os.environ.get("STALWART_HOST", "stalwart"), 465, context=ctx, timeout=30) as s:
             s.login(user, pw); s.send_message(m)

@@ -10,8 +10,13 @@ retry() {
 sh scripts/gen-secrets.sh
 . ./.env
 case " $BASE_DOMAIN $MAIL_DOMAIN ${ADMIN_USER:-changeme} " in
-  *" example.com "*|*" changeme "*) echo "set BASE_DOMAIN, MAIL_DOMAIN and ADMIN_USER in .env, then run this again" >&2; exit 1;;
+  *" example.com "*|*" changeme "*) echo "set BASE_DOMAIN, MAIL_DOMAIN and ADMIN_USER in .env (scripts/configure.py), then run this again" >&2; exit 1;;
 esac
+# An .env without these was made before they existed: konbi.
+[ "${BRAND_NAME:-konbi}" != changeme ] && [ "${TEAM_NAME:-konbi}" != changeme ] \
+  || { echo "set BRAND_NAME and TEAM_NAME in .env (scripts/configure.py), then run this again" >&2; exit 1; }
+ICONS=${ICONS_DIR:-./icons}
+[ "$ICONS" != ./brand/icons ] || sh scripts/brand-icons.sh
 sh scripts/gen-authelia-secrets.sh
 docker compose up -d lldap
 echo "waiting for LLDAP..."
@@ -23,7 +28,7 @@ retry python3 -I scripts/setup-immich.py
 docker compose up -d           # sftpgo-hooks takes a new Immich key
 # send.sh replaces icons/ with a new folder; a running Caddy keeps seeing the deleted one (empty,
 # so every icon is a 404 and no browser offers to install). Same folder? Then nothing to do.
-if [ "$(stat -c %i icons)" != "$(docker compose exec -T caddy stat -c %i /etc/caddy/icons 2>/dev/null || true)" ]; then
+if [ "$(stat -c %i "$ICONS")" != "$(docker compose exec -T caddy stat -c %i /etc/caddy/icons 2>/dev/null || true)" ]; then
   docker compose up -d --force-recreate caddy
 fi
 # Every konbi member in Bulwark's directory (Stalwart creates accounts from LLDAP on first use).

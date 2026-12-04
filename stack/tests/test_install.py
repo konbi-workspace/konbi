@@ -6,14 +6,14 @@ SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "script
 def load(name):
     spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(SCRIPTS, f"{name}.py"))
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module); return module
-seed, immich = load("seed-lldap"), load("setup-immich")
+seed, immich, configure = load("seed-lldap"), load("setup-immich"), load("configure")
 
 class Accounts(unittest.TestCase):
     env = {"MAIL_DOMAIN": "example.org", "ADMIN_USER": "ada"}
 
     def test_an_install_has_the_services_and_one_person(self):
         made = seed.accounts(self.env)
-        self.assertEqual([a[0] for a in made], ["stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "ada"])
+        self.assertEqual([a[0] for a in made], ["stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "mailer", "ada"])
         self.assertEqual([a[0] for a in made if a[6]], ["ada"])          # only their password is kept
         self.assertIn("lldap_admin", made[-1][4])
         self.assertEqual([a[0] for a in made if "lldap_admin" in a[4]], ["ada"])
@@ -26,6 +26,34 @@ class Accounts(unittest.TestCase):
     def test_the_first_person_needs_a_name_of_their_own(self):
         for name in ("", "changeme", "admin", "stalwart", "directory-sync", "konbi", "postmaster", "info", "Ada", "a b"):
             with self.assertRaises(SystemExit, msg=name): seed.accounts({**self.env, "ADMIN_USER": name})
+
+class Brand(unittest.TestCase):
+    given = {"BASE_DOMAIN": "Acme.example.org", "ADMIN_USER": "ada", "BRAND_NAME": "Acme & Co's"}
+
+    def written(self, **more):
+        s, logo = configure.settings({**self.given, **more}, False)
+        with open(os.path.join(SCRIPTS, "..", ".env.example")) as f: return configure.render(f.read(), s)
+
+    def test_settings_and_their_defaults(self):
+        text = self.written()
+        for line in ('BASE_DOMAIN=acme.example.org', 'MAIL_DOMAIN=acme.example.org', 'ADMIN_USER=ada', 'TEAM_NAME=team',
+                     'BRAND_NAME="Acme & Co\'s"', 'BRAND_COLOR="#0f172a"', 'LDAP_BASE_DN=dc=acme,dc=example,dc=org', 'ICONS_DIR=./brand/icons'):
+            self.assertIn("\n" + line + "\n", text)
+        self.assertIn("\n# CLOUDFLARE_API_TOKEN=\n", text)
+
+    def test_refused_values(self):
+        for bad in ({"BRAND_NAME": 'a"b'}, {"BRAND_NAME": "a$b"}, {"BRAND_NAME": ""}, {"TEAM_NAME": "files"}, {"TEAM_NAME": "My Team"},
+                    {"ADMIN_USER": "team"}, {"BASE_DOMAIN": "example.com"}, {"BRAND_COLOR": "blue"}, {"BRAND_LOGO": "/nowhere.svg"}):
+            with self.assertRaises(SystemExit, msg=bad): self.written(**bad)
+
+    def test_the_team_is_everyones_group(self):
+        made = seed.accounts({"MAIL_DOMAIN": "example.org", "ADMIN_USER": "ada", "TEAM_NAME": "crew", "BRAND_NAME": "Acme Co"})
+        self.assertIn("crew", made[-1][4])
+        self.assertFalse([a for a in made if "konbi" in a[4] or "konbi" in a[2]])
+        with self.assertRaises(SystemExit): seed.accounts({"MAIL_DOMAIN": "example.org", "ADMIN_USER": "crew", "TEAM_NAME": "crew"})
+
+    def test_an_env_without_them_is_konbi(self):
+        self.assertIn("konbi", seed.accounts({"MAIL_DOMAIN": "example.org", "ADMIN_USER": "ada"})[-1][4])
 
 class Key(unittest.TestCase):
     def saved(self, before):

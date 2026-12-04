@@ -20,7 +20,6 @@ import base64, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LLDAP = "http://127.0.0.1:17170"   # LLDAP's host-only port
-GROUP = "konbi"
 ACCOUNT = "directory-sync"
 CARD = "konbi-member-"
 USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:contacts"]
@@ -54,13 +53,14 @@ def attribute(group, name):
     return next((a["value"][0] for a in group.get("attributes") or [] if a["name"] == name and a["value"]), None)
 
 def directory(env):
-    """The konbi group (its members) and every group, from LLDAP."""
+    """The team group (.env TEAM_NAME, its members) and every group, from LLDAP."""
+    name = env.get("TEAM_NAME") or "konbi"
     token = request(LLDAP + "/auth/simple/login", {"username": "admin", "password": env["LLDAP_ADMIN_PASSWORD"]})["token"]
     query = "{ groups { displayName users { id email displayName firstName lastName } attributes { name value } } }"
     groups = request(LLDAP + "/api/graphql", {"query": query}, f"Bearer {token}")["data"]["groups"]
-    team = next((g for g in groups if g["displayName"] == GROUP), None)
-    if not team: sys.exit(f"no LLDAP group {GROUP}: run scripts/seed-lldap.py")
-    if not any(u["id"] == ACCOUNT for u in team["users"]): sys.exit(f"{ACCOUNT} is not in {GROUP}: run scripts/seed-lldap.py")
+    team = next((g for g in groups if g["displayName"] == name), None)
+    if not team: sys.exit(f"no LLDAP group {name}: run scripts/seed-lldap.py")
+    if not any(u["id"] == ACCOUNT for u in team["users"]): sys.exit(f"{ACCOUNT} is not in {name}: run scripts/seed-lldap.py")
     return team, groups
 
 def ask_stalwart(addresses):
@@ -148,7 +148,7 @@ def main():
     ask_stalwart(sorted({u["email"] for u in team["users"] if u.get("email")})
                  + [a for a in (attribute(g, "mail") for g in groups) if a])
     owner = attribute(team, "mail")
-    if not owner: sys.exit(f"the group {GROUP} has no mail address: run scripts/seed-lldap.py")
+    if not owner: sys.exit(f"the group {team['displayName']} has no mail address: run scripts/seed-lldap.py")
     book = AddressBook(f"https://stalwart.{env['BASE_DOMAIN']}", ACCOUNT, env["DIRECTORY_SYNC_PASSWORD"], owner)
     members = [u for u in team["users"] if u.get("email") and u["id"] != ACCOUNT]
     create, update, destroy = changes(members, book.cards(), book.book)

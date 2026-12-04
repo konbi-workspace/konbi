@@ -7,11 +7,12 @@ this service, with an Immich admin key limited to adminUser.*:
      "Bulwark (konbi)" keys, creates one with only the plugin's permissions, signs out.
 The password is never shown or kept: people sign in to Immich with Authelia (OIDC).
 """
+import brand
 import json, os, secrets, urllib.error, urllib.request
 
 IMMICH = os.environ.get("IMMICH_URL", "http://immich-server:2283").rstrip("/") + "/api"
 ADMIN_KEY = os.environ.get("IMMICH_ADMIN_API_KEY", "")
-KEY_NAME = "Bulwark (konbi)"
+KEY_NAME = f"Bulwark ({brand.NAME})"
 # What the Photos plugin needs (bulwark-immich SPEC 8): no admin*, apiKey*, session*, library*.
 PERMISSIONS = [
     "asset.read", "asset.view", "asset.download", "asset.upload", "asset.update", "asset.delete", "asset.statistics",

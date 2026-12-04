@@ -8,14 +8,19 @@ import json, os, re, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE = os.path.join(HERE, "..", ".env")
-NAME = "konbi connect"
 PERMS = ["adminUser.read", "adminUser.create", "adminUser.update", "adminUser.delete"]
+
+def brand(env):
+    return env.get("BRAND_NAME") or "konbi"
+
+def key_name(env):
+    return f"{brand(env)} connect"
 
 def read_env():
     env = {}
     for line in open(ENV_FILE):
-        m = re.match(r"^([A-Z_][A-Z0-9_]*)=([^#\s]*)", line)
-        if m: env[m.group(1)] = m.group(2)
+        m = re.match(r'^([A-Z_][A-Z0-9_]*)=(?:"([^"]*)"|([^#\s]*))', line)
+        if m: env[m.group(1)] = m.group(2) if m.group(2) is not None else m.group(3)
     return env
 
 def save(path, key, value):
@@ -52,7 +57,7 @@ def main():
             "enabled": True, "issuerUrl": f"https://auth.{env['BASE_DOMAIN']}",
             "clientId": "immich", "clientSecret": env["IMMICH_OIDC_CLIENT_SECRET"],
             "scope": "openid email profile", "tokenEndpointAuthMethod": "client_secret_post",
-            "autoRegister": True, "autoLaunch": True, "buttonText": "Sign in with konbi",
+            "autoRegister": True, "autoLaunch": True, "buttonText": f"Sign in with {brand(env)}",
             "storageLabelClaim": "preferred_username", "mobileOverrideEnabled": False,
         })
         cfg.setdefault("server", {})["externalDomain"] = f"https://photos.{env['BASE_DOMAIN']}"
@@ -61,15 +66,15 @@ def main():
         if status != 200: sys.exit(f"save settings failed: {status} {res}")
         print("sign-in with Authelia set, machine learning off", file=sys.stderr)
         _, keys = call(api, "GET", "/api-keys", token=token)
-        mine = [k for k in keys or [] if k.get("name") == NAME]
+        mine = [k for k in keys or [] if k.get("name") == key_name(env)]
         if mine and env.get("IMMICH_ADMIN_API_KEY"):
-            print(f"key '{NAME}' exists (kept)", file=sys.stderr)
+            print(f"key '{key_name(env)}' exists (kept)", file=sys.stderr)
         else:
             for k in mine: call(api, "DELETE", f"/api-keys/{k['id']}", token=token)
-            status, made = call(api, "POST", "/api-keys", {"name": NAME, "permissions": PERMS}, token=token)
+            status, made = call(api, "POST", "/api-keys", {"name": key_name(env), "permissions": PERMS}, token=token)
             if status not in (200, 201): sys.exit(f"create key failed: {status} {made}")
             save(ENV_FILE, "IMMICH_ADMIN_API_KEY", made["secret"])
-            print(f"key '{NAME}' made and written to .env", file=sys.stderr)
+            print(f"key '{key_name(env)}' made and written to .env", file=sys.stderr)
     finally:
         call(api, "POST", "/auth/logout", token=token)
 

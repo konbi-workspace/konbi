@@ -8,14 +8,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 URL = "http://127.0.0.1:17170"   # host-only port; ldap.$BASE_DOMAIN is behind Authelia
 # LLDAP can't filter on list attributes (konbi/konbi-lldap issue), so aliases use 5 single-value slots.
 ALIAS_SLOTS = [f"mailAlias{i}" for i in range(1, 6)]
-# Addresses whose mail goes to konbi's shared mailbox, as konbi@'s own does.
+# Addresses whose mail goes to the team's shared mailbox, as <TEAM_NAME>@'s own does.
 TEAM_ALIASES = ["postmaster", "webmaster", "info"]
+
+def team_name(env):
+    """TEAM_NAME: everyone's group and shared address. An .env without it is a konbi install."""
+    team = env.get("TEAM_NAME") or "konbi"
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,31}", team) or team in {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo",
+                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", *TEAM_ALIASES}:
+        sys.exit(f"TEAM_NAME in .env: a name of your own, lower-case letters, digits and - (not {team})")
+    return team
 
 def read_env():
     env = {}
     for line in open(os.path.join(HERE, "..", ".env")):
-        m = re.match(r"^([A-Z_][A-Z0-9_]*)=([^#\s]*)", line)
-        if m: env[m.group(1)] = m.group(2)
+        m = re.match(r'^([A-Z_][A-Z0-9_]*)=(?:"([^"]*)"|([^#\s]*))', line)
+        if m: env[m.group(1)] = m.group(2) if m.group(2) is not None else m.group(3)
     return env
 
 def accounts(env):
@@ -23,27 +31,29 @@ def accounts(env):
     every account to have. Service and test passwords are set on every run; a person's only
     when the account is made."""
     mail = env["MAIL_DOMAIN"]
+    team = team_name(env)
+    brand = env.get("BRAND_NAME") or "konbi"
     services = [
         ("stalwart", f"stalwart@service.{mail}", "Stalwart (LDAP lookups)", [], ["lldap_strict_readonly"], "LLDAP_STALWART_BIND_PASSWORD", False),
         ("authelia", f"authelia@service.{mail}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD", False),
         ("sftpgo", f"sftpgo@service.{mail}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD", False),
         # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
         # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
-        ("webmail-signin", f"webmail@{mail}", "konbi webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),
-        # Writes the team address book (scripts/sync-directory.py), which takes a member of konbi.
-        ("directory-sync", f"directory-sync@{mail}", "konbi directory sync", [], ["mail", "konbi"], "DIRECTORY_SYNC_PASSWORD", False),
+        ("webmail-signin", f"webmail@{mail}", f"{brand} webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),
+        # Writes the team address book (scripts/sync-directory.py), which takes a member of the team.
+        ("directory-sync", f"directory-sync@{mail}", f"{brand} directory sync", [], ["mail", team], "DIRECTORY_SYNC_PASSWORD", False),
         # Sends the password-reset mail (admin-service) as no-reply@; reads and writes no mailbox.
-        ("mailer", f"no-reply@{mail}", "konbi (no reply)", [], ["mail"], "MAILER_PASSWORD", False),
+        ("mailer", f"no-reply@{mail}", f"{brand} (no reply)", [], ["mail"], "MAILER_PASSWORD", False),
     ]
     tests = [
-        ("alice", f"alice@{mail}", "Alice Test", [f"a@{mail}", f"contact@{mail}"], ["mail", "files", "konbi"], "TEST_USER_PASSWORD", False),
-        ("bob", f"bob@{mail}", "Bob Test", [], ["mail", "konbi"], "TEST_USER_PASSWORD", False),
+        ("alice", f"alice@{mail}", "Alice Test", [f"a@{mail}", f"contact@{mail}"], ["mail", "files", team], "TEST_USER_PASSWORD", False),
+        ("bob", f"bob@{mail}", "Bob Test", [], ["mail", team], "TEST_USER_PASSWORD", False),
     ] if env.get("TEST_USER_PASSWORD") else []
     admin = env.get("ADMIN_USER", "")
-    taken = {"admin", "changeme", "konbi", *TEAM_ALIASES, *(a[0] for a in services + tests)}
+    taken = {"admin", "changeme", team, *TEAM_ALIASES, *(a[0] for a in services + tests)}
     if not re.fullmatch(r"[a-z][a-z0-9._-]*", admin) or admin in taken:
         sys.exit(f"ADMIN_USER in .env: a username of your own, in lower case (not {admin or 'empty'})")
-    first = (admin, f"{admin}@{mail}", admin, [], ["mail", "files", "konbi", "lldap_admin"], "ADMIN_INITIAL_PASSWORD", True)
+    first = (admin, f"{admin}@{mail}", admin, [], ["mail", "files", team, "lldap_admin"], "ADMIN_INITIAL_PASSWORD", True)
     return services + tests + [first]
 
 def http(path, body, token=None):
@@ -74,18 +84,19 @@ def main():
 
     # 2. groups
     groups = {g["displayName"]: g["id"] for g in gql("{ groups { id displayName } }")["groups"]}
-    for name in ["mail", "files", "konbi"]:
+    team = team_name(env)
+    for name in ["mail", "files", team]:
         if name not in groups:
             groups[name] = gql("mutation($n: String!) { createGroup(name: $n) { id } }", n=name)["createGroup"]["id"]
-    # "konbi" is a mail group with everyone in it: mail to konbi@ reaches every member
+    # the team is a mail group with everyone in it: mail to <team>@ reaches every member
     gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }",
-        g={"id": groups["konbi"], "insertAttributes": [{"name": "mail", "value": [f"konbi@{mail}"]}]})
+        g={"id": groups[team], "insertAttributes": [{"name": "mail", "value": [f"{team}@{mail}"]}]})
     # Its other addresses, only while it has none: what an administrator sets afterwards stays.
-    konbi = next(g for g in gql("{ groups { id attributes { name value } } }")["groups"] if g["id"] == groups["konbi"])
-    if not any(a["name"].lower().startswith("mailalias") and a["value"] for a in konbi["attributes"]):
-        gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g={"id": groups["konbi"],
+    group = next(g for g in gql("{ groups { id attributes { name value } } }")["groups"] if g["id"] == groups[team])
+    if not any(a["name"].lower().startswith("mailalias") and a["value"] for a in group["attributes"]):
+        gql("mutation($g: UpdateGroupInput!) { updateGroup(group: $g) { ok } }", g={"id": groups[team],
             "insertAttributes": [{"name": ALIAS_SLOTS[i], "value": [f"{name}@{mail}"]} for i, name in enumerate(TEAM_ALIASES)]})
-        print("konbi: also " + ", ".join(f"{name}@{mail}" for name in TEAM_ALIASES))
+        print(f"{team}: also " + ", ".join(f"{name}@{mail}" for name in TEAM_ALIASES))
 
     # 3. users
     users = {u["id"] for u in gql("{ users { id } }")["users"]}

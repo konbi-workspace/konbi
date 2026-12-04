@@ -23,7 +23,7 @@ services:
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./extra:/etc/caddy/extra:ro     # a server's own sites (README, "A server's own sites")
-      - ./icons:/etc/caddy/icons:ro     # konbi's icon, served in place of each app's
+      - ${ICONS_DIR:-./icons}:/etc/caddy/icons:ro   # the brand's icon, served in place of each app's
       - caddy-data:/data
       - caddy-config:/config
     networks:
@@ -68,8 +68,8 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: 3000
-      APP_NAME: konbi
-      PWA_BACKGROUND_COLOR: "#0f172a"   # the installed app's launch screen: the dark icon's ground
+      APP_NAME: "${BRAND_NAME:-konbi}"
+      PWA_BACKGROUND_COLOR: "${BRAND_COLOR:-#0f172a}"   # the installed app's launch screen: the dark icon's ground
       JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
       # One sign-in: Authelia (README, "Signing in"). The login page checks the Authelia
       # session and opens that person's mailbox with the webmail@ account (Stalwart
@@ -135,6 +135,8 @@ services:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}
       LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      TEAM_NAME: ${TEAM_NAME:-konbi}
       FILES_GROUP: files
       SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py: users, folders, plugin API keys
       PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
@@ -164,6 +166,8 @@ services:
     restart: unless-stopped
     environment:
       LLDAP_ADMIN_PASSWORD: ${LLDAP_ADMIN_PASSWORD}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      TEAM_NAME: ${TEAM_NAME:-konbi}
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}      # the steps reuse sftpgo-hooks' lookups
       LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
@@ -174,6 +178,7 @@ services:
       IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}
       MAIL_DOMAIN: ${MAIL_DOMAIN}
+      IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}       # a renamed or deleted group's album
       KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
       MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}

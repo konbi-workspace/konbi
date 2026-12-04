@@ -9,17 +9,18 @@ GROUP_ALBUM_SECONDS (default 300).
 The service account (IMMICH_SERVICE_EMAIL) gets a key with album rights only, made with
 the same one-time-password sign-in as people's keys (immich_connect.as_user).
 """
-import os, secrets, time
+import os, re, secrets, time
 from ldap3 import Server, Connection, SUBTREE
 
-import hooks
+import brand, hooks
 from immich_connect import immich, find_user, as_user, ADMIN_KEY
 
-SERVICE_EMAIL = os.environ.get("IMMICH_SERVICE_EMAIL", "group-albums@konbi.local")
-SERVICE_NAME = "konbi group albums"
-KEY_NAME = "konbi group albums"
+SERVICE_EMAIL = os.environ.get("IMMICH_SERVICE_EMAIL", "group-albums@group-albums.local")
+SERVICE_NAME = f"{brand.NAME} group albums"
+KEY_NAME = f"{brand.NAME} group albums"
 SECONDS = int(os.environ.get("GROUP_ALBUM_SECONDS", "300"))
-MARK = "(konbi group album)"
+MARK = f"({brand.NAME} group album)"                 # in a new album's description
+MARKED = re.compile(r"\([^()]*group album\)")             # any brand's: a renamed install keeps its albums
 _key = None
 
 def members_by_group():
@@ -65,7 +66,7 @@ def albums(key=None):
     """{group: its album}."""
     status, found = immich("GET", "/albums", key=key or service_key())
     if status != 200: raise RuntimeError(f"albums: {status}")
-    return {a["albumName"]: a for a in found if MARK in (a.get("description") or "")}
+    return {a["albumName"]: a for a in found if MARKED.search(a.get("description") or "")}
 
 def sync_once():
     groups = members_by_group()

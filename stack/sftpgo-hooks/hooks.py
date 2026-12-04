@@ -12,7 +12,7 @@ background loops). None has a public route.
 SFTPGo semantics: auth hook answers {"username": ""} to refuse; pre-login answers 204 to
 keep the user unchanged, or a user object to create/update it.
 """
-import json, os, re
+import json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ldap3 import Server, Connection, SUBTREE
 from ldap3.utils.conv import escape_filter_chars
@@ -80,13 +80,14 @@ def free_path(group, used):
     while path in used: path, n = f"{GROUPS_DIR}/{group} ({n})", n + 1
     return path
 
-_known_folders = set()
+_known_folders = {}          # name: when last seen; groups are renamed and deleted (admin_groups.py)
+FOLDER_SEEN_SECONDS = 20
 def ensure_folders(groups):
     """SFTPGo only mounts folders it already has: create missing ones (admin API)."""
     import connect
     for g in groups:
         name = f"group-{g}"
-        if name in _known_folders: continue
+        if time.time() - _known_folders.get(name, 0) < FOLDER_SEEN_SECONDS: continue
         import urllib.parse
         code, _ = connect.sftpgo("GET", f"/api/v2/folders/{urllib.parse.quote(name)}")   # names may have spaces
         if code == 404:
@@ -96,7 +97,8 @@ def ensure_folders(groups):
             code, body = connect.sftpgo("POST", "/api/v2/folders", {"name": name, "mapped_path": path,
                                                                    "description": f"Shared folder of the LLDAP group {g}"})
             print(f"folder {name}: created ({code})", flush=True)
-        if code in (200, 201): _known_folders.add(name)
+        if code in (200, 201): _known_folders[name] = time.time()
+        else: _known_folders.pop(name, None)
 
 LIMITS_FILE = os.environ.get("LIMITS_FILE", "/admin-state/limits.json")
 

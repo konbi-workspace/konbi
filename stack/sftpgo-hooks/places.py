@@ -6,6 +6,7 @@ folders instead, without any file moving or anyone's access changing: the others
 it where they keep it. SFTPGo itself refuses to move such a folder, or a folder of one's
 own that holds one; move() does both, for the Drive plugin (POST /drive/move, served by
 drive_service.py). The choice is kept in PLACES_STATE, as the folder each one sits in."""
+import brand
 import json, os, posixpath, threading, urllib.parse
 import hooks
 
@@ -124,7 +125,7 @@ def move(uid, src, dst):
             return
         # A folder of mine holding shared folders: take them out, move it, put them back.
         info = hooks.lookup(uid)
-        key = connect.issue_key(uid, info[1] if info else "", name="konbi drive")
+        key = connect.issue_key(uid, info[1] if info else "", name=f"{brand.NAME} drive")
         new = {g: posixpath.dirname(dst + p[len(src):]) for p, g in held.items()}
         try:
             if apply(user, [g for g in groups if g not in new]) != 200: raise Error(502, "upstream")

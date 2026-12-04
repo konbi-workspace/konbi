@@ -118,8 +118,10 @@ ssh <host> sudo sh -s -- <this server's address> < scripts/prepare-server.sh   #
 scripts/send.sh <host>        # configuration, images, plugins -> ~/konbi/stack
 ```
 
-Then on the server, in `~/konbi/stack`: `cp .env.example .env`, set `BASE_DOMAIN`, `MAIL_DOMAIN` and `ADMIN_USER`, and run
-`./scripts/up.sh`. It fills the secrets, makes the first person (`ADMIN_USER`, password
+Then on the server, in `~/konbi/stack`: run `python3 -I scripts/configure.py`, which asks for the domains, your
+brand, the team's name, your username and, if you like, a color, a logo and a Cloudflare token, writes `.env` with
+generated secrets and says which names don't resolve yet ([Settings and brand](#settings-and-brand)). Then run
+`./scripts/up.sh`. It fills any missing secret, makes the first person (`ADMIN_USER`, password
 `ADMIN_INITIAL_PASSWORD`, an administrator) and no test account, sets up the mail server and
 Immich, and installs Drive and Photos.
 
@@ -134,6 +136,8 @@ Immich, and installs Drive and Photos.
 | `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, a DNS resolver for the containers (the spam filter's blocklists refuse a hosting company's), fail2ban for SSH, swap |
 | `scripts/prepare-backup.sh` and `scripts/backup.sh` | Configure a nightly, pull-based backup export; see [Backup and restore](BACKUP.md) for paths, monitoring and tested restore coverage |
 | `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH; removes old webmail images there (keeps the two newest and those in use) and untagged leftovers |
+| `scripts/configure.py` | A server's first `.env`: asks for domains, brand, team and first person ([Settings and brand](#settings-and-brand)) |
+| `scripts/brand-icons.sh` | A server's own icons, in `brand/icons` (run by `up.sh`) |
 | `scripts/seed-lldap.py` | LLDAP schema, groups, service accounts and the first person; test users where `TEST_USER_PASSWORD` is set |
 | `authelia/configuration.yml` | Authelia: LDAP backend, access rules, session lengths, OIDC clients |
 | `sftpgo-hooks/` | SFTPGo external-auth and pre-login hooks against LLDAP (`hooks.py`, port 8000); automatic plugin keys for Bulwark (`provision.py`, port 8003: Drive's two keys and Photos' Immich key); Drive's shared folders (`drive_service.py` and `places.py`, port 8004, where a key opens only the routes in `key_routes.py`); Photos' group albums and access (`group_albums.py`). No public route. To be split by app: wiki page **Services** |
@@ -144,6 +148,22 @@ Immich, and installs Drive and Photos.
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/sync-directory.py` | Puts every member of the LLDAP group `konbi` in Bulwark's directory and one card per member in the team address book (konbi@, written by the service account `directory-sync`): Stalwart only creates an account on first use, so this asks it about each address over SMTP (nothing is sent). Run by `up.sh`; run it again after adding someone |
 | `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |
+
+### Settings and brand
+
+`scripts/configure.py` writes `.env` once and never changes one that is set up. Unattended, give it the same names
+as environment variables: `BASE_DOMAIN=acme.org ADMIN_USER=ada BRAND_NAME="Acme" python3 -I scripts/configure.py </dev/null`.
+
+| Setting | Meaning | Without it in `.env` (older installs) |
+|---|---|---|
+| `BRAND_NAME` | The name people see: webmail, invitation and password mails and pages, "Sign in with ..." in Photos, group albums. In quotes; no `"`, `$`, `` ` `` or `\` | `konbi` |
+| `TEAM_NAME` | Everyone's group, shared folder, address book and address `<TEAM_NAME>@` (`configure.py` proposes `team`). **Set once**: changing it later moves nothing | `konbi` |
+| `BRAND_COLOR` | The installed app's launch screen and the icons' dark ground (`#rrggbb`) | `#0f172a` |
+| `ICONS_DIR` | `./brand/icons`: made by `scripts/brand-icons.sh` from `brand/logo.svg` or `.png` (square), else the name's first letter | `./icons` (konbi's) |
+
+After changing the name, color or logo: `./scripts/up.sh` (it runs `setup-immich.py` too). `brand/` belongs to the
+server: never committed, left alone by `send.sh`. Internal names stay `konbi` whatever the brand: the Compose
+project, volumes, images, `KONBI_*` variables, and the webmail's sign-in app passwords ("konbi sign-in ...").
 
 ### Bulwark plugin (bulwark-sftpgo)
 
@@ -280,7 +300,7 @@ manual.
 in recovery mode) to the DNS, and add on `stalwart.<BASE_DOMAIN>` the TXT record `v=spf1 a -all`.
 A new installation has new keys; they aren't renewed.
 
-## Admin: people and their accounts
+## Users & groups: people, accounts and groups
 
 Administrators (members of `lldap_admin`) have **Admin** in Settings > Add-ons (plugin
 `bulwark-admin`, listed only for them; webmail konbi28 and later). It invites people, changes
@@ -314,6 +334,11 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
 - **Not yet:** last sign-in is empty.
 - **Journal:** `/admin-state/journal.jsonl` (volume `admin-state`), written before each change.
 - Tests: `tests/test_admin_service.py` (LLDAP and the other servers faked), run like the others.
+
+**Users & groups** (the plugin's name since 0.6.0) also manages groups: create, rename, delete, members and
+addresses (`sftpgo-hooks/admin_groups.py`). A renamed group's shared folder stays on its directory; a deleted
+group's files are kept under a `retired-<name>-<time>` folder in SFTPGo. `mail`, `files`, the team and `lldap_*`
+can't be renamed or deleted.
 
 ## Password page
 
