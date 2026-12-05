@@ -5,6 +5,9 @@
 import { useEffect, useState } from 'react';
 import { projectsClient } from './projects.js';
 
+/** A network folder's icon colour, in the menu and in the lists alike. */
+export const NETWORK_COLOR = 'color-mix(in srgb, var(--color-info) 80%, transparent)';
+
 /** Why the service refused, as a locale key's end. */
 export const REASONS = {
   'bad name': 'name', 'bad host': 'host', 'bad port': 'port', 'bad username': 'username', 'password or key': 'secret',

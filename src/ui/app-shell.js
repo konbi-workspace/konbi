@@ -10,7 +10,7 @@ import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
-import { useNetworkFolders } from '../lib/mounts.js';
+import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -21,7 +21,7 @@ export const ICON_COLORS = {
   folder: tint('--color-warning'),     // folder yellow
   shares: tint('--color-chart-2'),     // as Sent
   uploads: tint('--color-info'),
-  network: tint('--color-info'),       // a network folder (F23)
+  network: NETWORK_COLOR,              // a network folder (F23)
 };
 
 const styles = {

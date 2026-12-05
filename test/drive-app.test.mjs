@@ -14,16 +14,17 @@ let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
 afterEach(() => { cleanup(); width = 1200; });
 
-function start(path, { dirs = {}, shared = null } = {}) {
+function start(path, { dirs = {}, shared = null, mounts = null } = {}) {
   let show;
   const at = { path };
   const api = fakeApi({ handlers: {
-    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }, ...(shared ? [{ credentialId: 'projects', connected: true, origin: 'https://k.example.com' }] : [])],
+    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }, ...(shared || mounts ? [{ credentialId: 'projects', connected: true, origin: 'https://k.example.com' }] : [])],
     'config.get': async () => ({ serverUrl: O }),
     'proxy.fetch': async (_c, url) => {
       const u = new URL(url);
       const p = u.searchParams.get('path');
-      if (_c === 'projects') return u.pathname === '/drive/shared' ? { status: 200, ok: true, headers: {}, body: JSON.stringify(shared) } : { status: 404, ok: false, headers: {}, body: '{}' };
+      if (_c === 'projects' && mounts && u.pathname === '/drive/mounts') return { status: 200, ok: true, headers: {}, body: JSON.stringify(mounts) };
+      if (_c === 'projects') return u.pathname === '/drive/shared' && shared ? { status: 200, ok: true, headers: {}, body: JSON.stringify(shared) } : { status: 404, ok: false, headers: {}, body: '{}' };
       if (u.pathname.endsWith('/dirs') && dirs[p]) return { status: 200, ok: true, headers: {}, body: dirs[p].map((name) => ({ name, mode: name.includes('.') ? 420 : 2147484141, size: 5, last_modified: '2026-12-01T10:00:00Z' })) };
       if (u.pathname.endsWith('/shares')) return { status: 200, ok: true, headers: {}, body: [] };
       if (u.pathname.endsWith('/dirs')) {
@@ -81,6 +82,13 @@ describe('Drive', () => {
     expect(player.hasAttribute('autoplay')).toBe(false);
     fireEvent.error(player);
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('view.cantPlay'));
+  });
+  it('gives a network folder the same icon colour in the list as in the menu', async () => {
+    start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
+    const icon = await screen.findByTestId('network-icon');
+    const menu = screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"] [data-icon="server"]').parentElement;
+    expect(icon.style.color).toBe(menu.style.color);
+    expect(icon.style.color).toContain('--color-info');
   });
   it('opens the file full size on a click where there is no room for the pane', async () => {
     width = 380;
