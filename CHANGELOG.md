@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.44.1 (2026-12-05)
+
+- The folder dialog of Move to and Copy to shows the whole path; spacing under Search Drive in the menu.
+
 ## 0.44.0 (2026-12-05)
 
 - **Trash:** deleting moves a file or folder to Trash (in the menu), where it can be restored for 30 days or deleted for good. It counts towards your storage. Deletions through WebDAV are still permanent.

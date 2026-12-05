@@ -35,7 +35,7 @@ export function FolderDialog({ api, client, onResult, report, verb = 'move', ite
   return h(Stack, { gap: 3 },
     h(Text, { size: 'sm', tone: 'muted' }, t(`${verb}.choose`)),
     h(Row, { gap: 2, wrap: false },
-      ...browserBar({ api, browser, path, onNavigate: setPath }),
+      h('div', { style: { flex: 1, minWidth: 0 } }, browserBar({ api, browser, path, onNavigate: setPath })[0]),
       h(ToolbarButton, { icon: 'folder-plus', label: t('save.newFolder'), compact: true, onClick: () => void newFolder() })),
     h(BrowserList, { api, browser, mode: 'folder', onNavigate: setPath }),
     error ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, errorText(t, error)) : null,

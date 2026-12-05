@@ -44,7 +44,7 @@ const styles = {
     fontFamily: 'inherit', color: 'var(--color-foreground)', background: 'none', border: 0, width: '100%', cursor: 'pointer', textAlign: 'start',
   },
   groupButton: { display: 'flex', alignItems: 'center', border: 0, background: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' },
-  groupFirst: { paddingTop: 12 },
+  groupFirst: { padding: '12px 12px 4px' },           // the shorthand: React would lose a lone paddingTop's reset
   row: (active, indent) => ({
     display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, boxSizing: 'border-box', overflow: 'hidden', border: 0, cursor: 'pointer', textAlign: 'start',
     padding: `7px 12px 7px ${indent ? 26 : 14}px`, fontSize: 14,
