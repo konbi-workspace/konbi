@@ -1,6 +1,6 @@
 // The SFTPGo app's frame, laid out like Bulwark's Contacts and Calendar: a
 // left menu (header with the app name and Upload, Home with its folders as a tree
-// (SPEC F11), Links with share and upload links, the account at the bottom)
+// (SPEC F11), Links with share and upload links, the space used at the bottom (F32))
 // and the content on the right. On phones the menu folds behind a button.
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,7 @@ import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
+import { DriveUsage } from './status-bar.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -248,7 +249,7 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, listing = null, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
@@ -284,7 +285,8 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })));
+      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
+    h(DriveUsage, { api, listing, reload: reloadKey }));
 
   // Phones: the menu covers the page while open; each view's toolbar has the button (MenuButton).
   if (narrow) return h('div', { style: { height: '100%', overflowY: 'auto' } }, menu ? sidebar : null, children);

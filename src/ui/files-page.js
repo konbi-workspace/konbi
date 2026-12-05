@@ -32,7 +32,7 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
 import { isInside } from '../lib/projects.js';
-import { STATUS_HEIGHT, DriveStatus, useUsage } from './status-bar.js';
+import { STATUS_HEIGHT, DriveStatus } from './status-bar.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -73,6 +73,7 @@ function App({ api, client, connection, path, active }) {
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
   const uploadRef = useRef(null);
+  const [listing, setListing] = useState(null);       // the folder's, for the menu's space figures
   const [menu, setMenu] = useState(false);
   const sharedFolders = useSharedFolders(api, reloadKey);
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
@@ -123,9 +124,9 @@ function App({ api, client, connection, path, active }) {
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, listing }, main);
 }
 
 /**
@@ -168,7 +169,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null, onListed }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -181,7 +182,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const networkFolders = useNetworkFolders(api, appKey);
   const networkRoot = networkFolders.has(folder);
   const inNetwork = [...networkFolders].some((p) => isInside(folder, p));
-  const usage = useUsage(api, browser.entries);          // each new listing: files may have changed
+  useEffect(() => { onListed?.(browser.entries); }, [browser.entries]);   // files may have changed
   const visibleBrowser = sharedPaths.size ? {
     ...browser,
     entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
@@ -465,7 +466,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
   // The list scrolls above the status bar, which stays in sight (F32).
-  const statusBar = h(DriveStatus, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork, short: narrow || !!paneFile });
+  const statusBar = h(DriveStatus, { api, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
     h('div', { key: 'list', style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
       h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),

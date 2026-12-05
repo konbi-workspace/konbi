@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52.0 (2026-12-05)
+
+- **The space used is at the foot of the left menu:** the meter, used and allowed, what is free, what Photos takes and the number of files, in every view of Drive. The bar under the list keeps the folder's items (or the selection) and the network folder note. On phones the figures are in the menu.
+
 ## 0.51.1 (2026-12-05)
 
 - **The status bar is shared with Photos:** its drawing, texts and sizes now live in `shared/photo-editor`. Nothing changes in use.
