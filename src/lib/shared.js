@@ -48,6 +48,14 @@ export async function moveItem(api, client, path, target) {
 
 /** Delete a file or folder. */
 export async function removeItem(api, client, entry) {
+  // A network folder, or one holding it, isn't deleted: that could empty the other server.
+  if (entry.isDir) {
+    const path = normalizePath(entry.path);
+    const mounts = await networkRoots(api);
+    if (mounts.includes(path)) throw new SftpgoError('network_delete');
+    const held = mounts.find((p) => isInside(p, path));
+    if (held) throw new SftpgoError('shared_held', { detail: held.split('/').pop() });
+  }
   try {
     await client.remove(entry);
   } catch (err) {

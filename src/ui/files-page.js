@@ -8,11 +8,9 @@
 
 import { isFixedFolder, moveTarget } from '../lib/dnd.js';
 import { moveInto } from '../lib/transfer.js';
-import { purgeDaily } from '../lib/trash.js';
 import { projectsClient } from '../lib/projects.js';
 import { SelectionBar, useBulkActions, useSelection } from './selection.js';
 import { SortButton, useSort } from './use-sort.js';
-import { TrashView } from './trash-page.js';
 import { SearchView, askFor } from './search-page.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -90,8 +88,6 @@ function App({ api, client, connection, path, active }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
-  // The trash is emptied of what is old when Drive is opened (nothing runs on the server).
-  useEffect(() => { purgeDaily(api, client).catch(() => {}); }, [client]);
   // Search across Drive needs konbi's service.
   const [canSearch, setCanSearch] = useState(false);
   useEffect(() => { let live = true; projectsClient(api).then((s) => { if (live) setCanSearch(!!s); }); return () => { live = false; }; }, [api]);
@@ -135,7 +131,6 @@ function App({ api, client, connection, path, active }) {
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
-    : route.kind === 'trash' ? h(TrashView, { api, client, connection, onChanged: changed, lead })
     : route.kind === 'search' ? h(SearchView, { api, narrow, lead })
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove })

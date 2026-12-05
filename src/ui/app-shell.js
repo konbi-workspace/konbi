@@ -285,7 +285,6 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      h(NavRow, { icon: 'trash', label: t('trash.title'), active: route.kind === 'trash', onClick: () => go(SECTIONS.trash) }),
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })));
 
   // Phones: the menu covers the page while open; each view's toolbar has the button (MenuButton).

@@ -4,7 +4,7 @@
 
 import { SftpgoError, errorFromException, errorFromResponse, isTransient } from './errors.js';
 import { createByteCache } from './cache.js';
-import { joinPath, normalizePath } from './paths.js';
+import { normalizePath } from './paths.js';
 
 export const CREDENTIAL = 'sftpgo';
 /** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
@@ -16,7 +16,6 @@ export const DOWNLOAD_LIMIT = 200 * 1024 * 1024;
 export const PIECE = 16 * 1024 * 1024;
 /** Largest upload through the proxy (its request body limit). SFTPGo's REST API has no chunked upload. */
 export const UPLOAD_LIMIT = 100 * 1024 * 1024;
-const TRASH_FOLDER = '/.konbi-trash';              // trash.js
 const DIR_BIT = 2147483648; // Go's fs.ModeDir
 const SYMLINK_BIT = 134217728; // fs.ModeSymlink
 
@@ -97,8 +96,7 @@ export function createClient(api, origin, opts = {}) {
         const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
         const data = parseJson(res.body);
         if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
-        // The trash (trash.js) is not one of the person's folders to browse.
-        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e && e.path !== TRASH_FOLDER), locale);
+        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e), locale);
       })();
       listings.set(key, { at: now(), promise });
       promise.catch(() => { if (listings.get(key)?.promise === promise) listings.delete(key); });

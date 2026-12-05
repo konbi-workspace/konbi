@@ -51,7 +51,6 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   you move on. Files up to 200 MB open.
 - **Audio and video:** played in the pane or full size with the browser's own player, up to
   200 MB; the file is fetched whole first.
-- **Trash:** deleted files can be restored for 30 days (not those deleted through WebDAV).
 - **Several items:** tick rows to move, copy, zip, share, download or delete them together.
   **Sort**, **Duplicate**, **Copy to…**, **Move to…**; whole folders can be uploaded.
 - **Search** all of Drive by name (konbi only).

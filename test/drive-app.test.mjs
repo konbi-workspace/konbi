@@ -129,20 +129,15 @@ describe('Drive with files that change', () => {
   const tick = (name) => fireEvent.click(screen.getByRole('checkbox', { name }));
   const names = () => [...screen.getByRole('list', { name: 'browser.location' }).querySelectorAll('[role="listitem"]')].map((r) => r.querySelector('span').textContent);
 
-  it('ticks several, moves them to the trash, and restores one from there', async () => {
-    const { drive, at } = open({ '/a.txt': '1', '/b.txt': '2', '/c.txt': '3' });
+  it('ticks several and deletes them', async () => {
+    const { drive } = open({ '/a.txt': '1', '/b.txt': '2', '/c.txt': '3' });
     await screen.findByText('c.txt');
     tick('a.txt'); tick('c.txt');
     expect(screen.getByTestId('selected-count').textContent).toBe('select.count');
     fireEvent.click(screen.getByRole('button', { name: 'files.delete' }));
     await waitFor(() => expect(names()).toEqual(['b.txt']));
     expect(screen.queryByTestId('selected-count')).toBe(null);
-    fireEvent.click(screen.getByRole('button', { name: /^trash\.title/ }));
-    await waitFor(() => expect(at.path).toBe('~trash'));
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'trash.restore' })).toHaveLength(2));
-    fireEvent.click(screen.getAllByRole('button', { name: 'trash.restore' })[0]);
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'trash.restore' })).toHaveLength(1));
-    expect(drive.items.has('/a.txt') !== drive.items.has('/c.txt')).toBe(true);
+    expect(drive.paths()).toEqual(['/b.txt']);
   });
   it('moves the ticked rows to the chosen folder', async () => {
     const { drive, api } = open({ '/a': '1', '/b': '2', '/Done/a': 'there' }, '', {}, { 'ui.openDialog': async () => ({ folder: '/Done' }) });

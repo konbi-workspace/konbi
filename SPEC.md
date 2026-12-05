@@ -551,25 +551,16 @@ Asked by lip: "add a small audio/video player".
   that the button is left out.
 - Checked by `test/preview.test.mjs`, `test/browse.test.mjs` and `test/drive-app.test.mjs`.
 
-### F25 Trash and several items (0.44.0)
-Asked by lip: "do 1 to 5".
-- **Deleting** (file, folder, several) moves to the trash: `/.konbi-trash/<time>-<random>/`
-  in the person's own files, with `info.json` (where it was) and `files/<name>`. The folder
-  isn't listed anywhere in Drive. The file server moves it there from shared and network
-  folders too; what comes from a shared folder is then only in the deleter's trash, and it
-  counts towards their storage.
-- **Trash** (`~trash`, menu): restore (to its place, remade if gone; a taken name gets
-  " (2)"), delete permanently, empty. Items older than 30 days are deleted when Drive is
-  opened (at most once a day) or the trash is shown: nothing runs on the server.
-- When there is no room (or the file server fails to carry it over), deleting permanently is
-  offered after a second question.
-- Not covered: WebDAV and other ways into the files delete for good.
+### F25 Several items (0.44.0), no trash (0.45.0)
+- **Deleting** asks once and is for good. 0.44 had a trash; lip had it removed ("not a good
+  feature"): don't bring it back unasked.
 - **Several items:** a checkbox on each row; the bar then has Move to, Copy to, Delete and a
   menu (Duplicate, Compress to zip, one share link, Download as zip, Select all). One failure
   doesn't stop the others; it is named. Dragging a ticked row moves all ticked.
 - **Never moved or deleted:** a shared folder or one holding it (the file server refuses), and
-  a network folder: SFTPGo 2.7.6 **would** move it, carrying everything off the other server.
-  The plugin refuses, and refuses every move while konbi's service doesn't answer.
+  a network folder or (delete) one holding it: SFTPGo 2.7.6 **would** move it, carrying
+  everything off the other server. The plugin refuses, and refuses every move and folder
+  deletion while konbi's service doesn't answer.
 
 ### F26 Copy, move, sort (0.44.0)
 - Duplicate, Copy to and Move to (a folder dialog) use SFTPGo's copy and move. Nothing is
@@ -585,7 +576,7 @@ Asked by lip: "do 1 to 5".
 ### F28 Search all of Drive (0.44.0)
 - `~search`, from the menu or under the filter box: names in the person's own and shared
   folders (konbi's `GET /drive/search`, infra `sftpgo-hooks/search.py`). Network folders,
-  file contents and the trash aren't searched. 200 results at most.
+  file contents aren't searched. 200 results at most.
 
 ## 6. Permissions summary
 
