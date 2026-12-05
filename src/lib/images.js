@@ -2,6 +2,10 @@
 // encode. Nothing goes to a server. Re-encoding drops metadata (EXIF, GPS).
 // Pure parts (plans, names, sizes) are here; the canvas part is processImage().
 
+// What a browser's canvas writes and holds is the same for the photo editor.
+import { FORMATS, MAX_SIDE, sameFormat } from '../../shared/photo-editor/src/photo.js';
+export { FORMATS, MAX_SIDE, sameFormat };
+
 const ext = (name) => (/\.([^./]+)$/.exec(String(name || '').toLowerCase()) || [])[1] || '';
 const stem = (name) => String(name).replace(/\.[^./]+$/, '');
 
@@ -9,13 +13,7 @@ const stem = (name) => String(name).replace(/\.[^./]+$/, '');
 export const IMAGE_TOOL_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'];
 export const isToolImage = (entry) => !!entry && !entry.isDir && IMAGE_TOOL_EXT.includes(ext(entry.name));
 
-export const FORMATS = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
 const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
-/** The output type when keeping the format: png, jpeg and webp stay; others become PNG. */
-export function sameFormat(name) {
-  const e = ext(name);
-  return e === 'jpg' || e === 'jpeg' ? FORMATS.jpeg : e === 'webp' ? FORMATS.webp : FORMATS.png;
-}
 
 export const IMAGE_TOOLS = [
   { id: 'resize', suffix: 'resized', inPlace: true, defaults: { mode: 'percent', percent: '50', width: '1920', height: '1080' },
@@ -30,7 +28,6 @@ export const IMAGE_TOOLS = [
 export const imageToolById = (id) => IMAGE_TOOLS.find((x) => x.id === id);
 
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
-export const MAX_SIDE = 16384;   // browsers' canvas limit (and memory): bigger is refused
 
 /**
  * What to do, from the source size: { crop: {x,y,w,h}, rotate (deg), flipX, flipY,

@@ -118,16 +118,16 @@ describe('Drive', () => {
     HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
     try {
       start('c.png');
-      fireEvent.click(await screen.findByRole('button', { name: 'photo.edit' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit photo' }));
       await waitFor(() => expect(screen.getByTestId('photo-size').textContent).toBe('400 × 300'));
-      const save = screen.getByRole('button', { name: /photo\.saveCopy/ });
+      const save = screen.getByRole('button', { name: /Save a copy/ });
       expect(save.disabled).toBe(true);
-      fireEvent.click(screen.getByRole('button', { name: 'photo.rotateRight' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Rotate right' }));
       expect(screen.getByTestId('photo-size').textContent).toBe('300 × 400');
       expect(save.disabled).toBe(false);
-      fireEvent.click(screen.getByRole('button', { name: 'photo.reset' }));
-      fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
-      await waitFor(() => expect(screen.queryByTestId('drive-photo-editor')).toBe(null));
+      fireEvent.click(screen.getByRole('button', { name: 'Undo all changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByTestId('photo-editor')).toBe(null));
     } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
   });
   it('gives a network folder the same icon colour in the list as in the menu', async () => {

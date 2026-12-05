@@ -84,6 +84,8 @@ npm run build     # bundle to dist/index.js
 npm run package   # build and write bulwark-sftpgo.zip
 ```
 
+The photo editor is a git submodule: after cloning or pulling, `git submodule update --init`.
+
 Upload `bulwark-sftpgo.zip` under **Admin → Plugins** in Bulwark, with plugins
 turned on in the admin policy. In the konbi dev stack, `scripts/install-plugins.py`
 in konbi/infra does both and sets the SFTPGo server.
@@ -94,6 +96,7 @@ in konbi/infra does both and sets the SFTPGo server.
 - `src/index.js`: slots, hooks and `activate`, wired to the host API
 - `src/lib/`: plugin logic (SFTPGo client, errors, paths, connection)
 - `src/ui/`: slots, built with the host's UI kit (`@plugin-host/ui`)
+- `shared/photo-editor/`: the photo editor, shared with Photos (submodule `konbi-photo-editor`)
 - `test/`: unit tests, run against a fake api
 - `test-utils/`: the fake api and UI kit stand-in, copied from
   [bulwarkmail/plugins](https://github.com/bulwarkmail/plugins/tree/main/test-utils)
