@@ -38,6 +38,8 @@ fi
 if ! docker compose exec -T authelia cat /config/configuration.yml 2>/dev/null | cmp -s - authelia/configuration.yml; then
   docker compose up -d --force-recreate authelia
 fi
+# Never ban the stack's own network (the webmail reaches SFTPGo from it).
+retry sh -c 'docker compose exec -T sftpgo-hooks python3 - < scripts/setup-defender.py'
 # The address books, now (the Admin service then keeps them; README, "Directory").
 retry python3 -I scripts/sync-directory.py
 retry curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"
