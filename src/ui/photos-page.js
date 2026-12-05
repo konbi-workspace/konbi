@@ -20,7 +20,7 @@ import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { AppsView } from './apps-view.js';
-import { PhotosStatus, STATUS_HEIGHT } from './status-bar.js';
+import { PhotosStatus, PhotosUsage, STATUS_HEIGHT } from './status-bar.js';
 
 export function PhotosPage({ path = '' }) {
   const api = getApi();
@@ -118,7 +118,8 @@ function App({ api, origin, user, path, onExpired }) {
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
       ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
-      : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
+      : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
+    h(PhotosUsage, { api, immich, after: `${path} ${listed?.version ?? ''}` }));
 
   let view;
   const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true), uploadRef, pendingFiles, setPendingFiles, onListed: setListed };
@@ -133,7 +134,7 @@ function App({ api, origin, user, path, onExpired }) {
     h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } },
       // The view scrolls above the status bar, which stays in sight (F18).
       h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto' } }, view),
-      h(PhotosStatus, { api, immich, after: `${path} ${listed?.version ?? ''}`, listed, short: narrow })));
+      h(PhotosStatus, { api, listed })));
 }
 
 function NavRow({ icon, label, active, color, onClick }) {

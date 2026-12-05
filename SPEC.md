@@ -196,10 +196,11 @@ Asked by lip, after Drive's: "we need the same for photo plug in".
 
 ### F18 Status bar (1.7.0)
 Asked by lip, after Drive's: "le meme type de barre pour photos".
-- At the bottom of the app, in every view, always in sight; the view scrolls above it.
-- Left: a meter and "used of limit"; with room, what is free and the number of photos and
-  videos in all. 90 %: amber; all of it: red. No limit: the used figure alone.
-- Right: the items of the timeline, album or place shown; with a selection, how many.
+- The space is at the foot of the left menu (1.8.0, as Drive's), in every view: a meter and
+  "used of limit", what is free and the number of photos and videos in all. 90 %: amber; all
+  of it: red. No limit: the used figure alone. On phones it is in the menu.
+- At the bottom of the view, always in sight, the view scrolling above: the items of the
+  timeline, album or place shown; with a selection, how many.
 - The figures are Immich's (`/users/me`, `/assets/statistics`): the person's own uploads.
   The limit is the one Immich enforces; where Admin shares one space with Drive, it moves
   with what Drive holds. Immich still counts what is in the trash.
