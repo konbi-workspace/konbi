@@ -336,6 +336,13 @@ SFTPGo connects from inside the stack, so only **public addresses** are accepted
 are read when the folder is added and pinned: if they change, remove the folder and add it again. Folders an
 administrator attached to a person are listed too, and can't be removed there.
 
+## Drive's search
+
+Drive searches a whole Drive by name through konbi's service (`GET /drive/search`,
+`sftpgo-hooks/search.py`). There is no index: the files are walked on each question, for four
+seconds at most and 200 results. The person's own files and shared folders are searched, not
+network folders (another server holds them) or the trash. File contents aren't read.
+
 ## DNS records
 
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
@@ -441,6 +448,7 @@ Unit tests of `sftpgo-hooks`, each run as
 | `test_drive_service.py` | Drive's service on port 8004, and which keys are handed out |
 | `test_key_routes.py` | Which plugin key opens which route |
 | `test_places.py` | Moving shared folders |
+| `test_search.py` | Drive's search by name |
 | `test_provision.py` | Whom a request for a key is for |
 | `test_immich_keys.py` | Names of the Photos keys and accounts made for people |
 | `test_sync_directory.py` | Which team address book cards are added, changed and removed (on the host: `python3 -I tests/test_sync_directory.py`) |

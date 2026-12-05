@@ -8,9 +8,10 @@ import re
 
 ROUTES = {
     # Drive, bulwark-sftpgo ("drive/projects"): where shared folders are, smaller copies of PDFs,
-    # one's own network folders,
+    # one's own network folders, search by name,
     # and its questions about projects (answered "none").
     "drive-projects": [("GET", "/project-folder"), ("GET", "/project-folders"), ("GET", "/drive/shared"), ("POST", "/drive/move"),
+                       ("GET", "/drive/search"),
                        ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+"),
                        ("GET POST", "/drive/mounts"), ("DELETE", r"/drive/mounts/[A-Za-z0-9._-]+")],
 }

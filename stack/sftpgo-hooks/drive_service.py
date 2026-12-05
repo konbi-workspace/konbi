@@ -8,13 +8,14 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   POST   /drive/move       {from, to}: move a shared folder, or a folder of mine that holds one
   POST   /drive/shrink     {path, level, word}: a smaller copy of a PDF -> {job} (shrink.py)
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
+  GET    /drive/search?q=  names in my own and shared folders (search.py)
   GET    /drive/mounts     my network folders (mounts.py)
   POST   /drive/mounts     {name, host, port, username, password | private_key, passphrase?, remote}
   DELETE /drive/mounts/ID  take one of mine away (nothing is deleted on the other server)
   GET    /project-folders  -> []   Drive asks about projects; the stack has none
   GET    /project-folder   -> {}
 """
-import json, os, re, secrets, threading
+import json, os, re, secrets, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import key_routes
 
@@ -81,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path not in ("/drive/shared", "/drive/mounts") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/mounts", "/drive/search") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -90,6 +91,7 @@ class Handler(BaseHTTPRequestHandler):
             except shrink.Error as e: return self.send(e.status, {"error": e.code})
         if path in NO_PROJECTS: return self.send(200, NO_PROJECTS[path])
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
+        if path == "/drive/search": return self._search(uid)
         import places
         try: self.send(200, places.shared(uid))
         except places.Error as e: self.send(e.status, {"error": e.code})
@@ -144,6 +146,17 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("shrink asked by %s", uid)
             self.send(202, {"job": job})
         except shrink.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def _search(self, uid):
+        import search
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            q = urllib.parse.parse_qs(self.path.partition("?")[2]).get("q", [""])[0]
+            self.send(200, search.search(uid, q))                          # the words aren't logged
+        except search.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
     def _failed(self, e):
