@@ -249,7 +249,7 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, listing = null, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
@@ -286,7 +286,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
-    h(DriveUsage, { api, listing, reload: reloadKey }));
+    h(DriveUsage, { api, usage }));
 
   // Phones: the menu covers the page while open; each view's toolbar has the button (MenuButton).
   if (narrow) return h('div', { style: { height: '100%', overflowY: 'auto' } }, menu ? sidebar : null, children);

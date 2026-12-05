@@ -974,11 +974,11 @@ Asked by lip: "add a status bar at the bottom of drive list pane with informatio
 usage, space used and allowed, that sort of useful feature".
 - The space is at the foot of the left menu (0.52.0, lip: "move the usage part as a footer of
   the left panel"), in every view; the folders and links scroll above it. A meter, "used of
-  limit", what is free, what Photos takes of a shared space (Admin) and the number of files in
-  all. 90 %: amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure
+  limit" and what Photos takes of a shared space (Admin). 90 %: amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure
   alone. On phones it is in the menu.
-- Under the list, always in sight, the list scrolling above: on the right, the folder's items
-  and the size of its files (not of what its folders hold); with ticked rows, the selection's.
+- Under the list, always in sight, the list scrolling above: on its left the number of files in
+  all (0.53.0, lip: "remove the free space and move back the count to the right pane"; what is
+  free is no longer said); on its right, the folder's items and the size of its files (not of what its folders hold); with ticked rows, the selection's.
   Nothing there during a search. The phone's upload button sits above the bar.
 - In a network folder the bar says "not counted" (SFTPGo counts neither its files nor their size).
 - The space comes from konbi's service, `GET /drive/usage` -> {used, quota, files,
