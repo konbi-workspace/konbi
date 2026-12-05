@@ -15,8 +15,9 @@ const COLOR = { ok: 'var(--color-primary)', almost: 'var(--color-warning)', full
 export const counted = (t, key, count, more) => t(count === 1 ? `${key}_one` : key, { count, ...more });
 
 /**
- * The foot of the left menu. `usage`: {used, quota} in bytes (quota 0: no limit), null while
- * unknown (nothing is drawn). `details`: more about the space, a line each.
+ * The foot of the left menu, one line as tall as the bar under the list. `usage`: {used, quota}
+ * in bytes (quota 0: no limit), null while unknown (nothing is drawn). `details`: more about the
+ * space, after the figures where there is room; the tooltip has it all.
  */
 export function UsageFooter({ api, usage, details = [] }) {
   if (!usage) return null;
@@ -26,16 +27,14 @@ export function UsageFooter({ api, usage, details = [] }) {
   const space = fill(usage);
   const used = space ? t('status.used', { used: bytes(usage.used), quota: bytes(usage.quota) }) : t('status.usedOnly', { used: bytes(usage.used) });
   const level = space && space.level !== 'ok' ? t(`status.${space.level}`) : '';
+  const all = [used, level, ...details].filter(Boolean);
 
-  return h('div', { 'data-testid': 'status-space', style: { flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 14px 12px', borderTop: '1px solid var(--color-border)', color: 'var(--color-muted-foreground)', fontSize: 12, lineHeight: '16px', overflowWrap: 'anywhere' } },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, color: space?.level === 'full' ? COLOR.full : 'var(--color-foreground)' } },
-      h(Icon, { name: 'database', size: 'sm' }),
-      h('span', { style: { minWidth: 0 } }, used)),
+  return h('div', { 'data-testid': 'status-space', title: all.join('\n'), style: { flex: 'none', height: STATUS_HEIGHT, display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px', borderTop: '1px solid var(--color-border)', color: 'var(--color-muted-foreground)', fontSize: 12, whiteSpace: 'nowrap' } },
+    h(Icon, { name: 'database', size: 'sm' }),
     space ? h('div', { role: 'progressbar', 'aria-label': t('status.label'), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(space.percent), 'aria-valuetext': used,
-      style: { height: 6, borderRadius: 3, background: 'var(--color-muted)', overflow: 'hidden' } },
+      style: { flex: 'none', width: 40, height: 6, borderRadius: 3, background: 'var(--color-muted)', overflow: 'hidden' } },
       h('div', { style: { width: `${space.percent}%`, minWidth: usage.used > 0 ? 3 : 0, height: '100%', background: COLOR[space.level] } })) : null,
-    level ? h('div', { style: { color: COLOR[space.level], fontWeight: 600 } }, level) : null,
-    details.map((line) => h('div', { key: line }, line)));
+    h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', color: level ? COLOR[space.level] : 'var(--color-foreground)' } }, all.join(' · ')));
 }
 
 /**
