@@ -32,7 +32,7 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
 import { isInside } from '../lib/projects.js';
-import { STATUS_HEIGHT, DriveStatus } from './status-bar.js';
+import { STATUS_HEIGHT, DriveStatus, useUsage } from './status-bar.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -73,7 +73,7 @@ function App({ api, client, connection, path, active }) {
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
   const uploadRef = useRef(null);
-  const [listing, setListing] = useState(null);       // the folder's, for the menu's space figures
+  const [listing, setListing] = useState(null);       // the folder's: the space is asked again with it
   const [menu, setMenu] = useState(false);
   const sharedFolders = useSharedFolders(api, reloadKey);
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
@@ -119,14 +119,15 @@ function App({ api, client, connection, path, active }) {
   // Admin settings: the document editor and the PDF service.
   const [config, setConfig] = useState(null);
   useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
+  const usage = useUsage(api, listing, reloadKey);
   const main = route.kind === 'view' || route.kind === 'edit'
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove, onListed: setListing })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, listing }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage }, main);
 }
 
 /**
@@ -169,7 +170,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null, onListed }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null, usage = null, onListed }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -466,7 +467,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
   // The list scrolls above the status bar, which stays in sight (F32).
-  const statusBar = h(DriveStatus, { api, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork });
+  const statusBar = h(DriveStatus, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
     h('div', { key: 'list', style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
       h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),
