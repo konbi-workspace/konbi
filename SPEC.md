@@ -551,6 +551,21 @@ Asked by lip: "add a small audio/video player".
   that the button is left out.
 - Checked by `test/preview.test.mjs`, `test/browse.test.mjs` and `test/drive-app.test.mjs`.
 
+### F30 Winamp player for sound (0.48.0, trial towards CORE-1.0RC3)
+Asked by lip: "try an implementation of webamp".
+- Audio files open in Webamp 2.3.1 (Winamp 2 redrawn: player, equalizer, playlist) in the
+  pane and full size; "Simple player" goes back to F29's. Video keeps F29's.
+- Webamp runs in **konbi draw** (0.6.0, `winamp.html`), framed like the PDF viewer, not in the
+  plugin: the webmail's check refuses a plugin with code like Webamp's (`new Function`,
+  `innerHTML`). Songs are handed to the page as bytes (`{konbiwinamp:1}`: `ready`, `load`,
+  `add`, `shown`, `closed`, `failed`). No answer in 10 s, or `failed`: F29's player.
+- The list gets the folder's other songs, those after the opened one first: up to 12 in all,
+  25 MB each, 100 MB together, fetched one at a time (`lib/playlist.js`). Nothing plays by
+  itself. Leaving the file stops the sound; closed with its own ×, it can be opened again.
+- Webamp is MIT; **the Winamp name, interface and default skin aren't covered** (they belong
+  to their rights holders). To be settled before RC3 is tagged or this reaches a customer.
+- Checked: `test/winamp.test.mjs`; the page by infra's `tests/e2e_winamp_page.py`.
+
 ### F25 Several items (0.44.0), no trash (0.45.0)
 - **Deleting** asks once and is for good. 0.44 had a trash; lip had it removed ("not a good
   feature"): don't bring it back unasked.

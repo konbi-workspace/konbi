@@ -78,8 +78,25 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.queryByTestId('drive-pane')).toBe(null));
     expect(at.path).toBe('');
   });
-  it('plays sound in the pane, and shows the details of what the browser can\'t play', async () => {
+  it('hands sound to the player page, and closes and reopens it', async () => {
     start('song.mp3', { dirs: { '/': ['song.mp3'] } });
+    const frame = await screen.findByTestId('drive-winamp');
+    expect(frame.getAttribute('src')).toContain('/winamp.html');
+    const sent = [];
+    frame.contentWindow.postMessage = (m) => sent.push(m);
+    const says = (type) => act(async () => { window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { konbiwinamp: 1, type } })); });
+    await says('ready');
+    expect(sent[0]).toMatchObject({ type: 'load', track: { name: 'song.mp3', mime: 'audio/mpeg' } });
+    await says('shown');
+    await says('closed');
+    expect(screen.queryByTestId('drive-winamp')).toBe(null);
+    fireEvent.click(screen.getByRole('button', { name: 'view.openPlayer' }));
+    expect(screen.getByTestId('drive-winamp')).toBeTruthy();
+  });
+  it('plays sound with the browser\'s player on request, and shows the details of what it can\'t play', async () => {
+    start('song.mp3', { dirs: { '/': ['song.mp3'] } });
+    await screen.findByTestId('drive-winamp');
+    fireEvent.click(screen.getByRole('button', { name: 'view.simplePlayer' }));
     const player = await screen.findByTestId('drive-audio');
     expect(player.getAttribute('src')).toBe('blob:x');
     expect(player.hasAttribute('autoplay')).toBe(false);

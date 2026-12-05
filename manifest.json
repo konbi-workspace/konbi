@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.47.0",
+  "version": "0.48.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -510,7 +510,9 @@
       "search.shared": "Shared",
       "search.network": "Network",
       "search.networkPart": "Network folders are large or slow: only part of them was searched.",
-      "search.unreachable": "No answer from: {names}"
+      "search.unreachable": "No answer from: {names}",
+      "view.simplePlayer": "Simple player",
+      "view.openPlayer": "Open the player again"
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -999,7 +1001,9 @@
       "search.shared": "Partagé",
       "search.network": "Réseau",
       "search.networkPart": "Les dossiers réseau sont volumineux ou lents : seule une partie a été parcourue.",
-      "search.unreachable": "Pas de réponse de : {names}"
+      "search.unreachable": "Pas de réponse de : {names}",
+      "view.simplePlayer": "Lecteur simple",
+      "view.openPlayer": "Rouvrir le lecteur"
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -1488,7 +1492,9 @@
       "search.shared": "Geteilt",
       "search.network": "Netzwerk",
       "search.networkPart": "Netzwerkordner sind groß oder langsam: Nur ein Teil wurde durchsucht.",
-      "search.unreachable": "Keine Antwort von: {names}"
+      "search.unreachable": "Keine Antwort von: {names}",
+      "view.simplePlayer": "Einfacher Player",
+      "view.openPlayer": "Player wieder öffnen"
     }
   },
   "credentials": {
