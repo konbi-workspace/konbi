@@ -972,6 +972,8 @@ network folder's icon.
 ### F32 Status bar (0.51.0)
 Asked by lip: "add a status bar at the bottom of drive list pane with information about disk
 usage, space used and allowed, that sort of useful feature".
+- The foot of the left menu is one line as tall as the bar under the list (0.54.0, lip: "the
+  footer should take as much heigh as the status bar"); what doesn't fit is in its tooltip.
 - The space is at the foot of the left menu (0.52.0, lip: "move the usage part as a footer of
   the left panel"), in every view; the folders and links scroll above it. A meter, "used of
   limit" and what Photos takes of a shared space (Admin). 90 %: amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure

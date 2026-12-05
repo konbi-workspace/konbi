@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.54.0 (2026-12-05)
+
+- **The foot of the left menu is one line, as tall as the bar under the list:** the meter and the space used. A warning follows it in colour; the tooltip has all of it.
+
 ## 0.53.0 (2026-12-05)
 
 - **The number of files is back in the bar under the list,** on the right pane. The foot of the left menu no longer says what is free.
