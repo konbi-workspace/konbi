@@ -454,12 +454,13 @@ export function List({ children, label }) {
   return h('div', { role: 'list', 'aria-label': label }, children);
 }
 
-export function ListRow({ title, subtitle, meta, selected = false, checked, onCheck, checkLabel, onClick, onDoubleClick, actions, disabled = false }) {
+export function ListRow({ title, subtitle, meta, icon, selected = false, checked, onCheck, checkLabel, onClick, onDoubleClick, actions, disabled = false }) {
   return h('div', {
     role: 'listitem', 'aria-selected': selected || undefined, 'aria-disabled': disabled || undefined, tabIndex: onClick ? 0 : undefined,
     onClick: disabled ? undefined : onClick, onDoubleClick: disabled ? undefined : onDoubleClick,
   },
   checked !== undefined ? h(Checkbox, { checked, onChange: onCheck, disabled, ariaLabel: checkLabel ?? (typeof title === 'string' ? title : undefined) }) : null,
+  typeof icon === 'string' ? null : icon,
   h('span', null, title), subtitle ? h('span', null, subtitle) : null,
   ...(meta ?? []).map((m, i) => h('span', { key: i }, m)),
   actions ?? null);

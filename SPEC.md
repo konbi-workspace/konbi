@@ -901,6 +901,7 @@ network folder's icon.
 - A folder an administrator attached is listed too, without its sign-in details, and can't be removed here.
 - Without konbi's service, the page says network folders aren't available.
 - Checked by `test/network.test.mjs` and `infra/stack/tests/test_mounts.py`.
+- Its server icon has one colour (the theme's info blue) in the menu and in the lists (0.43.1).
 
 ## Credits and source code (0.39.0)
 

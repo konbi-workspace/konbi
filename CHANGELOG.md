@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.1 (2026-12-05)
+
+- Fixed: a network folder's icon has the same colour in the file list as in the menu, and the size of the other folders.
+
 ## 0.43.0 (2026-12-05)
 
 - **Audio and video play in Drive:** select an MP3, M4A, OGG, Opus, WAV, FLAC, MP4, WebM or MOV file and a player opens in the reading pane or full size. Nothing starts by itself. A file whose format the browser doesn't know shows its details, with Download. Video goes full screen with webmail konbi38. Files up to 200 MB; the file is fetched whole before it plays.

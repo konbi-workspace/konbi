@@ -6,7 +6,7 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Breadcrumbs, Button, EmptyState, Icon, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
-import { useNetworkFolders } from '../lib/mounts.js';
+import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { useState as useDropState } from 'react';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
@@ -62,6 +62,9 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null }
   ];
 }
 
+// The kit shows our element as it is: the menu's colour, a folder's size.
+const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { display: 'inline-flex', flex: 'none', color: NETWORK_COLOR } }, h(Icon, { name: 'server', size: 'lg' }));
+
 /**
  * The rows. mode "files": tick files, open folders; "folder": only folders;
  * "manage" (Files page): click selects one file. `isDisabled(entry)` greys out
@@ -93,7 +96,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         title: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(Icon, { name: 'server' }) : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected,
