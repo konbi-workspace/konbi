@@ -1,7 +1,7 @@
 import {
   File, Folder, Image as ImageIcon, FileText, FileAudio, FileVideo, FileArchive,
   FileSpreadsheet, Presentation, FileCode, Box, PenTool,
-  Terminal as TerminalIcon, Database, Type as TypeIcon, Link,
+  Terminal as TerminalIcon, Database, Type as TypeIcon, Link, Markdown, Brush,
 } from "@/components/icons";
 
 // File types by extension and the icon for each, shared by the Files app
@@ -26,6 +26,18 @@ export function isTextFile(name: string): boolean {
   const ext = name.split(".").pop()?.toLowerCase() || "";
   const baseName = name.toLowerCase();
   return TEXT_EXTENSIONS.has(ext) || ["dockerfile", "makefile", "readme", "license", "changelog"].includes(baseName);
+}
+
+// konbi: Markdown and Excalidraw whiteboards have icons of their own, the ones
+// Drive's New menu shows for them.
+const MARKDOWN_EXTENSIONS = new Set(["md", "markdown", "mdown", "mkd"]);
+function isMarkdownFile(name: string): boolean {
+  const ext = name.split(".").pop()?.toLowerCase() || "";
+  return MARKDOWN_EXTENSIONS.has(ext);
+}
+
+function isWhiteboardFile(name: string): boolean {
+  return name.toLowerCase().endsWith(".excalidraw");
 }
 
 const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "ogg", "flac", "aac", "m4a", "wma", "opus"]);
@@ -110,6 +122,20 @@ function isDatabaseFile(name: string): boolean {
   return DATABASE_EXTENSIONS.has(ext);
 }
 
+// konbi: one palette for file types, from the theme's colours at the strength
+// Drive's menus use, so a type looks the same in the list, the folder tree and
+// the New menu, under every theme.
+export const FILE_COLORS = {
+  folder: "text-warning/80",
+  blue: "text-chart-1/80",
+  green: "text-chart-2/80",
+  amber: "text-chart-3/80",
+  red: "text-chart-4/80",
+  violet: "text-chart-5/80",
+  code: "text-info/80",
+  plain: "text-muted-foreground",
+} as const;
+
 export type FileIconSize = "sm" | "md" | "lg" | "xl";
 
 const ICON_SIZE_CLASSES: Record<FileIconSize, string> = {
@@ -120,21 +146,24 @@ const ICON_SIZE_CLASSES: Record<FileIconSize, string> = {
 };
 
 function fileIconFor(name: string): [typeof File, string] {
-  if (isVectorFile(name)) return [PenTool, "text-orange-500"];
-  if (is3DFile(name)) return [Box, "text-cyan-500"];
-  if (isImageFile(name)) return [ImageIcon, "text-emerald-500"];
-  if (isAudioFile(name)) return [FileAudio, "text-purple-500"];
-  if (isVideoFile(name)) return [FileVideo, "text-pink-500"];
-  if (isArchiveFile(name)) return [FileArchive, "text-amber-600"];
-  if (isExecutableFile(name)) return [TerminalIcon, "text-red-500"];
-  if (isSpreadsheetFile(name)) return [FileSpreadsheet, "text-green-600"];
-  if (isPresentationFile(name)) return [Presentation, "text-orange-600"];
-  if (isWordDocumentFile(name)) return [FileText, "text-blue-600"];
-  if (isFontFile(name)) return [TypeIcon, "text-indigo-500"];
-  if (isDatabaseFile(name)) return [Database, "text-slate-500"];
-  if (isPdfFile(name)) return [FileText, "text-red-600"];
-  if (isTextFile(name)) return [FileCode, "text-yellow-600"];
-  return [File, "text-muted-foreground"];
+  const C = FILE_COLORS;
+  if (isVectorFile(name)) return [PenTool, C.amber];
+  if (is3DFile(name)) return [Box, C.code];
+  if (isImageFile(name)) return [ImageIcon, C.green];
+  if (isAudioFile(name)) return [FileAudio, C.violet];
+  if (isVideoFile(name)) return [FileVideo, C.red];
+  if (isArchiveFile(name)) return [FileArchive, C.amber];
+  if (isExecutableFile(name)) return [TerminalIcon, C.red];
+  if (isSpreadsheetFile(name)) return [FileSpreadsheet, C.green];
+  if (isPresentationFile(name)) return [Presentation, C.amber];
+  if (isWordDocumentFile(name)) return [FileText, C.blue];
+  if (isFontFile(name)) return [TypeIcon, C.violet];
+  if (isDatabaseFile(name)) return [Database, C.plain];
+  if (isPdfFile(name)) return [FileText, C.red];
+  if (isMarkdownFile(name)) return [Markdown, C.amber];
+  if (isWhiteboardFile(name)) return [Brush, C.violet];
+  if (isTextFile(name)) return [FileCode, C.code];
+  return [File, C.plain];
 }
 
 /** The icon for a file name; `colored: false` draws every type in the muted text colour. */
@@ -156,5 +185,5 @@ export function getSymlinkIcon(size: FileIconSize, label: string) {
 }
 
 export function getFolderIcon(size: FileIconSize, colored = true) {
-  return <Folder className={`${ICON_SIZE_CLASSES[size]} shrink-0 ${colored ? "text-primary" : "text-muted-foreground"}`} />;
+  return <Folder className={`${ICON_SIZE_CLASSES[size]} shrink-0 ${colored ? FILE_COLORS.folder : "text-muted-foreground"}`} />;
 }
