@@ -6,7 +6,7 @@ const CREDENTIAL = 'projects';
 
 /**
  * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
- * shrinkState(job), mounts(), addMount(body), removeMount(id) }, or null when there is no konbi service. moveShared resolves to '' when
+ * shrinkState(job), mounts(), usage(), addMount(body), removeMount(id) }, or null when there is no konbi service. moveShared resolves to '' when
  * moved, else the service's reason; shrink to {job} or {error}.
  */
 export async function projectsClient(api) {
@@ -27,6 +27,8 @@ export async function projectsClient(api) {
     // Search by name across Drive (F28): {results: [{path, name, dir, size, modified}], more}.
     search: (q) => get(`/drive/search?q=${encodeURIComponent(q)}`),
     mounts: () => get('/drive/mounts'),
+    // The space my files take and may take (F32): {used, quota, files, max_files, photos?}.
+    usage: () => get('/drive/usage'),
     // Network folders (F23): {path, fingerprints} when added, else {error}.
     async addMount(mount) {
       const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/mounts`, {

@@ -17,16 +17,17 @@ let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
 afterEach(() => { cleanup(); width = 1200; });
 
-function start(path, { dirs = {}, shared = null, mounts = null } = {}) {
+function start(path, { dirs = {}, shared = null, mounts = null, usage = null } = {}) {
   let show;
   const at = { path };
   const api = fakeApi({ handlers: {
-    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }, ...(shared || mounts ? [{ credentialId: 'projects', connected: true, origin: 'https://k.example.com' }] : [])],
+    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }, ...(shared || mounts || usage ? [{ credentialId: 'projects', connected: true, origin: 'https://k.example.com' }] : [])],
     'config.get': async () => ({ serverUrl: O }),
     'proxy.fetch': async (_c, url) => {
       const u = new URL(url);
       const p = u.searchParams.get('path');
       if (_c === 'projects' && mounts && u.pathname === '/drive/mounts') return { status: 200, ok: true, headers: {}, body: JSON.stringify(mounts) };
+      if (_c === 'projects' && usage && u.pathname === '/drive/usage') return { status: 200, ok: true, headers: {}, body: JSON.stringify(usage) };
       if (_c === 'projects') return u.pathname === '/drive/shared' && shared ? { status: 200, ok: true, headers: {}, body: JSON.stringify(shared) } : { status: 404, ok: false, headers: {}, body: '{}' };
       if (u.pathname.endsWith('/dirs') && dirs[p]) return { status: 200, ok: true, headers: {}, body: dirs[p].map((name) => ({ name, mode: name.includes('.') ? 420 : 2147484141, size: 5, last_modified: '2026-12-01T10:00:00Z' })) };
       if (u.pathname.endsWith('/shares')) return { status: 200, ok: true, headers: {}, body: [] };
@@ -111,6 +112,17 @@ describe('Drive', () => {
     expect(screen.queryByTestId('drive-songs')).toBe(null);
     fireEvent.error(player);
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('view.cantPlay'));
+  });
+  it('has the folder\'s figures under the list, and the space with konbi\'s service', async () => {
+    start('', { usage: { used: 950, quota: 1000, files: 3 } });
+    await waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('95'));
+    expect(screen.getByTestId('drive-space').textContent).toContain('status.almost');
+    await waitFor(() => expect(screen.getByTestId('drive-count').textContent).toContain('status.items'));
+  });
+  it('has the folder\'s figures alone without the service', async () => {
+    start('');
+    await waitFor(() => expect(screen.getByTestId('drive-count').textContent).toContain('status.items'));
+    expect(screen.queryByRole('progressbar')).toBe(null);
   });
   it('opens the photo editor on a picture, and leaves it without a question when nothing changed', async () => {
     globalThis.createImageBitmap = async () => ({ width: 400, height: 300, close() {} });

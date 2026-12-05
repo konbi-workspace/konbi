@@ -969,6 +969,22 @@ network folder's icon.
 - Checked by `test/network.test.mjs` and `infra/stack/tests/test_mounts.py`.
 - Its server icon has one colour (the theme's info blue) in the menu and in the lists (0.43.1).
 
+### F32 Status bar (0.51.0)
+Asked by lip: "add a status bar at the bottom of drive list pane with information about disk
+usage, space used and allowed, that sort of useful feature".
+- Under the list, always in sight: the list scrolls above it.
+- Left: a meter and "used of limit"; with room, also what is free, what Photos takes of a
+  shared space (Admin) and the number of files in all. The tooltip has everything. 90 %:
+  amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure alone.
+- Right: the folder's items and the size of its files (not of what its folders hold); with
+  ticked rows, the selection's. Nothing there during a search.
+- In a network folder: "not counted" (SFTPGo counts neither its files nor their size).
+- Phones and the list beside the pane: the short form. The upload button sits above the bar.
+- The space comes from konbi's service, `GET /drive/usage` -> {used, quota, files,
+  max_files, photos?} (SFTPGo doesn't tell a person's own key), asked again at each new
+  listing. Without the service, the right side only.
+- Checked by `test/usage.test.mjs`, and `tests/test_usage.py` in konbi/infra.
+
 ## Credits and source code (0.39.0)
 
 "Connect & apps" ends with **Software and source code**: SFTPGo with its authors and no claim of endorsement (SFTPGo's additional terms, AGPL 7.3(b) and 13.1), EdenText with what konbi adds to it, and konbi, each with a link to its source. The SFTPGo and EdenText links name the versions konbi's stack runs: change them with the stack.

@@ -31,6 +31,8 @@ import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
+import { isInside } from '../lib/projects.js';
+import { STATUS_HEIGHT, StatusBar, useUsage } from './status-bar.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -176,7 +178,10 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report, sort });
   const sharedRoot = [...sharedPaths].find((s) => folder === s || folder.startsWith(`${s}/`)) ?? null;
   // A network folder (F23) is added and removed in Settings, not renamed or deleted here.
-  const networkRoot = useNetworkFolders(api, appKey).has(folder);
+  const networkFolders = useNetworkFolders(api, appKey);
+  const networkRoot = networkFolders.has(folder);
+  const inNetwork = [...networkFolders].some((p) => isInside(folder, p));
+  const usage = useUsage(api, browser.entries);          // each new listing: files may have changed
   const visibleBrowser = sharedPaths.size ? {
     ...browser,
     entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
@@ -459,10 +464,14 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
+  // The list scrolls above the status bar, which stays in sight (F32).
+  const statusBar = h(StatusBar, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork, short: narrow || !!paneFile });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
-    h('div', { key: 'list', ref: listRef, 'data-testid': 'drive-list', style: paneFile ? { flex: 'none', width: listWidth, minWidth: 0, height: '100%', overflow: 'auto' } : { flex: 1, minWidth: 0, height: '100%' } }, list),
+    h('div', { key: 'list', style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
+      h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),
+      statusBar),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
     paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },
       h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), fileActions: actions, onChanged: reload, onClose: () => void closePane() })) : null,
-    phoneUpload ? h(PhoneUploadButton, { key: 'upload', testid: 'drive-upload-button', label: t('files.upload'), disabled: !!busy, onClick: () => void openUpload() }) : null);
+    phoneUpload ? h(PhoneUploadButton, { key: 'upload', testid: 'drive-upload-button', above: STATUS_HEIGHT, label: t('files.upload'), disabled: !!busy, onClick: () => void openUpload() }) : null);
 }
