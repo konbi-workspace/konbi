@@ -93,6 +93,8 @@ services:
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
+      # AGPL: About links to the source of the webmail as modified; a changed webmail names its own
+      SOURCE_CODE_URL: ${WEBMAIL_SOURCE_URL:-https://git.dev.konbi.cc/konbi/konbi-bulwark}
     volumes:
       - bulwark-data:/app/data
     depends_on: [stalwart, authelia]
@@ -109,7 +111,7 @@ services:
 
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
-    image: konbi-draw:0.5.1
+    image: konbi-draw:0.5.2
     restart: unless-stopped
 
   authelia:

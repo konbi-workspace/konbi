@@ -15,7 +15,8 @@ RUN npm run build && cp -r node_modules/@excalidraw/excalidraw/dist/prod/fonts d
  && cp -r node_modules/pdfjs-dist/cmaps node_modules/pdfjs-dist/standard_fonts node_modules/pdfjs-dist/web/images dist/ \
  && mkdir -p dist/licenses/open-xlsx-editor dist/licenses/carlito \
  && cp node_modules/open-xlsx-editor/LICENSE node_modules/open-xlsx-editor/THIRD-PARTY-NOTICES.md dist/licenses/open-xlsx-editor/ \
- && cp node_modules/@fontsource/carlito/LICENSE dist/licenses/carlito/
+ && cp node_modules/@fontsource/carlito/LICENSE dist/licenses/carlito/ \
+ && node licenses.mjs
 
 FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html

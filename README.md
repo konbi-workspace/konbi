@@ -33,3 +33,13 @@ The Compose service accepts a fully qualified image through `BULWARK_IMAGE`. Set
 ## Stack documentation
 
 See [`stack/README.md`](stack/README.md) for the service map, dev environment assumptions, setup commands, known limits, and current readiness. See [`stack/BACKUP.md`](stack/BACKUP.md) for backup setup, monitoring, restore coverage, and the remaining restore rehearsal. The current stack configuration is a development deployment; production still requires environment-specific mail and security configuration, immutable deployment artifacts, and a full backup/restore rehearsal.
+
+## Licence
+
+Copyright (C) 2026 konbi.cc
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 only, as published by the Free Software Foundation.
+It is distributed without any warranty. See [LICENSE](LICENSE). The software it deploys keeps
+its own licences: [THIRD-PARTY.md](THIRD-PARTY.md).
+
