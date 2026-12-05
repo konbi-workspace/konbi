@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextSort, sortList, validSort } from '../src/lib/sort.js';
 import { cleanRelative, droppedEntries, groupFolders, readEntries } from '../src/lib/upload-tree.js';
-import { ranked } from '../src/ui/search-page.js';
+import { ranked } from '../src/ui/search-results.js';
 
 const e = (name, size, modified, isDir = false) => ({ name, size, modified, isDir });
 const list = [e('b10', 5, 1), e('b2', 50, 3), e('z', 0, 2, true), e('a', 1, 9, true)];
@@ -47,7 +47,9 @@ describe('folder uploads', () => {
 });
 
 describe('search results', () => {
-  it('puts names that start with the words first, and drops nonsense', () => {
-    expect(ranked([{ path: '/old plan', name: 'old plan' }, { path: '/plan b', name: 'plan b' }, { name: 'x' }], 'plan').map((r) => r.name)).toEqual(['plan b', 'old plan']);
+  it('puts the folder on screen first, then names that start with the words; once each', () => {
+    const r = (path) => ({ path, name: path.split('/').pop() });
+    expect(ranked([[r('/here/old plan')], [r('/old plan'), r('/plan b'), r('/here/old plan'), { name: 'x' }]], 'plan', '/here').map((x) => x.path))
+      .toEqual(['/here/old plan', '/plan b', '/old plan']);
   });
 });

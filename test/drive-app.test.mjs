@@ -3,7 +3,7 @@
 // file without a preview, a tap without room for the pane, the full view's arrows.
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h, useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { fakeApi } from '../test-utils/fake-api.mjs';
 import { fakeDrive } from '../test-utils/fake-drive.mjs';
 import { setApi } from '../src/lib/host.js';
@@ -148,12 +148,16 @@ describe('Drive with files that change', () => {
     expect(api.calls('ui.openDialog')[0].args[0].extraProps).toMatchObject({ view: 'folder', verb: 'move', items: [{ path: '/a' }, { path: '/b' }] });
     expect(drive.text('/Done/a')).toBe('there');
   });
-  it('sorts as chosen', async () => {
+  it('sorts by its column headers, and back again', async () => {
     open({ '/a': '1', '/b': '222' });
     await screen.findByRole('checkbox', { name: 'b' });
-    fireEvent.click(screen.getByRole('button', { name: 'sort.button' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'sort.size' }));
+    expect(screen.queryByRole('button', { name: 'sort.button' })).toBe(null);
+    const header = screen.getByRole('group', { name: 'sort.button' });
+    expect(within(header).getByRole('button', { name: 'sort.name.asc' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(header).getByRole('button', { name: 'files.size' }));
     await waitFor(() => expect(names()).toEqual(['b', 'a']));
+    fireEvent.click(within(header).getByRole('button', { name: 'sort.size.desc' }));
+    await waitFor(() => expect(names()).toEqual(['a', 'b']));
   });
 });
 
@@ -167,5 +171,31 @@ describe('folder upload', () => {
     await waitFor(() => expect(drive.text('/site (2)/css/.keep')).toBe('k'));
     expect(drive.text('/site (2)/index.html')).toBe('i');
     expect(drive.text('/site/old')).toBe('o');
+  });
+});
+
+describe('the search box', () => {
+  it('searches own, shared and network folders in the list\'s place', async () => {
+    const drive = fakeDrive({ '/report.txt': '1', '/NAS/deep/report-net.txt': '2', '/Team/x': '3' }, { mounts: [{ id: 'n', path: '/NAS' }], shared: [{ name: 'Team', path: '/Team' }] });
+    const inner = drive.fetch;
+    const asked = [];
+    const fetch = async (c, url, init) => {
+      if (c === 'projects' && url.includes('/drive/search')) { asked.push(url); return { status: 200, ok: true, headers: {}, body: JSON.stringify({ results: [{ path: '/Team/report-team.txt', name: 'report-team.txt', dir: false, size: 1, modified: 0 }], more: false }) }; }
+      return inner(c, url, init);
+    };
+    const api = fakeApi({ handlers: drive.handlers({ 'proxy.fetch': fetch }) });
+    setApi(api);
+    render(h(FilesPage, { path: '' }));
+    const box = await screen.findByRole('searchbox', { name: 'search.title' });
+    fireEvent.change(box, { target: { value: 'report' } });
+    const found = await screen.findByTestId('search-results');
+    await waitFor(() => expect(found.textContent).toContain('report-net.txt'));
+    await waitFor(() => expect(found.textContent).toContain('report-team.txt'));
+    expect(found.textContent).toContain('search.network · NAS/deep');
+    expect(found.textContent).toContain('search.shared · Team');
+    expect([...found.querySelectorAll('[role="listitem"]')][0].textContent).toContain('report.txt');
+    expect(asked).toHaveLength(1);
+    fireEvent.change(box, { target: { value: '' } });
+    expect(screen.queryByTestId('search-results')).toBe(null);
   });
 });

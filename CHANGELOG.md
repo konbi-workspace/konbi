@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.47.0 (2026-12-05)
+
+- **Sorting is in the table's header:** click Name, Size or Modified, again to reverse; an arrow marks the order, beside the reading pane and on phones too. The separate sort button is gone.
+
+## 0.46.0 (2026-12-05)
+
+- **The filter box is now the search:** from two letters it searches all of Drive, the folder on screen first; one letter still filters the folder. The separate "Search Drive" entry in the menu is gone. Without konbi's service the box filters, as before.
+- **Network folders are searched too** (up to 300 folders or 20 seconds), and results say whether they are in a shared or a network folder.
+
 ## 0.45.0 (2026-12-05)
 
 - **Trash is removed** (asked by lip: not a good feature). Delete asks once and removes for good, for one item or several. A network folder, or a folder holding one, still can't be deleted.

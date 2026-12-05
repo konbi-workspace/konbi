@@ -53,7 +53,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   200 MB; the file is fetched whole first.
 - **Several items:** tick rows to move, copy, zip, share, download or delete them together.
   **Sort**, **Duplicate**, **Copy to…**, **Move to…**; whole folders can be uploaded.
-- **Search** all of Drive by name (konbi only).
+- **Search** all of Drive by name from the folder's box: own, shared and network folders
+  (konbi only; elsewhere the box filters the folder).
 - **Shared folders** (konbi only): drag a team's or project's folder into one of your own
   folders; the others see no change.
 - **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one

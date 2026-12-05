@@ -565,7 +565,8 @@ Asked by lip: "add a small audio/video player".
 ### F26 Copy, move, sort (0.44.0)
 - Duplicate, Copy to and Move to (a folder dialog) use SFTPGo's copy and move. Nothing is
   written over; Rename onto an existing name is refused.
-- Sort: name, date or size, either way; folders first; remembered (plugin storage). The pane's
+- Sort: name, date or size, either way; folders first; remembered (plugin storage). Chosen
+  in the list's column header (0.47.0, `ui/sort-header.js`; asked by lip: no separate button). The pane's
   and the full view's previous and next follow it.
 
 ### F27 Folder upload (0.44.0)
@@ -573,10 +574,18 @@ Asked by lip: "add a small audio/video player".
   names and empty folders are kept; `.DS_Store` and `Thumbs.db` are skipped, files over
   100 MB left out and counted. At most 2000 files a folder. Retry goes on where it stopped.
 
-### F28 Search all of Drive (0.44.0)
-- `~search`, from the menu or under the filter box: names in the person's own and shared
-  folders (konbi's `GET /drive/search`, infra `sftpgo-hooks/search.py`). Network folders,
-  file contents aren't searched. 200 results at most.
+### F28 Search all of Drive (0.44.0; one box since 0.46.0)
+Asked by lip: "i want the search to replace the filter and also try incorporate network and
+shared folder".
+- The folder's box is the search: from two letters, results take the list's place (the folder
+  on screen first); clearing it, or opening another folder, goes back. One letter filters.
+  Without konbi's service it only filters. Dialogs' boxes still filter.
+- Own and shared folders: konbi's `GET /drive/search` (infra `sftpgo-hooks/search.py`),
+  200 results at most.
+- Network folders (those konbi's `/drive/mounts` names): another server holds them, so the
+  plugin lists them itself, nearest first, 3 at a time, 300 folders or 20 s at most, kept 3
+  minutes (`lib/net-search.js`). It says when it stopped early or a server didn't answer.
+- File contents aren't searched.
 
 ## 6. Permissions summary
 
