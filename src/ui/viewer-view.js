@@ -15,8 +15,10 @@ import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
 import { MediaView } from './media-view.js';
+import { PhotoEditor } from './photo-editor.js';
+import { canEditPhoto } from '../lib/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
-import { openRoute, pagePath } from '../lib/routes.js';
+import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
 // `entry`: the file as listed. `head(state, buttons)`: in the reading pane, whose bar shows
@@ -40,12 +42,13 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const dirty = kind === 'text' && text !== saved;
   const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
   const media = kind === 'audio' || kind === 'video';
+  const [retouching, setRetouching] = useState(false);  // the photo editor is open
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
 
   useEffect(() => {
     let live = true, objectUrl = null;
-    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0); setUnplayable(false);
+    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0); setUnplayable(false); setRetouching(false);
     if (none) return undefined;
     const stop = new AbortController();
     (async () => {
@@ -61,6 +64,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
         } else if (kind === 'image' || media) {
+          if (kind === 'image') bytesRef.current = bytes;
           objectUrl = URL.createObjectURL(new Blob([bytes], { type: media ? mediaType(name) : imageType(name) }));
           setUrl(objectUrl); setState({ status: 'ready' });
         } else if (kind === 'pdf') {
@@ -100,7 +104,13 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
 
   const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl });
   const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
-  const controls = pdf.controls ?? image.controls;
+  const editing = retouching && kind === 'image' && state.status === 'ready';
+  const controls = editing ? null : pdf.controls ?? (image.controls && canEditPhoto(name)
+    ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 2 } }, image.controls,
+      h(ToolbarButton, { icon: 'adjustments-horizontal', label: t('photo.edit'), onClick: () => setRetouching(true) }))
+    : image.controls);
+  // The copy is saved: on to it, where the original was shown.
+  const retouched = (dest) => { setRetouching(false); onChanged?.(); void openRoute(api, (head ? pagePath : viewPath)(dest)); };
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
   const saveButton = kind === 'text' && state.status === 'ready'
@@ -112,6 +122,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   else if (state.status === 'loading') body = h(Loading, { label: fetched ? t('view.loading', { percent: fetched, size: formatSize(size, api.i18n.getLocale?.()) }) : t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
+  else if (editing) body = h(PhotoEditor, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
   else if (media) body = url ? h(MediaView, { key: url, api, client, path, kind, url, name, inPane: !!head, onFail: () => setUnplayable(true) }) : null;

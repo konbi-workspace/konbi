@@ -112,6 +112,24 @@ describe('Drive', () => {
     fireEvent.error(player);
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('view.cantPlay'));
   });
+  it('opens the photo editor on a picture, and leaves it without a question when nothing changed', async () => {
+    globalThis.createImageBitmap = async () => ({ width: 400, height: 300, close() {} });
+    const was = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
+    try {
+      start('c.png');
+      fireEvent.click(await screen.findByRole('button', { name: 'photo.edit' }));
+      await waitFor(() => expect(screen.getByTestId('photo-size').textContent).toBe('400 × 300'));
+      const save = screen.getByRole('button', { name: /photo\.saveCopy/ });
+      expect(save.disabled).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'photo.rotateRight' }));
+      expect(screen.getByTestId('photo-size').textContent).toBe('300 × 400');
+      expect(save.disabled).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'photo.reset' }));
+      fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+      await waitFor(() => expect(screen.queryByTestId('drive-photo-editor')).toBe(null));
+    } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
+  });
   it('gives a network folder the same icon colour in the list as in the menu', async () => {
     start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
     const icon = await screen.findByTestId('network-icon');

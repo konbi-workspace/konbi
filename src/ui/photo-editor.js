@@ -1,0 +1,164 @@
+// A picture being edited in Drive's preview (SPEC F31): turn, mirror, crop by dragging,
+// brightness, contrast, saturation, a smaller size. Saved as a copy next to the original,
+// which is never written over. The work is in lib/photo.js.
+
+import { createElement as h, useEffect, useRef, useState } from 'react';
+import { Alert, Button, Input, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { SftpgoError, errorText } from '../lib/errors.js';
+import { askToLeave, holdUnsaved } from '../lib/leave.js';
+import { parentPath } from '../lib/paths.js';
+import { UNEDITED, WHOLE, dragCrop, editedName, isEdited, mirror, openPhoto, orientedSize, outputPlan, paint, renderPhoto, rotate } from '../lib/photo.js';
+import { planUpload } from '../lib/save.js';
+
+const PREVIEW = 1400;                                   // px, the longest side drawn on screen
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const CURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** `bytes`: the picture's file. `onSaved(path)`, `onClose()`. */
+export function PhotoEditor({ api, client, connection, path, name, bytes, onSaved, onClose }) {
+  const t = api.i18n.t;
+  const [bitmap, setBitmap] = useState(null);
+  const [edit, setEdit] = useState(UNEDITED);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [room, setRoom] = useState({ w: 0, h: 0 });
+  const [stage, setStage] = useState(null);
+  const canvas = useRef(null);
+  const drag = useRef(null);
+  const done = useRef(false);                           // saved or given up: nothing to lose
+  const dirty = useRef(false);
+  dirty.current = !done.current && isEdited(edit);
+
+  useEffect(() => {
+    let live = true, opened = null;
+    openPhoto(bytes).then((b) => { if (live) { opened = b; setBitmap(b); } else b.close?.(); }, (err) => { if (live) setError(err); });
+    return () => { live = false; opened?.close?.(); };
+  }, []);
+  useEffect(() => holdUnsaved({ dirty: () => dirty.current, ask: () => askToLeave(api, name) }), []);
+  useEffect(() => {
+    if (!stage) return undefined;
+    const measure = () => setRoom({ w: stage.clientWidth, h: stage.clientHeight });
+    measure();
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    watch?.observe(stage);
+    return () => watch?.disconnect();
+  }, [stage]);
+
+  // The whole turned picture is shown, with the part kept marked on it.
+  const source = bitmap ? orientedSize(edit, bitmap) : null;
+  useEffect(() => {
+    if (!bitmap || !canvas.current) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const o = orientedSize(edit, bitmap);
+      const f = Math.min(1, PREVIEW / Math.max(o.width, o.height));
+      try {
+        paint(canvas.current, bitmap, edit, { crop: { x: 0, y: 0, w: o.width, h: o.height }, width: Math.max(1, Math.round(o.width * f)), height: Math.max(1, Math.round(o.height * f)) });
+      } catch (err) { setError(err); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [bitmap, edit.turn, edit.flip, edit.brightness, edit.contrast, edit.saturation]);
+
+  const fit = source && room.w && room.h ? Math.min((room.w - 24) / source.width, (room.h - 24) / source.height) : 0;
+  const shown = fit > 0 ? { width: Math.round(source.width * fit), height: Math.round(source.height * fit) } : null;
+  const plan = bitmap ? outputPlan(edit, bitmap) : null;
+
+  const close = async () => {
+    if (dirty.current && !(await askToLeave(api, name))) return;
+    done.current = true; onClose();
+  };
+  const save = async () => {
+    if (!bitmap || saving || !isEdited(edit)) return;
+    setSaving(true); setError(null);
+    try {
+      const out = await renderPhoto(bitmap, edit, name, bytes);
+      const dest = await planUpload(client, parentPath(path), editedName(name, out.type));
+      await client.upload(dest, out.bytes);
+      done.current = true; dirty.current = false;
+      api.toast.success(t('view.saved', { name: dest.split('/').pop() }));
+      onSaved(dest);
+    } catch (err) {
+      if (err instanceof SftpgoError) connection.report?.(err);
+      setError(err); setSaving(false);
+    }
+  };
+  const keys = useRef(null); keys.current = save;
+  useEffect(() => {
+    const onKey = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); void keys.current(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const down = (handle) => (e) => {
+    e.preventDefault(); e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { handle, x: e.clientX, y: e.clientY, crop: edit.crop };
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d || !shown) return;
+    const crop = dragCrop(d.crop, d.handle, (e.clientX - d.x) / shown.width, (e.clientY - d.y) / shown.height);
+    setEdit((now) => ({ ...now, crop }));
+  };
+  const up = () => { drag.current = null; };
+  // The arrows move the part kept; with Shift they change its size.
+  const nudge = (e) => {
+    const by = KEYS[e.key];
+    if (!by) return;
+    e.preventDefault(); e.stopPropagation();
+    setEdit((now) => ({ ...now, crop: dragCrop(now.crop, e.shiftKey ? 'se' : 'move', by[0] / 100, by[1] / 100) }));
+  };
+
+  const tool = (icon, key, change) => h(ToolbarButton, { icon, label: t(key), compact: true, disabled: !bitmap || saving, onClick: () => setEdit(change) });
+  const slider = (key) => h('label', { key, style: { display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px', minWidth: 0 } },
+    h('span', { style: { width: 84, flex: 'none' } }, h(Text, { size: 'sm' }, t(`photo.${key}`))),
+    h('input', { type: 'range', min: -100, max: 100, value: edit[key], disabled: !bitmap || saving, 'aria-label': t(`photo.${key}`),
+      onChange: (e) => { const v = Number(e.target.value); setEdit((now) => ({ ...now, [key]: v })); },
+      onDoubleClick: () => setEdit((now) => ({ ...now, [key]: 0 })),
+      style: { flex: 1, minWidth: 0, accentColor: 'var(--color-primary)' } }),
+    h('span', { style: { width: 34, flex: 'none', textAlign: 'end' } }, h(Text, { size: 'sm', tone: 'muted' }, String(edit[key]))));
+
+  const pct = (v) => `${v * 100}%`;
+  const c = edit.crop;
+  const handle = (id) => h('div', { key: id, 'data-testid': `crop-${id}`, onPointerDown: down(id), onPointerMove: move, onPointerUp: up, onPointerCancel: up,
+    // A 24 px target around a 10 px mark: a finger finds it.
+    style: { position: 'absolute', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none', cursor: CURSOR[id],
+      left: id.includes('w') ? -12 : id.includes('e') ? 'calc(100% - 12px)' : 'calc(50% - 12px)',
+      top: id.includes('n') ? -12 : id.includes('s') ? 'calc(100% - 12px)' : 'calc(50% - 12px)' } },
+    h('div', { style: { width: 10, height: 10, borderRadius: 3, background: '#fff', border: '2px solid var(--color-primary)' } }));
+
+  const errText = (err) => (err instanceof SftpgoError ? errorText(t, err) : err.code ? t(`img.error.${err.code}`) : String(err.message || err));
+
+  return h('div', { 'data-testid': 'drive-photo-editor', style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
+    h(Toolbar, null,
+      tool('rotate', 'photo.rotateLeft', (e) => rotate(e, -90)),
+      tool('rotate-clockwise', 'photo.rotateRight', (e) => rotate(e, 90)),
+      tool('flip-vertical', 'img.flipH', (e) => mirror(e)),
+      tool('flip-horizontal', 'img.flipV', (e) => mirror(e, true)),
+      h(ToolbarButton, { icon: 'refresh', label: t('photo.reset'), compact: true, disabled: !isEdited(edit) || saving, onClick: () => setEdit(UNEDITED) }),
+      h(ToolbarSpacer, null),
+      h(Button, { size: 'sm', variant: 'secondary', disabled: saving, onClick: () => void close() }, t('common.cancel')),
+      h(Button, { size: 'sm', icon: 'device-floppy', busy: saving, disabled: !bitmap || saving || !isEdited(edit), onClick: () => void save() }, t('photo.saveCopy'))),
+    error ? h(Alert, { tone: 'error' }, errText(error)) : null,
+    h('div', { ref: setStage, style: { flex: 1, minHeight: 160, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'repeating-conic-gradient(var(--color-muted) 0% 25%, transparent 0% 50%) 50% / 20px 20px' } },
+    !bitmap && !error ? h(Loading, { label: t('editor.loading') }) : null,
+    h('div', { style: { position: 'relative', display: bitmap ? 'block' : 'none', width: shown?.width, height: shown?.height, userSelect: 'none' } },
+      h('canvas', { ref: canvas, 'aria-label': name, style: { display: 'block', width: '100%', height: '100%' } }),
+      // What is cut off is dimmed; the box's huge shadow does it, kept inside the picture.
+      h('div', { style: { position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' } },
+        h('div', { style: { position: 'absolute', left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h), boxShadow: '0 0 0 100vmax rgba(0,0,0,.55)' } })),
+      h('div', { role: 'group', tabIndex: 0, 'aria-label': t('photo.crop'), 'data-testid': 'crop-box', onKeyDown: nudge,
+        onPointerDown: down('move'), onPointerMove: move, onPointerUp: up, onPointerCancel: up,
+        style: { position: 'absolute', left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h), boxSizing: 'border-box', border: '1px solid #fff', cursor: 'move', touchAction: 'none' } },
+        HANDLES.map(handle)))),
+    h('div', { style: { flex: 'none', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 20px', padding: '10px 12px', borderTop: '1px solid var(--color-border)' } },
+      ['brightness', 'contrast', 'saturation'].map(slider),
+      h('label', { style: { display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' } },
+        h(Text, { size: 'sm' }, t('photo.longest')),
+        h('span', { style: { width: 90 } }, h(Input, { style: { width: '100%' }, type: 'number', min: 0, inputMode: 'numeric', disabled: !bitmap || saving, value: edit.longest || '', 'aria-label': t('photo.longest'),
+          placeholder: plan ? String(Math.max(plan.crop.w, plan.crop.h)) : '',
+          onChange: (e) => { const v = Math.max(0, Math.floor(Number(e.target.value) || 0)); setEdit((now) => ({ ...now, longest: v })); } }))),
+      h('span', { 'data-testid': 'photo-size', style: { whiteSpace: 'nowrap' } }, h(Text, { size: 'sm', tone: 'muted' }, plan ? `${plan.width} × ${plan.height}` : '')),
+      c.w < 1 || c.h < 1 ? h(Button, { size: 'sm', variant: 'secondary', disabled: saving, onClick: () => setEdit((now) => ({ ...now, crop: WHOLE })) }, t('photo.uncrop')) : null));
+}

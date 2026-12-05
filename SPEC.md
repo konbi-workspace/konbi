@@ -562,6 +562,21 @@ integrated into the Drive plugin" (it replaces 0.48.0's Winamp player).
 - Only the open song is fetched. A song over 25 MB in the pane still waits for "Open it here".
 - Checked by `test/drive-app.test.mjs`.
 
+### F31 Photo editor (0.50.0)
+Asked by lip: "build the photo editor into Drive".
+- A picture's preview (png, jpg, webp, bmp, avif; not gif, which may be animated, nor svg)
+  has "Edit photo", in the pane and full size. F16's form-based tools stay.
+- Rotate left and right, mirror, crop by dragging the box or its handles (arrows move it,
+  Shift + arrows resize it), brightness, contrast, saturation (double-click: back to 0), a
+  smaller longest side. The preview follows; "Undo all changes" starts again.
+- **Save a copy** (Ctrl/Cmd+S): `name (edited).ext` next to the original, never over it nor
+  over an earlier copy; then the copy is shown. Same format; bmp and avif become PNG.
+- JPEG: quality 92; the original's EXIF is kept (date, camera, GPS), marked upright, with the
+  new size and without its old thumbnail. Other formats lose metadata.
+- Leaving with unsaved changes is asked about.
+- All in the browser, no library, nothing new on a server. Over 16384 px a side is refused.
+- Checked by `test/photo.test.mjs` and `test/drive-app.test.mjs`.
+
 ### F25 Several items (0.44.0), no trash (0.45.0)
 - **Deleting** asks once and is for good. 0.44 had a trash; lip had it removed ("not a good
   feature"): don't bring it back unasked.
