@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0 (2026-12-05)
+
+- **The foot of the left menu is one line, as tall as the bar under the list:** the meter and the space used. A warning follows it in colour; the tooltip has all of it.
+
 ## 1.9.0 (2026-12-05)
 
 - **The number of photos and videos is back in the bar under the view,** on the right pane. The foot of the left menu keeps the meter, used and allowed, and no longer says what is free.
