@@ -15,6 +15,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 | https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
+| SFTP `:2222` on `mail.` (not published on the dev server) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (Let's Encrypt via Cloudflare DNS-01 when configured; otherwise self-signed) |
 
 `*.dev.konbi.cc` points at this server (DNS only, in Cloudflare), and Caddy gets Let's Encrypt certificates
@@ -106,7 +107,7 @@ A new dev `.env`: `cat .env.example dev/env.example > .env`.
 
 - DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `docs.` and `draw.`
   under `BASE_DOMAIN` pointing at it, the mail domain's MX naming `mail.` (an IPv4 record only),
-  and ports 25, 80, 443, 465 and 993 open;
+  and ports 25, 80, 443, 465, 993 and 2222 (SFTP) open;
 - Debian 13, with an account that may use `sudo` and is reached over SSH;
 - 4 GB of memory or more (the stack takes about 1.5 GB at rest).
 
@@ -323,6 +324,17 @@ makes the `konbi-sftpgo-hooks` image about 80 MB larger).
 Ghostscript reads whatever people upload, so `pdf-shrink` runs it apart: no secrets, no capabilities, 512 MB, one
 CPU, one file at a time, on an internal network it shares with `sftpgo-hooks` only, whose ports refuse it.
 Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-hooks` restarts.
+
+## SFTP
+
+Members of `files` reach their Drive, shared folders included, over SFTP: `mail.<domain>`, port **2222**, LLDAP
+username and password (one factor, as WebDAV). SSH keys aren't set up. Port 22 stays the server's own SSH.
+The dev server doesn't publish the port.
+
+SFTPGo's **defender** is on, with its default scores: repeated failed sign-ins ban an address for 30 minutes, on
+SFTP, WebDAV and `files.` alike, so a device left with an old password can ban its own network. The private range
+`172.16.0.0/12` (Docker's, where the webmail connects from) is never banned: `scripts/setup-defender.py`, run by
+`up.sh`. Bans are listed and lifted in SFTPGo's `/web/admin`.
 
 ## Network folders
 

@@ -242,7 +242,12 @@ services:
       SFTPGO_WEBDAVD__BINDINGS__0__PORT: "10080"
       SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
       SFTPGO_WEBDAVD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
-      SFTPGO_SFTPD__BINDINGS__0__PORT: "0"           # no SFTP: WebDAV only
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "2222"
+      # Repeated failed sign-ins ban an address (SFTP, WebDAV, files.). The stack's own network
+      # is never banned: scripts/setup-defender.py.
+      SFTPGO_COMMON__DEFENDER__ENABLED: "true"
+    # IPv4 only: over IPv6 every client would appear as Docker's own address.
+    ports: ["0.0.0.0:2222:2222"]
     volumes:
       - sftpgo-data:/srv/sftpgo
       - sftpgo-home:/var/lib/sftpgo
