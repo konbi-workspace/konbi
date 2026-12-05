@@ -7,8 +7,8 @@ import { DOWNLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorFromException, errorText } from '../lib/errors.js';
 import { canDownload, downloadToComputer } from '../lib/files.js';
 import { hasUnsaved } from '../lib/leave.js';
+import { removeItem } from '../lib/shared.js';
 import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
-import { KEEP_DAYS, trashEntry } from '../lib/trash.js';
 import { NewMenu } from './new-menu.js';
 
 /** The ticked rows of the folder on screen; leaving the folder unticks them. */
@@ -93,17 +93,17 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
       });
       if (result?.id) api.toast.success(t('share.made'));
     }),
-    async trash(entries) {
+    async remove(entries) {
       if (unsaved()) return;
       const ok = await api.ui.confirm({
-        title: t('select.trashTitle', { count: entries.length }), message: t('select.trashText', { days: KEEP_DAYS }),
-        confirmLabel: t('trash.move'), cancelLabel: t('common.cancel'), danger: true,
+        title: t('select.deleteTitle', { count: entries.length }), message: t('select.deleteText'),
+        confirmLabel: t('files.delete'), cancelLabel: t('common.cancel'), danger: true,
       });
       if (!ok) return;
-      await run('trash', async () => {
-        const result = await forEachEntry(entries, (e) => trashEntry(api, client, e));
+      await run('delete', async () => {
+        const result = await forEachEntry(entries, (e) => removeItem(api, client, e));
         moved(entries);
-        tell(result, 'select.trashed');
+        tell(result, 'select.deleted');
       });
     },
   };
@@ -122,7 +122,7 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
     h(ToolbarSpacer, null),
     button('move', 'folder-symlink', 'select.move', () => void actions.move(picked)),
     slim ? null : button('copy', 'copy', 'select.copy', () => void actions.copy(picked)),
-    button('trash', 'trash', 'files.delete', () => void actions.trash(picked)),
+    button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),
     h(NewMenu, {
       label: t('select.more'),
       trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),

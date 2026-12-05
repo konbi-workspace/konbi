@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.45.0 (2026-12-05)
+
+- **Trash is removed** (asked by lip: not a good feature). Delete asks once and removes for good, for one item or several. A network folder, or a folder holding one, still can't be deleted.
+
 ## 0.44.1 (2026-12-05)
 
 - The folder dialog of Move to and Copy to shows the whole path; spacing under Search Drive in the menu.
