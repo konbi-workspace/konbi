@@ -2,9 +2,10 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { Folder, FileText, FileCode, ImageIcon, FileAudio, File } from "@/components/icons";
+import { Folder, FileText, FileCode, ImageIcon, FileAudio, File, Markdown } from "@/components/icons";
 import { SettingsSection, SettingItem, ToggleSwitch, RadioGroup } from "./settings-section";
 import { useFilesSettings, type FilesSettings } from "@/components/files/files-settings";
+import { FILE_COLORS } from "@/components/files/file-icons";
 import { cn } from "@/lib/utils";
 import { withBasePath } from "@/lib/browser-navigation";
 import { useConfig } from "@/hooks/use-config";
@@ -34,19 +35,21 @@ function getPreviewIcon(file: SampleFile, colored: boolean, size: "sm" | "lg") {
   const cls = size === "sm" ? "w-4 h-4 flex-shrink-0" : "w-8 h-8 flex-shrink-0";
 
   if (file.isFolder) {
-    return <Folder className={cn(cls, colored ? "text-blue-500" : "text-muted-foreground")} />;
+    return <Folder className={cn(cls, colored ? FILE_COLORS.folder : "text-muted-foreground")} />;
   }
 
   const ext = file.name.split(".").pop()?.toLowerCase();
   switch (ext) {
     case "jpg": case "png": case "gif":
-      return <ImageIcon className={cn(cls, colored ? "text-emerald-500" : "text-muted-foreground")} />;
+      return <ImageIcon className={cn(cls, colored ? FILE_COLORS.green : "text-muted-foreground")} />;
     case "mp3": case "wav":
-      return <FileAudio className={cn(cls, colored ? "text-purple-500" : "text-muted-foreground")} />;
+      return <FileAudio className={cn(cls, colored ? FILE_COLORS.violet : "text-muted-foreground")} />;
     case "pdf":
-      return <FileText className={cn(cls, colored ? "text-red-600" : "text-muted-foreground")} />;
-    case "md": case "json": case "js": case "ts":
-      return <FileCode className={cn(cls, colored ? "text-yellow-600" : "text-muted-foreground")} />;
+      return <FileText className={cn(cls, colored ? FILE_COLORS.red : "text-muted-foreground")} />;
+    case "md":
+      return <Markdown className={cn(cls, colored ? FILE_COLORS.amber : "text-muted-foreground")} />;
+    case "json": case "js": case "ts":
+      return <FileCode className={cn(cls, colored ? FILE_COLORS.code : "text-muted-foreground")} />;
     default:
       return <File className={cn(cls, "text-muted-foreground")} />;
   }

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { debug } from "@/lib/debug";
 import { cn, formatFileSize } from "@/lib/utils";
-import { getFileIconByName } from "@/components/files/file-icons";
+import { FILE_COLORS, getFileIconByName } from "@/components/files/file-icons";
 import { getFilesSettings } from "@/components/files/files-settings";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { FileNode } from "@/lib/jmap/types";
@@ -220,7 +220,7 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
             ? folderRow(
                 node.id,
                 node.name,
-                <Folder className="w-5 h-5 shrink-0 text-primary" />,
+                <Folder className={`w-5 h-5 shrink-0 ${FILE_COLORS.folder}`} />,
                 () => openFolder(node.id, node.name),
                 sharedBy(node),
               )

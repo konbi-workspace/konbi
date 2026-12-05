@@ -48,6 +48,8 @@ export {
   IconBraces as Braces,
   IconBrain as Brain,
   IconBrush as FormatPainter,
+  IconBrush as Brush,
+  IconMarkdown as Markdown,
   IconBriefcase as Briefcase,
   IconBug as Bug,
   IconBuilding as Building,
