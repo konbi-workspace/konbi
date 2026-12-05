@@ -1,0 +1,39 @@
+// The list's column header, which sorts it (SPEC F26). The kit's own header can't be clicked,
+// so this one is drawn with its measures: 36 px, 12 px muted, the columns over the rows'.
+
+import { createElement as h } from 'react';
+import { Icon } from '@plugin-host/ui';
+import { useNarrow } from './use-narrow.js';
+
+const PHONE = '(max-width: 639px)';                     // under this the kit hides a row's date
+
+const styles = {
+  bar: {
+    display: 'flex', alignItems: 'center', gap: 12, height: 36, padding: '0 16px', position: 'sticky', top: 0, zIndex: 10,
+    background: 'var(--color-background)', borderBottom: '1px solid var(--color-border)', fontSize: 12, fontWeight: 500,
+  },
+  button: (active) => ({
+    display: 'inline-flex', alignItems: 'center', gap: 4, height: 28, border: 0, background: 'none', padding: 0, cursor: 'pointer',
+    font: 'inherit', fontWeight: active ? 600 : 500, whiteSpace: 'nowrap',
+    color: active ? 'var(--color-foreground)' : 'var(--color-muted-foreground)',
+  }),
+};
+
+/** `compact`: the list beside the reading pane, whose rows have no columns. */
+export function SortHeader({ api, sort, onSort, compact = false }) {
+  const t = api.i18n.t;
+  const phone = useNarrow(PHONE);
+  const column = (key, label, style) => {
+    const active = sort.key === key;
+    const state = active ? t(`sort.${key}.${sort.desc ? 'desc' : 'asc'}`) : undefined;
+    return h('div', { key, style: { display: 'flex', minWidth: 0, ...style } },
+      h('button', { type: 'button', onClick: () => onSort(key), 'aria-pressed': active, 'aria-label': state, title: state, style: styles.button(active) },
+        t(label), active ? h(Icon, { name: sort.desc ? 'arrow-down' : 'arrow-up', size: 'xs' }) : null));
+  };
+  const name = column('name', 'files.name', { flex: 1, paddingInlineStart: 32 });
+  const wide = { width: 96, flex: 'none', justifyContent: 'flex-end' };
+  const size = column('size', 'files.size', compact ? { flex: 'none' } : wide);
+  // The date: its column over the rows', or on its own where rows don't show one in a column.
+  const modified = column('modified', 'files.modified', compact || phone ? { flex: 'none' } : wide);
+  return h('div', { role: 'group', 'aria-label': t('sort.button'), style: styles.bar }, name, ...(compact || phone ? [modified, size] : [size, modified]));
+}

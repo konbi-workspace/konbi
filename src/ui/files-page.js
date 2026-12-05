@@ -10,11 +10,12 @@ import { isFixedFolder, moveTarget } from '../lib/dnd.js';
 import { moveInto } from '../lib/transfer.js';
 import { projectsClient } from '../lib/projects.js';
 import { SelectionBar, useBulkActions, useSelection } from './selection.js';
-import { SortButton, useSort } from './use-sort.js';
-import { SearchView, askFor } from './search-page.js';
+import { useSort } from './use-sort.js';
+import { useNarrow } from './use-narrow.js';
+import { MIN_SEARCH, SearchResults } from './search-results.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Button, EmptyState, LinkButton, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
+  Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
@@ -30,7 +31,7 @@ import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
-import { PAGE_ID, SECTIONS, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
+import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
 import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
@@ -44,18 +45,6 @@ import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetN
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
 const TIGHT = '(max-width: 1100px)';   // the toolbar has no room for another label
-
-function useNarrow(media = NARROW) {
-  const query = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(media) : null;
-  const [narrow, setNarrow] = useState(() => query?.matches ?? false);
-  useEffect(() => {
-    if (!query) return undefined;
-    const on = () => setNarrow(query.matches);
-    query.addEventListener?.('change', on);
-    return () => query.removeEventListener?.('change', on);
-  }, []);
-  return narrow;
-}
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
 export function FilesPage({ path = '', active = true }) {
@@ -78,7 +67,7 @@ export function FilesPage({ path = '', active = true }) {
 
 /** The menu on the left, the place on the right. */
 function App({ api, client, connection, path, active }) {
-  const narrow = useNarrow();
+  const narrow = useNarrow(NARROW);
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
   const uploadRef = useRef(null);
@@ -88,7 +77,7 @@ function App({ api, client, connection, path, active }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
-  // Search across Drive needs konbi's service.
+  // The search box looks through all of Drive with konbi's service; without it, it filters.
   const [canSearch, setCanSearch] = useState(false);
   useEffect(() => { let live = true; projectsClient(api).then((s) => { if (live) setCanSearch(!!s); }); return () => { live = false; }; }, [api]);
   const bulkMove = useRef(null);                        // the list's: a ticked row takes the others along
@@ -131,11 +120,10 @@ function App({ api, client, connection, path, active }) {
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
-    : route.kind === 'search' ? h(SearchView, { api, narrow, lead })
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, canSearch }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu }, main);
 }
 
 /**
@@ -387,7 +375,10 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // What can be done with the selected file: in the list's bar, or on top of the pane.
   const fileActions = (small) => actions.buttons(file, small);
 
-  const sortButton = h(SortButton, { key: 'sort', api, sort, onChoose: chooseSort });
+  // The box searches all of Drive (F28): its results take the list's place.
+  const searching = canSearch && browser.filter.trim().length >= MIN_SEARCH;
+  useEffect(() => { setFilterOpen(false); }, [folder]);
+  const boxLabel = t(canSearch ? 'search.title' : 'browser.filter');
   let toolbar;
   if (selection.picked.length) {
     toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim });
@@ -404,15 +395,14 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     // Phones, and beside the pane: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,
       lead,
-      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[1],
+      browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot, boxLabel })[1],
       h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => { browser.setFilter(''); setFilterOpen(false); } }));
   } else if (paneFile) {
     const link = projectAction({ api, project });
     toolbar = h(Toolbar, null,
       browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[0],
       h(ToolbarSpacer, null),
-      h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
-      sortButton,
+      h(ToolbarButton, { key: 'filter', icon: 'search', label: boxLabel, compact: true, onClick: () => setFilterOpen(true) }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       h(NewMenu, {
         label: t('files.folderActions'),
@@ -424,13 +414,12 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
         ],
       }));
   } else {
-    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot });
+    const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot, boxLabel });
     toolbar = h(Toolbar, null,
       lead,
       crumbs,
       h(ToolbarSpacer, null),
-      slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
-      sortButton,
+      slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: boxLabel, compact: true, onClick: () => setFilterOpen(true) }) : filter,
       projectButton({ api, project, compact: slim || tight }),
       // Phones have the round button at the bottom right instead.
       narrow ? null : h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
@@ -456,16 +445,17 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const phoneUpload = narrow && !file;
   const list = h(Page, { flush: true },
     toolbar,
-    place.resolving && !visibleBrowser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
+    searching ? h(SearchResults, { api, client, query: browser.filter, folder, here: visibleBrowser.entries, narrow, compact: !!paneFile })
+    : place.resolving && !visibleBrowser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
       api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: !!paneFile, empty, onMove,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,
       marked: selection.marked,
       onMark: selection.toggle,
+      sort,
+      onSort: chooseSort,
     }),
-    canSearch && browser.filter.trim().length >= 2 ? h('div', { style: { padding: '10px 16px' } },
-      h(LinkButton, { icon: 'search', onClick: () => { askFor(browser.filter.trim()); void openRoute(api, SECTIONS.search); } }, t('search.everywhere', { q: browser.filter.trim() }))) : null,
     phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 
   // The same elements with and without the pane, so opening it keeps the list as it was.

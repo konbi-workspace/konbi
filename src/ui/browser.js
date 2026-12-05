@@ -9,6 +9,7 @@ import { dragProps, dropProps } from '../lib/dnd.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
+import { SortHeader } from './sort-header.js';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
@@ -49,7 +50,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
 }
 
 /** Breadcrumbs and the filter box. */
-export function browserBar({ api, browser, path, onNavigate, sharedRoot = null }) {
+export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, boxLabel = null }) {
   const t = api.i18n.t;
   return [
     // Deep paths collapse in the middle and the crumbs may shrink, so they never
@@ -60,7 +61,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null }
         onSelect: (id) => onNavigate(id.startsWith('shared:') ? id.slice(7) : id),
         label: t('browser.location'),
       })),
-    h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: t('browser.filter'), label: t('browser.filter') }),
+    h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: boxLabel ?? t('browser.filter'), label: boxLabel ?? t('browser.filter') }),
   ];
 }
 
@@ -73,7 +74,7 @@ const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { di
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
@@ -121,8 +122,10 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       }, item);
     });
   }
-  const cols = columns ? [
+  const cols = columns && !onSort ? [
     { label: t('files.name') }, { label: t('files.size'), align: 'end' }, { label: t('files.modified'), align: 'end', hideNarrow: true },
   ] : undefined;
-  return h(List, { label: t('browser.location'), columns: cols }, before, body);
+  const list = h(List, { label: t('browser.location'), columns: cols }, before, body);
+  // The Files page sorts by its header, beside the pane too.
+  return onSort ? h('div', null, h(SortHeader, { api, sort, onSort, compact }), list) : list;
 }
