@@ -9,6 +9,7 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   POST   /drive/shrink     {path, level, word}: a smaller copy of a PDF -> {job} (shrink.py)
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
   GET    /drive/search?q=  names in my own and shared folders (search.py)
+  GET    /drive/usage      the space my files take and may take (usage.py)
   GET    /drive/mounts     my network folders (mounts.py)
   POST   /drive/mounts     {name, host, port, username, password | private_key, passphrase?, remote}
   DELETE /drive/mounts/ID  take one of mine away (nothing is deleted on the other server)
@@ -82,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path not in ("/drive/shared", "/drive/mounts", "/drive/search") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -92,6 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         if path in NO_PROJECTS: return self.send(200, NO_PROJECTS[path])
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
         if path == "/drive/search": return self._search(uid)
+        if path == "/drive/usage": return self._usage(uid)
         import places
         try: self.send(200, places.shared(uid))
         except places.Error as e: self.send(e.status, {"error": e.code})
@@ -157,6 +159,16 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(self.path.partition("?")[2]).get("q", [""])[0]
             self.send(200, search.search(uid, q))                          # the words aren't logged
         except search.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def _usage(self, uid):
+        import usage
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            self.send(200, usage.of(uid))
+        except usage.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
     def _failed(self, e):

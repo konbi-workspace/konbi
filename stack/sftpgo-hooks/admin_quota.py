@@ -53,17 +53,18 @@ def sync_person(servers, uid, mail, total_gb):
     used = servers.usage(uid, mail)
     limits, free = plan(total_gb, used)
     servers.set_limits(uid, mail, drive=limits.get("drive"), photos=limits.get("photos"))
-    write_limit(uid, limits.get("drive"))
+    write_limit(uid, limits.get("drive"), used.get("photos"))
     return {"used": used, "free": free, "at": time.strftime("%Y-%m-%d %H:%M", time.gmtime())}
 
-def write_limit(uid, drive):
-    """What sftpgo-hooks reads: the Drive limit of each person it has been told about."""
+def write_limit(uid, drive, photos=None):
+    """What sftpgo-hooks reads: the Drive limit of each person it has been told about, and
+    what Photos held then (usage.py)."""
     with _lock:
         try:
             with open(LIMITS) as f: data = json.load(f)
         except (OSError, ValueError): data = {}
         if drive is None: data.pop(uid, None)
-        else: data[uid] = {"drive": int(drive)}
+        else: data[uid] = {"drive": int(drive), **({} if photos is None else {"photos": int(photos)})}
         os.makedirs(os.path.dirname(LIMITS), exist_ok=True)
         tmp = LIMITS + ".tmp"
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644), "w") as f: json.dump(data, f)
