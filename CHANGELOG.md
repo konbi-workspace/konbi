@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 (2026-12-05)
+
+- **A status bar at the bottom,** the same as Drive's: the space used and allowed with a meter (amber from 90 %, red when full), what is free, how many photos and videos in all, and on the right the items listed or selected. The figures are Immich's.
+
 ## 1.6.1 (2026-12-05)
 
 - **Photo editor:** "Edit photo" in the viewer turns, mirrors, crops by dragging, changes brightness, contrast and saturation, and can make the picture smaller. "Save a copy" uploads it as a new photo with the original's date and description (into the open album too); the original is never changed. The same editor as Drive's, from one shared place (`konbi-photo-editor`, the submodule `shared/photo-editor`), in the browser, no library.

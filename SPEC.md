@@ -194,6 +194,19 @@ Asked by lip, after Drive's: "we need the same for photo plug in".
   `konbi-photo-editor`. Photos' part is `lib/edited.js` (saving) and the viewer.
 - Checked by `test/photo.test.mjs` (saving) and `shared/photo-editor/test/photo.test.mjs`.
 
+### F18 Status bar (1.7.0)
+Asked by lip, after Drive's: "le meme type de barre pour photos".
+- At the bottom of the app, in every view, always in sight; the view scrolls above it.
+- Left: a meter and "used of limit"; with room, what is free and the number of photos and
+  videos in all. 90 %: amber; all of it: red. No limit: the used figure alone.
+- Right: the items of the timeline, album or place shown; with a selection, how many.
+- The figures are Immich's (`/users/me`, `/assets/statistics`): the person's own uploads.
+  The limit is the one Immich enforces; where Admin shares one space with Drive, it moves
+  with what Drive holds. Immich still counts what is in the trash.
+- The bar is Drive's too (its F32): `shared/photo-editor/src/status-bar.js`; Photos' part is
+  `ui/status-bar.js` and `lib/usage.js`. The phone's upload button sits above it.
+- Checked by `test/status.test.mjs` and `shared/photo-editor/test/status.test.mjs`.
+
 ## 6. Configuration (admin, in Bulwark)
 
 Immich address (internal `http://immich-server:2283`, public `https://photos.<domain>`),

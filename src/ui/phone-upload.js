@@ -11,8 +11,9 @@ const style = {
   boxShadow: '0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1)',
 };
 
-export function PhoneUploadButton({ label, onClick, disabled = false, testid }) {
+/** `above`: what the button stays clear of, at the bottom. */
+export function PhoneUploadButton({ label, onClick, disabled = false, testid, above = 0 }) {
   // rounded-full replaces the kit's rounded-md, which a theme may restyle into a square.
-  return h(Button, { size: 'icon-lg', className: 'rounded-full', 'aria-label': label, title: label, disabled, onClick, style, 'data-testid': testid },
+  return h(Button, { size: 'icon-lg', className: 'rounded-full', 'aria-label': label, title: label, disabled, onClick, style: { ...style, bottom: style.bottom + above }, 'data-testid': testid },
     h(Icon, { name: 'upload', size: 'lg', className: 'h-6 w-6' }));
 }
