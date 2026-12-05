@@ -78,28 +78,37 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.queryByTestId('drive-pane')).toBe(null));
     expect(at.path).toBe('');
   });
-  it('hands sound to the player page, and closes and reopens it', async () => {
-    start('song.mp3', { dirs: { '/': ['song.mp3'] } });
-    const frame = await screen.findByTestId('drive-winamp');
-    expect(frame.getAttribute('src')).toContain('/winamp.html');
-    const sent = [];
-    frame.contentWindow.postMessage = (m) => sent.push(m);
-    const says = (type) => act(async () => { window.dispatchEvent(new MessageEvent('message', { source: frame.contentWindow, data: { konbiwinamp: 1, type } })); });
-    await says('ready');
-    expect(sent[0]).toMatchObject({ type: 'load', track: { name: 'song.mp3', mime: 'audio/mpeg' } });
-    await says('shown');
-    await says('closed');
-    expect(screen.queryByTestId('drive-winamp')).toBe(null);
-    fireEvent.click(screen.getByRole('button', { name: 'view.openPlayer' }));
-    expect(screen.getByTestId('drive-winamp')).toBeTruthy();
-  });
-  it('plays sound with the browser\'s player on request, and shows the details of what it can\'t play', async () => {
-    start('song.mp3', { dirs: { '/': ['song.mp3'] } });
-    await screen.findByTestId('drive-winamp');
-    fireEvent.click(screen.getByRole('button', { name: 'view.simplePlayer' }));
+  it('plays sound with the browser\'s player, and lists the folder\'s songs', async () => {
+    const played = [];
+    HTMLMediaElement.prototype.play = function play() { played.push(this.getAttribute('aria-label')); return Promise.resolve(); };
+    const { at } = start('one.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3', 'three.mp3'] } });
     const player = await screen.findByTestId('drive-audio');
     expect(player.getAttribute('src')).toBe('blob:x');
     expect(player.hasAttribute('autoplay')).toBe(false);
+    const list = await screen.findByTestId('drive-songs');
+    const names = () => [...list.querySelectorAll('button')].map((b) => b.textContent);
+    expect(names()).toEqual(['one.mp3', 'three.mp3', 'two.mp3']);
+    expect(played).toEqual([]);
+    fireEvent.click(within(list).getByRole('button', { name: /two\.mp3/ }));
+    await waitFor(() => expect(played).toEqual(['two.mp3']));
+    expect(at.path).toBe('two.mp3');
+  });
+  it('goes on to the next song when one ends, and stops after the last', async () => {
+    const played = [];
+    HTMLMediaElement.prototype.play = function play() { played.push(this.getAttribute('aria-label')); return Promise.resolve(); };
+    const { at } = start('~view/a.mp3', { dirs: { '/': ['a.mp3', 'b.mp3'] } });
+    await screen.findByTestId('drive-songs');
+    fireEvent.ended(screen.getByTestId('drive-audio'));
+    await waitFor(() => expect(played).toEqual(['b.mp3']));
+    expect(at.path).toBe('~view/b.mp3');
+    await screen.findByTestId('drive-songs');
+    fireEvent.ended(screen.getByTestId('drive-audio'));
+    expect(at.path).toBe('~view/b.mp3');
+  });
+  it('shows the details of a song the browser can\'t play', async () => {
+    start('song.mp3', { dirs: { '/': ['song.mp3'] } });
+    const player = await screen.findByTestId('drive-audio');
+    expect(screen.queryByTestId('drive-songs')).toBe(null);
     fireEvent.error(player);
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('view.cantPlay'));
   });

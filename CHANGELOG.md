@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.49.0 (2026-12-05, towards CORE-1.0RC3)
+
+- **Winamp player removed** (0.48.0). Sound plays in the browser's own player again, inside Drive: no library, no page from konbi draw.
+- **The folder's songs are listed under the player**, in the order of Drive's list. Choosing one plays it, and the next one follows when a song ends. Only the open song is fetched.
+
 ## 0.48.0 (2026-12-05, towards CORE-1.0RC3)
 
 - **Sound plays in a Winamp skin** (Webamp 2.3.1, served by konbi draw 0.6.0): player, equalizer and playlist; the folder's other songs are added to the list (up to 11, 25 MB each, 100 MB together). "Simple player" goes back to the browser's own, which is also used if the player page doesn't answer. Video is unchanged.

@@ -541,7 +541,7 @@ checks both.
 Asked by lip: "add a small audio/video player".
 - `.mp3 .m4a .aac .ogg .oga .opus .wav .flac .weba` and `.mp4 .m4v .mov .webm .ogv` are
   previews (F14, F19): the browser's own player, in the reading pane and full size. Nothing
-  starts by itself.
+  starts when a file is opened (F30 for a folder's songs).
 - The bytes come through the proxy like every preview (the key stays on the webmail server),
   so the file is fetched whole before it plays: up to 200 MB, with the progress shown; over
   25 MB only after "Open it here". No streaming.
@@ -551,20 +551,16 @@ Asked by lip: "add a small audio/video player".
   that the button is left out.
 - Checked by `test/preview.test.mjs`, `test/browse.test.mjs` and `test/drive-app.test.mjs`.
 
-### F30 Winamp player for sound (0.48.0, trial towards CORE-1.0RC3)
-Asked by lip: "try an implementation of webamp".
-- Audio files open in Webamp 2.3.1 (Winamp 2 redrawn: player, equalizer, playlist) in the
-  pane and full size; "Simple player" goes back to F29's. Video keeps F29's.
-- Webamp runs in **konbi draw** (0.6.0, `winamp.html`), framed like the PDF viewer, not in the
-  plugin: the webmail's check refuses a plugin with code like Webamp's (`new Function`,
-  `innerHTML`). Songs are handed to the page as bytes (`{konbiwinamp:1}`: `ready`, `load`,
-  `add`, `shown`, `closed`, `failed`). No answer in 10 s, or `failed`: F29's player.
-- The list gets the folder's other songs, those after the opened one first: up to 12 in all,
-  25 MB each, 100 MB together, fetched one at a time (`lib/playlist.js`). Nothing plays by
-  itself. Leaving the file stops the sound; closed with its own ×, it can be opened again.
-- Webamp is MIT; **the Winamp name, interface and default skin aren't covered** (they belong
-  to their rights holders). To be settled before RC3 is tagged or this reaches a customer.
-- Checked: `test/winamp.test.mjs`; the page by infra's `tests/e2e_winamp_page.py`.
+### F30 The folder's songs (0.49.0)
+Asked by lip: "remove webamp, it's not a good choice; choose the lightest, fastest, most
+integrated into the Drive plugin" (it replaces 0.48.0's Winamp player).
+- Under a song: the folder's songs, in the order of Drive's list, the open one marked; not
+  shown for a single song. F29's player, no library, nothing from konbi draw.
+- Choosing a song selects it in Drive (in the pane or full size) and plays it; at its end the
+  next one follows, and playing stops after the last. Opening a file from Drive's list still
+  starts nothing. A browser that refuses to start leaves the player's own button.
+- Only the open song is fetched. A song over 25 MB in the pane still waits for "Open it here".
+- Checked by `test/drive-app.test.mjs`.
 
 ### F25 Several items (0.44.0), no trash (0.45.0)
 - **Deleting** asks once and is for good. 0.44 had a trash; lip had it removed ("not a good
