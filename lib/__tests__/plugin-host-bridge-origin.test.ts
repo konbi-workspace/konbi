@@ -226,10 +226,10 @@ describe('host bookkeeping', () => {
 });
 
 describe('plugin frame permissions', () => {
-  it('may write to the clipboard and use forms, nothing more', () => {
+  it('may write to the clipboard, go full screen and use forms, nothing more', () => {
     const inst = createBackgroundInstance({ plugin: plugin(), code: '', locale: 'en', tier: 'untrusted' });
     try {
-      expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write');
+      expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write; fullscreen');
       expect(inst.iframe.getAttribute('sandbox')?.split(' ').sort()).toEqual(
         process.env.NODE_ENV === 'development' ? ['allow-same-origin', 'allow-scripts'] : ['allow-forms', 'allow-scripts'],
       );
@@ -486,7 +486,7 @@ describe('a privileged frame on the plugin origin', () => {
 
     expect(inst.iframe.src).toBe(`${PLUGIN_ORIGIN}/plugin-sandbox-privileged`);
     expect(inst.iframe.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin');
-    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write; publickey-credentials-get; publickey-credentials-create');
+    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create');
   });
 
   it('answers the frame posting from the plugin origin', async () => {
@@ -525,7 +525,7 @@ describe('a privileged frame on the plugin origin', () => {
     const inst = await privilegedFrame('');
 
     expect(inst.iframe.getAttribute('src')).toBe('/plugin-sandbox-privileged');
-    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write');
+    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write; fullscreen');
     post(inst.iframe.contentWindow, window.location.origin, { type: 'api-request', id: '1', method: 'storage.keys', args: [] });
     await new Promise((r) => setTimeout(r, 0));
     expect(dispatchApiCall).toHaveBeenCalledTimes(1);
@@ -538,6 +538,6 @@ describe('a privileged frame on the plugin origin', () => {
     instances.push(inst);
 
     expect(inst.iframe.getAttribute('src')).toBe('/plugin-sandbox');
-    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write');
+    expect(inst.iframe.getAttribute('allow')).toBe('clipboard-write; fullscreen');
   });
 });

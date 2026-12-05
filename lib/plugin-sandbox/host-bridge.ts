@@ -393,9 +393,10 @@ export class SandboxInstance {
     // stays off. A privileged frame on the plugin origin is cross-origin to
     // the page, so WebAuthn (unlocking a key with a passkey) has to be passed
     // down by name; on the webmail's own origin the frame has it anyway.
+    // konbi: full screen too, for the video player of a plugin's page (Drive).
     this.iframe.setAttribute('allow', this.separateOrigin
-      ? 'clipboard-write; publickey-credentials-get; publickey-credentials-create'
-      : 'clipboard-write');
+      ? 'clipboard-write; fullscreen; publickey-credentials-get; publickey-credentials-create'
+      : 'clipboard-write; fullscreen');
     this.iframe.title = `plugin-${plugin.id}-${initPayload.mode}`;
     this.iframe.style.border = 'none';
     // The frame's document declares the theme's color-scheme (themeSnapshotToCSS).
