@@ -1,7 +1,7 @@
 {
   "name": "konbi-draw",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.2",
   "type": "module",
   "scripts": {
     "build": "vite build"
@@ -13,8 +13,7 @@
     "pdfjs-dist": "4.10.38",
     "@toast-ui/editor": "3.2.2",
     "open-xlsx-editor": "0.9.1",
-    "@fontsource/carlito": "5.3.0",
-    "webamp": "2.3.1"
+    "@fontsource/carlito": "5.3.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
