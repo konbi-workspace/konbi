@@ -49,6 +49,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   editor, its preview, or its details and share links. ↑ and ↓ go through the files, Escape
   closes. On phones a tap opens the file full size. Unsaved changes are asked about before
   you move on. Files up to 200 MB open.
+- **Audio and video:** played in the pane or full size with the browser's own player, up to
+  200 MB; the file is fetched whole first.
 - **Shared folders** (konbi only): drag a team's or project's folder into one of your own
   folders; the others see no change.
 - **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one

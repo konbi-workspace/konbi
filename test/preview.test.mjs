@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { previewKind, canPreview, decodeText, looksBinary, tooBig, imageType } from '../src/lib/preview.js';
+import { previewKind, canPreview, decodeText, looksBinary, tooBig, imageType, mediaType } from '../src/lib/preview.js';
 import { parseRoute, viewPath } from '../src/lib/routes.js';
 import { editorFor, isEditable, markdownName } from '../src/lib/documents.js';
 
@@ -12,6 +12,11 @@ describe('preview', () => {
     expect(previewKind('a.docx')).toBe(null);
     expect(canPreview({ name: 'x.md', isDir: true })).toBe(false);
     expect(imageType('a.svg')).toBe('image/svg+xml');
+    expect(previewKind('song.MP3')).toBe('audio');
+    expect(previewKind('clip.mov')).toBe('video');
+    expect(previewKind('main.ts')).toBe('text');
+    expect(mediaType('clip.mov')).toBe('video/mp4');
+    expect(mediaType('a.opus')).toBe('audio/ogg');
   });
   it('decodes text', () => {
     expect(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, 0x68, 0xc3, 0xa9]))).toBe('hé');

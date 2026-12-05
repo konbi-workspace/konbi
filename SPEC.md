@@ -537,6 +537,20 @@ Done when: a folder three levels down is reachable from the menu without the
 list, the path to the current folder is always unfolded, and `tests/e2e_tree.py`
 checks both.
 
+### F24 Audio and video (0.43.0)
+Asked by lip: "add a small audio/video player".
+- `.mp3 .m4a .aac .ogg .oga .opus .wav .flac .weba` and `.mp4 .m4v .mov .webm .ogv` are
+  previews (F14, F19): the browser's own player, in the reading pane and full size. Nothing
+  starts by itself.
+- The bytes come through the proxy like every preview (the key stays on the webmail server),
+  so the file is fetched whole before it plays: up to 200 MB, with the progress shown; over
+  25 MB only after "Open it here". No streaming.
+- A file the browser can't play (unknown codec, damaged) shows its details and says so.
+- With the player focused, the keys are its own (arrows seek); they don't change file.
+- Full screen for video needs the webmail to allow it to the plugin's frame (konbi38); without
+  that the button is left out.
+- Checked by `test/preview.test.mjs`, `test/browse.test.mjs` and `test/drive-app.test.mjs`.
+
 ## 6. Permissions summary
 
 ```json

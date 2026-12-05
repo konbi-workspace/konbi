@@ -19,8 +19,8 @@ export function position(entries, path) {
 }
 
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'close' };
-// Where these keys already mean something: typing, menus, the divider.
-const TAKEN = 'input,textarea,select,.cm-editor,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="separator"],[role="dialog"]';
+// Where these keys already mean something: typing, a player, menus, the divider.
+const TAKEN = 'input,textarea,select,audio,video,.cm-editor,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="separator"],[role="dialog"]';
 
 /** 'up' | 'down' | 'left' | 'right' | 'close' for a keydown that is ours to use, else null. */
 export function keyIntent(event) {
