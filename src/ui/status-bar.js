@@ -1,17 +1,17 @@
-// Drive's side of the status bar (SPEC F32; the bar itself is shared/photo-editor): the space
-// from konbi's service, what Photos takes, network folders, and what the folder weighs.
-// Without the service, the folder's figures only.
+// Drive's side of the status figures (SPEC F32; the drawing is shared/photo-editor): at the foot
+// of the left menu the space from konbi's service and what Photos takes; under the list, network
+// folders and what the folder weighs. Without the service, the folder's figures only.
 
 import { createElement as h, useEffect, useState } from 'react';
-import { StatusBar, counted } from '../../shared/photo-editor/src/status-bar.js';
+import { StatusBar, UsageFooter, counted } from '../../shared/photo-editor/src/status-bar.js';
 import { formatSize } from '../lib/format.js';
 import { projectsClient } from '../lib/projects.js';
 import { weigh } from '../lib/usage.js';
 
 export { STATUS_HEIGHT } from '../../shared/photo-editor/src/status-bar.js';
 
-/** The person's space, asked again whenever `after` changes; null while unknown. */
-export function useUsage(api, after) {
+/** The person's space, asked again whenever `listing` or `reload` changes; null while unknown. */
+export function useUsage(api, listing, reload) {
   const [usage, setUsage] = useState(null);
   useEffect(() => {
     let live = true;
@@ -23,22 +23,31 @@ export function useUsage(api, after) {
       } catch { /* keep what was shown */ }
     })();
     return () => { live = false; };
-  }, [api, after]);
+  }, [api, listing, reload]);
   return usage;
 }
 
-/** `entries`: the folder's, null when they aren't what is listed (a search, loading).
- * `picked`: the ticked ones. `network`: inside a network folder. `short`: little room. */
-export function DriveStatus({ api, usage, entries = null, picked = [], network = false, short = false }) {
+/** The foot of the left menu. */
+export function DriveUsage({ api, listing, reload }) {
+  const t = api.i18n.t;
+  const usage = useUsage(api, listing, reload);
+  return h(UsageFooter, {
+    api, usage,
+    details: usage ? [
+      usage.photos ? t('status.photos', { size: formatSize(usage.photos, api.i18n.getLocale?.()) }) : null,
+      usage.files != null ? counted(t, 'status.files', usage.files) : null,
+    ].filter(Boolean) : [],
+  });
+}
+
+/** The bar under the list. `entries`: the folder's, null when they aren't what is listed (a
+ * search, loading). `picked`: the ticked ones. `network`: inside a network folder. */
+export function DriveStatus({ api, entries = null, picked = [], network = false }) {
   const t = api.i18n.t;
   const listed = picked.length ? picked : entries;
   const here = listed ? weigh(listed) : null;
   return h(StatusBar, {
-    api, usage, short,
-    details: usage ? [
-      usage.photos ? t('status.photos', { size: formatSize(usage.photos, api.i18n.getLocale?.()) }) : null,
-      usage.files != null ? counted(t, 'status.files', usage.files) : null,
-    ] : [],
+    api,
     notes: network ? [t('status.network')] : [],
     count: here ? here.count : null, picked: picked.length > 0, size: here?.size ?? 0, sizeNote: t('status.sizeNote'),
   });

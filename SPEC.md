@@ -972,18 +972,19 @@ network folder's icon.
 ### F32 Status bar (0.51.0)
 Asked by lip: "add a status bar at the bottom of drive list pane with information about disk
 usage, space used and allowed, that sort of useful feature".
-- Under the list, always in sight: the list scrolls above it.
-- Left: a meter and "used of limit"; with room, also what is free, what Photos takes of a
-  shared space (Admin) and the number of files in all. The tooltip has everything. 90 %:
-  amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure alone.
-- Right: the folder's items and the size of its files (not of what its folders hold); with
-  ticked rows, the selection's. Nothing there during a search.
-- In a network folder: "not counted" (SFTPGo counts neither its files nor their size).
-- Phones and the list beside the pane: the short form. The upload button sits above the bar.
+- The space is at the foot of the left menu (0.52.0, lip: "move the usage part as a footer of
+  the left panel"), in every view; the folders and links scroll above it. A meter, "used of
+  limit", what is free, what Photos takes of a shared space (Admin) and the number of files in
+  all. 90 %: amber, "Almost full"; all of it: red, "Storage full". No limit: the used figure
+  alone. On phones it is in the menu.
+- Under the list, always in sight, the list scrolling above: on the right, the folder's items
+  and the size of its files (not of what its folders hold); with ticked rows, the selection's.
+  Nothing there during a search. The phone's upload button sits above the bar.
+- In a network folder the bar says "not counted" (SFTPGo counts neither its files nor their size).
 - The space comes from konbi's service, `GET /drive/usage` -> {used, quota, files,
   max_files, photos?} (SFTPGo doesn't tell a person's own key), asked again at each new
-  listing. Without the service, the right side only.
-- The bar is Photos' too (0.51.1): `shared/photo-editor/src/status-bar.js`; Drive's part is
+  listing and change. Without the service, no space figures.
+- The bar and the menu's foot are Photos' too (0.51.1): `shared/photo-editor/src/status-bar.js`; Drive's part is
   `ui/status-bar.js`.
 - Checked by `test/usage.test.mjs`, `shared/photo-editor/test/status.test.mjs`, and
   `tests/test_usage.py` in konbi/infra.
