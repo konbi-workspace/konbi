@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0 (2026-12-05)
+
+- **The space used is at the foot of the left menu,** as in Drive: the meter, used and allowed, what is free, how many photos and videos. The bar at the bottom keeps the items listed or selected. On phones the figures are in the menu.
+
 ## 1.7.0 (2026-12-05)
 
 - **A status bar at the bottom,** the same as Drive's: the space used and allowed with a meter (amber from 90 %, red when full), what is free, how many photos and videos in all, and on the right the items listed or selected. The figures are Immich's.

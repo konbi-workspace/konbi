@@ -18,7 +18,7 @@ describe('the bar', () => {
   const { locales } = JSON.parse(readFileSync('manifest.json', 'utf8'));
   const table = { ...locales.en };
   const api = { i18n: { t: (k, v = {}) => (table[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]), addTranslations: (l, s) => { if (l === 'en') Object.assign(table, s); }, getLocale: () => 'en' } };
-  const show = (listed) => renderToStaticMarkup(h(PhotosStatus, { api, immich: {}, after: '', listed }));
+  const show = (listed) => renderToStaticMarkup(h(PhotosStatus, { api, listed }));
   it('says how many are listed or selected', () => {
     expect(show({ count: 1 })).toContain('1 item<');
     expect(show({ count: 3, picked: true })).toContain('3 selected');
