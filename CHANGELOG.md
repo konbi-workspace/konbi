@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.0 (2026-12-05)
+
+- **Photo editor:** "Edit photo" on a picture turns, mirrors, crops by dragging, changes brightness, contrast and saturation, and can make it smaller. "Save a copy" writes `name (edited)` next to the original, which is never changed; a JPEG keeps its camera data (date, place). All in the browser, no library.
+
 ## 0.49.0 (2026-12-05, towards CORE-1.0RC3)
 
 - **Winamp player removed** (0.48.0). Sound plays in the browser's own player again, inside Drive: no library, no page from konbi draw.
