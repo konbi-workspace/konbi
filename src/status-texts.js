@@ -6,7 +6,6 @@ export const STATUS_LOCALES = {
   en: {
     'status.label': "Storage",
     'status.used': "{used} of {quota} used",
-    'status.usedShort': "{used} of {quota}",
     'status.usedOnly': "{used} used",
     'status.free': "{free} free",
     'status.almost': "Almost full",
@@ -19,7 +18,6 @@ export const STATUS_LOCALES = {
   fr: {
     'status.label': "Espace de stockage",
     'status.used': "{used} utilisés sur {quota}",
-    'status.usedShort': "{used} sur {quota}",
     'status.usedOnly': "{used} utilisés",
     'status.free': "{free} libres",
     'status.almost': "Presque plein",
@@ -32,7 +30,6 @@ export const STATUS_LOCALES = {
   de: {
     'status.label': "Speicherplatz",
     'status.used': "{used} von {quota} belegt",
-    'status.usedShort': "{used} von {quota}",
     'status.usedOnly': "{used} belegt",
     'status.free': "{free} frei",
     'status.almost': "Fast voll",

@@ -1,7 +1,8 @@
 # konbi-photo-editor
 
 What konbi's webmail plugins Drive and Photos share: first the photo editor (hence the
-name), and the status bar under their lists.
+name), and what they show about space and
+contents (the figures at the foot of the left menu, the bar under their lists).
 
 The photo editor of konbi's webmail plugins Drive (`bulwark-sftpgo`) and Photos
 (`bulwark-immich`): turn, mirror, crop by dragging, brightness, contrast, saturation, a
@@ -40,7 +41,7 @@ plugin. The tests run inside the plugins, whose Vitest `include` has
 - `src/exif.js`: a JPEG copy keeps its camera data
 - `src/editor.js`: the editor's interface
 - `src/locales.js`: its texts
-- `src/status-bar.js`: the status bar; `src/usage.js`, `src/size.js` its figures,
+- `src/status-bar.js`: the status bar and the left menu's space footer; `src/usage.js`, `src/size.js` its figures,
   `src/status-texts.js` its texts
 - `src/texts.js`: how a shared part registers its texts
 
