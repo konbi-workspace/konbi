@@ -343,6 +343,12 @@ Drive searches a whole Drive by name through konbi's service (`GET /drive/search
 seconds at most and 200 results. The person's own files and shared folders are searched, not
 network folders (another server holds them) or the trash. File contents aren't read.
 
+## Drive's status bar
+
+The space used and allowed under Drive's list comes from `GET /drive/usage`
+(`sftpgo-hooks/usage.py`): SFTPGo's own counts for the signed-in person, which their key
+can't ask it for, and what Photos holds where Admin shares one space between the two.
+
 ## DNS records
 
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
