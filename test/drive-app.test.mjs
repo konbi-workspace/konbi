@@ -116,12 +116,12 @@ describe('Drive', () => {
   it('has the folder\'s figures under the list, and the space with konbi\'s service', async () => {
     start('', { usage: { used: 950, quota: 1000, files: 3 } });
     await waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('95'));
-    expect(screen.getByTestId('drive-space').textContent).toContain('status.almost');
-    await waitFor(() => expect(screen.getByTestId('drive-count').textContent).toContain('status.items'));
+    expect(screen.getByTestId('status-space').textContent).toContain('Almost full');
+    await waitFor(() => expect(screen.getByTestId('status-count').textContent).toContain('3 items'));
   });
   it('has the folder\'s figures alone without the service', async () => {
     start('');
-    await waitFor(() => expect(screen.getByTestId('drive-count').textContent).toContain('status.items'));
+    await waitFor(() => expect(screen.getByTestId('status-count').textContent).toContain('3 items'));
     expect(screen.queryByRole('progressbar')).toBe(null);
   });
   it('opens the photo editor on a picture, and leaves it without a question when nothing changed', async () => {

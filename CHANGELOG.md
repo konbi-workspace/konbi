@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.1 (2026-12-05)
+
+- **The status bar is shared with Photos:** its drawing, texts and sizes now live in `shared/photo-editor`. Nothing changes in use.
+
 ## 0.51.0 (2026-12-05)
 
 - **A status bar under the list:** the space used and allowed, with a meter that turns amber at 90 % and red when full, what is free, what Photos takes of a shared space and how many files there are in all; on the right, the items in the folder (or the selection) and the size of their files. Phones and the narrow list beside the pane show the short form. Needs konbi's service with `/drive/usage`; without it, the folder's figures only.
