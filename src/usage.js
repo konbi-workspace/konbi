@@ -7,5 +7,5 @@ export function fill(usage) {
   if (quota <= 0) return null;
   const used = Math.max(0, Number(usage.used) || 0);
   const ratio = used / quota;
-  return { percent: Math.min(100, ratio * 100), free: Math.max(0, quota - used), level: ratio >= 1 ? 'full' : ratio >= 0.9 ? 'almost' : 'ok' };
+  return { percent: Math.min(100, ratio * 100), level: ratio >= 1 ? 'full' : ratio >= 0.9 ? 'almost' : 'ok' };
 }

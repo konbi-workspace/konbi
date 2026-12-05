@@ -26,7 +26,6 @@ export function UsageFooter({ api, usage, details = [] }) {
   const space = fill(usage);
   const used = space ? t('status.used', { used: bytes(usage.used), quota: bytes(usage.quota) }) : t('status.usedOnly', { used: bytes(usage.used) });
   const level = space && space.level !== 'ok' ? t(`status.${space.level}`) : '';
-  const more = [space ? t('status.free', { free: bytes(space.free) }) : null, ...details].filter(Boolean);
 
   return h('div', { 'data-testid': 'status-space', style: { flex: 'none', display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 14px 12px', borderTop: '1px solid var(--color-border)', color: 'var(--color-muted-foreground)', fontSize: 12, lineHeight: '16px', overflowWrap: 'anywhere' } },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, color: space?.level === 'full' ? COLOR.full : 'var(--color-foreground)' } },
@@ -36,11 +35,11 @@ export function UsageFooter({ api, usage, details = [] }) {
       style: { height: 6, borderRadius: 3, background: 'var(--color-muted)', overflow: 'hidden' } },
       h('div', { style: { width: `${space.percent}%`, minWidth: usage.used > 0 ? 3 : 0, height: '100%', background: COLOR[space.level] } })) : null,
     level ? h('div', { style: { color: COLOR[space.level], fontWeight: 600 } }, level) : null,
-    more.map((line) => h('div', { key: line }, line)));
+    details.map((line) => h('div', { key: line }, line)));
 }
 
 /**
- * The bar under a list. `notes`: about what is listed.
+ * The bar under a list. `notes`: on its left, about what is listed or all there is.
  * `count`: the items listed, or selected with `picked`; null: none to tell of.
  * `size`: their bytes, where known; `sizeNote` explains it.
  */

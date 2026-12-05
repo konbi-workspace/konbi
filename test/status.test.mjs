@@ -5,10 +5,10 @@ import { STATUS_LOCALES } from '../src/status-texts.js';
 import { fill } from '../src/usage.js';
 
 describe('how full', () => {
-  it('says what is used and left, and when to warn', () => {
-    expect(fill({ used: 25, quota: 100 })).toEqual({ percent: 25, free: 75, level: 'ok' });
+  it('says how full it is, and when to warn', () => {
+    expect(fill({ used: 25, quota: 100 })).toEqual({ percent: 25, level: 'ok' });
     expect(fill({ used: 90, quota: 100 }).level).toBe('almost');
-    expect(fill({ used: 130, quota: 100 })).toEqual({ percent: 100, free: 0, level: 'full' });
+    expect(fill({ used: 130, quota: 100 })).toEqual({ percent: 100, level: 'full' });
   });
   it('has nothing to fill without a limit', () => {
     expect(fill({ used: 5, quota: 0 })).toBe(null);
