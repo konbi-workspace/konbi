@@ -1,6 +1,8 @@
 // The editor's own texts, so no plugin repeats them in its manifest: registered with the
 // host the first time a plugin asks for them. Keys start with `photo.`.
 
+import { textsFor } from './texts.js';
+
 export const LOCALES = {
   en: {
     'photo.edit': "Edit photo",
@@ -73,13 +75,5 @@ export const LOCALES = {
   },
 };
 
-const registered = new WeakSet();
-
 /** The host's `t`, with the editor's texts known to it. */
-export function photoText(api) {
-  if (!registered.has(api.i18n)) {
-    for (const [locale, strings] of Object.entries(LOCALES)) api.i18n.addTranslations(locale, strings);
-    registered.add(api.i18n);
-  }
-  return api.i18n.t;
-}
+export const photoText = textsFor(LOCALES);
