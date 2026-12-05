@@ -983,7 +983,10 @@ usage, space used and allowed, that sort of useful feature".
 - The space comes from konbi's service, `GET /drive/usage` -> {used, quota, files,
   max_files, photos?} (SFTPGo doesn't tell a person's own key), asked again at each new
   listing. Without the service, the right side only.
-- Checked by `test/usage.test.mjs`, and `tests/test_usage.py` in konbi/infra.
+- The bar is Photos' too (0.51.1): `shared/photo-editor/src/status-bar.js`; Drive's part is
+  `ui/status-bar.js`.
+- Checked by `test/usage.test.mjs`, `shared/photo-editor/test/status.test.mjs`, and
+  `tests/test_usage.py` in konbi/infra.
 
 ## Credits and source code (0.39.0)
 

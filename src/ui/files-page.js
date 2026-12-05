@@ -32,7 +32,7 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
 import { isInside } from '../lib/projects.js';
-import { STATUS_HEIGHT, StatusBar, useUsage } from './status-bar.js';
+import { STATUS_HEIGHT, DriveStatus, useUsage } from './status-bar.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
@@ -465,7 +465,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
 
   // The same elements with and without the pane, so opening it keeps the list as it was.
   // The list scrolls above the status bar, which stays in sight (F32).
-  const statusBar = h(StatusBar, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork, short: narrow || !!paneFile });
+  const statusBar = h(DriveStatus, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork, short: narrow || !!paneFile });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
     h('div', { key: 'list', style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
       h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),
