@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 (2026-12-05)
+
+- **The number of photos and videos is back in the bar under the view,** on the right pane. The foot of the left menu keeps the meter, used and allowed, and no longer says what is free.
+
 ## 1.8.0 (2026-12-05)
 
 - **The space used is at the foot of the left menu,** as in Drive: the meter, used and allowed, what is free, how many photos and videos. The bar at the bottom keeps the items listed or selected. On phones the figures are in the menu.
