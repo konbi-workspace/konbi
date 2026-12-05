@@ -7,12 +7,13 @@ import { Breadcrumbs, Button, EmptyState, Icon, List, ListRow, Loading, SearchIn
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
-import { useState as useDropState } from 'react';
+import { useMemo, useState as useDropState } from 'react';
+import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { errorText } from '../lib/errors.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
 /** The listing of the folder at `path`, with a filter. */
-export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
+export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = DEFAULT_SORT }) {
   const locale = api.i18n.getLocale?.();
   const [filter, setFilter] = useState('');
   const [state, setState] = useState({ loading: true, entries: [], error: null });
@@ -42,7 +43,8 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError }) {
   }, [client, path, reloadKey, retry]);
 
   const q = filter.trim().toLowerCase();
-  const shown = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
+  const matching = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
+  const shown = useMemo(() => sortList(matching, sort, locale), [state.entries, q, sort.key, sort.desc, locale]);
   return { ...state, shown, filter, setFilter, reload: () => setRetry((n) => n + 1) };
 }
 
@@ -71,7 +73,7 @@ const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { di
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
@@ -92,6 +94,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       const isSelected = selected?.has(entry.path) ?? false;
       const off = !entry.isDir && (mode === 'folder' || isDisabled?.(entry));
       const tickable = mode === 'files' && !entry.isDir && !off;
+      const markable = !!onMark;                        // Files page: tick several (F25)
       const item = h(ListRow, {
         title: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
@@ -99,10 +102,10 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
-        selected: isSelected,
+        selected: isSelected || !!marked?.has(entry.path),
         disabled: off,
-        checked: tickable ? isSelected : undefined,
-        onCheck: tickable ? () => onToggle?.(entry) : undefined,
+        checked: markable ? !!marked?.has(entry.path) : tickable ? isSelected : undefined,
+        onCheck: markable ? () => onMark(entry) : tickable ? () => onToggle?.(entry) : undefined,
         onClick: () => {
           if (entry.isDir) { onNavigate(entry.path); return; }
           if (tickable || (mode === 'manage' && !off)) onToggle?.(entry);

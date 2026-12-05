@@ -14,8 +14,9 @@ import { RequestDialog } from './request-dialog.js';
 import { UploadDialog } from './upload-dialog.js';
 import { ImageDialog } from './image-dialog.js';
 import { ShrinkDialog } from './shrink-dialog.js';
+import { FolderDialog } from './folder-dialog.js';
 
-const VIEWS = { picker: PickerDialog, save: SaveDialog, share: ShareDialog, offload: OffloadDialog, request: RequestDialog, upload: UploadDialog, image: ImageDialog, shrink: ShrinkDialog };
+const VIEWS = { picker: PickerDialog, save: SaveDialog, share: ShareDialog, offload: OffloadDialog, request: RequestDialog, upload: UploadDialog, image: ImageDialog, shrink: ShrinkDialog, folder: FolderDialog };
 
 /** Not connected (or the key stopped working): say so, offer Connect, keep Cancel in the footer. */
 export function ConnectionDialogBody({ api, connection: c, onCancel }) {

@@ -1,3 +1,4 @@
+import { fakeDrive } from '../test-utils/fake-drive.mjs';
 import { describe, expect, it } from 'vitest';
 import { fakeApi } from '../test-utils/fake-api.mjs';
 import { createClient, BUFFERED_LIMIT } from '../src/lib/client.js';
@@ -122,18 +123,18 @@ describe('Files page helpers', () => {
     expect(await renameEntry(api, createClient(api, O), { path: '/a/old.txt', name: 'old.txt' })).toBe('/a/new.txt');
     expect(api.calls('proxy.fetch').at(-1).args[1]).toBe('https://f/api/v2/user/file-actions/move?path=%2Fa%2Fold.txt&target=%2Fa%2Fnew.txt');
   });
-  it('deletes only after confirmation, files and folders on their own endpoint', async () => {
+  it('moves to the trash, and only after confirmation', async () => {
     let yes = false;
-    const api = sftpgo([], { 'ui.confirm': async () => yes });
+    const drive = fakeDrive({ '/x.txt': 'x', '/D': null });
+    const api = fakeApi({ handlers: drive.handlers({ 'ui.confirm': async () => yes }) });
     const c = createClient(api, O);
     expect(await deleteEntry(api, c, { path: '/x.txt', name: 'x.txt' })).toBe(false);
     expect(api.calls('proxy.fetch')).toHaveLength(0);
     yes = true;
     await deleteEntry(api, c, { path: '/x.txt', name: 'x.txt' });
     await deleteEntry(api, c, { path: '/D', name: 'D', isDir: true });
-    expect(api.calls('proxy.fetch').map((x) => [x.args[2].method, x.args[1]])).toEqual([
-      ['DELETE', 'https://f/api/v2/user/files?path=%2Fx.txt'], ['DELETE', 'https://f/api/v2/user/dirs?path=%2FD'],
-    ]);
+    expect(drive.paths().filter((p) => p.endsWith('/files/x.txt') || p.endsWith('/files/D'))).toHaveLength(2);
+    expect(drive.items.has('/x.txt') || drive.items.has('/D')).toBe(false);
   });
   it('never downloads pages or programs', () => {
     expect(canDownload({ name: 'a.pdf', size: 1 })).toBe(true);

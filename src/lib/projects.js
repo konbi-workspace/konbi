@@ -24,6 +24,8 @@ export async function projectsClient(api) {
     folderState: (path) => get(`/project-folder?path=${encodeURIComponent(path)}`),
     folders: () => get('/project-folders'),
     shared: () => get('/drive/shared'),
+    // Search by name across Drive (F28): {results: [{path, name, dir, size, modified}], more}.
+    search: (q) => get(`/drive/search?q=${encodeURIComponent(q)}`),
     mounts: () => get('/drive/mounts'),
     // Network folders (F23): {path, fingerprints} when added, else {error}.
     async addMount(mount) {

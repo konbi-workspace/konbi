@@ -13,13 +13,15 @@ function server(files, service = {}) {
     'proxy.accounts': async () => (service ? [{ credentialId: 'projects', connected: true, origin: 'https://k/' }] : []),
     'proxy.fetch': async (credential, url) => {
       if (credential !== 'projects') return res(files);
+      if (url === 'https://k/drive/mounts') return res(200, service.mounts || []);
       if (url === 'https://k/drive/shared') return res(200, service.shared || []);
       if (url === 'https://k/drive/move') return service.reason ? res(409, { error: service.reason }) : res(200, { ok: true });
       return res(404);
     },
   } });
 }
-const serviceCalls = (api) => api.calls('proxy.fetch').filter((c) => c.args[0] === 'projects');
+// (Every move first asks for the network folders, which stay where they are.)
+const serviceCalls = (api) => api.calls('proxy.fetch').filter((c) => c.args[0] === 'projects' && !c.args[1].endsWith('/drive/mounts'));
 const move = (api) => moveItem(api, createClient(api, O), '/Villa', '/Projets/Villa');
 
 describe('moving shared folders', () => {

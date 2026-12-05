@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.44.0 (2026-12-05)
+
+- **Trash:** deleting moves a file or folder to Trash (in the menu), where it can be restored for 30 days or deleted for good. It counts towards your storage. Deletions through WebDAV are still permanent.
+- **Select several items:** tick files and folders, then move, copy, duplicate, zip, share (one link), download or delete them together. Dragging a ticked row takes the others along.
+- **Upload folders:** a button, or drop them on the upload area; what is inside keeps its place. Up to 2000 files a folder.
+- **Search all of Drive** by name (menu, or under the filter box). Needs konbi's stack; network folders and file contents aren't searched.
+- **Sort** by name, date or size; **Duplicate**, **Copy to…** and **Move to…** in a file's menu. Moving never writes over a file: a taken name gets " (2)", and renaming onto an existing name is refused.
+- Fixed: files and folders whose name starts with a dot had a wrong path, so they didn't open or delete properly.
+- A network folder can't be moved (the file server would have emptied it at the source).
+
 ## 0.43.1 (2026-12-05)
 
 - Fixed: a network folder's icon has the same colour in the file list as in the menu, and the size of the other folders.

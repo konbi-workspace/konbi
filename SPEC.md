@@ -537,7 +537,7 @@ Done when: a folder three levels down is reachable from the menu without the
 list, the path to the current folder is always unfolded, and `tests/e2e_tree.py`
 checks both.
 
-### F24 Audio and video (0.43.0)
+### F29 Audio and video (0.43.0)
 Asked by lip: "add a small audio/video player".
 - `.mp3 .m4a .aac .ogg .oga .opus .wav .flac .weba` and `.mp4 .m4v .mov .webm .ogv` are
   previews (F14, F19): the browser's own player, in the reading pane and full size. Nothing
@@ -550,6 +550,42 @@ Asked by lip: "add a small audio/video player".
 - Full screen for video needs the webmail to allow it to the plugin's frame (konbi38); without
   that the button is left out.
 - Checked by `test/preview.test.mjs`, `test/browse.test.mjs` and `test/drive-app.test.mjs`.
+
+### F25 Trash and several items (0.44.0)
+Asked by lip: "do 1 to 5".
+- **Deleting** (file, folder, several) moves to the trash: `/.konbi-trash/<time>-<random>/`
+  in the person's own files, with `info.json` (where it was) and `files/<name>`. The folder
+  isn't listed anywhere in Drive. The file server moves it there from shared and network
+  folders too; what comes from a shared folder is then only in the deleter's trash, and it
+  counts towards their storage.
+- **Trash** (`~trash`, menu): restore (to its place, remade if gone; a taken name gets
+  " (2)"), delete permanently, empty. Items older than 30 days are deleted when Drive is
+  opened (at most once a day) or the trash is shown: nothing runs on the server.
+- When there is no room (or the file server fails to carry it over), deleting permanently is
+  offered after a second question.
+- Not covered: WebDAV and other ways into the files delete for good.
+- **Several items:** a checkbox on each row; the bar then has Move to, Copy to, Delete and a
+  menu (Duplicate, Compress to zip, one share link, Download as zip, Select all). One failure
+  doesn't stop the others; it is named. Dragging a ticked row moves all ticked.
+- **Never moved or deleted:** a shared folder or one holding it (the file server refuses), and
+  a network folder: SFTPGo 2.7.6 **would** move it, carrying everything off the other server.
+  The plugin refuses, and refuses every move while konbi's service doesn't answer.
+
+### F26 Copy, move, sort (0.44.0)
+- Duplicate, Copy to and Move to (a folder dialog) use SFTPGo's copy and move. Nothing is
+  written over; Rename onto an existing name is refused.
+- Sort: name, date or size, either way; folders first; remembered (plugin storage). The pane's
+  and the full view's previous and next follow it.
+
+### F27 Folder upload (0.44.0)
+- "Choose a folder" or a drop on the upload area. The top folder gets a free name; inside,
+  names and empty folders are kept; `.DS_Store` and `Thumbs.db` are skipped, files over
+  100 MB left out and counted. At most 2000 files a folder. Retry goes on where it stopped.
+
+### F28 Search all of Drive (0.44.0)
+- `~search`, from the menu or under the filter box: names in the person's own and shared
+  folders (konbi's `GET /drive/search`, infra `sftpgo-hooks/search.py`). Network folders,
+  file contents and the trash aren't searched. 200 results at most.
 
 ## 6. Permissions summary
 

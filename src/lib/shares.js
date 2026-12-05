@@ -53,7 +53,7 @@ export async function shareEntries(client, entries, options) {
   const links = [];
   for (const entry of entries) {
     const { id, url } = await client.createShare({
-      paths: [entry.path], name: shareName(entry.name ?? baseName(entry.path)), description: 'Created from Bulwark Mail', password, expiresAt,
+      paths: entry.paths ?? [entry.path], name: shareName(entry.name ?? baseName(entry.path)), description: 'Created from Bulwark Mail', password, expiresAt,
     });
     links.push({
       id, url, name: entry.name ?? baseName(entry.path), size: entry.isDir ? 0 : Number(entry.size) || 0,

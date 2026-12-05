@@ -16,6 +16,7 @@ export const DOWNLOAD_LIMIT = 200 * 1024 * 1024;
 export const PIECE = 16 * 1024 * 1024;
 /** Largest upload through the proxy (its request body limit). SFTPGo's REST API has no chunked upload. */
 export const UPLOAD_LIMIT = 100 * 1024 * 1024;
+const TRASH_FOLDER = '/.konbi-trash';              // trash.js
 const DIR_BIT = 2147483648; // Go's fs.ModeDir
 const SYMLINK_BIT = 134217728; // fs.ModeSymlink
 
@@ -56,9 +57,13 @@ export function toEntry(dir, raw) {
   const mode = Number(raw.mode) || 0;
   const isDir = (mode & DIR_BIT) !== 0;
   const modified = Date.parse(raw.last_modified ?? '');
+  // The name as it is, a leading dot too: joinPath is for names about to be made.
+  let path;
+  try { path = normalizePath(`${dir}/${raw.name}`); } catch { return null; }
+  if (raw.name.includes('/')) return null;
   return {
     name: raw.name,
-    path: joinPath(dir, raw.name),
+    path,
     isDir,
     isLink: (mode & SYMLINK_BIT) !== 0,
     size: isDir ? 0 : Number(raw.size) || 0,
@@ -92,7 +97,8 @@ export function createClient(api, origin, opts = {}) {
         const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
         const data = parseJson(res.body);
         if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
-        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter(Boolean), locale);
+        // The trash (trash.js) is not one of the person's folders to browse.
+        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e && e.path !== TRASH_FOLDER), locale);
       })();
       listings.set(key, { at: now(), promise });
       promise.catch(() => { if (listings.get(key)?.promise === promise) listings.delete(key); });
@@ -194,6 +200,14 @@ export function createClient(api, origin, opts = {}) {
       listings.clear(); cache.clear();
       const from = normalizePath(path); const to = normalizePath(target);
       await sftpgoRequest(api, `${base}/file-actions/move?path=${encodeURIComponent(from)}&target=${encodeURIComponent(to)}`, { method: 'POST', responseType: 'text' }, opts);
+      return to;
+    },
+
+    /** Copies a file or folder to the full path `target`. */
+    async copy(path, target) {
+      listings.clear(); cache.clear();
+      const from = normalizePath(path); const to = normalizePath(target);
+      await sftpgoRequest(api, `${base}/file-actions/copy?path=${encodeURIComponent(from)}&target=${encodeURIComponent(to)}`, { method: 'POST', responseType: 'text' }, opts);
       return to;
     },
 

@@ -1,0 +1,138 @@
+// Several items at once (SPEC F25): the ticked rows of the file list, the bar that takes the
+// list's place of buttons while some are ticked, and what it does with them.
+
+import { createElement as h, useEffect, useMemo, useState } from 'react';
+import { Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { DOWNLOAD_LIMIT } from '../lib/client.js';
+import { SftpgoError, errorFromException, errorText } from '../lib/errors.js';
+import { canDownload, downloadToComputer } from '../lib/files.js';
+import { hasUnsaved } from '../lib/leave.js';
+import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
+import { KEEP_DAYS, trashEntry } from '../lib/trash.js';
+import { NewMenu } from './new-menu.js';
+
+/** The ticked rows of the folder on screen; leaving the folder unticks them. */
+export function useSelection(folder, entries) {
+  const [paths, setPaths] = useState(() => new Set());
+  useEffect(() => { setPaths(new Set()); }, [folder]);
+  const picked = useMemo(() => entries.filter((e) => paths.has(e.path)), [entries, paths]);
+  return {
+    picked,
+    marked: new Set(picked.map((e) => e.path)),
+    toggle: (entry) => setPaths((s) => { const n = new Set(s); if (!n.delete(entry.path)) n.add(entry.path); return n; }),
+    all: (list) => setPaths(new Set(list.map((e) => e.path))),
+    clear: () => setPaths(new Set()),
+  };
+}
+
+/** Ask for a folder to copy or move into; null when cancelled. */
+export async function chooseFolder(api, verb, entries, start) {
+  const t = api.i18n.t;
+  const result = await api.ui.openDialog({
+    title: t(`${verb}.title`, { name: entries.length === 1 ? entries[0].name : t('select.count', { count: entries.length }) }),
+    slot: 'plugin-dialog', width: 560, extraProps: { view: 'folder', verb, start, items: entries.map((e) => ({ path: e.path, isDir: !!e.isDir })) },
+  });
+  return typeof result?.folder === 'string' ? result.folder : null;
+}
+
+export function useBulkActions({ api, client, connection, folder, changed, moved = () => {} }) {
+  const t = api.i18n.t;
+  const [busy, setBusy] = useState(null);
+  const fail = (err) => { if (err?.code === 'cancelled') return; connection.report?.(err); api.toast.error(errorText(t, err)); };
+  const run = async (kind, fn) => {
+    setBusy(kind);
+    try { await fn(); } catch (err) { fail(err); } finally { setBusy(null); changed(); }
+  };
+  const unsaved = () => { if (!hasUnsaved()) return false; api.toast.error(t('pane.saveFirst')); return true; };
+  /** One message for the lot: what was done, and the first that wasn't. */
+  const tell = ({ done, failed }, key, vars = {}) => {
+    if (done) api.toast.success(t(key, { count: done, ...vars }));
+    if (!failed.length) return;
+    connection.report?.(failed[0].error);
+    api.toast.error(t('select.failed', { name: failed[0].entry.name, message: errorText(t, failed[0].error), count: failed.length }));
+  };
+  const nameOf = (path) => (path === '/' ? t('browser.home') : path.split('/').pop());
+
+  const moveTo = async (entries, to) => {
+    if (unsaved()) return false;
+    await run('move', async () => {
+      const result = await forEachEntry(entries, (e) => moveInto(api, client, e, to));
+      moved(entries);
+      tell(result, 'select.moved', { folder: nameOf(to) });
+    });
+    return true;
+  };
+  return {
+    busy,
+    moveTo,
+    async move(entries) { if (unsaved()) return; const to = await chooseFolder(api, 'move', entries, folder); if (to !== null) await moveTo(entries, to); },
+    async copy(entries) {
+      const to = await chooseFolder(api, 'copy', entries, folder);
+      if (to === null) return;
+      await run('copy', async () => tell(await forEachEntry(entries, (e) => copyInto(client, e, to)), 'select.copied', { folder: nameOf(to) }));
+    },
+    duplicate: (entries) => run('duplicate', async () => tell(await forEachEntry(entries, (e) => copyInto(client, e, folder)), 'select.duplicated')),
+    zip: (entries) => run('zip', async () => {
+      const bytes = await client.zip(entries.map((e) => e.path));
+      const dest = await freePath(client, folder, `${t('select.archive')}.zip`);
+      await client.upload(dest, bytes);
+      api.toast.success(t('zip.made', { name: dest.split('/').pop() }));
+    }),
+    download: (entries) => run('download', async () => {
+      if (entries.length === 1 && canDownload(entries[0])) { await downloadToComputer(api, client, entries[0]); return; }
+      const total = entries.reduce((sum, e) => sum + (Number(e.size) || 0), 0);
+      if (total > DOWNLOAD_LIMIT) throw new SftpgoError('too_large', { detail: t('select.count', { count: entries.length }) });
+      const content = await client.zip(entries.map((e) => e.path));
+      try { await api.ui.downloadFile({ content, filename: `${t('select.archive')}.zip`, contentType: 'application/zip' }); }
+      catch (err) { throw errorFromException(err); }
+    }),
+    share: (entries) => run('share', async () => {
+      const result = await api.ui.openDialog({
+        title: t('share.title', { name: t('select.count', { count: entries.length }) }), slot: 'plugin-dialog', width: 520,
+        extraProps: { view: 'share', paths: entries.map((e) => e.path), name: t('select.count', { count: entries.length }) },
+      });
+      if (result?.id) api.toast.success(t('share.made'));
+    }),
+    async trash(entries) {
+      if (unsaved()) return;
+      const ok = await api.ui.confirm({
+        title: t('select.trashTitle', { count: entries.length }), message: t('select.trashText', { days: KEEP_DAYS }),
+        confirmLabel: t('trash.move'), cancelLabel: t('common.cancel'), danger: true,
+      });
+      if (!ok) return;
+      await run('trash', async () => {
+        const result = await forEachEntry(entries, (e) => trashEntry(api, client, e));
+        moved(entries);
+        tell(result, 'select.trashed');
+      });
+    },
+  };
+}
+
+/** `small`: icons only; `slim`: the list is beside the pane or on a phone. */
+export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false }) {
+  const t = api.i18n.t;
+  const { picked } = selection;
+  const busy = actions.busy;
+  const button = (key, icon, label, onClick, compact = small) => h(ToolbarButton, { key, icon, label: t(label), compact, busy: busy === key, disabled: !!busy, onClick });
+  return h(Toolbar, null,
+    lead,
+    h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: selection.clear }),
+    h('span', { 'data-testid': 'selected-count', style: { whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium' }, slim ? String(picked.length) : t('select.count', { count: picked.length }))),
+    h(ToolbarSpacer, null),
+    button('move', 'folder-symlink', 'select.move', () => void actions.move(picked)),
+    slim ? null : button('copy', 'copy', 'select.copy', () => void actions.copy(picked)),
+    button('trash', 'trash', 'files.delete', () => void actions.trash(picked)),
+    h(NewMenu, {
+      label: t('select.more'),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      items: [
+        ...(slim ? [{ id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void actions.copy(picked) }] : []),
+        { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void actions.duplicate(picked) },
+        { id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void actions.zip(picked) },
+        { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void actions.share(picked) },
+        { id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void actions.download(picked) },
+        ...(picked.length < shown.length ? [{ id: 'all', icon: 'square-check', label: t('select.all'), separated: true, onSelect: () => selection.all(shown) }] : []),
+      ],
+    }));
+}

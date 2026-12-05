@@ -4,7 +4,8 @@
 import { DOWNLOAD_LIMIT } from './client.js';
 import { SftpgoError, errorFromException, mailError } from './errors.js';
 import { attachable, mimeType } from './attach.js';
-import { cleanName, joinPath, parentPath } from './paths.js';
+import { baseName, cleanName, joinPath, parentPath } from './paths.js';
+import { KEEP_DAYS, trashEntry } from './trash.js';
 import { moveItem, removeItem } from './shared.js';
 
 // What api.ui.downloadFile refuses: programs, scripts, pages a browser would open.
@@ -46,18 +47,36 @@ export async function renameEntry(api, client, entry) {
   });
   const raw = String(answer?.name ?? '').trim();
   if (!raw || raw === entry.name) return null;
-  return moveItem(api, client, entry.path, joinPath(parentPath(entry.path), cleanName(raw)));
+  const to = joinPath(parentPath(entry.path), cleanName(raw));
+  // The file server would write over a file of that name.
+  const others = (await client.names(parentPath(entry.path))).filter((n) => n !== entry.name);
+  if (others.includes(baseName(to))) throw new SftpgoError('exists');
+  return moveItem(api, client, entry.path, to);
 }
 
-/** Confirm, then delete. Resolves to true when deleted. */
+/** Confirm, then move to the trash. Resolves to true when the entry is gone. */
 export async function deleteEntry(api, client, entry) {
   const t = api.i18n.t;
   const ok = await api.ui.confirm({
     title: t(entry.isDir ? 'files.deleteFolderTitle' : 'files.deleteTitle', { name: entry.name }),
-    message: t(entry.isDir ? 'files.deleteFolderText' : 'files.deleteText'),
-    confirmLabel: t('files.delete'), cancelLabel: t('common.cancel'), danger: true,
+    message: t(entry.isDir ? 'files.deleteFolderText' : 'files.deleteText', { days: KEEP_DAYS }),
+    confirmLabel: t('trash.move'), cancelLabel: t('common.cancel'), danger: true,
   });
   if (!ok) return false;
-  await removeItem(api, client, entry);
+  try {
+    await trashEntry(api, client, entry);
+  } catch (err) {
+    // No room, or the file server couldn't carry it over: deleting for good is the way out.
+    if (!CANT_KEEP.has(err?.code)) throw err;
+    const anyway = await api.ui.confirm({
+      title: t('trash.failedTitle', { name: entry.name }), message: t('trash.failedText'),
+      confirmLabel: t('trash.forever'), cancelLabel: t('common.cancel'), danger: true,
+    });
+    if (!anyway) return false;
+    await removeItem(api, client, entry);
+  }
   return true;
 }
+
+const CANT_KEEP = new Set(['quota', 'server']);
+

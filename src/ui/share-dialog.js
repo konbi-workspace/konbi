@@ -7,7 +7,7 @@ import { defaultShareOptions, shareEntries } from '../lib/shares.js';
 import { CopyField } from './copy-field.js';
 import { ShareOptions, shareOptionsValid } from './share-options.js';
 
-export function ShareDialog({ api, client, onResult, report, path, name, isDir }) {
+export function ShareDialog({ api, client, onResult, report, path, paths = null, name, isDir }) {
   const t = api.i18n.t;
   const [options, setOptions] = useState(() => defaultShareOptions());
   const [busy, setBusy] = useState(false);
@@ -17,7 +17,8 @@ export function ShareDialog({ api, client, onResult, report, path, name, isDir }
   const create = async () => {
     setBusy(true); setError(null);
     try {
-      const [made] = await shareEntries(client, [{ path, name, isDir }], options);
+      // Several items: one link to all of them.
+      const [made] = await shareEntries(client, [paths ? { path: paths[0], paths, name } : { path, name, isDir }], options);
       setLink(made);
     } catch (err) {
       report?.(err); setError(err);
@@ -33,7 +34,7 @@ export function ShareDialog({ api, client, onResult, report, path, name, isDir }
       h(DialogButtons, { buttons: [{ id: 'close', label: t('common.close'), variant: 'primary' }], onClick: () => onResult({ id: link.id, url: link.url }) }));
   }
   return h(Stack, { gap: 4 },
-    h(Text, null, t(isDir ? 'share.introFolder' : 'share.intro', { name })),
+    h(Text, null, t(paths ? 'share.introMany' : isDir ? 'share.introFolder' : 'share.intro', { name })),
     h(ShareOptions, { api, value: options, onChange: setOptions, inMessage: false }),
     error ? h(Alert, { tone: 'danger', icon: 'alert-triangle' }, errorText(t, error)) : null,
     h(DialogButtons, {
