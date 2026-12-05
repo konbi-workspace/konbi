@@ -1,12 +1,16 @@
 // The viewer (SPEC F2): full screen over the app. A picture's "preview" size; a video
 // under 25 MB (the proxy's buffered limit) as a blob. Arrows and swipe for previous /
 // next; keys ←, →, Esc, F (favorite), I (info), Delete. Toolbar: favorite, info,
-// add to album, share, download, archive, delete (or restore in the trash).
+// edit (F17), add to album, share, download, archive, delete (or restore in the trash).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Icon, Text } from '@plugin-host/ui';
 import { MAX_BUFFERED_BYTES } from '../lib/immich.js';
 import { formatBytes } from '../lib/format.js';
+import { saveEdited } from '../lib/edited.js';
+import { PhotoEditor } from '../../shared/photo-editor/src/editor.js';
+import { photoText } from '../../shared/photo-editor/src/locales.js';
+import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 
 // The theme's own colours (the Aurora/Neon skins included), not fixed greys; the icons are the
 // kit's (Tabler), like the rest of the app.
@@ -22,12 +26,15 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   const [info, setInfo] = useState(null);     // full AssetResponseDto
   const [panel, setPanel] = useState(false);
   const [fav, setFav] = useState(!!asset?.isFavorite);
+  const [editing, setEditing] = useState(null);   // { details, bytes }: the photo editor
+  const [fetching, setFetching] = useState(false);
+  const shownId = useRef(null); shownId.current = asset?.id;
   const touch = useRef(null);
 
   useEffect(() => {
     if (!asset) return undefined;
     let live = true, url = null;
-    setMedia(null); setInfo(null); setFav(!!asset.isFavorite);
+    setMedia(null); setInfo(null); setFav(!!asset.isFavorite); setEditing(null); setFetching(false);
     (async () => {
       try {
         const details = await immich.asset(asset.id);
@@ -63,11 +70,31 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
     if (!rest.length) onClose(); else onIndex(Math.min(index, rest.length - 1));
   };
   const trash = !!asset?.isTrashed;
+  // The editor works on the original, which comes through the proxy whole.
+  const editable = !!asset?.isImage && !trash && info?.id === asset.id && canEditPhoto(info.originalFileName);
+  const edit = async () => {
+    if (fetching) return;
+    if ((Number(info.exifInfo?.fileSizeInByte) || 0) > MAX_BUFFERED_BYTES) { api.toast.error(t('photo.tooLarge')); return; }
+    const details = info;
+    setFetching(true);
+    try {
+      const bytes = await immich.original(details.id);
+      if (shownId.current === details.id) setEditing({ details, bytes });
+    } catch (err) { api.toast.error(err.message); }
+    setFetching(false);
+  };
+  const keep = async (out) => {
+    const saved = await saveEdited(immich, editing.details, out, { albumId: actions?.albumId });
+    api.toast.success(t('photo.saved', { name: saved.name }));
+    if (!saved.inAlbum) api.toast.error(t('photo.notInAlbum'));
+    actions?.changed?.();
+  };
   const del = run(() => removeHere(async () => { await immich.remove([asset.id]); api.toast.success(t('sel.deleted', { count: 1 })); }));
   const restore = run(() => removeHere(async () => { await immich.restore([asset.id]); api.toast.success(t('sel.restored', { count: 1 })); }));
 
   useEffect(() => {
     const onKey = (e) => {
+      if (editing) return;                             // the editor has the keys
       if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft' && index > 0) onIndex(index - 1);
@@ -78,9 +105,15 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [index, list.length, fav, trash]);
+  }, [index, list.length, fav, trash, editing]);
 
   if (!asset) return null;
+  if (editing) {
+    return h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': photoText(api)('photo.edit'), 'data-testid': 'photo-editing',
+      style: { position: 'fixed', inset: 0, zIndex: 50, background: 'var(--color-background)', color: 'var(--color-foreground)', display: 'flex', flexDirection: 'column' } },
+      h('div', { style: { flex: 'none', padding: '10px 12px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', fontWeight: 600 } }, editing.details.originalFileName),
+      h(PhotoEditor, { api, name: editing.details.originalFileName, bytes: editing.bytes, onSave: keep, onClose: () => setEditing(null), closeOnEscape: true }));
+  }
   const nav = (label, side, to) => h('button', {
     type: 'button', 'aria-label': label, onClick: () => onIndex(to), disabled: to < 0 || to >= list.length,
     style: { position: 'absolute', [side]: 12, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, borderRadius: 22, border: 0,
@@ -102,6 +135,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
       h('div', { style: { position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, justifyContent: 'flex-end', zIndex: 2, flexWrap: 'wrap' } },
         tool(fav ? t('viewer.unfavorite') : t('viewer.favorite'), icon('heart', fav ? 'var(--color-destructive)' : undefined), toggleFav, { 'data-testid': 'viewer-favorite', 'aria-pressed': fav }),
         tool(t('viewer.info'), icon('info-circle'), () => setPanel((p) => !p), { 'data-testid': 'viewer-info' }),
+        editable ? tool(photoText(api)('photo.edit'), icon(fetching ? 'loader-2' : 'adjustments-horizontal'), () => void edit(), { 'data-testid': 'viewer-edit', disabled: fetching }) : null,
         actions?.addToAlbum && !trash ? tool(t('sel.addToAlbum'), icon('plus'), () => actions.addToAlbum([asset.id])) : null,
         actions?.share && !trash ? tool(t('sel.share'), icon('link'), () => actions.share([asset.id])) : null,
         actions?.attach && !trash ? tool(t('sel.attach'), icon('mail'), () => actions.attach([asset.id])) : null,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 (2026-12-05)
+
+- **Photo editor:** "Edit photo" in the viewer turns, mirrors, crops by dragging, changes brightness, contrast and saturation, and can make the picture smaller. "Save a copy" uploads it as a new photo with the original's date and description (into the open album too); the original is never changed. The same editor as Drive's, from one shared place (`konbi-photo-editor`, the submodule `shared/photo-editor`), in the browser, no library.
+
 ## 1.5.4 (2026-12-04)
 
 - Texts name no brand, so the stack can be installed under any; group albums are recognised whatever the brand in their description.
