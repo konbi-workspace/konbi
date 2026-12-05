@@ -20,6 +20,7 @@ import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { AppsView } from './apps-view.js';
+import { PhotosStatus, STATUS_HEIGHT } from './status-bar.js';
 
 export function PhotosPage({ path = '' }) {
   const api = getApi();
@@ -81,6 +82,7 @@ function App({ api, origin, user, path, onExpired }) {
   const [version, setVersion] = useState(null);
   const [narrow, setNarrow] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [listed, setListed] = useState(null);       // what the view lists, for the status bar
   useEffect(() => { immich.version().then(setVersion, () => setVersion({})); }, [immich]);
   useEffect(() => {
     const f = () => setNarrow(window.innerWidth < 760);
@@ -119,7 +121,7 @@ function App({ api, origin, user, path, onExpired }) {
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))));
 
   let view;
-  const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true), uploadRef, pendingFiles, setPendingFiles };
+  const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true), uploadRef, pendingFiles, setPendingFiles, onListed: setListed };
   if (['photos', 'favorites', 'archive', 'trash', 'album', 'place'].includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
   else if (route.kind === 'albums') view = h(AlbumsView, common);
   else if (route.kind === 'places') view = h(PlacesView, common);
@@ -128,7 +130,10 @@ function App({ api, origin, user, path, onExpired }) {
 
   return h('div', { style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
     !narrow || menu ? side : null,
-    h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } }, view));
+    h('main', { style: { flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' } },
+      // The view scrolls above the status bar, which stays in sight (F18).
+      h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto' } }, view),
+      h(PhotosStatus, { api, immich, after: `${path} ${listed?.version ?? ''}`, listed, short: narrow })));
 }
 
 function NavRow({ icon, label, active, color, onClick }) {
@@ -143,7 +148,7 @@ function NavRow({ icon, label, active, color, onClick }) {
  * Photos of one kind: the timeline, favorites, archive, trash, an album (Immich's
  * timeline), or a place (a list). Selection toolbar, upload (timeline and albums), viewer.
  */
-function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, openMenu, uploadRef, pendingFiles, setPendingFiles }) {
+function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, openMenu, uploadRef, pendingFiles, setPendingFiles, onListed }) {
   const t = api.i18n.t;
   const selection = useSelection();
   const [reload, setReload] = useState(0);
@@ -178,6 +183,11 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   useEffect(() => { void loadList(); }, [loadList]);
 
   const ids = [...selection.selected];
+  // The status bar: how many here, or selected; `version` changes when files may have.
+  useEffect(() => {
+    onListed?.(ids.length || total != null ? { count: ids.length || total, picked: ids.length > 0, version: `${reload}:${total}` } : null);
+  }, [ids.length, total, reload]);
+  useEffect(() => () => onListed?.(null), []);
   const doUpload = async (files) => {
     const arr = [...files];
     if (!arr.length) return;
@@ -280,7 +290,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
       ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, room, onOpen: (l, i) => setOpen({ list: l, index: i }) }))
       : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, room, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),
     dragging ? h('div', { style: { position: 'absolute', inset: 8, border: '2px dashed var(--color-primary)', borderRadius: 12, background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontWeight: 600 } }, t('upload.drop')) : null,
-    phoneUpload && !open ? h(PhoneUploadButton, { testid: 'photos-upload-button', label: t('upload.button'), disabled: !!upload, onClick: () => phoneFiles.current?.click() }) : null,
+    phoneUpload && !open ? h(PhoneUploadButton, { testid: 'photos-upload-button', above: STATUS_HEIGHT, label: t('upload.button'), disabled: !!upload, onClick: () => phoneFiles.current?.click() }) : null,
     phoneUpload ? h('input', { ref: phoneFiles, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-button-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) void doUpload(f); } }) : null,
     open ? h(Viewer, { api, immich, list: open.list, index: open.index, actions, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => { setOpen(null); setReload((n) => n + 1); } }) : null,
     dialog?.type === 'album' ? h(AlbumPicker, { api, immich, ids: dialog.ids, onDone: (id) => { setDialog(null); if (id) selection.clear(); } }) : null,

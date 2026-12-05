@@ -73,6 +73,7 @@ export function createImmich(api, base, { onWait } = {}) {
     // server
     version: () => request('/server/version'),
     me: () => request('/users/me'),
+    statistics: () => request('/assets/statistics'),   // {images, videos, total} of mine
     users: () => request('/users'),
     // timeline
     buckets: (opts) => request(`/timeline/buckets${query(timelineParams(opts))}`),
