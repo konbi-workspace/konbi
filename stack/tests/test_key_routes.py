@@ -6,7 +6,7 @@ sys.path.insert(0, "/app")
 import key_routes
 
 # What the Drive plugin calls (its src/lib client).
-DRIVE = ["GET /project-folder", "GET /project-folders", "GET /drive/shared", "POST /drive/move"]
+DRIVE = ["GET /project-folder", "GET /project-folders", "GET /drive/shared", "POST /drive/move", "GET /drive/search"]
 
 class KeyRoutes(unittest.TestCase):
     def test_drive_gets_its_calls(self):
