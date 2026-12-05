@@ -888,6 +888,10 @@ network folder's icon.
 - Without konbi's service, the page says network folders aren't available.
 - Checked by `test/network.test.mjs` and `infra/stack/tests/test_mounts.py`.
 
+## Credits and source code (0.39.0)
+
+"Connect & apps" ends with **Software and source code**: SFTPGo with its authors and no claim of endorsement (SFTPGo's additional terms, AGPL 7.3(b) and 13.1), EdenText with what konbi adds to it, and konbi, each with a link to its source. The SFTPGo and EdenText links name the versions konbi's stack runs: change them with the stack.
+
 ### F24 Text editor with syntax colours (0.40.0)
 
 Text files (F14) open in CodeMirror 6, bundled in the plugin, in the reading pane and full
