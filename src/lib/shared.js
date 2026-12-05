@@ -10,8 +10,27 @@ import { normalizePath } from './paths.js';
 const REFUSED = new Set(['forbidden', 'rejected']);
 const REASONS = { 'inside shared': 'shared_inside', 'keeps name': 'shared_name', exists: 'exists' };
 
+/**
+ * The paths of the person's network folders. The file server does let such a folder itself be
+ * moved: it would carry everything off the other server and empty it there. So nothing is moved
+ * or deleted while konbi's service, which knows them, doesn't answer.
+ */
+export async function networkRoots(api) {
+  const service = await projectsClient(api);
+  if (!service) return [];
+  let list;
+  try { list = await service.mounts(); }
+  catch (err) {
+    if (/HTTP 404/.test(String(err?.message))) return [];      // a service without network folders
+    throw new SftpgoError('unreachable', { detail: 'network folders' });
+  }
+  if (!Array.isArray(list)) throw new SftpgoError('unreachable', { detail: 'network folders' });
+  return list.map((m) => m?.path).filter(Boolean);
+}
+
 /** Move or rename `path` to the full path `target`; resolves to the new path. */
 export async function moveItem(api, client, path, target) {
+  if ((await networkRoots(api)).includes(normalizePath(path))) throw new SftpgoError('network_fixed');
   try {
     return await client.move(path, target);
   } catch (err) {

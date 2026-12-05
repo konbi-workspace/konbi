@@ -4,6 +4,8 @@
 //   '~edit/<path>'  a document open in EdenText
 //   '~view/<path>'  a file previewed in place (text, Markdown, picture, PDF)
 //   '~help'         Connect & apps: WebDAV/SFTP/FTP addresses, tools
+//   '~trash'        deleted files (trash.js)
+//   '~search'       search by name across Drive
 // "~" starts the link views; a top-level folder whose name starts with "~"
 // is still reachable from its parent's list, just not by typing its URL.
 
@@ -11,7 +13,7 @@ import { mayLeave } from './leave.js';
 import { normalizePath } from './paths.js';
 
 export const PAGE_ID = 'files';
-export const SECTIONS = { shares: '~shares', uploads: '~uploads', edit: '~edit', view: '~view', help: '~help' };
+export const SECTIONS = { shares: '~shares', uploads: '~uploads', edit: '~edit', view: '~view', help: '~help', trash: '~trash', search: '~search' };
 
 /** What a page path shows: { kind: 'files', target } or { kind: 'shares'|'uploads', id }. */
 export function parseRoute(path) {
@@ -20,6 +22,8 @@ export function parseRoute(path) {
   if (first === SECTIONS.shares) return { kind: 'shares', id: second || null };
   if (first === SECTIONS.uploads) return { kind: 'uploads', id: second || null };
   if (first === SECTIONS.help) return { kind: 'help' };
+  if (first === SECTIONS.trash) return { kind: 'trash' };
+  if (first === SECTIONS.search) return { kind: 'search' };
   if (first === SECTIONS.edit || first === SECTIONS.view) {
     const kind = first === SECTIONS.edit ? 'edit' : 'view';
     try {

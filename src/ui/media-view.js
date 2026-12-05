@@ -1,4 +1,4 @@
-// Sound and video in Drive's preview (SPEC F24): the browser's own player on the file's
+// Sound and video in Drive's preview (SPEC F29): the browser's own player on the file's
 // bytes. Nothing starts by itself.
 
 import { createElement as h } from 'react';

@@ -10,6 +10,8 @@ import { isToolImage } from '../lib/images.js';
 import { hasUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
+import { copyInto, moveInto } from '../lib/transfer.js';
+import { chooseFolder } from './selection.js';
 import { isPdf } from '../lib/shrink.js';
 import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { sizeChange } from './image-dialog.js';
@@ -80,6 +82,20 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     });
     if (result?.id) { api.toast.success(t('share.made')); setShared((n) => n + 1); changed(); }
   });
+  // Copies and moves (F26): never over another file.
+  const duplicate = (entry) => run('copy', async () => { const to = await copyInto(client, entry, parentPath(entry.path)); api.toast.success(t('select.duplicated', { count: 1 })); await open(to); changed(); });
+  const copyTo = (entry) => run('copy', async () => {
+    const folder = await chooseFolder(api, 'copy', [entry], parentPath(entry.path));
+    if (folder === null) return;
+    await copyInto(client, entry, folder);
+    api.toast.success(t('select.copied', { count: 1, folder: folder === '/' ? t('browser.home') : baseName(folder) })); changed();
+  });
+  const move = (entry) => { if (!unsaved()) void run('move', async () => {
+    const folder = await chooseFolder(api, 'move', [entry], parentPath(entry.path));
+    if (folder === null) return;
+    const to = await moveInto(api, client, entry, folder);
+    if (to) { api.toast.success(t('move.done', { name: baseName(to), folder: folder === '/' ? t('browser.home') : baseName(folder) })); await open(to); changed(); }
+  }); };
   const download = (entry) => run('download', () => downloadToComputer(api, client, entry));
   const attach = (entry) => run('attach', () => attachToNewMessage(api, client, entry));
   const rename = (entry) => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, entry); if (to) { await open(to); changed(); } }); };
@@ -93,11 +109,14 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'rename', 'attach', 'delete'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
+        { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void duplicate(file) },
+        { id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void copyTo(file) },
+        { id: 'move', icon: 'folder-symlink', label: t('select.move'), onSelect: () => move(file) },
         ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
         ...(isPdf(file) ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => { if (!unsaved()) void shrink(file); } }] : []),
         { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => rename(file) },

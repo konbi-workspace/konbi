@@ -2,7 +2,9 @@
 // and, in the view, the way to the folder's previous and next file. On a phone this is
 // where a tap on a file leads (SPEC F19).
 
-import { createElement as h, useEffect, useRef, useState } from 'react';
+import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
+import { sortList } from '../lib/sort.js';
+import { useSort } from './use-sort.js';
 import { Loading, Text, ToolbarButton } from '@plugin-host/ui';
 import { aheadOf, keyIntent, neighbour, position } from '../lib/browse.js';
 import { baseName, parentPath } from '../lib/paths.js';
@@ -38,6 +40,7 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     return () => { live = false; };
   }, [client, folder, reloadKey, again]);
   const entries = listing?.folder === folder ? listing.entries : null;
+  const [sort] = useSort(api);                          // previous and next as the list has them
   const entry = entries?.find((e) => e.path === path && !e.isDir) ?? null;
   const [ref, width] = useWidth();
   // Without room for the pane, selecting the file would only show buttons: back to the folder.
@@ -48,7 +51,8 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     gone: (to) => openRoute(api, pagePath(to)),
     changed: () => { setAgain((n) => n + 1); onChanged?.(); },
   });
-  const beside = (step) => (entries ? neighbour(entries, path, step) : null);
+  const ordered = useMemo(() => (entries ? sortList(entries, sort, api.i18n.getLocale?.()) : null), [entries, sort]);
+  const beside = (step) => (ordered ? neighbour(ordered, path, step) : null);
   const step = (by) => { const to = beside(by); if (to) void openRoute(api, viewPath(to.path)); };
   const keys = useRef({}); keys.current = { step, back, kind };
   useEffect(() => {
@@ -64,10 +68,10 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  useAhead(client, entries ?? NONE, kind === 'view' ? path : null);
+  useAhead(client, ordered ?? NONE, kind === 'view' ? path : null);
 
   const small = narrow || (width > 0 && width < PANE_LIST.both);
-  const place = kind === 'view' && entries ? position(entries, path) : null;
+  const place = kind === 'view' && ordered ? position(ordered, path) : null;
   const arrow = (icon, label, by) => h(ToolbarButton, { key: label, icon, label: t(label), compact: true, disabled: !beside(by), onClick: () => step(by) });
   const extra = [
     place && place.of > 1 ? arrow('chevron-left', 'view.previous', -1) : null,

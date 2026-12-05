@@ -7,10 +7,16 @@
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
 import { isFixedFolder, moveTarget } from '../lib/dnd.js';
-import { moveItem } from '../lib/shared.js';
+import { moveInto } from '../lib/transfer.js';
+import { purgeDaily } from '../lib/trash.js';
+import { projectsClient } from '../lib/projects.js';
+import { SelectionBar, useBulkActions, useSelection } from './selection.js';
+import { SortButton, useSort } from './use-sort.js';
+import { TrashView } from './trash-page.js';
+import { SearchView, askFor } from './search-page.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Button, EmptyState, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
+  Button, EmptyState, LinkButton, Loading, Page, Stack, Text, Toolbar, ToolbarButton, ToolbarSpacer,
 } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { UPLOAD_LIMIT, createClient } from '../lib/client.js';
@@ -26,7 +32,7 @@ import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
-import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
+import { PAGE_ID, SECTIONS, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
 import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
 import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
@@ -84,6 +90,12 @@ function App({ api, client, connection, path, active }) {
   useEffect(() => setMenu(false), [path]);
   const lead = narrow ? h(MenuButton, { key: 'menu', api, onClick: () => setMenu(true) }) : null;
   const changed = () => setReloadKey((k) => k + 1);
+  // The trash is emptied of what is old when Drive is opened (nothing runs on the server).
+  useEffect(() => { purgeDaily(api, client).catch(() => {}); }, [client]);
+  // Search across Drive needs konbi's service.
+  const [canSearch, setCanSearch] = useState(false);
+  useEffect(() => { let live = true; projectsClient(api).then((s) => { if (live) setCanSearch(!!s); }); return () => { live = false; }; }, [api]);
+  const bulkMove = useRef(null);                        // the list's: a ticked row takes the others along
   // Coming back to the page: list again, files may have changed meanwhile.
   const seen = useRef(active);
   useEffect(() => {
@@ -93,13 +105,14 @@ function App({ api, client, connection, path, active }) {
   // Drag and drop onto a folder: move there (SPEC F11). A selected item that moves
   // is followed to its new place.
   const move = async (source, folder) => {
-    const to = moveTarget(source, folder);
-    if (!to) return;
+    if (!moveTarget(source, folder)) return;
+    if (bulkMove.current?.(source, folder)) return;
     // The open file (or its folder) is about to move: unsaved changes first.
     if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/')) && !(await mayLeave())) return;
-    const name = to.split('/').pop();
     try {
-      await moveItem(api, client, source, to);
+      const to = await moveInto(api, client, { path: source, name: baseName(source) }, folder);
+      if (!to) return;
+      const name = baseName(to);
       api.toast.success(api.i18n.t('move.done', { name, folder: folder === '/' ? api.i18n.t('browser.home') : folder.split('/').pop() }));
       if (route.kind === 'files' && (route.target === source || route.target.startsWith(source + '/'))) void openRoute(api, pagePath(to + route.target.slice(source.length)));
     } catch (err) {
@@ -122,10 +135,12 @@ function App({ api, client, connection, path, active }) {
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
+    : route.kind === 'trash' ? h(TrashView, { api, client, connection, onChanged: changed, lead })
+    : route.kind === 'search' ? h(SearchView, { api, narrow, lead })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, canSearch }, main);
 }
 
 /**
@@ -168,13 +183,14 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set() }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
   const [reloadKey, setReloadKey] = useState(0);
   const [filterOpen, setFilterOpen] = useState(false);
-  const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report });
+  const [sort, chooseSort] = useSort(api);
+  const browser = useBrowser({ api, client, path: folder, reloadKey: reloadKey + (appKey || 0) * 1000, onError: connection.report, sort });
   const sharedRoot = [...sharedPaths].find((s) => folder === s || folder.startsWith(`${s}/`)) ?? null;
   // A network folder (F23) is added and removed in Settings, not renamed or deleted here.
   const networkRoot = useNetworkFolders(api, appKey).has(folder);
@@ -356,11 +372,31 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     if (await deleteEntry(api, client, here)) { api.toast.success(t('files.deleted', { name: here.name })); onChanged?.(); await go(parentPath(folder)); }
   });
 
+  // Several items (F25): ticked rows, with a bar of their own.
+  const selection = useSelection(folder, visibleBrowser.entries);
+  const bulk = useBulkActions({
+    api, client, connection, folder, changed: () => reload(),
+    // The open file went with them: back to the folder.
+    moved: (entries) => { selection.clear(); if (file && entries.some((e) => e.path === file.path)) { kept.current = null; void go(folder); } },
+  });
+  useEffect(() => {
+    if (!bulkMove) return undefined;
+    bulkMove.current = (source, to) => {
+      if (selection.picked.length < 2 || !selection.marked.has(source)) return false;
+      void bulk.moveTo(selection.picked, to);
+      return true;
+    };
+    return () => { bulkMove.current = null; };
+  });
+
   // What can be done with the selected file: in the list's bar, or on top of the pane.
   const fileActions = (small) => actions.buttons(file, small);
 
+  const sortButton = h(SortButton, { key: 'sort', api, sort, onChoose: chooseSort });
   let toolbar;
-  if (file && !paneFile) {
+  if (selection.picked.length) {
+    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim });
+  } else if (file && !paneFile) {
     toolbar = h(Toolbar, null,
       lead,
       h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: () => void go(folder) }),
@@ -381,6 +417,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[0],
       h(ToolbarSpacer, null),
       h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
+      sortButton,
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       h(NewMenu, {
         label: t('files.folderActions'),
@@ -398,6 +435,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       crumbs,
       h(ToolbarSpacer, null),
       slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }) : filter,
+      sortButton,
       projectButton({ api, project, compact: slim || tight }),
       // Phones have the round button at the bottom right instead.
       narrow ? null : h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
@@ -428,7 +466,11 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,
+      marked: selection.marked,
+      onMark: selection.toggle,
     }),
+    canSearch && browser.filter.trim().length >= 2 ? h('div', { style: { padding: '10px 16px' } },
+      h(LinkButton, { icon: 'search', onClick: () => { askFor(browser.filter.trim()); void openRoute(api, SECTIONS.search); } }, t('search.everywhere', { q: browser.filter.trim() }))) : null,
     phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 
   // The same elements with and without the pane, so opening it keeps the list as it was.

@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fakeApi } from '../test-utils/fake-api.mjs';
+import { fakeDrive } from '../test-utils/fake-drive.mjs';
 import { setApi } from '../src/lib/host.js';
 import { FilesPage } from '../src/ui/files-page.js';
+import { UploadDialog } from '../src/ui/upload-dialog.js';
+import { createClient } from '../src/lib/client.js';
 
 const O = 'https://files.example.com';
 const NAMES = ['a.txt', 'b.zip', 'c.png'];
@@ -110,5 +113,64 @@ describe('Drive', () => {
     await waitFor(() => expect(at.path).toBe('~view/c.png'));
     press('Escape');
     await waitFor(() => expect(at.path).toBe('c.png'));
+  });
+});
+
+describe('Drive with files that change', () => {
+  const open = (tree, path = '', opts = {}, more = {}) => {
+    const drive = fakeDrive(tree, opts);
+    let show; const at = { path };
+    const api = fakeApi({ handlers: drive.handlers({ 'ui.openPage': async (_id, next) => { at.path = next; act(() => show(next)); return true; }, 'ui.confirm': async () => true, ...more }) });
+    setApi(api);
+    function Tab() { const [p, set] = useState(path); show = set; return h(FilesPage, { path: p }); }
+    render(h(Tab));
+    return { api, at, drive };
+  };
+  const tick = (name) => fireEvent.click(screen.getByRole('checkbox', { name }));
+  const names = () => [...screen.getByRole('list', { name: 'browser.location' }).querySelectorAll('[role="listitem"]')].map((r) => r.querySelector('span').textContent);
+
+  it('ticks several, moves them to the trash, and restores one from there', async () => {
+    const { drive, at } = open({ '/a.txt': '1', '/b.txt': '2', '/c.txt': '3' });
+    await screen.findByText('c.txt');
+    tick('a.txt'); tick('c.txt');
+    expect(screen.getByTestId('selected-count').textContent).toBe('select.count');
+    fireEvent.click(screen.getByRole('button', { name: 'files.delete' }));
+    await waitFor(() => expect(names()).toEqual(['b.txt']));
+    expect(screen.queryByTestId('selected-count')).toBe(null);
+    fireEvent.click(screen.getByRole('button', { name: /^trash\.title/ }));
+    await waitFor(() => expect(at.path).toBe('~trash'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'trash.restore' })).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'trash.restore' })[0]);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'trash.restore' })).toHaveLength(1));
+    expect(drive.items.has('/a.txt') !== drive.items.has('/c.txt')).toBe(true);
+  });
+  it('moves the ticked rows to the chosen folder', async () => {
+    const { drive, api } = open({ '/a': '1', '/b': '2', '/Done/a': 'there' }, '', {}, { 'ui.openDialog': async () => ({ folder: '/Done' }) });
+    await screen.findByRole('checkbox', { name: 'b' });
+    tick('a'); tick('b');
+    fireEvent.click(screen.getByRole('button', { name: 'select.move' }));
+    await waitFor(() => expect(drive.paths()).toEqual(['/Done', '/Done/a', '/Done/a (2)', '/Done/b']));
+    expect(api.calls('ui.openDialog')[0].args[0].extraProps).toMatchObject({ view: 'folder', verb: 'move', items: [{ path: '/a' }, { path: '/b' }] });
+    expect(drive.text('/Done/a')).toBe('there');
+  });
+  it('sorts as chosen', async () => {
+    open({ '/a': '1', '/b': '222' });
+    await screen.findByRole('checkbox', { name: 'b' });
+    fireEvent.click(screen.getByRole('button', { name: 'sort.button' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'sort.size' }));
+    await waitFor(() => expect(names()).toEqual(['b', 'a']));
+  });
+});
+
+describe('folder upload', () => {
+  it('keeps what is inside, under a free name', async () => {
+    const drive = fakeDrive({ '/site/old': 'o' });
+    const api = fakeApi({ handlers: drive.handlers() });
+    render(h(UploadDialog, { api, client: createClient(api, O), onResult: () => {}, folder: '/' }));
+    const file = (path, text) => ({ name: path.split('/').pop(), size: text.length, webkitRelativePath: path, arrayBuffer: async () => new TextEncoder().encode(text).buffer });
+    fireEvent.change(screen.getByTestId('drive-folder-input'), { target: { files: [file('site/index.html', 'i'), file('site/css/.keep', 'k')] } });
+    await waitFor(() => expect(drive.text('/site (2)/css/.keep')).toBe('k'));
+    expect(drive.text('/site (2)/index.html')).toBe('i');
+    expect(drive.text('/site/old')).toBe('o');
   });
 });
