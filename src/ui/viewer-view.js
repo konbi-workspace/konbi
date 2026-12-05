@@ -15,6 +15,7 @@ import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
 import { MediaView } from './media-view.js';
+import { WinampView } from './winamp-view.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
@@ -40,6 +41,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const dirty = kind === 'text' && text !== saved;
   const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
   const media = kind === 'audio' || kind === 'video';
+  const [simple, setSimple] = useState(false);          // the browser's player instead
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
 
@@ -61,6 +63,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
         } else if (kind === 'image' || media) {
+          if (kind === 'audio') bytesRef.current = bytes;
           objectUrl = URL.createObjectURL(new Blob([bytes], { type: media ? mediaType(name) : imageType(name) }));
           setUrl(objectUrl); setState({ status: 'ready' });
         } else if (kind === 'pdf') {
@@ -114,6 +117,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
+  else if (kind === 'audio' && !simple) body = url ? h(WinampView, { key: url, api, client, path, name, bytes: bytesRef.current, drawUrl, onSimple: () => setSimple(true) }) : null;
   else if (media) body = url ? h(MediaView, { key: url, kind, url, name, onFail: () => setUnplayable(true) }) : null;
   else if (kind === 'pdf') body = pdf.body;
   else body = h(CodeEditor, { key: path, api, name, value: text, onChange: setText, readOnly: !editable, onView: (view) => { editorRef.current = view; } });

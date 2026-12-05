@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.48.0 (2026-12-05, towards CORE-1.0RC3)
+
+- **Sound plays in a Winamp skin** (Webamp 2.3.1, served by konbi draw 0.6.0): player, equalizer and playlist; the folder's other songs are added to the list (up to 11, 25 MB each, 100 MB together). "Simple player" goes back to the browser's own, which is also used if the player page doesn't answer. Video is unchanged.
+
 ## 0.47.0 (2026-12-05)
 
 - **Sorting is in the table's header:** click Name, Size or Modified, again to reverse; an arrow marks the order, beside the reading pane and on phones too. The separate sort button is gone.
