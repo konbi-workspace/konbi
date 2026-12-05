@@ -196,6 +196,7 @@ Asked by lip, after Drive's: "we need the same for photo plug in".
 
 ### F18 Status bar (1.7.0)
 Asked by lip, after Drive's: "le meme type de barre pour photos".
+- The foot of the left menu is one line as tall as the bar under the view (1.10.0).
 - The space is at the foot of the left menu (1.8.0, as Drive's), in every view: a meter and
   "used of limit". 90 %: amber; all
   of it: red. No limit: the used figure alone. On phones it is in the menu.
