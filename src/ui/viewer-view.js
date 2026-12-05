@@ -1,5 +1,5 @@
 // A file previewed in place inside Drive (/apps/drive/files/~view/<path>):
-// text (editable, saved back to SFTPGo), pictures (image-view.js), PDFs (pdf-reader.js);
+// text (code-editor.js, saved back to SFTPGo), pictures (image-view.js), PDFs (pdf-reader.js);
 // any other file shows its details (file-info.js). Nothing goes through SFTPGo's own web
 // pages.
 
@@ -10,6 +10,7 @@ import { SftpgoError, errorText } from '../lib/errors.js';
 import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { baseName } from '../lib/paths.js';
 import { formatSize } from '../lib/format.js';
+import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
@@ -33,6 +34,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const [url, setUrl] = useState(null);
   const [fetched, setFetched] = useState(0);           // of a large file, in percent
   const bytesRef = useRef(null);
+  const editorRef = useRef(null);                      // the text editor, for Find
   const dirty = kind === 'text' && text !== saved;
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
@@ -97,8 +99,9 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const controls = pdf.controls ?? image.controls;
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
-  const saveButton = editable
-    ? h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: saving, disabled: !dirty || saving, onClick: () => void save() })
+  const saveButton = kind === 'text' && state.status === 'ready'
+    ? [h(ToolbarButton, { key: 'find', icon: 'search', label: t('code.find'), compact: true, onClick: () => find(editorRef.current) }),
+      editable ? h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: saving, disabled: !dirty || saving, onClick: () => void save() }) : null]
     : null;
   let body;
   if (none) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: none, actions });
@@ -107,7 +110,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (kind === 'image') body = image.body;
   else if (kind === 'pdf') body = pdf.body;
-  else body = h(TextEditor, { value: text, onChange: setText, readOnly: !editable, label: name });
+  else body = h(CodeEditor, { key: path, api, name, value: text, onChange: setText, readOnly: !editable, onView: (view) => { editorRef.current = view; } });
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
     head
@@ -124,14 +127,4 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     pdf.bar,
     error ? h(Alert, { tone: 'error' }, error instanceof SftpgoError ? errorText(t, error) : t('editor.error', { message: error.message || String(error) })) : null,
     h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: 'column' } }, body));
-}
-
-function TextEditor({ value, onChange, readOnly, label }) {
-  return h('textarea', {
-    value, readOnly, spellCheck: false, 'aria-label': label, 'data-testid': 'drive-text-editor',
-    onChange: (e) => onChange(e.target.value),
-    style: { flex: 1, width: '100%', boxSizing: 'border-box', border: 0, outline: 'none', resize: 'none', padding: '14px 18px',
-      font: '13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', tabSize: 4,
-      background: 'var(--color-background)', color: 'var(--color-foreground)' },
-  });
 }

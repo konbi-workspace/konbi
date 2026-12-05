@@ -34,6 +34,7 @@ function start(path) {
   } });
   setApi(api);
   URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
+  Range.prototype.getClientRects = () => []; Range.prototype.getBoundingClientRect = () => new DOMRect();   // for the text editor; jsdom has no layout
   function Tab() { const [p, set] = useState(path); show = set; return h(FilesPage, { path: p }); }
   render(h(Tab));
   return { api, at };
@@ -43,7 +44,7 @@ const press = (key) => fireEvent.keyDown(document.body, { key });
 describe('Drive', () => {
   it('goes through the files with the arrows, and Escape closes the pane', async () => {
     const { at } = start('a.txt');
-    await waitFor(() => expect(screen.getByTestId('drive-text-editor').value).toBe('hello'));
+    await waitFor(() => expect(screen.getByTestId('drive-text-editor').querySelector('.cm-content').textContent).toBe('hello'));
     press('ArrowDown');
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('b.zip'));
     expect(at.path).toBe('b.zip');

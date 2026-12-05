@@ -887,3 +887,13 @@ network folder's icon.
 - A folder an administrator attached is listed too, without its sign-in details, and can't be removed here.
 - Without konbi's service, the page says network folders aren't available.
 - Checked by `test/network.test.mjs` and `infra/stack/tests/test_mounts.py`.
+
+### F24 Text editor with syntax colours (0.40.0)
+
+Text files (F14) open in CodeMirror 6, bundled in the plugin, in the reading pane and full
+view: colours by file name (`lib/syntax.js`), including `{{ ... }}` template actions in HTML
+and XML; line numbers, folding, bracket matching, completion, find and replace. Tab indents
+(Escape, then Tab, leaves). Indentation and line endings stay the file's own. Colours come
+from the webmail's theme variables, with a light and a dark set for syntax. Over 2 MB a file
+is read-only. Markdown keeps its own editor (F15). No preferences.
+

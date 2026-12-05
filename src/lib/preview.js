@@ -13,7 +13,7 @@ export const TEXT_EXT = new Set([
   'cpp', 'hpp', 'cs', 'php', 'sh', 'bash', 'zsh', 'sql', 'lua', 'pl', 'r', 'swift', 'vue', 'svelte', 'tex', 'srt',
   'vtt', 'ics', 'vcf', 'diff', 'patch', 'gitignore', 'dockerfile', 'makefile', 'rst', 'adoc', 'org',
 ]);
-// Bigger than this, text is shown read-only (a textarea of tens of MB is unusable).
+// Bigger than this, text is shown read-only (saved whole, and held several times in memory).
 export const TEXT_EDIT_LIMIT = 2 * 1024 * 1024;
 export const TEXT_VIEW_LIMIT = 20 * 1024 * 1024;
 export const IMAGE_LIMIT = 50 * 1024 * 1024;

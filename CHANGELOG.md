@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.40.0 (2026-12-05)
+
+- **A real text editor** for text and code files: syntax colours (HTML with Hugo/Go templates, CSS, TOML, YAML, JSON, JavaScript, Python, shell and more), line numbers, folding, bracket matching and closing, find and replace (Ctrl+F, or the Find button). It follows the webmail's light or dark theme, and keeps a file's indentation and line endings. CodeMirror 6 (MIT).
+
 ## 0.38.0 (2026-12-04)
 
 - **Network folders:** in Settings > Drive, add a folder of another SFTP server (password or private key). It shows in your Drive, to you only, with a server icon; removing it deletes nothing over there. Needs konbi's stack. The plugin asks for one more permission (a page in Settings).
