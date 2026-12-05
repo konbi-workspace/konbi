@@ -563,6 +563,10 @@ integrated into the Drive plugin" (it replaces 0.48.0's Winamp player).
 - Checked by `test/drive-app.test.mjs`.
 
 ### F31 Photo editor (0.50.0)
+The editor is shared with Photos (0.50.1): `shared/photo-editor`, the repository
+`konbi-photo-editor`. Drive's part is `ui/photo-retouch.js`: where the copy goes, leaving,
+and errors.
+
 Asked by lip: "build the photo editor into Drive".
 - A picture's preview (png, jpg, webp, bmp, avif; not gif, which may be animated, nor svg)
   has "Edit photo", in the pane and full size. F16's form-based tools stay.
@@ -575,7 +579,7 @@ Asked by lip: "build the photo editor into Drive".
   new size and without its old thumbnail. Other formats lose metadata.
 - Leaving with unsaved changes is asked about.
 - All in the browser, no library, nothing new on a server. Over 16384 px a side is refused.
-- Checked by `test/photo.test.mjs` and `test/drive-app.test.mjs`.
+- Checked by `shared/photo-editor/test/photo.test.mjs` and `test/drive-app.test.mjs`.
 
 ### F25 Several items (0.44.0), no trash (0.45.0)
 - **Deleting** asks once and is for good. 0.44 had a trash; lip had it removed ("not a good

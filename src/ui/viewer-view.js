@@ -15,8 +15,9 @@ import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
 import { MediaView } from './media-view.js';
-import { PhotoEditor } from './photo-editor.js';
-import { canEditPhoto } from '../lib/photo.js';
+import { PhotoRetouch } from './photo-retouch.js';
+import { photoText } from '../../shared/photo-editor/src/locales.js';
+import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
 import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
@@ -107,7 +108,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const editing = retouching && kind === 'image' && state.status === 'ready';
   const controls = editing ? null : pdf.controls ?? (image.controls && canEditPhoto(name)
     ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 2 } }, image.controls,
-      h(ToolbarButton, { icon: 'adjustments-horizontal', label: t('photo.edit'), onClick: () => setRetouching(true) }))
+      h(ToolbarButton, { icon: 'adjustments-horizontal', label: photoText(api)('photo.edit'), onClick: () => setRetouching(true) }))
     : image.controls);
   // The copy is saved: on to it, where the original was shown.
   const retouched = (dest) => { setRetouching(false); onChanged?.(); void openRoute(api, (head ? pagePath : viewPath)(dest)); };
@@ -122,7 +123,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   else if (state.status === 'loading') body = h(Loading, { label: fetched ? t('view.loading', { percent: fetched, size: formatSize(size, api.i18n.getLocale?.()) }) : t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
-  else if (editing) body = h(PhotoEditor, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
+  else if (editing) body = h(PhotoRetouch, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
   else if (media) body = url ? h(MediaView, { key: url, api, client, path, kind, url, name, inPane: !!head, onFail: () => setUnplayable(true) }) : null;

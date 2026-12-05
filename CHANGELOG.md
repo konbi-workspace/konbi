@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.50.1 (2026-12-05)
+
+- **The photo editor is shared with Photos:** its code, texts and tests now live in one place, `konbi-photo-editor`, included as the submodule `shared/photo-editor`. Nothing changes in use, but "mirror" in the toolbar is named more fully.
+
 ## 0.50.0 (2026-12-05)
 
 - **Photo editor:** "Edit photo" on a picture turns, mirrors, crops by dragging, changes brightness, contrast and saturation, and can make it smaller. "Save a copy" writes `name (edited)` next to the original, which is never changed; a JPEG keeps its camera data (date, place). All in the browser, no library.
