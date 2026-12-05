@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.51.0 (2026-12-05)
+
+- **A status bar under the list:** the space used and allowed, with a meter that turns amber at 90 % and red when full, what is free, what Photos takes of a shared space and how many files there are in all; on the right, the items in the folder (or the selection) and the size of their files. Phones and the narrow list beside the pane show the short form. Needs konbi's service with `/drive/usage`; without it, the folder's figures only.
+
 ## 0.50.1 (2026-12-05)
 
 - **The photo editor is shared with Photos:** its code, texts and tests now live in one place, `konbi-photo-editor`, included as the submodule `shared/photo-editor`. Nothing changes in use, but "mirror" in the toolbar is named more fully.
