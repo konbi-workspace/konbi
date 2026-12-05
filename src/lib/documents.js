@@ -86,6 +86,13 @@ export function markdownName(raw, fallback = 'Notes') {
   return MARKDOWN_EXT.includes(extOf(name)) ? name : `${name}.md`;
 }
 
+/** A new text file's name from what the user typed: their extension if Drive edits it as
+ * text (`known`), Markdown's own, else .txt added. */
+export function textName(raw, known, fallback = 'Text') {
+  const name = String(raw ?? '').trim().replace(/[\/\\:\u0000-\u001f]/g, '-') || fallback;
+  return known(name) || MARKDOWN_EXT.includes(extOf(name)) ? name : `${name}.txt`;
+}
+
 /** A new whiteboard's file name from what the user typed. */
 export function drawingName(raw, fallback = 'Whiteboard') {
   const name = String(raw ?? '').trim().replace(/[\/\\:\u0000-\u001f]/g, '-') || fallback;

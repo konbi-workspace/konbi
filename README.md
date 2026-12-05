@@ -53,6 +53,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   folders; the others see no change.
 - **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one
   that belongs to a project; saving an attachment from a project's email opens on its folder.
+- **Text and code:** edited with syntax colours, line numbers and find & replace
+  (CodeMirror 6), saved back to SFTPGo.
 - **PDF:** read in konbi's viewer (selectable text, search, links). No PDF tools since 0.33.0.
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
   writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).

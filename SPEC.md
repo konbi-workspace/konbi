@@ -892,3 +892,16 @@ network folder's icon.
 
 "Connect & apps" ends with **Software and source code**: SFTPGo with its authors and no claim of endorsement (SFTPGo's additional terms, AGPL 7.3(b) and 13.1), EdenText with what konbi adds to it, and konbi, each with a link to its source. The SFTPGo and EdenText links name the versions konbi's stack runs: change them with the stack.
 
+### F24 Text editor with syntax colours (0.40.0)
+
+Text files (F14) open in CodeMirror 6, bundled in the plugin, in the reading pane and full
+view: colours by file name (`lib/syntax.js`), including `{{ ... }}` template actions in HTML
+and XML; line numbers, folding, bracket matching, completion, find and replace. Tab indents
+(Escape, then Tab, leaves). Indentation and line endings stay the file's own. Colours come
+from the webmail's theme variables, with a light and a dark set for syntax. Over 2 MB a file
+is read-only. Markdown keeps its own editor (F15). No preferences.
+
+0.41.0: **New > Text or code file** creates an empty file (`.txt` added unless the typed
+extension is one edited as text, or Markdown's) and opens it. The shared folders (F18) are
+a tree like Home's: each opens down to the current place, itself included.
+

@@ -14,15 +14,17 @@ let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
 afterEach(() => { cleanup(); width = 1200; });
 
-function start(path) {
+function start(path, { dirs = {}, shared = null } = {}) {
   let show;
   const at = { path };
   const api = fakeApi({ handlers: {
-    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }],
+    'proxy.accounts': async () => [{ credentialId: 'sftpgo', connected: true, origin: O }, ...(shared ? [{ credentialId: 'projects', connected: true, origin: 'https://k.example.com' }] : [])],
     'config.get': async () => ({ serverUrl: O }),
     'proxy.fetch': async (_c, url) => {
       const u = new URL(url);
       const p = u.searchParams.get('path');
+      if (_c === 'projects') return u.pathname === '/drive/shared' ? { status: 200, ok: true, headers: {}, body: JSON.stringify(shared) } : { status: 404, ok: false, headers: {}, body: '{}' };
+      if (u.pathname.endsWith('/dirs') && dirs[p]) return { status: 200, ok: true, headers: {}, body: dirs[p].map((name) => ({ name, mode: name.includes('.') ? 420 : 2147484141, size: 5, last_modified: '2026-12-01T10:00:00Z' })) };
       if (u.pathname.endsWith('/shares')) return { status: 200, ok: true, headers: {}, body: [] };
       if (u.pathname.endsWith('/dirs')) {
         if (p !== '/') return { status: 404, ok: false, headers: {}, body: '' };
@@ -34,6 +36,7 @@ function start(path) {
   } });
   setApi(api);
   URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
+  Range.prototype.getClientRects = () => []; Range.prototype.getBoundingClientRect = () => new DOMRect();   // for the text editor; jsdom has no layout
   function Tab() { const [p, set] = useState(path); show = set; return h(FilesPage, { path: p }); }
   render(h(Tab));
   return { api, at };
@@ -41,9 +44,26 @@ function start(path) {
 const press = (key) => fireEvent.keyDown(document.body, { key });
 
 describe('Drive', () => {
+  it('opens a shared folder in the menu while browsing inside it', async () => {
+    const { at } = start('Site', { shared: [{ name: 'Site', path: '/Site' }], dirs: { '/': ['Site', 'Mine'], '/Site': ['content', 'themes'], '/Site/content': ['docs'] } });
+    const tree = await screen.findByRole('tree', { name: 'app.sharedWithMe' });
+    const rows = () => [...tree.querySelectorAll('[role="treeitem"]')].map((r) => `${r.getAttribute('data-path')}${r.getAttribute('aria-selected') === 'true' ? '*' : ''}`);
+    await waitFor(() => expect(rows()).toEqual(['/Site*', '/Site/content', '/Site/themes']));
+    fireEvent.click(tree.querySelector('[data-path="/Site/content"] button:last-child'));
+    await waitFor(() => expect(at.path).toBe('Site/content'));
+    // The current folder is highlighted; its chevron opens it, as under Home.
+    await waitFor(() => expect(rows()).toEqual(['/Site', '/Site/content*', '/Site/themes']));
+    fireEvent.click(tree.querySelector('[data-path="/Site/content"] button'));
+    await waitFor(() => expect(rows()).toEqual(['/Site', '/Site/content*', '/Site/content/docs', '/Site/themes']));
+    expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/Site"]')).toBe(null);
+    cleanup();
+    start('Site/content/docs', { shared: [{ name: 'Site', path: '/Site' }], dirs: { '/': ['Site', 'Mine'], '/Site': ['content'], '/Site/content': ['docs'], '/Site/content/docs': [] } });
+    const again = await screen.findByRole('tree', { name: 'app.sharedWithMe' });
+    await waitFor(() => expect(again.querySelector('[data-path="/Site/content/docs"][aria-selected="true"]')).toBeTruthy());
+  });
   it('goes through the files with the arrows, and Escape closes the pane', async () => {
     const { at } = start('a.txt');
-    await waitFor(() => expect(screen.getByTestId('drive-text-editor').value).toBe('hello'));
+    await waitFor(() => expect(screen.getByTestId('drive-text-editor').querySelector('.cm-content').textContent).toBe('hello'));
     press('ArrowDown');
     await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('b.zip'));
     expect(at.path).toBe('b.zip');

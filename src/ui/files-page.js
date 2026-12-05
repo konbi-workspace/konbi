@@ -27,7 +27,7 @@ import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
 import { useNetworkFolders } from '../lib/mounts.js';
 import { PAGE_ID, editPath, openRoute, pagePath, parseRoute, viewPath } from '../lib/routes.js';
-import { canPreview, paneAction, PANE_LIST } from '../lib/preview.js';
+import { canPreview, paneAction, PANE_LIST, previewKind } from '../lib/preview.js';
 import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
 import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
 import { keyIntent, neighbour } from '../lib/browse.js';
@@ -35,7 +35,7 @@ import { useFileActions } from './file-actions.js';
 import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { HelpView } from './help-view.js';
-import { documentName, drawingName, isEditable, markdownName, sheetName } from '../lib/documents.js';
+import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
 
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
@@ -271,6 +271,19 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     const dest = await planUpload(client, folder, cleanName(markdownName(answer.name, t('md.newPlaceholder'))));
     await openRoute(api, editPath(dest));
   });
+  // New text or code file: created empty, then opened in the text editor.
+  const newText = () => run('text', async () => {
+    const answer = await api.ui.prompt({
+      title: t('text.newTitle'), confirmLabel: t('save.create'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'name', label: t('text.newName'), placeholder: t('text.newPlaceholder'), required: true }],
+    });
+    if (answer?.name == null) return;
+    const name = cleanName(textName(answer.name, (n) => previewKind(n) === 'text', t('text.newPlaceholder')));
+    const dest = await planUpload(client, folder, name);
+    await client.upload(dest, new Uint8Array(0));
+    onChanged?.();
+    await openRoute(api, (isMarkdown({ name: dest }) ? editPath : viewPath)(dest));
+  });
   const edit = (entry) => void openRoute(api, editPath(entry.path));
   const view = (entry) => void openRoute(api, viewPath(entry.path));
 
@@ -322,6 +335,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       { id: 'document', icon: 'file-text', color: 'color-mix(in srgb, var(--color-chart-1) 80%, transparent)', label: t('new.document'), onSelect: () => void newDocument() },
       { id: 'sheet', icon: 'table', color: 'color-mix(in srgb, var(--color-chart-2) 80%, transparent)', label: t('new.sheet'), onSelect: () => void newSheet() },
       { id: 'markdown', icon: 'markdown', color: 'color-mix(in srgb, var(--color-chart-3) 80%, transparent)', label: t('new.markdown'), onSelect: () => void newMarkdown() },
+      { id: 'text', icon: 'file-code', color: 'color-mix(in srgb, var(--color-info) 80%, transparent)', label: t('new.text'), onSelect: () => void newText() },
       { id: 'whiteboard', icon: 'brush', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('new.whiteboard'), onSelect: () => void newDrawing() },
     ],
   });
@@ -367,7 +381,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot })[0],
       h(ToolbarSpacer, null),
       h(ToolbarButton, { key: 'filter', icon: 'search', label: t('browser.filter'), compact: true, onClick: () => setFilterOpen(true) }),
-      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       h(NewMenu, {
         label: t('files.folderActions'),
         trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['upload', 'zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
@@ -387,7 +401,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       projectButton({ api, project, compact: slim || tight }),
       // Phones have the round button at the bottom right instead.
       narrow ? null : h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
-      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder'].includes(busy), onClick: m.toggle })),
+      newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {
         label: t('files.folderActions'),
         trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),

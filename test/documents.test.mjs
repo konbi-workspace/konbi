@@ -1,3 +1,5 @@
+import { textName } from '../src/lib/documents.js';
+import { previewKind } from '../src/lib/preview.js';
 import { describe, it, expect } from 'vitest';
 import { createEditorChannel, documentName, editorOrigin, isDocument, saveFormat } from '../src/lib/documents.js';
 import { editPath, parseRoute } from '../src/lib/routes.js';
@@ -82,5 +84,13 @@ describe('spreadsheets', () => {
     expect(downloadAs('page.html')).toBe(null);
     expect(downloadAs('run.exe')).toBe(null);
     expect(downloadAs(undefined)).toBe(null);
+  });
+});
+
+describe('a new text file', () => {
+  it('keeps an extension edited as text, else gets .txt', () => {
+    const known = (n) => previewKind(n) === 'text';
+    expect(['footer.html', 'hugo.toml', 'a.md', 'idea', 'photo.png', 'a/b.css', ''].map((n) => textName(n, known)))
+      .toEqual(['footer.html', 'hugo.toml', 'a.md', 'idea.txt', 'photo.png.txt', 'a-b.css', 'Text.txt']);
   });
 });
