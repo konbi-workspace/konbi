@@ -74,6 +74,14 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.queryByTestId('drive-pane')).toBe(null));
     expect(at.path).toBe('');
   });
+  it('plays sound in the pane, and shows the details of what the browser can\'t play', async () => {
+    start('song.mp3', { dirs: { '/': ['song.mp3'] } });
+    const player = await screen.findByTestId('drive-audio');
+    expect(player.getAttribute('src')).toBe('blob:x');
+    expect(player.hasAttribute('autoplay')).toBe(false);
+    fireEvent.error(player);
+    await waitFor(() => expect(screen.getByTestId('file-info').textContent).toContain('view.cantPlay'));
+  });
   it('opens the file full size on a click where there is no room for the pane', async () => {
     width = 380;
     const { at } = start('');

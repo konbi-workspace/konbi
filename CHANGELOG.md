@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.43.0 (2026-12-05)
+
+- **Audio and video play in Drive:** select an MP3, M4A, OGG, Opus, WAV, FLAC, MP4, WebM or MOV file and a player opens in the reading pane or full size. Nothing starts by itself. A file whose format the browser doesn't know shows its details, with Download. Video goes full screen with webmail konbi38. Files up to 200 MB; the file is fetched whole before it plays.
+
 ## 0.42.0 (2026-12-05)
 
 - Brings together the text editor (0.40.0, 0.41.0) and the software credits (0.39.0). The bundle is minified and keeps CodeMirror's notice.

@@ -1,5 +1,6 @@
 // A file previewed in place inside Drive (/apps/drive/files/~view/<path>):
-// text (code-editor.js, saved back to SFTPGo), pictures (image-view.js), PDFs (pdf-reader.js);
+// text (code-editor.js, saved back to SFTPGo), pictures (image-view.js), sound and
+// video (media-view.js), PDFs (pdf-reader.js);
 // any other file shows its details (file-info.js). Nothing goes through SFTPGo's own web
 // pages.
 
@@ -13,7 +14,8 @@ import { formatSize } from '../lib/format.js';
 import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
-import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, previewKind, tooBig } from '../lib/preview.js';
+import { MediaView } from './media-view.js';
+import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
 import { openRoute, pagePath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
@@ -36,12 +38,14 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const bytesRef = useRef(null);
   const editorRef = useRef(null);                      // the text editor, for Find
   const dirty = kind === 'text' && text !== saved;
+  const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
+  const media = kind === 'audio' || kind === 'video';
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
 
   useEffect(() => {
     let live = true, objectUrl = null;
-    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0);
+    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0); setUnplayable(false);
     if (none) return undefined;
     const stop = new AbortController();
     (async () => {
@@ -56,8 +60,8 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           const s = decodeText(bytes);
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
-        } else if (kind === 'image') {
-          objectUrl = URL.createObjectURL(new Blob([bytes], { type: imageType(name) }));
+        } else if (kind === 'image' || media) {
+          objectUrl = URL.createObjectURL(new Blob([bytes], { type: media ? mediaType(name) : imageType(name) }));
           setUrl(objectUrl); setState({ status: 'ready' });
         } else if (kind === 'pdf') {
           bytesRef.current = bytes; setState({ status: 'ready' });
@@ -109,6 +113,8 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (kind === 'image') body = image.body;
+  else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
+  else if (media) body = url ? h(MediaView, { key: url, kind, url, name, onFail: () => setUnplayable(true) }) : null;
   else if (kind === 'pdf') body = pdf.body;
   else body = h(CodeEditor, { key: path, api, name, value: text, onChange: setText, readOnly: !editable, onView: (view) => { editorRef.current = view; } });
 
