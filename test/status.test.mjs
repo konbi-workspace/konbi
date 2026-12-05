@@ -23,6 +23,9 @@ describe('the bar', () => {
     expect(show({ count: 1 })).toContain('1 item<');
     expect(show({ count: 3, picked: true })).toContain('3 selected');
   });
+  it('counts the library on its left', () => {
+    expect(renderToStaticMarkup(h(PhotosStatus, { api, stats: { images: 4, videos: 2 }, listed: null }))).toContain('Photos: 4, videos: 2');
+  });
   it('has the library\'s text in every language', () => {
     for (const l of Object.values(locales)) expect(l['status.library']).toContain('{videos}');
   });
