@@ -31,6 +31,11 @@ The images also hold their own system packages, each under its own licence.
 
 Debian's sources: https://sources.debian.org.
 
+## Webmail plugins
+
+konbi's plugins are AGPL-3.0-only. Drive's bundle holds CodeMirror and Lezer (MIT, its text
+editor); the notice is kept in the bundle.
+
 ## Fonts
 
 Geist and Geist Mono (`stack/signin/`), Vercel, SIL Open Font License 1.1: see
