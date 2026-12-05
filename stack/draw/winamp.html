@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player</title>
+  <script src="/konbi-storage-shim.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; overflow: hidden; font: 14px system-ui, sans-serif; color: #94a3b8; }
+    /* Webamp centres its windows in this box; it must hold nothing of ours. */
+    #room { position: absolute; inset: 0; }
+    #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; }
+    #msg[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div id="room"></div>
+  <div id="msg">Loading…</div>
+  <script type="module" src="/src/winamp.js"></script>
+</body>
+</html>

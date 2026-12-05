@@ -1,4 +1,4 @@
-# konbi draw: the editors Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet).
+# konbi draw: the editors Drive embeds (whiteboard, PDF viewer, Markdown, spreadsheet, player).
 # Built from npm, served as static files.
 FROM node:24-bookworm-slim AS build
 WORKDIR /app

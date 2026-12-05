@@ -27,7 +27,7 @@ The images also hold their own system packages, each under its own licence.
 | Image | Holds | Licences |
 |---|---|---|
 | `konbi-sftpgo-hooks` | konbi's helper services on `python:3.12-slim` | Python (PSF); ldap3 2.9.1 (LGPL-3.0); Ghostscript (AGPL-3.0) and OpenSSH client (BSD), unmodified Debian packages |
-| `konbi-draw` | konbi's editor pages on `nginx` (BSD-2-Clause) | Excalidraw (MIT), pdf.js (Apache-2.0), Toast UI Editor (MIT), open-xlsx-editor (MIT), React (MIT), Carlito font (OFL-1.1) and their dependencies, among them elkjs (EPL-2.0, source https://github.com/kieler/elkjs): the image serves each package's licence under `/licenses/`, listed in `/licenses/index.txt` |
+| `konbi-draw` | konbi's editor pages on `nginx` (BSD-2-Clause) | Excalidraw (MIT), pdf.js (Apache-2.0), Toast UI Editor (MIT), open-xlsx-editor (MIT), Webamp (MIT; the Winamp name, interface and default skin are not covered by it), React (MIT), Carlito font (OFL-1.1) and their dependencies, among them elkjs (EPL-2.0, source https://github.com/kieler/elkjs): the image serves each package's licence under `/licenses/`, listed in `/licenses/index.txt` |
 
 Debian's sources: https://sources.debian.org.
 
