@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.39.0 (2026-12-04)
+
+- **Software and source code** (in Connect & apps): credit to SFTPGo and its authors, and links to the source of SFTPGo, EdenText and konbi. The plugin's zip carries its licence.
+
 ## 0.38.0 (2026-12-04)
 
 - **Network folders:** in Settings > Drive, add a folder of another SFTP server (password or private key). It shows in your Drive, to you only, with a server icon; removing it deletes nothing over there. Needs konbi's stack. The plugin asks for one more permission (a page in Settings).

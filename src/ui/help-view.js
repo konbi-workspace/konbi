@@ -15,6 +15,13 @@ export const TOOLS = [
   { name: 'rclone', url: 'https://rclone.org', what: 'help.tool.rclone', protocols: ['webdav', 'sftp', 'ftp'] },
 ];
 
+/** What Drive stands on, and where its source is: SFTPGo's terms ask for both, the AGPL for EdenText's. */
+export const CREDITS = [
+  { id: 'sftpgo', name: 'SFTPGo', what: 'about.sftpgo', url: 'https://github.com/drakkan/sftpgo/tree/v2.7.6' },
+  { id: 'edentext', name: 'EdenText', what: 'about.edentext', url: 'https://github.com/stffnb/edentext/tree/v0.16.0' },
+  { id: 'konbi', name: 'konbi', what: 'about.konbi', url: 'https://git.dev.konbi.cc/konbi' },
+];
+
 /** The addresses this server offers, from the admin settings. */
 export function accessPoints(config) {
   const out = [];
@@ -66,5 +73,10 @@ export function HelpView({ api, config, username, lead }) {
           h(Text, { weight: 'semibold' }, t('help.tools')),
           TOOLS.filter((x) => x.protocols.some((p) => offered.has(p))).map((x) => h('div', { key: x.name, style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
             h('div', { style: { flex: 1, minWidth: 200 } }, h(Text, { weight: 'medium' }, x.name), h(Text, { size: 'sm', tone: 'muted' }, t(x.what))),
-            h(Button, { size: 'sm', variant: 'ghost', onClick: () => void api.ui.openExternalUrl(x.url) }, t('help.download'))))))));
+            h(Button, { size: 'sm', variant: 'ghost', onClick: () => void api.ui.openExternalUrl(x.url) }, t('help.download'))))),
+        h('div', { style: box, 'data-testid': 'drive-about' },
+          h(Text, { weight: 'semibold' }, t('about.title')),
+          CREDITS.map((x) => h('div', { key: x.id, style: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' } },
+            h('div', { style: { flex: 1, minWidth: 200 } }, h(Text, { weight: 'medium' }, x.name), h(Text, { size: 'sm', tone: 'muted' }, t(x.what))),
+            h(Button, { size: 'sm', variant: 'ghost', onClick: () => void api.ui.openExternalUrl(x.url), 'data-testid': `source-${x.id}` }, t('about.source'))))))));
 }
