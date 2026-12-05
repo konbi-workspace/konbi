@@ -897,3 +897,7 @@ and XML; line numbers, folding, bracket matching, completion, find and replace. 
 from the webmail's theme variables, with a light and a dark set for syntax. Over 2 MB a file
 is read-only. Markdown keeps its own editor (F15). No preferences.
 
+0.41.0: **New > Text or code file** creates an empty file (`.txt` added unless the typed
+extension is one edited as text, or Markdown's) and opens it. The shared folders (F18) are
+a tree like Home's: each opens down to the current place, itself included.
+

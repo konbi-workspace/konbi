@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.41.0 (2026-12-05)
+
+- **New > Text or code file:** type a name with its extension (`footer.html`, `style.css`, `hugo.toml`; `.txt` if none), and it opens in the editor.
+- Fixed: under **Shared with me**, a shared folder now opens in the menu as you browse inside it, and its subfolders can be browsed there like your own.
+
 ## 0.40.0 (2026-12-05)
 
 - **A real text editor** for text and code files: syntax colours (HTML with Hugo/Go templates, CSS, TOML, YAML, JSON, JavaScript, Python, shell and more), line numbers, folding, bracket matching and closing, find and replace (Ctrl+F, or the Find button). It follows the webmail's light or dark theme, and keeps a file's indentation and line endings. CodeMirror 6 (MIT).
