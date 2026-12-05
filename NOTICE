@@ -4,6 +4,15 @@ This repository is distributed under the GNU Affero General Public License,
 version 3 only. It also includes material derived from earlier MIT-licensed
 work in the fork lineage.
 
+## konbi's modifications
+
+This is a modified version of Bulwark Webmail, changed by konbi.cc since 2026: among
+others, signing in through Authelia, plugin keys handed out by the server, and plugin
+frames. Every change and its date is in the Git history of
+https://git.dev.konbi.cc/konbi/konbi-bulwark, which is the corresponding source offered to
+users (AGPL section 13). konbi's changes are under the same licence. konbi is not affiliated
+with or endorsed by the Bulwark project.
+
 Fork lineage:
 
 - https://github.com/root-fr/jmap-webmail
