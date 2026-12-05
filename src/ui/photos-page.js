@@ -211,6 +211,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   const actions = {
     origin,
     changed,
+    albumId: kind === 'album' ? route.id : undefined,   // an edited copy goes there too
     addToAlbum: (assetIds) => setDialog({ type: 'album', ids: assetIds }),
     share: (assetIds) => setDialog({ type: 'link', ids: assetIds }),
     download,

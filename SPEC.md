@@ -178,6 +178,22 @@ Asked by lip, after Drive's: "remove photos settings also nothing interesting".
 - The account connects by itself (§3); where it can't, the app says so. The phone app's steps
   are in the app, **Phone & apps**.
 
+### F17 Photo editor (1.6.1)
+Asked by lip, after Drive's: "we need the same for photo plug in".
+- In the viewer, on a picture whose original a browser can read (jpg, png, webp, bmp, avif;
+  not HEIC, RAW or gif), not in the trash: **Edit photo**.
+- Rotate, mirror, crop by dragging or with the arrows (Shift resizes), brightness, contrast,
+  saturation, a smaller longest side. Escape or Cancel leaves, asking if something changed.
+- **Save a copy** (Ctrl/Cmd+S): a new photo `name (edited).ext`, uploaded like any other,
+  with the original's date (so they sit together) and description; also added to the album
+  being looked at. A JPEG keeps its EXIF (marked upright). The original is never changed or
+  removed. bmp and avif become PNG.
+- The original comes through the proxy, so up to 25 MB; the copy is the person's own, also
+  when the original is another member's.
+- The editor is Drive's too (its F31), kept once: `shared/photo-editor`, the repository
+  `konbi-photo-editor`. Photos' part is `lib/edited.js` (saving) and the viewer.
+- Checked by `test/photo.test.mjs` (saving) and `shared/photo-editor/test/photo.test.mjs`.
+
 ## 6. Configuration (admin, in Bulwark)
 
 Immich address (internal `http://immich-server:2283`, public `https://photos.<domain>`),
