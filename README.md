@@ -12,7 +12,6 @@ Keep deployment and service configuration here. Keep Bulwark and each independen
 | `konbi/konbi-bulwark` | The Konbi fork of Bulwark and its server-side/core changes |
 | `konbi/bulwark-sftpgo` | SFTPGo/Drive Bulwark plugin |
 | `konbi/bulwark-immich` | Immich/Photos Bulwark plugin |
-| `konbi/bulwark-vikunja` | Vikunja/Tasks Bulwark plugin |
 | `konbi/bulwark-projects` | Projects Bulwark plugin |
 | `konbi/bulwark-ai` | AI Bulwark plugin |
 | `konbi/bulwark-chatto` | Chatto Bulwark plugin |
