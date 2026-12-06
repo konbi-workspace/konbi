@@ -1,169 +1,231 @@
-<p>
-  <a href="https://bulwarkmail.org"><img src="https://raw.githubusercontent.com/bulwarkmail/.github/main/profile/banner.png" alt="Bulwark: webmail for Stalwart Mail Server. Mail, calendar, contacts and files in one browser client." width="100%" /></a>
-</p>
+# konbi webmail
 
-<p align="center">
-  <a href="https://github.com/bulwarkmail/webmail/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/release-dark.svg" /><img src="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/release.svg" alt="latest release" height="24" /></picture></a>&nbsp;
-  <a href="https://github.com/bulwarkmail/webmail/pkgs/container/webmail"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/docker-dark.svg" /><img src="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/docker.svg" alt="docker: ghcr.io/bulwarkmail/webmail" height="24" /></picture></a>&nbsp;
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/license-dark.svg" /><img src="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/license.svg" alt="license: AGPL v3" height="24" /></picture></a>&nbsp;
-  <a href="https://discord.gg/tYCujymGrT"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/discord-dark.svg" /><img src="https://raw.githubusercontent.com/bulwarkmail/.github/main/badges/discord.svg" alt="Discord members" height="24" /></picture></a>
-</p>
+**konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts and files behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is deployed from [`konbi/infra`](https://forge.konbi.cc/konbi/infra).
 
-<p align="center">
-  <a href="https://bulwarkmail.org">Website</a> ·
-  <a href="https://bulwarkmail.org/docs">Documentation</a> ·
-  <a href="https://demo.bulwarkmail.org">Live demo</a> ·
-  <a href="https://github.com/bulwarkmail/webmail/releases">Releases</a> ·
-  <a href="https://discord.gg/tYCujymGrT">Discord</a>
-</p>
-
-Bulwark Webmail is a self-hosted webmail client for [Stalwart Mail Server](https://stalw.art/). It talks to Stalwart over JMAP and puts mail, calendar, contacts and files behind one login, with one set of settings and one admin dashboard.
-
-<p align="center">
-  <a href="https://bulwarkmail.org/docs/features/overview"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dark-laptop-phone.webp" /><img src="screenshots/light-laptop-phone.webp" alt="Bulwark inbox on a laptop, with the same message open on a phone" width="100%" /></picture></a>
-</p>
+This repository is the webmail itself. It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
 ## Contents
 
-- [Screenshots](#screenshots)
-- [Features](#features)
-- [Quick start](#quick-start)
-- [Other ways to install](#other-ways-to-install)
+- [Where this comes from](#where-this-comes-from)
+- [What konbi is for](#what-konbi-is-for)
+- [What is different from the project we forked](#what-is-different-from-the-project-we-forked)
+- [What it does](#what-it-does)
+- [Plugins: Drive, Photos and the rest](#plugins-drive-photos-and-the-rest)
+- [Installing](#installing)
 - [Configuration](#configuration)
-- [Documentation](#documentation)
+- [Traffic to outside hosts](#traffic-to-outside-hosts)
+- [Sign-in and sign-out through Authelia](#sign-in-and-sign-out-through-authelia)
+- [Where the source is](#where-the-source-is)
 - [Development](#development)
+- [Versions and releases](#versions-and-releases)
+- [Documentation](#documentation)
 - [Use of AI](#use-of-ai)
-- [Sponsors](#sponsors)
-- [Community and support](#community-and-support)
-- [License](#license)
+- [Reporting problems](#reporting-problems)
+- [Licence](#licence)
+- [Acknowledgments](#acknowledgments)
 
-## Screenshots
+## Where this comes from
 
-<p align="center">
-  <a href="https://bulwarkmail.org/docs/features/calendar"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dark-calendar-week.webp" /><img src="screenshots/light-calendar-week.webp" alt="Calendar week view with events from several calendars" width="49%" /></picture></a>
-  <a href="https://bulwarkmail.org/docs/features/contacts"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dark-contacts-detail.webp" /><img src="screenshots/light-contacts-detail.webp" alt="Contact details with recent mail and upcoming events" width="49%" /></picture></a>
-  <br />
-  <sub>Calendar week view&nbsp;&nbsp;·&nbsp;&nbsp;Contact details with recent mail and upcoming events</sub>
-</p>
+konbi webmail started as a copy of [Bulwark Webmail](https://github.com/bulwarkmail/webmail), which in turn grew out of [root-fr/jmap-webmail](https://github.com/root-fr/jmap-webmail). We are grateful to both: a fast, complete JMAP client with calendar, contacts, files, themes, 27 languages and a plugin system is years of work, and it is the foundation this project stands on.
 
-<p align="center">
-  <a href="https://bulwarkmail.org/docs/features/email/composing"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dark-composer-mention.webp" /><img src="screenshots/light-composer-mention.webp" alt="The composer with an @mention chip and the contact card it opens" width="49%" /></picture></a>
-  <a href="https://bulwarkmail.org/docs/guides/customization"><img src="screenshots/split-inbox.webp" alt="The inbox split diagonally between the light and dark theme" width="49%" /></a>
-  <br />
-  <sub>Composer with @mention cards&nbsp;&nbsp;·&nbsp;&nbsp;Light and dark themes</sub>
-</p>
+From here on, konbi webmail is its own project:
 
-## Features
+- **We do not send pull requests upstream.** What konbi adds (single sign-in through Authelia, plugin keys handed out by the server, full-screen plugin frames, the way sign-out works, and more, listed below) fits the konbi stack and not necessarily a general-purpose webmail. Pretending otherwise would waste everybody's time.
+- **The fork is final.** We will not rebase onto upstream, and we owe upstream nothing in return. We may read its release notes and take a fix when it helps us, as any user of free software may. When we do, the change goes through our own history and our own checks.
+- **konbi is not affiliated with or endorsed by the Bulwark project.** The name, logo and website of that project belong to it. Where this repository still mentions it, for example in the licence notices, in code identifiers, in plugin names (`bulwark-sftpgo`) or in links to its documentation, it is to give credit or because renaming would break compatibility.
 
-- [Mail](https://bulwarkmail.org/docs/features/email): threading, unified inbox, cross-account views, [full-text search](https://bulwarkmail.org/docs/features/email/search), Sieve filters, [S/MIME](https://bulwarkmail.org/docs/guides/smime), templates, scheduled send
-- [Calendar](https://bulwarkmail.org/docs/features/calendar): month, week, day and agenda views, recurring events, iMIP invitations, CalDAV subscriptions
-- [Contacts](https://bulwarkmail.org/docs/features/contacts): several address books, groups, vCard import and export
-- [Files](https://bulwarkmail.org/docs/features/files): Stalwart's JMAP file storage, with previews, sharing and folder upload
+The full lineage and the preserved MIT notice are in [NOTICE](NOTICE). Every change konbi made, and its date, is in the Git history.
 
-All four share [single sign-on](https://bulwarkmail.org/docs/getting-started/configuration/authentication) and [2FA](https://bulwarkmail.org/docs/guides/account-security), [multiple accounts](https://bulwarkmail.org/docs/guides/multi-account), 27 languages, [PWA install and web push](https://bulwarkmail.org/docs/features/pwa), [themes](https://bulwarkmail.org/docs/guides/customization), [plugins](https://bulwarkmail.org/docs/guides/plugins) and [keyboard shortcuts](https://bulwarkmail.org/docs/guides/keyboard-shortcuts). The full list is on the [All features](https://bulwarkmail.org/docs/features/overview) page.
+## What konbi is for
 
-There are two [editions](https://bulwarkmail.org/docs/getting-started/editions). The full edition runs as a Node.js server and adds the admin dashboard, OAuth, plugins and settings sync. [Bulwark Lite](https://bulwarkmail.org/docs/getting-started/lite) is the same client as static files, served by any web host or by Stalwart itself.
+konbi is a small, self-hosted collaboration stack for people and teams who want to own their mail and files without running a zoo of services. The ideas behind it:
 
-## Quick start
+- **Sovereign.** Your mail, calendar, contacts and files live on a server you rent and control. konbi does not host anything for you; you bring the VPS and the domain.
+- **Light.** The whole stack is meant to fit comfortably on a small server. The minimum we recommend is **4 GB of RAM**.
+- **Open source.** Everything konbi writes is under the same licence as this repository (AGPL), and the source is offered to every user.
+- **Tailor-made.** The brand name, the team and the identity are chosen by whoever installs it. "konbi" is the project's name, not something every installation has to wear.
+- **One sign-in.** One account opens mail, calendar, contacts, files and photos. Signing out signs you out of all of it.
+
+The webmail is the front door of that stack: it is the page people open every day.
+
+## What is different from the project we forked
+
+These are the changes konbi has made so far. Each one is a commit whose message starts with `konbi:`; `git log --grep '^konbi'` lists them.
+
+**Sign-in and sign-out**
+- One sign-in by [Authelia](https://www.authelia.com/). The webmail does not ask for a second password; the login page is replaced by the single sign-in.
+- One sign-out ends the Authelia session as well, and it does so *first*, so that another open tab cannot notice the sign-out and sign straight back in.
+
+**Plugins**
+- The server hands out each plugin's keys, so a plugin such as Photos receives each person's own Immich key without anyone pasting it.
+- Plugin frames may go full screen (Drive's video player uses it).
+- A theme's skin reaches the UI kit inside plugin frames, so a plugin looks like the rest of the page in any theme.
+- A plugin's settings page appears in Settings only if the plugin says it has something to show. The webmail asks again a few times before hiding it, so a slow plugin does not lose its page.
+
+**Interface**
+- Icons for Markdown and Excalidraw files, and one theme palette for every file type.
+- On a phone, the floating action button is the same 56 px everywhere (Mail, Calendar, Contacts and Files), and the calendar's header is a single row, with the view picked from a menu under the date.
+- Calendar, tasks and files headers have the plain background.
+- No notification card and no install card of our own: nobody gets nagged. Web push stays available in Settings, and the browser's own install option keeps working.
+
+**Build**
+- The Docker build gets a 6 GB Node heap by default, as the build ran out of memory at about 4 GB.
+
+## What it does
+
+All of the following comes from the code base we forked and is part of what konbi ships.
+
+- **Mail.** Threading, a unified inbox and cross-account views, full-text search, Sieve filters, S/MIME, templates and scheduled send.
+- **Calendar.** Month, week, day and agenda views, recurring events, iMIP invitations and CalDAV subscriptions.
+- **Contacts.** Several address books, groups, and vCard import and export.
+- **Files.** Stalwart's JMAP file storage, with previews, sharing and folder upload. In the konbi stack, the Drive plugin adds SFTPGo-backed storage on top.
+- **Everywhere.** Several accounts at once, 27 languages, themes, keyboard shortcuts, an accessibility section in Settings (screen reader, low vision, dyslexia, keyboard and motor, motion, and more), and installation as a PWA with web push.
+- **Two editions.** The full edition runs as a Node.js server and adds the admin dashboard, OAuth, plugins and settings sync. The *Lite* edition is the same client as static files.
+
+## Plugins: Drive, Photos and the rest
+
+The webmail has a plugin system, and konbi uses it for everything that is not mail. Each plugin lives in its own repository and ships as a zip that is installed through the admin API.
+
+| Plugin | Repository | What it adds |
+| --- | --- | --- |
+| Drive | [`bulwark-sftpgo`](https://forge.konbi.cc/konbi/bulwark-sftpgo) | Files and folders on SFTPGo, network folders, previews, editors, a light audio and video player |
+| Photos | [`bulwark-immich`](https://forge.konbi.cc/konbi/bulwark-immich) | Photos and albums on Immich, with a shared photo editor |
+| Admin | [`bulwark-admin`](https://forge.konbi.cc/konbi/bulwark-admin) | People, groups and accounts, inside the webmail |
+| Account | [`bulwark-account`](https://forge.konbi.cc/konbi/bulwark-account) | Each person changes their own password |
+
+The repository names still start with `bulwark-` because that is the name of the plugin system they plug into. Plugins are installed by the stack's `scripts/install-plugins.py`.
+
+The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server), the code and this file are the reference.
+
+## Installing
+
+The supported way to run konbi is the whole stack, from [`konbi/infra`](https://forge.konbi.cc/konbi/infra). It sets up Stalwart, LLDAP, Authelia, Caddy, SFTPGo, Immich and this webmail, and takes care of certificates, secrets, the directory of people and the plugins. You choose the brand name, team and domain when you install.
+
+The infra repository's `stack/` folder has the step-by-step instructions. In short, you need:
+
+- a server with **at least 4 GB of RAM**, running Debian and Docker, that can send mail out on port 25;
+- a domain whose DNS you control.
+
+To run the webmail on its own against an existing Stalwart server, build and start it with Docker:
 
 ```bash
-docker run -d -p 3000:3000 ghcr.io/bulwarkmail/webmail:latest
+git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
+cd konbi-bulwark
+docker build -t konbi-bulwark:local .
+docker run -d -p 3000:3000 konbi-bulwark:local
 ```
 
-Then open `http://localhost:3000`. A setup wizard asks for your Stalwart server and an admin password. The [installation guide](https://bulwarkmail.org/docs/getting-started/installation) has the details, and [Stalwart setup](https://bulwarkmail.org/docs/getting-started/configuration/stalwart-setup) covers the mail server side.
-
-## Other ways to install
-
-| Method | Guide |
-| --- | --- |
-| Docker Compose | [Compose](https://bulwarkmail.org/docs/deployment/docker/compose) |
-| Behind a reverse proxy or on a sub-path | [Reverse proxy](https://bulwarkmail.org/docs/deployment/docker/reverse-proxy) |
-| From source, without Docker | [Manual install](https://bulwarkmail.org/docs/deployment/manual) |
-| Lite on any static host | [Static hosting](https://bulwarkmail.org/docs/deployment/static) |
-| Lite as a container | [Container image](https://bulwarkmail.org/docs/deployment/static#container-image) |
-| Lite served by Stalwart | [Install on Stalwart](https://bulwarkmail.org/docs/deployment/stalwart-app) |
-
-[Updating](https://bulwarkmail.org/docs/deployment/updating) explains how to move to a new version.
-
-Container images and release files from 1.12.0 on come with a signed build provenance attestation. To check that one was built by this repository's workflows, run `gh attestation verify oci://ghcr.io/bulwarkmail/webmail:<version> --owner bulwarkmail` for an image, or `gh attestation verify <file> --repo bulwarkmail/webmail` for a downloaded file. Release files also have a `.sha256` next to them.
+Then open `http://localhost:3000`. A setup wizard asks for your Stalwart server and an admin password. The build needs about 6 GB of memory for Node (`--build-arg BUILD_HEAP_MB=<MB>` changes it). The stack takes the image from the `BULWARK_IMAGE` variable, so a release is a new, explicit image tag.
 
 ## Configuration
 
-Most installs are set up in the wizard on first launch and changed later in the [admin dashboard](https://bulwarkmail.org/docs/guides/admin). You can also use environment variables, which fit read-only or immutable deployments better. When both set the same key, the value saved in the admin config wins, so an environment variable only fills in what the admin config leaves unset.
+Most installs are configured on the first launch in the wizard and changed later in the admin dashboard. Environment variables are the better fit for read-only or immutable deployments. When both set the same key, the value saved in the admin configuration wins, and the environment variable only fills in what it leaves unset.
 
 ```env
 JMAP_SERVER_URL=https://mail.example.com
-APP_NAME=My Webmail
+APP_NAME=Your Webmail Name
 ```
 
-| Topic | Guide |
+[`.env.example`](.env.example) lists every variable with a comment. The ones konbi installations use most:
+
+| Variable | What it does |
 | --- | --- |
-| Overview, config files and precedence | [Configuration](https://bulwarkmail.org/docs/getting-started/configuration) |
-| Every variable | [Environment reference](https://bulwarkmail.org/docs/getting-started/configuration/environment-reference) |
-| OAuth2 / OIDC and single sign-on | [Authentication](https://bulwarkmail.org/docs/getting-started/configuration/authentication), [Embedded SSO](https://bulwarkmail.org/docs/guides/embedded-sso) |
-| Several JMAP servers, custom endpoints | [Multi-server deployments](https://bulwarkmail.org/docs/getting-started/configuration/stalwart-setup#multi-server-deployments), [Custom endpoints](https://bulwarkmail.org/docs/getting-started/configuration#custom-jmap-server-endpoints) |
-| Branding, logos, per-domain branding | [Customization](https://bulwarkmail.org/docs/guides/customization) |
-| Anonymous telemetry (off by default) | [Anonymous usage stats](https://bulwarkmail.org/docs/features/telemetry) |
+| `JMAP_SERVER_URL` | The Stalwart server the webmail talks to |
+| `APP_NAME` | The name shown in the page title and the interface |
+| `OAUTH_ENABLED`, `OAUTH_ONLY` | Turn on single sign-in; with `OAUTH_ONLY` the password form disappears |
+| `OAUTH_ISSUER_URL`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET` (or `_FILE`) | The OpenID Connect provider (Authelia in the konbi stack) |
+| `OAUTH_END_SESSION_URL` | Where sign-out goes to end the provider's session |
+| `SOURCE_CODE_URL` | The link to the corresponding source shown to users, required by the AGPL for a modified version. **Set it to your own copy of the source.** |
+| `NO_THIRD_PARTY_TRAFFIC` | See [Traffic to outside hosts](#traffic-to-outside-hosts) |
 
-## Documentation
+## Traffic to outside hosts
 
-All documentation is at [bulwarkmail.org/docs](https://bulwarkmail.org/docs):
+A self-hosted webmail should not quietly talk to servers you did not choose. The code base we forked has a switch for this, and **konbi recommends turning it on**:
 
-- Getting started: [Introduction](https://bulwarkmail.org/docs/getting-started/introduction), [Installation](https://bulwarkmail.org/docs/getting-started/installation), [Editions](https://bulwarkmail.org/docs/getting-started/editions), [Bulwark Lite](https://bulwarkmail.org/docs/getting-started/lite), [Demo mode](https://bulwarkmail.org/docs/getting-started/demo-mode)
-- Deployment: [Docker](https://bulwarkmail.org/docs/deployment/docker), [Manual install](https://bulwarkmail.org/docs/deployment/manual), [Static hosting](https://bulwarkmail.org/docs/deployment/static), [Install on Stalwart](https://bulwarkmail.org/docs/deployment/stalwart-app), [Updating](https://bulwarkmail.org/docs/deployment/updating)
-- Guides: [Admin dashboard](https://bulwarkmail.org/docs/guides/admin), [Account security](https://bulwarkmail.org/docs/guides/account-security), [Impersonation](https://bulwarkmail.org/docs/guides/impersonation), [Plugins](https://bulwarkmail.org/docs/guides/plugins), [Marketplace](https://bulwarkmail.org/docs/guides/marketplace), [Troubleshooting](https://bulwarkmail.org/docs/guides/troubleshooting)
-- Extensions: [Introduction](https://bulwarkmail.org/docs/extensions/introduction), [manifest.json](https://bulwarkmail.org/docs/extensions/manifest), [Publishing](https://bulwarkmail.org/docs/extensions/publishing)
-- Development: [Architecture](https://bulwarkmail.org/docs/development/architecture), [Contributing](https://bulwarkmail.org/docs/development/contributing)
-- Legal: [Privacy](https://bulwarkmail.org/docs/legal/privacy)
+```env
+NO_THIRD_PARTY_TRAFFIC=true
+```
 
-The pages are Markdown files in the [website repository](https://github.com/bulwarkmail/website/tree/main/docs). Send corrections there.
+With it on, the webmail stops using the built-in outside hosts. The list is in `lib/outgoing-hosts.ts`, and it still includes the upstream project's hosts for version checks, anonymous telemetry (off unless you opt in), the web push relay, the extension marketplace and a connector service, along with a few public services (icons, translation, avatars). Each one belongs to somebody else and is outside konbi's control.
+
+Be aware of what this means for features. Web push, for instance, goes through a relay unless you provide your own with `NEXT_PUBLIC_PUSH_RELAY_URL`. Replacing the remaining upstream hosts with konbi's own, or removing the features that need them, is on the to-do list; until then, this file and `lib/outgoing-hosts.ts` are the honest reference for what can leave your server.
+
+## Sign-in and sign-out through Authelia
+
+In the konbi stack, Authelia is the only place a person types a password. The webmail uses it as its OpenID Connect provider and does not show a login form of its own.
+
+- **Signing in** redirects to Authelia and returns to the webmail, which then opens a JMAP session on Stalwart with the same identity.
+- **Signing out** first ends the Authelia session through the webmail's own server route, then lands on Authelia's sign-out page, which comes back to the webmail. The order matters: if another tab noticed the sign-out first, it would sign straight back in on the still-valid Authelia session.
+- The sign-out never blocks. If ending the session fails, Authelia's sign-out page tries again.
+
+The code is in `lib/konbi/`, `components/auth/konbi-sign-in.tsx` and `stores/auth-store.ts`, with tests next to it.
+
+## Where the source is
+
+The AGPL requires that anybody using a modified version over a network can get its source. For konbi webmail, the corresponding source is this repository, published at:
+
+**<https://forge.konbi.cc/konbi/konbi-bulwark>**
+
+If you run a modified copy, set `SOURCE_CODE_URL` to wherever *your* source is. The default points to the upstream project's repository, which is not where konbi's changes are.
 
 ## Development
 
 ```bash
-git clone https://github.com/bulwarkmail/webmail.git
-cd webmail
+git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
+cd konbi-bulwark
 npm install
 cp .env.dev.example .env.local   # built-in mock JMAP server, no mail server needed
 npm run dev
 ```
 
+Checks:
+
 ```bash
-npm run typecheck
+npm run typecheck          # needs a large Node heap: raise --max-old-space-size
 npm run lint
 npx vitest run             # unit tests
 npm run test:integration   # Stalwart in Docker + Playwright
 ```
 
-The [contributing guide](https://bulwarkmail.org/docs/development/contributing) covers tests, translations, code style and pull requests. [Architecture](https://bulwarkmail.org/docs/development/architecture) explains how the code is organized.
+Notes for working on konbi:
 
-The stack: [Next.js 16](https://nextjs.org/) and React 19, TypeScript, [Tailwind CSS v4](https://tailwindcss.com/), [Zustand](https://zustand-demo.pmnd.rs/), [Tiptap](https://tiptap.dev/), [next-intl](https://next-intl-docs.vercel.app/), [Tabler Icons](https://tabler.io/icons), and our own JMAP client (RFC 8620). Tests run on [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/).
+- `tsc` and `next build` use a lot of memory. On a small machine, give Node 6 GB (`NODE_OPTIONS=--max-old-space-size=6144`) and run one heavy job at a time.
+- konbi's commits start with `konbi:`. Keep your changes small, tested and described so that the history stays readable.
+- The stack of the code: Next.js and React, TypeScript, Tailwind CSS, Zustand, Tiptap, next-intl, Tabler Icons, and our own JMAP client (RFC 8620). Tests run on Vitest and Playwright.
+- [`integration/README.md`](integration/README.md) describes the end-to-end tests against a real Stalwart.
+
+## Versions and releases
+
+Versions look like `1.22.1-konbi38`: the upstream version the code was last based on, followed by konbi's own build number. The upstream part stops moving now that the fork is final; the build number keeps counting. A release is an immutable image tag, and the stack deploys explicit tags, never `latest`. The release history of the base we forked is kept in [CHANGELOG.md](CHANGELOG.md); konbi's own changes are in the Git history.
+
+## Documentation
+
+- The konbi stack, its services, setup and backups: [`konbi/infra`](https://forge.konbi.cc/konbi/infra), in `stack/README.md` and `stack/BACKUP.md`.
+- The upstream project's documentation at [bulwarkmail.org/docs](https://bulwarkmail.org/docs) still describes most of the webmail's behaviour (mail, calendar, contacts, settings, themes, plugins). It is not ours, it may drift from what konbi does, and where it disagrees with this file or the code, the code wins.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change.
+- [ACCESSIBILITY.md](ACCESSIBILITY.md) describes the accessibility settings.
 
 ## Use of AI
 
-AI tools are part of how Bulwark is developed. A change is held to the same standard whether a person or a tool wrote it: it has to be understood, reviewed and pass the checks and tests before it is merged.
+AI tools are part of how konbi is built. A change is held to the same standard whether a person or a tool wrote it: it has to be understood, reviewed, and pass the checks and tests before it is merged.
 
-Bulwark itself has no AI features and doesn't send your mail, contacts, calendar or files to an AI service. If your Stalwart server classifies spam with an LLM, Bulwark shows the verdict, but the classification happens on your server.
+The webmail itself has no AI feature and does not send your mail, contacts, calendar or files to an AI service. If your Stalwart server classifies spam with a language model, the webmail shows the verdict, but the classification happens on your server.
 
-Contributors can use AI tools too, as long as they use capable, current models and not small or outdated ones. The [contributing guide](https://bulwarkmail.org/docs/development/contributing#ai-assisted-contributions) explains what we expect.
+## Reporting problems
 
-## Sponsors
+- **Bugs and ideas:** write to [info@konbi.cc](mailto:info@konbi.cc) with what you did, what you expected and what you saw, including the version from Settings.
+- **Security vulnerabilities:** report them **privately** by mail to [info@konbi.cc](mailto:info@konbi.cc), never in a public place, and give us time to fix them before you talk about them.
+- Problems that are clearly in the upstream project's code and also affect its users are best reported to that project too, with the details of how to reproduce them there.
 
-<a href="https://neode.sk"><picture><source media="(prefers-color-scheme: dark)" srcset="screenshots/dark-sponsor-neodesk.svg" /><img src="screenshots/light-sponsor-neodesk.svg" alt="NeoDesk" height="40" /></picture></a>
+## Licence
 
-[NeoDesk](https://neode.sk) is a self-hosted remote desktop server for the RustDesk client, with a web console for your devices.
+[GNU AGPL v3 only](LICENSE). konbi's own changes are under the same licence. The licence file also carries an additional permission, inherited from the project we forked, about distributing apps built from this code through app stores. That permission is stated there, with its conditions, and is not konbi's to change.
 
-## Community and support
-
-- Questions: check [Troubleshooting](https://bulwarkmail.org/docs/guides/troubleshooting), then ask on [Discord](https://discord.gg/tYCujymGrT).
-- Bugs and feature requests: open a [GitHub issue](https://github.com/bulwarkmail/webmail/issues).
-- Security vulnerabilities: report them privately to [dev@bulwarkmail.org](mailto:dev@bulwarkmail.org) or through a [security advisory](https://github.com/bulwarkmail/webmail/security/advisories/new), never in a public issue.
-- Release notes: [CHANGELOG.md](CHANGELOG.md) and the [GitHub releases](https://github.com/bulwarkmail/webmail/releases).
-
-## License
-
-[GNU AGPL v3 only](LICENSE), with an additional permission to distribute apps built from this code through app stores such as the Apple App Store and Google Play. The permission is provisional until every earlier contributor has agreed to it ([consent request](https://github.com/orgs/bulwarkmail/discussions/1113)); contributions made since 30 September 2026 are already covered. This repository preserves the original MIT attribution for the fork lineage in [NOTICE](NOTICE).
+Preserved attribution for the earlier MIT-licensed work in the fork lineage, the third-party fonts, artwork and data used here, and konbi's modification notice are in [NOTICE](NOTICE). The software the konbi stack deploys keeps its own licences, listed in [`konbi/infra`](https://forge.konbi.cc/konbi/infra) under `THIRD-PARTY.md`.
 
 ## Acknowledgments
 
-Thanks to [root-fr/jmap-webmail](https://github.com/root-fr/jmap-webmail/) and [@ma2t](https://github.com/ma2t) for the groundwork this project builds upon.
+- The [Bulwark Webmail](https://github.com/bulwarkmail/webmail) project and its contributors, for the client this is built from.
+- [root-fr/jmap-webmail](https://github.com/root-fr/jmap-webmail/) and [@ma2t](https://github.com/ma2t), for the groundwork the project before it was built upon.
+- [Stalwart Labs](https://stalw.art/), for a mail server that does JMAP properly.
+- The authors of Authelia, LLDAP, SFTPGo and Immich, whose software the rest of the stack is made of.
