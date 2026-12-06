@@ -1,37 +1,51 @@
-# Contributing to Bulwark Webmail
+# Contributing to konbi webmail
 
-Bug reports, feature requests, translations and patches are all welcome.
-
-The full guide is in the documentation under [Contributing](https://bulwarkmail.org/docs/development/contributing). It covers the development setup, the test suites, translations and right-to-left layouts, code style, and how pull requests are reviewed.
+konbi webmail is the web client of the [konbi](https://konbi.cc) stack. It is a definitive fork of Bulwark Webmail: we do not send our changes upstream, and we do not follow upstream's contribution rules or documentation for deciding what belongs here. Bug reports, ideas, translations and patches are welcome all the same; this file says how to propose them.
 
 ## What fits
 
-Read [What fits in Bulwark](https://bulwarkmail.org/docs/development/contributing#what-fits-in-bulwark) before you start on a feature. In short:
+konbi webmail is the front door of a small, self-hosted stack, so a change fits when it serves that stack:
 
-- Bulwark is built for Stalwart. Changes for other JMAP servers are welcome if they cost Stalwart users nothing.
-- Core is for what most people expect from a mail, calendar, contacts and files client. Niche workflows and integrations with other services belong in plugins.
-- Not in core: IMAP or other non-JMAP backends, integrations with other services, Stalwart server administration, and changes to the look that go beyond themes.
-- New behaviour gets one good default. If deployments really need different behaviour, add an admin setting, not a per-user toggle.
-- Features must work in Bulwark Lite, or be hidden there, and UI changes must work at phone width.
+- It is built for [Stalwart](https://stalw.art/) over JMAP. Other backends are not a goal.
+- Core is what most people expect from a mail, calendar, contacts and files client. Everything else (Drive, Photos, administration, anything tied to another service) belongs in a **plugin**, in its own repository, not in core.
+- New behaviour gets one good default. If installations really need different behaviour, add an admin setting, not a per-user toggle. konbi installs are tailor-made by whoever deploys them, so nothing here should hard-code a name, a domain or a password.
+- Features must work at phone width.
+- Keep it light: no new runtime dependency without a reason, and no extra traffic to outside hosts (see "Traffic to outside hosts" in the [README](README.md)).
 
-Open an issue and agree on the approach before you write a change that is larger than about 500 lines (not counting locales and tests), adds a runtime dependency, or touches sign-in, sessions, the HTML sanitizer, the plugin sandbox, outgoing-request guards or admin routes. Deliver large features as a series of pull requests that can each be reviewed on their own. Pull requests with review feedback unanswered for 30 days are closed.
+Agree on the approach first, by mail to [info@konbi.cc](mailto:info@konbi.cc), before writing a change that is larger than about 500 lines (not counting locales and tests), adds a runtime dependency, or touches sign-in and sign-out, sessions, the HTML sanitizer, the plugin sandbox, outgoing-request guards or admin routes.
 
-To get a development server running:
+## Getting a development server
 
 ```bash
-git clone https://github.com/bulwarkmail/webmail.git
-cd webmail
+git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
+cd konbi-bulwark
 npm install
 cp .env.dev.example .env.local   # built-in mock JMAP server, no mail server needed
 npm run dev
 ```
 
-Before you open a pull request, run `npm run typecheck && npm run lint && npx vitest run`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` and so on).
+## Before you propose a change
 
-You can use AI tools for your contributions. The guide's [AI-assisted contributions](https://bulwarkmail.org/docs/development/contributing#ai-assisted-contributions) section explains what we expect.
+```bash
+npm run typecheck && npm run lint && npx vitest run
+```
 
-By contributing, you agree that your contributions are licensed under the terms in [LICENSE](LICENSE): AGPL-3.0-only, with the additional permission for app store distribution. The permission is still provisional for older code, but it applies in full to contributions made since 30 September 2026.
+`tsc` and `next build` need a lot of memory. Give Node 6 GB (`NODE_OPTIONS=--max-old-space-size=6144`) and run one heavy job at a time. `npm run test:integration` runs the end-to-end tests against a real Stalwart in Docker; see [`integration/README.md`](integration/README.md).
 
-- Questions: ask on [Discord](https://discord.gg/tYCujymGrT).
-- Documentation fixes: the docs are Markdown files in the [website repository](https://github.com/bulwarkmail/website/tree/main/docs).
-- Security vulnerabilities: report them privately to [dev@bulwarkmail.org](mailto:dev@bulwarkmail.org) or through a [security advisory](https://github.com/bulwarkmail/webmail/security/advisories/new), never in a public issue.
+Conventions:
+
+- Commit messages for konbi's own changes start with `konbi:` and say what changed for the user, in one line. That prefix is how `git log --grep '^konbi'` lists what differs from the project we forked.
+- Changes are small, tested and described. A bug fix comes with a test that fails without it.
+- UI text goes through the translation files in `locales/`; English is the source.
+- Where a change affects installation or configuration, update [`.env.example`](.env.example) and the README with it.
+
+You can use AI tools for your contributions. The same standard applies whoever or whatever wrote the change: you have to understand it, and it has to pass the checks.
+
+## Licence
+
+By contributing, you agree that your contributions are licensed under the terms in [LICENSE](LICENSE): AGPL-3.0-only, including the additional permission that file carries about distributing apps built from this code through app stores.
+
+## Where to write
+
+- **Questions, bugs and ideas:** [info@konbi.cc](mailto:info@konbi.cc), with the version from Settings and what you did, expected and saw.
+- **Security vulnerabilities:** report them **privately** to [info@konbi.cc](mailto:info@konbi.cc), never in a public place, and give us time to fix them before you talk about them.
