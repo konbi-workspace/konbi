@@ -12,14 +12,8 @@ Keep deployment and service configuration here. Keep Bulwark and each independen
 | `konbi/konbi-bulwark` | The Konbi fork of Bulwark and its server-side/core changes |
 | `konbi/bulwark-sftpgo` | SFTPGo/Drive Bulwark plugin |
 | `konbi/bulwark-immich` | Immich/Photos Bulwark plugin |
-| `konbi/bulwark-projects` | Projects Bulwark plugin |
-| `konbi/bulwark-ai` | AI Bulwark plugin |
-| `konbi/bulwark-chatto` | Chatto Bulwark plugin |
-| `konbi/bulwark-newsletter` | Newsletter Bulwark plugin |
-| `konbi/bulwark-contacts` | Contacts Bulwark plugin |
-| `konbi/bulwark-vault` | Vault Bulwark plugin |
 
-The server-side adapters and hooks that make these plugins work with the stack remain in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
+The server-side adapters and hooks that make the Drive and Photos plugins work with the stack remain in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
 
 ## Deployment artifact policy
 
