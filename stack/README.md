@@ -478,19 +478,18 @@ open, and the menu returns to the same place.
 
 ## Removed parts
 
-AI, Projects, Tasks, Chat (with calls) and Newsletters were optional parts of the stack. They
-are no longer in this repository; the tag `CORE-1.0RC` has their compose files, services,
-scripts and tests. Their code stays there, and a part is brought back only when a customer
-asks for it (wiki decision 141): its files from the tag, and in the webmail what it needs
-(removed in konbi25).
+Some parts of the stack were optional in earlier releases. They are no longer in this
+repository; the tag `CORE-1.0RC` has their compose files, services, scripts and tests. Their
+code stays there, and a part is brought back only when a customer asks for it (wiki decision
+141): its files from the tag, and in the webmail what it needs (removed in konbi25).
 
 A stack that ran one of them keeps what it made, unused. Nothing here deletes it:
 
 - containers: `docker compose up -d --remove-orphans` removes any still there;
 - the parts' volumes, and their lines in `.env`;
-- the LLDAP accounts `konbi-projects` (in `lldap_admin`), `mail-sorter` (with Stalwart's
-  `impersonate` permission), `tasks-mail` and `konbi-chat`: delete them in LLDAP and, for the
-  mail accounts, in Stalwart;
-- projects' groups, with their LLDAP attributes. A project made from a Drive folder had no
-  shared folder of its own; its group now gets an empty one, like any group;
+- the service accounts they created in LLDAP (and, for mail accounts, in Stalwart): the
+  names are in the compose files and scripts of the tag `CORE-1.0RC`; delete them in LLDAP
+  and in Stalwart;
+- the groups made for their projects, with their LLDAP attributes. A project made from a Drive
+  folder had no shared folder of its own; its group now gets an empty one, like any group;
 - their webmail apps: switch them off or remove them in the webmail's admin (`/admin`).
