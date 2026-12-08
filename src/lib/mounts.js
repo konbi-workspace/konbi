@@ -26,9 +26,9 @@ export function useNetworkFolders(api, reloadKey = 0) {
       try {
         const service = await projectsClient(api);
         const list = service ? await service.mounts() : [];
-        if (live) setPaths(new Set((Array.isArray(list) ? list : []).map((m) => m?.path).filter(Boolean)));
+        if (live && Array.isArray(list)) setPaths(new Set(list.map((m) => m?.path).filter(Boolean)));
       } catch {
-        if (live) setPaths(new Set());
+        // The service failed or was slow: keep the folders already known rather than lose their icons.
       }
     })();
     return () => { live = false; };

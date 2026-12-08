@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.61.1 (2026-12-08)
+
+- **A network folder keeps its icon when the file server answers late** (lip: the network drive lost its coloured icon). The service asks again before giving up, and a failed answer no longer shows an empty list; the page keeps the network folders it already knew.
+
 ## 0.61.0 (2026-12-08)
 
 - **Folders shared with people and groups of the directory** (lip: a better sharing between LLDAP members; SFTPGo only has links). A folder's menu has **Share with people…**: pick people or groups, give **Can read** or **Can edit**, and **May share on** if they may add others. It appears in their Shared with me; the left menu has **Shared with people** with what I share and what is shared with me. A folder moved, renamed or deleted pauses its sharing, and Drive asks first. Folders only (SPEC F34). Needs konbi's service (`shares.py`).
