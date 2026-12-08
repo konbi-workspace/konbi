@@ -41,6 +41,7 @@ describe('the page and the folders', () => {
     }
   });
   it('has a texts for finding a device', () => { for (const k of ['sync.look', 'sync.looking', 'sync.accept']) expect(manifest.locales.fr[k]).toBeTruthy(); });
+  it('says it is beta, in every language', () => { for (const lang of ['en', 'fr', 'de']) for (const k of ['sync.beta', 'sync.betaNote']) expect(manifest.locales[lang][k], `${lang} ${k}`).toBeTruthy(); });
   it('has the texts of the four steps', () => { for (const lang of ['en', 'fr', 'de']) for (const k of ['sync.step1', 'sync.step2', 'sync.step3', 'sync.step4', 'sync.addressWarning', 'sync.nothingYet', 'sync.nothingYetLong']) expect(manifest.locales[lang][k], `${lang} ${k}`).toBeTruthy(); });
   it('has the texts for a folder offered by a device', () => { for (const lang of ['en', 'fr', 'de']) for (const k of ['sync.offers', 'sync.take', 'syncin.title', 'syncin.here']) expect(manifest.locales[lang][k], `${lang} ${k}`).toBeTruthy(); });
   it('has every text the page uses', () => {

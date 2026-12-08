@@ -288,7 +288,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: t('sync.title'), count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
+      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));
 

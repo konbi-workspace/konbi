@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.60.0 (2026-12-08)
+
+- **Sync is marked beta** (lip, for CORE-1.0RC3): a "beta" mark on the menu entry and in the page's bar, and a note on the page saying few people have used it and adding a device takes several steps.
+
 ## 0.59.0 (2026-12-08)
 
 - **Sync: adding a device is guided** (lip: a computer could not find the server). Four numbered steps: install Syncthing; add this server on the device with its ID (and QR code) **and its address in Advanced > Addresses**, which a device needs because there is no public discovery; let Drive find the device; share a folder with the server. While Drive looks, it says how long nothing has reached the server and what to check.

@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.59.0",
+  "version": "0.60.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -591,7 +591,9 @@
       "sync.nothingYet": "Nothing has reached the server yet ({n} min). Check that Syncthing is running on the device, and the address in step 2.",
       "sync.nothingYetLong": "Nothing has reached the server after {n} minutes. Most often the address is missing or wrong in step 2, or the device is offline.",
       "sync.step4": "Share a folder with this server",
-      "sync.step4Text": "Once the device is added, in Syncthing on it choose a folder, Sharing, tick this server, and save. The folder then shows under Offered by your devices below, where you choose where it goes in Drive."
+      "sync.step4Text": "Once the device is added, in Syncthing on it choose a folder, Sharing, tick this server, and save. The folder then shows under Offered by your devices below, where you choose where it goes in Drive.",
+      "sync.beta": "beta",
+      "sync.betaNote": "Sync is in beta: it works, but few people have used it yet, and adding a device takes several steps. Tell us what gets in the way."
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1161,7 +1163,9 @@
       "sync.nothingYet": "Rien n'a encore atteint le serveur ({n} min). Vérifiez que Syncthing tourne sur l'appareil, et l'adresse de l'étape 2.",
       "sync.nothingYetLong": "Rien n'a atteint le serveur après {n} minutes. Le plus souvent l'adresse manque ou est fausse à l'étape 2, ou l'appareil est hors ligne.",
       "sync.step4": "Partager un dossier avec ce serveur",
-      "sync.step4Text": "Une fois l'appareil ajouté, dans Syncthing sur l'appareil choisissez un dossier, Partage, cochez ce serveur et enregistrez. Le dossier apparaît alors dans Proposés par vos appareils ci-dessous, où vous choisissez où le mettre dans Drive."
+      "sync.step4Text": "Une fois l'appareil ajouté, dans Syncthing sur l'appareil choisissez un dossier, Partage, cochez ce serveur et enregistrez. Le dossier apparaît alors dans Proposés par vos appareils ci-dessous, où vous choisissez où le mettre dans Drive.",
+      "sync.beta": "bêta",
+      "sync.betaNote": "La synchronisation est en bêta : elle fonctionne, mais peu de personnes l'ont utilisée et l'ajout d'un appareil demande plusieurs étapes. Dites-nous ce qui gêne."
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -1731,7 +1735,9 @@
       "sync.nothingYet": "Noch nichts hat den Server erreicht ({n} Min.). Prüfen Sie, ob Syncthing auf dem Gerät läuft, und die Adresse aus Schritt 2.",
       "sync.nothingYetLong": "Nach {n} Minuten hat nichts den Server erreicht. Meist fehlt die Adresse oder sie ist falsch (Schritt 2), oder das Gerät ist offline.",
       "sync.step4": "Einen Ordner mit diesem Server teilen",
-      "sync.step4Text": "Wählen Sie nach dem Hinzufügen in Syncthing auf dem Gerät einen Ordner, Teilen, haken Sie diesen Server an und speichern Sie. Der Ordner erscheint dann unten unter Von Ihren Geräten angeboten, wo Sie das Ziel in Drive wählen."
+      "sync.step4Text": "Wählen Sie nach dem Hinzufügen in Syncthing auf dem Gerät einen Ordner, Teilen, haken Sie diesen Server an und speichern Sie. Der Ordner erscheint dann unten unter Von Ihren Geräten angeboten, wo Sie das Ziel in Drive wählen.",
+      "sync.beta": "Beta",
+      "sync.betaNote": "Die Synchronisierung ist in der Beta: sie funktioniert, wurde aber erst von wenigen genutzt, und das Hinzufügen eines Geräts braucht mehrere Schritte. Sagen Sie uns, was stört."
     }
   },
   "credentials": {

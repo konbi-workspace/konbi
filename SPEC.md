@@ -1000,6 +1000,7 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   (its ID, a name), remove one, and for each its state (connected, last seen). (3) *Synced folders*: the Drive
   folders I chose, with state (up to date, syncing n %, out of sync, paused) and a count of conflicts.
   A folder's menu also has **Sync with my devices** / **Stop syncing**.
+- **Beta (0.60.0, lip: "marque en bêta pour RC3").** Sync is shown as beta in the menu, the page's bar and a note: it was tried end to end with test devices and a phone, but few people have used it, adding a device is long, and no more is built on it until someone has used it from a computer to the end. Revisit the approach (for example a WebDAV sync client) if adding a device stays painful.
 - **Guided (0.59.0, lip: "the computer can't find the server").** With no public discovery a device finds the server only by the address typed in its entry for the server (Advanced > Addresses; `dynamic` finds nothing). The page's "Add a device" is four steps (install, add the server with ID, QR code and **address**, look for the device, share a folder with the server); while looking it says how many minutes nothing has reached the server (`looked_for` in `GET /drive/sync`) and what to check.
 - **Devices found (0.56.0, lip: "the devices that added the server should be discovered too").** A device that has
   added the server and dials it is unknown to Syncthing, which lists it as pending. **Look for a device** opens ten

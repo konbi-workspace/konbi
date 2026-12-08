@@ -51,6 +51,13 @@ describe('the Sync page', () => {
     expect(document.body.textContent).toContain('ABCDEFG');
   });
 
+  it('says it is beta', async () => {
+    page(base);
+    await waitFor(() => expect(screen.getByTestId('sync-step-1')).toBeTruthy());
+    expect(document.body.textContent).toMatch(/beta/i);
+    expect(document.body.textContent).toContain('Sync is in beta');
+  });
+
   it('is in French too', async () => {
     page(base, 'fr');
     await waitFor(() => expect(screen.getByTestId('sync-step-2')).toBeTruthy());

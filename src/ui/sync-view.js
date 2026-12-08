@@ -2,7 +2,7 @@
 // Syncthing does the work; this page only shows it. No QR code and no link to Syncthing's page.
 
 import { createElement as h, useState } from 'react';
-import { Alert, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowAction, Stack, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
+import { Alert, Badge, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowAction, Stack, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
 import { chooseFolder } from './selection.js';
 import { projectsClient } from '../lib/projects.js';
 import { forgetSyncedPaths, reasonText, tidyId, useSync } from '../lib/sync.js';
@@ -58,6 +58,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
   const body = available === null ? h(Loading, null)
     : !available ? h(Alert, { tone: 'warning' }, t('sync.unavailable'))
     : h(Stack, { gap: 4 },
+      h(Alert, { tone: 'info' }, t('sync.betaNote')),
       h(Text, { tone: 'muted' }, t('sync.intro')),
       msg ? h(Alert, { tone: msg.tone }, msg.text) : null,
       h(Stack, null,
@@ -118,7 +119,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
         h(Text, { tone: 'muted', size: 'sm' }, t('sync.foldersHint'))));
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Toolbar, null, lead, h(Text, { weight: 'semibold' }, t('sync.title')), h(ToolbarSpacer, null)),
+    h(Toolbar, null, lead, h(Text, { weight: 'semibold' }, t('sync.title')), h(Badge, { tone: 'warning' }, t('sync.beta')), h(ToolbarSpacer, null)),
     h('div', { 'data-testid': 'drive-sync', style: { flex: 1, overflowY: 'auto', padding: 16 } },
       h('div', { style: { maxWidth: 640 } }, body)));
 }
