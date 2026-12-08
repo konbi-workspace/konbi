@@ -991,7 +991,7 @@ usage, space used and allowed, that sort of useful feature".
 - Checked by `test/usage.test.mjs`, `shared/photo-editor/test/status.test.mjs`, and
   `tests/test_usage.py` in konbi/infra.
 
-### F33 Sync with my devices (Syncthing; draft, for CORE-1.0RC3)
+### F33 Sync with my devices (Syncthing; decided 2026-12-08, for CORE-1.0RC3)
 Asked by lip, 2026-12-08: add Syncthing to Drive.
 - **What it is.** A folder of my Drive can be kept identical on my computers and phone. Drive shows it: a
   **Sync** page in the left menu (no preferences, no redirect to Syncthing's own page). Syncthing is
@@ -1011,13 +1011,16 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   `.stversions`) are hidden from lists, search and sizes. After a sync, the person's space is counted again
   (the file server scans its quota), so the status bar stays right. A file changed on two sides is kept
   by Syncthing as `name.sync-conflict-…`; Drive shows the number in the Sync page.
-- **Privacy.** Devices find each other through Syncthing's public discovery and relay servers by default (only IDs and
-  addresses pass, files never). The administrator can switch them off (`SYNC_GLOBAL_DISCOVERY=false`,
-  `SYNC_RELAYS=false`) to connect directly only.
+- **Privacy (lip, 2026-12-08: no public discovery).** Global discovery, relays and local discovery are off.
+  Devices connect straight to the server, so the Sync page shows its address (`tcp://<mail host>:22000`) beside
+  its ID, and a device is added by ID with that address. No outside server hears of the devices. Two devices
+  never reach each other, only the server: each device syncs with the server, not with the other devices.
+- **Versions (lip: keep them).** A replaced or deleted file is kept as an old version (Syncthing "staggered": 30
+  days, one per hour the first day, one per day the first month) in `.stversions`, hidden from Drive. It counts
+  in the person's space. Restoring one is done by copying it back by hand (no restore button yet).
+- **Phones.** Android: Syncthing-Fork. iPhone: nothing built, the page does not mention it (lip: "osef").
 - **Without the service** (or without Syncthing in the stack): no Sync page; Drive is as before.
-- **Left open (lip to decide).** (a) Versions: keep old versions of replaced files (`.stversions`, counts in the
-  space) or none. (b) Phone: Syncthing on Android (Syncthing-Fork, F-Droid) works; iOS has none, so
-  the page says so. (c) Photos' folders: out of this feature.
+- **Left out.** Photos' folders, and a restore button for old versions.
 - To check: `test/sync.test.mjs`; `infra/stack/tests/test_sync.py`; hiding markers `test/browse.test.mjs`.
 
 ## Credits and source code (0.39.0)
