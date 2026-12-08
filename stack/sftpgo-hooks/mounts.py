@@ -9,7 +9,7 @@ Since SFTPGo opens the connection from inside the stack, only public addresses a
 (.env DRIVE_NETWORK_HOSTS lists exceptions, "host:port"), and the server's host keys are
 read when the folder is added and pinned: a name that later points elsewhere is refused
 before any password is sent."""
-import base64, hashlib, ipaddress, json, os, posixpath, re, secrets, socket, subprocess, urllib.parse
+import base64, hashlib, ipaddress, json, os, posixpath, re, secrets, socket, subprocess, time, urllib.parse
 import hooks, places
 
 MOST = 5
@@ -108,9 +108,14 @@ def listing(uid):
     import connect
     out = []
     for f in attached(_user(uid)):
-        status, folder = connect.sftpgo("GET", f"/api/v2/folders/{urllib.parse.quote(f['name'])}")
+        for _ in range(3):                                       # a busy file server (a recount) may answer late
+            status, folder = connect.sftpgo("GET", f"/api/v2/folders/{urllib.parse.quote(f['name'])}")
+            if status == 200 or status == 404: break
+            time.sleep(1)
+        if status == 404: continue
+        if status != 200: raise Error(502, "upstream")           # never a list missing a folder: the page keeps what it had
         fs = (folder or {}).get("filesystem") or {}
-        if status != 200 or fs.get("provider") != SFTP: continue
+        if fs.get("provider") != SFTP: continue
         c = fs.get("sftpconfig") or {}
         host, _, port = str(c.get("endpoint", "")).rpartition(":")
         mine = _mine(uid, f["name"])

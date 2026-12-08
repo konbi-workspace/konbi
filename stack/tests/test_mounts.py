@@ -52,6 +52,15 @@ class Asking(unittest.TestCase):
         with mock.patch.object(connect, "sftpgo", lambda *a, **k: (500, None)):
             with self.assertRaises(RuntimeError): hooks.user_object("ada", "a@x")
 
+    def test_a_busy_file_server_does_not_drop_a_folder(self):
+        user = {"virtual_folders": [{"name": "hdd", "virtual_path": "/zion"}]}
+        folder = {"filesystem": {"provider": mounts.SFTP}}
+        answers = iter([(500, None), (200, folder)])
+        with mock.patch.object(mounts, "_user", lambda uid: user), mock.patch.object(connect, "sftpgo", lambda *a, **k: next(answers)), mock.patch.object(mounts.time, "sleep", lambda s: None):
+            self.assertEqual([m["path"] for m in mounts.listing("ada")], ["/zion"])
+        with mock.patch.object(mounts, "_user", lambda uid: user), mock.patch.object(connect, "sftpgo", lambda *a, **k: (500, None)), mock.patch.object(mounts.time, "sleep", lambda s: None):
+            with self.assertRaises(mounts.Error): mounts.listing("ada")
+
     def test_a_group_of_the_same_name_goes_beside(self):
         import places
         with mock.patch.object(places, "load", lambda: {}):
