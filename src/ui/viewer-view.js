@@ -65,7 +65,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
         } else if (kind === 'image' || media) {
-          if (kind === 'image') bytesRef.current = bytes;
+          if (kind === 'image' || media) bytesRef.current = bytes;      // a song's cover is read from them
           objectUrl = URL.createObjectURL(new Blob([bytes], { type: media ? mediaType(name) : imageType(name) }));
           setUrl(objectUrl); setState({ status: 'ready' });
         } else if (kind === 'pdf') {
@@ -126,7 +126,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   else if (editing) body = h(PhotoRetouch, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
-  else if (media) body = url ? h(MediaView, { key: url, api, client, path, kind, url, name, inPane: !!head, onFail: () => setUnplayable(true) }) : null;
+  else if (media) body = url ? h(MediaView, { key: url, api, client, path, kind, url, name, bytes: kind === 'audio' ? bytesRef.current : null, inPane: !!head, onFail: () => setUnplayable(true) }) : null;
   else if (kind === 'pdf') body = pdf.body;
   else body = h(CodeEditor, { key: path, api, name, value: text, onChange: setText, readOnly: !editable, onView: (view) => { editorRef.current = view; } });
 

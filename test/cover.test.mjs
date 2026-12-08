@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coverOf, headLength } from '../src/lib/cover.js';
+import { coverBlob, coverOf, headLength } from '../src/lib/cover.js';
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5];
 const text = (s) => [...s].map((c) => c.charCodeAt(0));
@@ -34,6 +34,12 @@ describe('a song\'s cover', () => {
     expect(coverOf(id3(frame('TIT2', [3, ...text('Song')])))).toBe(null);
     expect(coverOf(Uint8Array.from(text('RIFF....WAVEfmt ')))).toBe(null);
     expect(coverOf(Uint8Array.from([...text('ID3'), 4, 0, 0, ...ss(40), 0xff, 0xff]))).toBe(null);
+  });
+  it('makes a picture of the bytes held, or nothing', () => {
+    const tag = id3(frame('APIC', apic));
+    expect(coverBlob(tag).type).toBe('image/jpeg');
+    expect(coverBlob(tag.buffer).size).toBe(JPEG.length);
+    expect(coverBlob(Uint8Array.from(text('RIFF....WAVE')))).toBe(null);
   });
   it('says how much to read', () => {
     expect(headLength(Uint8Array.from([...text('ID3'), 4, 0, 0, ...ss(1000)]))).toBe(1010);

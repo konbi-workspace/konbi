@@ -17,7 +17,7 @@ let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
 afterEach(() => { cleanup(); width = 1200; });
 
-function start(path, { dirs = {}, shared = null, mounts = null, usage = null } = {}) {
+function start(path, { dirs = {}, shared = null, mounts = null, usage = null, file = null } = {}) {
   let show;
   const at = { path };
   const api = fakeApi({ handlers: {
@@ -35,7 +35,7 @@ function start(path, { dirs = {}, shared = null, mounts = null, usage = null } =
         if (p !== '/') return { status: 404, ok: false, headers: {}, body: '' };
         return { status: 200, ok: true, headers: {}, body: NAMES.map((name) => ({ name, mode: 420, size: 5, last_modified: '2026-12-01T10:00:00Z' })) };
       }
-      return { status: 200, ok: true, headers: {}, body: new TextEncoder().encode('hello').buffer };
+      return { status: 200, ok: true, headers: {}, body: file ? file.buffer : new TextEncoder().encode('hello').buffer };
     },
     'ui.openPage': async (_id, next) => { at.path = next; act(() => show(next)); return true; },
   } });
@@ -78,6 +78,15 @@ describe('Drive', () => {
     press('Escape');
     await waitFor(() => expect(screen.queryByTestId('drive-pane')).toBe(null));
     expect(at.path).toBe('');
+  });
+  it('shows the cover held by a song\'s file (F35)', async () => {
+    const t = (x) => [...x].map((c) => c.charCodeAt(0));
+    const ss = (n) => [(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127];
+    const apic = [0, ...t('image/jpeg'), 0, 3, 0, 0xff, 0xd8, 0xff, 0xe0, 1, 2, 3];
+    const frame = [...t('APIC'), ...ss(apic.length), 0, 0, ...apic];
+    const song = Uint8Array.from([...t('ID3'), 4, 0, 0, ...ss(frame.length), ...frame, 0xff, 0xfb, 0, 0]);
+    start('cover.mp3', { file: song, dirs: { '/': ['cover.mp3'] } });
+    expect((await screen.findByTestId('drive-cover')).getAttribute('src')).toBe('blob:x');
   });
   it('plays sound with the browser\'s player, and lists the folder\'s songs', async () => {
     const played = [];

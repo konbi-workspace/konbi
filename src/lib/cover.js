@@ -78,14 +78,13 @@ export function headLength(first) {
   return 0;
 }
 
-/** The cover of the song at this blob address, as a Blob, or null (no cover, not readable). */
-export async function coverBlob(url, signal) {
+/** The cover of a song's bytes as a Blob, or null. (Read from the bytes the page already holds: the webmail
+ *  doesn't let a page fetch its own blob address.) */
+export function coverBlob(held) {
   try {
-    const blob = await (await fetch(url, { signal })).blob();
-    const first = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
-    const n = headLength(first);
-    if (!n) return null;
-    const cover = coverOf(new Uint8Array(await blob.slice(0, n).arrayBuffer()));
+    const bytes = held instanceof Uint8Array ? held : new Uint8Array(held);
+    const n = headLength(bytes.subarray(0, 10));
+    const cover = n ? coverOf(bytes.subarray(0, n)) : null;
     return cover ? new Blob([cover.bytes], { type: cover.type }) : null;
   } catch { return null; }
 }

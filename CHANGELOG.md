@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.1 (2026-12-08)
+
+- **The cover shows** (lip: the cover didn't show in 0.63.0). The webmail doesn't let a page fetch its own blob address, so the cover is now read from the song's bytes the page already holds. Checked on a real MP3's tag (ID3v2.3, 14 KB cover) and by a test that opens a song with a cover.
+
 ## 0.63.0 (2026-12-08)
 
 - **A cover and moving bars under a song** (lip: "something pretty, with an equalizer"). The picture inside an MP3 or FLAC replaces the file's icon; 32 bars in the theme's colour follow the sound while it plays and rest when paused (still with "reduce motion"). No sliders, no library.

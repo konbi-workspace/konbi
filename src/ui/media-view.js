@@ -16,7 +16,7 @@ import { useSort } from './use-sort.js';
 let toPlay = null;                                      // the song chosen to play once it is open
 
 /** `inPane`: beside the list, where another song is selected rather than opened full size. */
-export function MediaView({ api, client, path, kind, url, name, inPane = false, onFail }) {
+export function MediaView({ api, client, path, kind, url, name, bytes = null, inPane = false, onFail }) {
   // The frame can't download by itself (the file's actions can), and offers full screen
   // only where the webmail lets it.
   const controlsList = typeof document !== 'undefined' && document.fullscreenEnabled ? 'nodownload' : 'nodownload nofullscreen';
@@ -25,7 +25,7 @@ export function MediaView({ api, client, path, kind, url, name, inPane = false, 
     return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' } },
       h('video', { ...player, playsInline: true, style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
   }
-  return h(SongView, { api, client, path, name, player, inPane });
+  return h(SongView, { api, client, path, name, player, bytes, inPane });
 }
 
 /** The folder's songs, in the order of Drive's list. */
@@ -41,15 +41,14 @@ function useSongs(api, client, path) {
 }
 
 /** The picture inside the song's file, as an address to show, or null. */
-function useCover(url) {
+function useCover(bytes) {
   const [cover, setCover] = useState(null);
   useEffect(() => {
-    const stop = new AbortController();
-    let made = null;
-    setCover(null);
-    coverBlob(url, stop.signal).then((blob) => { if (blob && !stop.signal.aborted) { made = URL.createObjectURL(blob); setCover(made); } });
-    return () => { stop.abort(); if (made) URL.revokeObjectURL(made); };
-  }, [url]);
+    const blob = bytes ? coverBlob(bytes) : null;
+    const made = blob ? URL.createObjectURL(blob) : null;
+    setCover(made);
+    return () => { if (made) URL.revokeObjectURL(made); };
+  }, [bytes]);
   return cover;
 }
 
@@ -122,11 +121,11 @@ function Bars({ audio }) {
   return h('canvas', { ref: canvas, 'data-testid': 'drive-bars', 'aria-hidden': 'true', style: { width: '100%', maxWidth: 520, height: 56, color: 'var(--color-primary)' } });
 }
 
-function SongView({ api, client, path, name, player, inPane }) {
+function SongView({ api, client, path, name, player, bytes, inPane }) {
   const songs = useSongs(api, client, path);
   const audio = useRef(null);
   const current = useRef(null);
-  const cover = useCover(player.src);
+  const cover = useCover(bytes);
   useEffect(() => {
     const wanted = toPlay === path;
     toPlay = null;
