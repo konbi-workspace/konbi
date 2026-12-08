@@ -100,6 +100,10 @@ def candidates(uid):
     return [{"id": i, "name": str(v.get("name") or "")[:60].replace("/", " ")} for i, v in sorted(waiting.items())
             if i not in known and _seen(v.get("time")) >= began - 5]
 
+def paths(uid):
+    """The Drive paths of the person's synced folders, quickly (for the folder icons)."""
+    return {"paths": sorted(f["label"][len(uid) + 1:] for f in _mine(uid)[1])}
+
 def _folder_view(uid, f, connections):
     vpath = f["label"][len(uid) + 1:]
     try: st = _ok(_st("GET", f"/rest/db/status?folder={f['id']}"))

@@ -136,6 +136,11 @@ class Sync(unittest.TestCase):
         self.st.offered = {mine["id"]: {"offeredBy": {A: {"label": "x"}}}}
         self.assertEqual(devsync.listing("ada")["offers"], [])
 
+    def test_the_paths_of_my_synced_folders(self):
+        devsync.add_folder("ada", {"path": "/b/c"}); devsync.add_folder("ada", {"path": "/a"}); devsync.add_folder("bob", {"path": "/x"})
+        self.assertEqual(devsync.paths("ada"), {"paths": ["/a", "/b/c"]})
+        self.assertTrue(key_routes.allowed("drive-projects", "GET", "/drive/sync/paths"))
+
     def test_the_window_ends(self):
         self.st.pending = {A: {"time": "2999-01-01T00:00:00Z", "name": "P"}}
         devsync.look("ada")

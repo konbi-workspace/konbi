@@ -83,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage", "/drive/sync") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage", "/drive/sync", "/drive/sync/paths") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -94,6 +94,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
         if path == "/drive/search": return self._search(uid)
         if path == "/drive/usage": return self._usage(uid)
+        if path == "/drive/sync/paths": return self._sync(uid, lambda devsync: (200, devsync.paths(uid)))
         if path == "/drive/sync": return self._sync(uid, lambda devsync: (200, devsync.listing(uid)))
         import places
         try: self.send(200, places.shared(uid))
