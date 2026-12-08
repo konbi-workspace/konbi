@@ -3,8 +3,9 @@
 
 import { createElement as h, useState } from 'react';
 import { Alert, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowAction, Stack, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
+import { chooseFolder } from './selection.js';
 import { projectsClient } from '../lib/projects.js';
-import { reasonText, tidyId, useSync } from '../lib/sync.js';
+import { forgetSyncedPaths, reasonText, tidyId, useSync } from '../lib/sync.js';
 import { CopyField } from './copy-field.js';
 import { QrCode } from './qr-code.js';
 
@@ -25,11 +26,15 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
       const service = await projectsClient(api);
       const out = await call(service);
       if (out?.error) setMsg({ tone: 'danger', text: reasonText(t, out.error) });
-      else { if (done) done(); reload(); onChanged?.(); }
+      else { if (done) done(); reload(); forgetSyncedPaths(); onChanged?.(); }
     } catch { setMsg({ tone: 'danger', text: t('sync.error.other') }); }
     finally { setBusy(false); }
   };
 
+  const take = async (offer) => {
+    const parent = await chooseFolder(api, 'syncin', [{ name: offer.label }], '/');
+    if (parent) void act((service) => service.acceptSyncOffer(offer.id, parent), () => api.toast.success(t('sync.taken', { name: offer.label })));
+  };
   const look = () => void act((service) => service.lookForDevice());
   const accept = (c) => void act((service) => service.addSyncDevice(c.id, c.name || t('sync.newDevice')));
   const addDevice = (e) => {
@@ -83,11 +88,19 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
             h(Field, { label: t('sync.deviceName'), hint: t('sync.deviceNameHint') }, h(Input, { value: f.name, maxLength: 60, autoComplete: 'off', onChange: (e) => setF({ ...f, name: e.target.value }) })),
             h(Field, { label: t('sync.deviceId'), hint: t('sync.deviceIdHint') }, h(Input, { value: f.id, spellCheck: false, autoComplete: 'off', onChange: (e) => setF({ ...f, id: e.target.value }) })),
             h('div', null, h(Button, { type: 'submit', icon: 'plus', disabled: busy || !f.name.trim() || tidyId(f.id).length < 63 }, t('sync.addDevice'))))) : h(Text, { tone: 'muted', size: 'sm' }, t('sync.maxDevices', { n: state.max_devices }))),
+      state.offers?.length ? h(Stack, null,
+        heading(t('sync.offers')),
+        h(Text, { tone: 'muted', size: 'sm' }, t('sync.offersHint')),
+        h(List, { label: t('sync.offers') }, state.offers.map((o) => h(ListRow, {
+          key: o.id, title: o.label, folder: true, icon: h(Icon, { name: 'refresh' }),
+          subtitle: t('sync.offeredBy', { device: o.device }),
+          actions: h(Button, { size: 'sm', icon: 'folder', disabled: busy, onClick: () => void take(o), 'data-testid': 'sync-take' }, t('sync.take')),
+        })))) : null,
       h(Stack, null,
         heading(t('sync.folders')),
         state.folders.length === 0 ? h(Text, { tone: 'muted' }, t('sync.noFolders'))
           : h(List, { label: t('sync.folders') }, state.folders.map((x) => h(ListRow, {
-            key: x.id, title: x.path, folder: true, icon: h(Icon, { name: 'folder-share' }),
+            key: x.id, title: x.path, folder: true, icon: h(Icon, { name: 'refresh' }),
             subtitle: [t(`sync.state.${x.state.replace(/ /g, '_')}`, { n: x.percent }), x.conflicts ? t('sync.conflicts', { n: x.conflicts }) : null].filter(Boolean).join(' · '),
             actions: h(RowAction, { icon: 'trash', label: t('sync.stopOne', { name: x.path }), danger: true, onClick: () => { if (!busy) void stop(x); } }),
           }))),

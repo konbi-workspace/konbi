@@ -11,7 +11,7 @@ import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
-import { useSync } from '../lib/sync.js';
+import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { DriveUsage } from './status-bar.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -76,7 +76,7 @@ const SHARED = '\u0000shared';
 
 // `shared`: the shared folders [{path, name}], to draw their tree; without it, one's own
 // folders, from Home, leaving the shared ones out.
-function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, shared = null }) {
+function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, synced = new Set(), shared = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -142,7 +142,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
       style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
-    h('span', { style: { display: 'flex', color: network.has(r.path) ? ICON_COLORS.network : ICON_COLORS.folder } }, h(Icon, { name: network.has(r.path) ? 'server' : r.open ? 'folder-open' : 'folder', size: 'md' })),
+    h('span', { style: { display: 'flex', color: network.has(r.path) ? ICON_COLORS.network : synced.has(r.path) ? SYNC_COLOR : ICON_COLORS.folder } }, h(Icon, { name: network.has(r.path) ? 'server' : synced.has(r.path) ? 'refresh' : r.open ? 'folder-open' : 'folder', size: 'md' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
@@ -254,6 +254,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
+  const synced = useSyncedFolders(api, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
   const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
@@ -280,14 +281,14 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { first: true, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })),
       sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
-        h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network })) : null,
+        h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: t('sync.title'), active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
+      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: t('sync.title'), count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));
 

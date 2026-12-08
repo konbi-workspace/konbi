@@ -41,7 +41,7 @@ import { keyIntent, neighbour } from '../lib/browse.js';
 import { useFileActions } from './file-actions.js';
 import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
-import { reasonText, syncedFolder, useSync } from '../lib/sync.js';
+import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/sync.js';
 import { HelpView } from './help-view.js';
 import { SyncView } from './sync-view.js';
 import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
@@ -344,7 +344,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     const service = await projectsClient(api);
     const out = syncing ? await service.removeSyncFolder(syncing.id) : await service.addSyncFolder(folder);
     if (out?.error) api.toast.error(reasonText(t, out.error));
-    else { api.toast.success(t(syncing ? 'sync.stopped' : 'sync.started', { name: baseName(folder) })); sync.reload(); }
+    else { api.toast.success(t(syncing ? 'sync.stopped' : 'sync.started', { name: baseName(folder) })); sync.reload(); forgetSyncedPaths(); onChanged?.(); }
   });
 
   // One "New" button for everything that can be created here.

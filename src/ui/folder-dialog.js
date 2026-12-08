@@ -10,7 +10,7 @@ import { BrowserList, browserBar, useBrowser } from './browser.js';
 /** Whether these items can go into `folder`: not into themselves; a move also goes somewhere else. */
 export function canTake(verb, items, folder) {
   if (items.some((i) => i.isDir && isInside(folder, i.path))) return false;
-  return verb === 'copy' || items.some((i) => parentPath(i.path) !== folder);
+  return verb !== 'move' || items.some((i) => parentPath(i.path) !== folder);
 }
 
 export function FolderDialog({ api, client, onResult, report, verb = 'move', items = [], start = '/' }) {
