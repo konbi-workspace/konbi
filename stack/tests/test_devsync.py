@@ -13,13 +13,16 @@ REAL = devsync._st
 
 class Fake:
     """Just enough of Syncthing's REST API."""
-    def __init__(self): self.devices, self.folders, self.calls, self.pending = {}, {}, [], {}
+    def __init__(self): self.devices, self.folders, self.calls, self.pending, self.offered = {}, {}, [], {}, {}
     def __call__(self, method, path, body=None):
         self.calls.append((method, path))
         path_q, path = path, path.split("?")[0]
         if path == "/rest/cluster/pending/devices":
             if method == "DELETE": self.pending.pop(path_q.split("device=")[1], None); return 200, None
             return 200, self.pending
+        if path == "/rest/cluster/pending/folders":
+            if method == "DELETE": self.offered.pop(path_q.split("folder=")[1].split("&")[0], None); return 200, None
+            return 200, self.offered
         if path == "/rest/system/status": return 200, {"myID": SERVER}
         if path == "/rest/config/options": return 200, None
         if path == "/rest/system/connections": return 200, {"connections": {A: {"connected": True, "at": "now"}}}
@@ -105,6 +108,34 @@ class Sync(unittest.TestCase):
         self.assertEqual(devsync.listing("ada")["candidates"], [])
         self.assertNotIn(A, self.st.pending)
 
+    def test_a_folder_offered_by_my_device_is_taken_where_i_choose(self):
+        devsync.add_device("ada", {"id": A, "name": "Phone"})
+        devsync.add_device("bob", {"id": B, "name": "Bob's"})
+        self.st.offered = {"abcd-1234": {"offeredBy": {A: {"label": "DCIM/../Camera", "time": "2026-01-01T00:00:00Z"}}},
+                           "bobs-one": {"offeredBy": {B: {"label": "Private"}}},
+                           "enc": {"offeredBy": {A: {"label": "Locked", "receiveEncrypted": True}}}}
+        seen = devsync.listing("ada")["offers"]
+        self.assertEqual(seen, [{"id": "abcd-1234", "label": "DCIM/../Camera", "device": "Phone", "device_id": A}])    # not Bob's, not the encrypted one
+        self.assertEqual([o["id"] for o in devsync.listing("bob")["offers"]], ["bobs-one"])
+        with self.assertRaises(devsync.Error) as e: devsync.accept_offer("ada", {"id": "bobs-one", "parent": "/"})
+        self.assertEqual(e.exception.status, 404)
+        with self.assertRaises(devsync.Error): devsync.accept_offer("ada", {"id": "abcd-1234", "parent": "/net"})
+        with self.assertRaises(devsync.Error): devsync.accept_offer("ada", {"id": "abcd-1234", "parent": "/a/../b"})
+        done = devsync.accept_offer("ada", {"id": "abcd-1234", "parent": "/Photos"})
+        self.assertEqual(done, {"id": "abcd-1234", "path": "/Photos/DCIM .. Camera"})
+        folder = self.st.folders["abcd-1234"]
+        self.assertEqual((folder["label"], folder["path"]), ("ada:/Photos/DCIM .. Camera", "/srv/sftpgo/data/ada/Photos/DCIM .. Camera"))
+        self.assertIn(A, [d["deviceID"] for d in folder["devices"]])
+        self.assertEqual(devsync.listing("ada")["offers"], [])
+        self.assertEqual(devsync.listing("ada")["folders"][0]["path"], "/Photos/DCIM .. Camera")
+        devsync.remove_folder("ada", "abcd-1234")
+
+    def test_an_offer_cannot_take_a_folder_id_in_use(self):
+        devsync.add_device("ada", {"id": A, "name": "Phone"})
+        mine = devsync.add_folder("ada", {"path": "/a"})
+        self.st.offered = {mine["id"]: {"offeredBy": {A: {"label": "x"}}}}
+        self.assertEqual(devsync.listing("ada")["offers"], [])
+
     def test_the_window_ends(self):
         self.st.pending = {A: {"time": "2999-01-01T00:00:00Z", "name": "P"}}
         devsync.look("ada")
@@ -122,7 +153,7 @@ class Sync(unittest.TestCase):
 
     def test_drive_s_key_opens_the_routes(self):
         for method, path in (("GET", "/drive/sync"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/folders"), ("POST", "/drive/sync/look"),
-                             ("DELETE", "/drive/sync/devices/" + A), ("DELETE", "/drive/sync/folders/konbi-0a1b2c3d4e5f")):
+                             ("DELETE", "/drive/sync/devices/" + A), ("DELETE", "/drive/sync/folders/konbi-0a1b2c3d4e5f"), ("DELETE", "/drive/sync/folders/abcd-1234"), ("POST", "/drive/sync/offers")):
             self.assertTrue(key_routes.allowed("drive-projects", method, path), path)
         self.assertFalse(key_routes.allowed("drive-projects", "DELETE", "/drive/sync"))
         self.assertFalse(key_routes.allowed("photos-immich", "GET", "/drive/sync"))

@@ -14,8 +14,8 @@ ROUTES = {
                        ("GET", "/drive/search"), ("GET", "/drive/usage"),
                        ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+"),
                        ("GET POST", "/drive/mounts"), ("DELETE", r"/drive/mounts/[A-Za-z0-9._-]+"),
-                       ("GET", "/drive/sync"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/look"), ("POST", "/drive/sync/folders"),
-                       ("DELETE", r"/drive/sync/devices/[A-Z0-9-]+"), ("DELETE", r"/drive/sync/folders/konbi-[0-9a-f]+")],
+                       ("GET", "/drive/sync"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/look"), ("POST", "/drive/sync/offers"), ("POST", "/drive/sync/folders"),
+                       ("DELETE", r"/drive/sync/devices/[A-Z0-9-]+"), ("DELETE", r"/drive/sync/folders/[A-Za-z0-9._-]+")],
 }
 
 def allowed(purpose, method, path):
