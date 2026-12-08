@@ -13,8 +13,14 @@ x-hosts: &caddy-aliases
     - dav.${BASE_DOMAIN}
     - photos.${BASE_DOMAIN}
 
+# Each container's log is kept small (3 files of 10 MB): without it a log grows until the disk is full.
+x-logs: &logs
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   caddy:
+    logging: *logs
     image: caddy:2.11.9
     restart: unless-stopped
     ports: ["80:80", "443:443"]
@@ -32,6 +38,7 @@ services:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
 
   lldap:
+    logging: *logs
     image: lldap/lldap:v0.6.3
     restart: unless-stopped
     environment:
@@ -47,6 +54,7 @@ services:
       - lldap-data:/data
 
   stalwart:
+    logging: *logs
     image: stalwartlabs/stalwart:v1.1.0
     restart: unless-stopped
     environment:
@@ -62,6 +70,7 @@ services:
     depends_on: [lldap]
 
   bulwark:
+    logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
     image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi38}
@@ -102,6 +111,7 @@ services:
   # EdenText: the browser word processor (.docx/.odt) the SFTPGo plugin embeds.
   # Static files only: documents never reach this server (embed mode).
   edentext:
+    logging: *logs
     image: ghcr.io/stffnb/edentext:v0.16.0
     restart: unless-stopped
     volumes:
@@ -111,10 +121,12 @@ services:
 
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
+    logging: *logs
     image: konbi-draw:0.6.2
     restart: unless-stopped
 
   authelia:
+    logging: *logs
     image: authelia/authelia:4.39.28
     restart: unless-stopped
     environment:
@@ -133,6 +145,7 @@ services:
     depends_on: [lldap]
 
   sftpgo-hooks:
+    logging: *logs
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     environment:
@@ -172,6 +185,7 @@ services:
   # are off (set by devsync.py); old versions of replaced files stay 30 days. It writes in SFTPGo's
   # files as SFTPGo's own user (SFTPGO_UID, 1000 in the official image).
   syncthing:
+    logging: *logs
     image: syncthing/syncthing:2.1.7
     restart: unless-stopped
     hostname: konbi-sync
@@ -198,6 +212,7 @@ services:
   # Drive's "Reduce size" for PDFs (README, "Shrinking PDFs"): Ghostscript reads files people
   # hand it, so it runs apart, with no secrets and a network of its own that leads nowhere.
   pdf-shrink:
+    logging: *logs
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     command: ["python", "-u", "/app/shrink_engine.py"]
@@ -216,6 +231,7 @@ services:
   # The only container with the LLDAP administrator's password. Its keys come from
   # sftpgo-hooks (hooks-state, read-only here); mail.<domain>/invite/ reaches port 8006.
   admin-service:
+    logging: *logs
     image: konbi-sftpgo-hooks
     command: ["python", "-u", "/app/admin_service.py"]
     restart: unless-stopped
@@ -253,6 +269,7 @@ services:
     mem_limit: 256m
 
   sftpgo:
+    logging: *logs
     image: drakkan/sftpgo:v2.7.6
     restart: unless-stopped
     environment:
@@ -289,6 +306,7 @@ services:
   # from Bulwark; web and mobile app at photos. It has no access to Drive's storage.
   # No machine learning: scripts/setup-immich.py switches it off.
   immich-server:
+    logging: *logs
     image: ghcr.io/immich-app/immich-server:v3.4.2
     environment:
       DB_HOSTNAME: immich-db
@@ -303,9 +321,11 @@ services:
     depends_on: [immich-db, immich-redis]
     restart: unless-stopped
   immich-redis:
+    logging: *logs
     image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
     restart: unless-stopped
   immich-db:
+    logging: *logs
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     environment:
       POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}

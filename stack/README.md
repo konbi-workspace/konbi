@@ -99,6 +99,8 @@ cd ~/konbi/infra/stack
 docker compose logs -f <service>
 ```
 
+Each container's log is capped at 3 files of 10 MB (`x-logs` in `compose.yaml`; `tests/test_logs.sh` checks that every service has it), so a log never fills a small server's disk.
+
 A new dev `.env`: `cat .env.example dev/env.example > .env`.
 
 ### Install
@@ -116,6 +118,7 @@ From the build server, where konbi's three images are built (the webmail `BULWAR
 
 ```sh
 ssh <host> sudo sh -s -- <this server's address> < scripts/prepare-server.sh   # once
+scripts/deploy.sh <host> [label]  # all of it in one go: rollback copy, send.sh, up.sh, health check
 scripts/send.sh <host>        # configuration, images, plugins -> ~/konbi/stack
 ```
 
@@ -136,6 +139,7 @@ Immich, and installs Drive and Photos.
 | `scripts/up.sh` | Installs the stack or brings it back to what this folder says: runs the scripts below in order |
 | `scripts/prepare-server.sh` | Makes a fresh server ready: Docker, a DNS resolver for the containers (the spam filter's blocklists refuse a hosting company's), fail2ban for SSH, swap |
 | `scripts/prepare-backup.sh` and `scripts/backup.sh` | Configure a nightly, pull-based backup export; see [Backup and restore](BACKUP.md) for paths, monitoring and tested restore coverage |
+| `scripts/deploy.sh <host> [label]` | The whole update of a server: rebuilds the hooks image, takes from the server the zips of plugins not built here, keeps a rollback copy there (`~/konbi/rollback-DATE-label`, the last 3), runs `send.sh` and `up.sh`, then checks that every container runs and none is unhealthy |
 | `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH; removes old webmail images there (keeps the two newest and those in use) and untagged leftovers |
 | `scripts/configure.py` | A server's first `.env`: asks for domains, brand, team and first person ([Settings and brand](#settings-and-brand)) |
 | `scripts/brand-icons.sh` | A server's own icons, in `brand/icons` (run by `up.sh`) |
