@@ -33,6 +33,12 @@ class Search(unittest.TestCase):
         # what a mount hides, a network folder, or a folder outside SFTPGo's data
         self.assertEqual(sorted(self.paths("INVOICE")), ["/Design/Logos/invoice-logo.png", "/Work/Invoices", "/Work/Invoices/Invoice 2026.pdf"])
 
+    def test_syncthing_s_own_files_are_not_found(self):
+        os.makedirs(f"{self.data}/data/alice/Work/.stversions")
+        for name in ("Work/.stversions/invoice~old.pdf", "Work/.syncthing.invoice.pdf.tmp", "Work/.stfolder-invoice"):
+            with open(f"{self.data}/data/alice/{name}", "w") as f: f.write("x")
+        self.assertEqual(sorted(self.paths("invoice")), ["/Design/Logos/invoice-logo.png", "/Work/.stfolder-invoice", "/Work/Invoices", "/Work/Invoices/Invoice 2026.pdf"])
+
     def test_every_word_counts(self):
         self.assertEqual(self.paths("2026 invoice"), ["/Work/Invoices/Invoice 2026.pdf"])
 

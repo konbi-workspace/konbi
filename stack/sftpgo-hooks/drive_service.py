@@ -83,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage", "/drive/sync") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -94,6 +94,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
         if path == "/drive/search": return self._search(uid)
         if path == "/drive/usage": return self._usage(uid)
+        if path == "/drive/sync": return self._sync(uid, lambda devsync: (200, devsync.listing(uid)))
         import places
         try: self.send(200, places.shared(uid))
         except places.Error as e: self.send(e.status, {"error": e.code})
@@ -101,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts"): return self.send(404, {"error": "not found"})
+        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders"): return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         most = 32 * 1024 if path == "/drive/mounts" else 8 * 1024          # a private key is long
@@ -109,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: return self.send(400, {"error": "bad json"})
         if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
         if path == "/drive/shrink": return self._shrink(uid, body)
+        if path == "/drive/sync/devices": return self._sync(uid, lambda devsync: (201, devsync.add_device(uid, body)), "device added")
+        if path == "/drive/sync/folders": return self._sync(uid, lambda devsync: (201, devsync.add_folder(uid, body)), "folder added")
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (201, mounts.add(uid, info[1], body)), "added")
         import places
         try:
@@ -119,10 +122,15 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: self._failed(e)
 
     def do_DELETE(self):
-        found = re.fullmatch(r"/drive/mounts/([A-Za-z0-9._-]+)", self.path.split("?", 1)[0])
-        if not found: return self.send(404, {"error": "not found"})
+        path = self.path.split("?", 1)[0]
+        found = re.fullmatch(r"/drive/mounts/([A-Za-z0-9._-]+)", path)
+        sync = re.fullmatch(r"/drive/sync/(devices|folders)/([A-Za-z0-9-]+)", path)
+        if not found and not sync: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
+        if sync:
+            what, ident = sync.groups()
+            return self._sync(uid, lambda devsync: (200, (devsync.remove_device if what == "devices" else devsync.remove_folder)(uid, ident) or {"ok": True}), what[:-1] + " removed")
         self._mounts(uid, lambda mounts, info: (200, mounts.remove(uid, found.group(1)) or {"ok": True}), "removed")
 
     def _mounts(self, uid, act, done=None):
@@ -169,6 +177,19 @@ class Handler(BaseHTTPRequestHandler):
             if not info or not info[2]: return self.send(403, {"error": "forbidden"})
             self.send(200, usage.of(uid))
         except usage.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def _sync(self, uid, act, done=None):
+        """Sync with my devices (Syncthing): only for someone who (still) uses Drive."""
+        import devsync
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            status, answer = act(devsync)
+            if done: self.log_message("sync %s by %s", done, uid)
+            self.send(status, answer)
+        except devsync.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
     def _failed(self, e):

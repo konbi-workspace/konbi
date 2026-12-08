@@ -17,6 +17,9 @@ LOCAL = 0                              # SFTPGo's filesystem provider for a fold
 class Error(Exception):
     def __init__(self, status, code): super().__init__(code); self.status, self.code = status, code
 
+SYNC_MARKERS = (".stfolder", ".stignore", ".stversions")
+def sync_marker(name): return name in SYNC_MARKERS or (name.startswith(".syncthing.") or name.startswith("~syncthing~")) and name.endswith(".tmp")   # Syncthing's own files (Drive SPEC F33)
+
 def fold(text): return unicodedata.normalize("NFC", str(text)).casefold()
 
 def words(q):
@@ -59,7 +62,7 @@ def walk(user, want, most=MOST, seconds=SECONDS, clock=time.monotonic):
         except OSError: continue
         for e in entries:
             path = posixpath.join(vpath, e.name)
-            if path == "/" + TRASH or path in mounts or e.is_symlink(): continue    # a mounted folder hides what lies at its path
+            if path == "/" + TRASH or path in mounts or e.is_symlink() or sync_marker(e.name): continue    # a mounted folder hides what lies at its path
             try:
                 e.name.encode("utf-8")
                 is_dir = e.is_dir(follow_symlinks=False)
