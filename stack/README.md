@@ -477,9 +477,11 @@ This is a development stack, and the install instructions above are not a produc
   container instead of sending them through a production notifier. Password reset by mail is
   implemented for accounts with an outside address, but that depends on the configured mailer
   account and working outbound mail.
-- **Backups are implemented; full recovery is not yet rehearsed.** The nightly export and a
-  component-level restore were checked on 2026-12-02. A complete stack restore, including service
-  startup and application-level checks, has not been performed. See [Backup and restore](BACKUP.md).
+- **Backups are implemented; the whole stack was restored once, in isolation.** On 2026-12-08 the export was
+  pulled over SFTP and all 15 services booted from it on the build server, with their data checked (directory,
+  mail, Drive files byte for byte, Photos originals, Syncthing identity). Not yet: the browser interface, mail
+  sending, a restore from Zerobyte's Restic repository, and a restore onto a server with the real domain. See
+  [Backup and restore](BACKUP.md) and `dev/restore/`.
 - **The production release path is incomplete.** `send.sh` still takes images and plugin ZIPs from
   local builds and sibling repositories. The Compose deployment should use immutable registry and
   package artifacts; see the root [deployment artifact policy](../README.md#deployment-artifact-policy).

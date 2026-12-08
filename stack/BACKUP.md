@@ -101,9 +101,34 @@ were checked:
 - Stalwart: the restored store started in recovery mode, exported successfully and served JMAP;
   the sample domain, seven accounts and nine messages (including a full message read) were present.
 
-This validates several backup artifacts, not a complete disaster recovery. The entire stack has
-not been booted from restored data, the content of Drive and Photos files was not opened beyond
-checksums, and restore time has not been measured. Container images and plugin ZIPs are not in this
+### Rehearsal of 2026-12-08: the whole stack from restored data
+
+The export was pulled over SFTP from the application server (2.6 GB, 947 files, 18 minutes on this
+link; the 262 files of `ram/` and `stalwart/` have the same SHA-256 as on the server, and the numbers of
+Drive and Immich files match) and the **whole stack was booted from it** on the build server, in
+containers whose networks are all internal (`dev/restore/`): no mail out, no certificates requested, no DNS
+publishing, nothing published. Time from the pulled files to 15 healthy containers: 12 s to copy the
+volumes, 30 s to start PostgreSQL and load the dump, about 3 minutes for everything to be healthy
+(images already there; the two fixes below included). Checked:
+
+- LLDAP: 11 people and the groups, as on the server. Authelia: its database passes `integrity_check`, one
+  second factor (TOTP) is there, and a first-factor sign-in works. The test person's password was set again in
+  the restored copy (the real one is not known here); the second factor itself was not exercised.
+- Stalwart: signs in through the directory; the mailbox has 28 messages in its folders, the newest read in full.
+- Drive (WebDAV through SFTPGo): 571 files, 2.2 GB, all readable, and the 569 under the person's home are
+  byte-identical (SHA-256) to the server's copy. The network folder to the home server is not reachable from
+  there, as expected.
+- Photos (Immich): the administrator signs in on the restored database; 9 users, 27 photos, 1 album as on
+  the server; the 27 originals on disk match the checksums stored in the database.
+- Syncthing: the device ID is the same as on the server (no device has to be added again).
+- The webmail's plugins come back with its data (they live in `bulwark-data`).
+
+Not checked: the browser interface (Drive, Photos, webmail), sending and receiving mail, a second
+factor, Syncthing with a real device, a restore from Zerobyte's Restic repository (this was pulled directly
+from the application server), thumbnails (Immich rebuilds them), and a restore onto a server with its real
+domain, certificates and DNS.
+
+The older checks above (2026-12-02) validated the artifacts one by one. Container images and plugin ZIPs are not in this
 backup; they must be recovered from the matching build or release artifacts. Treat a full restore
 rehearsal as a release gate before storing important data.
 
@@ -121,8 +146,8 @@ and original server intact until service checks pass.
 3. Restore `stalwart/` to `konbi_stalwart-data`, `files/immich-data/` to
    `konbi_immich-data`, and `files/sftpgo-data/` to `konbi_sftpgo-data`. Restore each directory
    under `ram/volumes/<name>/` into its matching `konbi_<name>` volume.
-4. Start PostgreSQL and load `ram/db/immich.sql` into its empty database using the Immich database
-   account. Start the rest of the stack.
+4. Start PostgreSQL alone and load `ram/db/immich.sql` with `psql -U immich -d postgres -f` (two errors are
+   expected: "role immich already exists" and "current user cannot be dropped"). Start the rest of the stack.
 5. Check Authelia sign-in and second factor, LLDAP users/groups, mail send and receive, Drive file
    read/write, Photos browse/upload, WebDAV, and public/admin routing. Record elapsed recovery time
    and any manual steps; fix the runbook before calling the rehearsal complete.
