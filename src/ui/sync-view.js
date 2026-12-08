@@ -10,6 +10,9 @@ import { CopyField } from './copy-field.js';
 import { QrCode } from './qr-code.js';
 
 const POLL = 5000;
+const box = { border: '1px solid var(--color-border)', borderRadius: 10, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 };
+const Step = ({ n, title, children }) => h('div', { style: box, 'data-testid': `sync-step-${n}` },
+  h(Text, { weight: 'semibold' }, `${n}. ${title}`), ...[].concat(children));
 const heading = (text) => h('h2', { style: { font: 'inherit', fontWeight: 600, fontSize: 18, margin: 0 } }, text);
 
 export function SyncView({ api, lead, reloadKey, onChanged }) {
@@ -58,36 +61,44 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
       h(Text, { tone: 'muted' }, t('sync.intro')),
       msg ? h(Alert, { tone: msg.tone }, msg.text) : null,
       h(Stack, null,
-        heading(t('sync.server')),
-        h(Text, { tone: 'muted', size: 'sm' }, t('sync.serverHint')),
-        h(CopyField, { api, label: t('sync.serverId'), value: state.id }),
-        h(QrCode, { text: state.id, label: t('sync.qr') }),
-        h(Text, { tone: 'muted', size: 'sm' }, t('sync.qrHint')),
-        h(CopyField, { api, label: t('sync.serverAddress'), value: state.address || '' })),
-      h(Stack, null,
         heading(t('sync.devices')),
         state.devices.length === 0 ? h(Text, { tone: 'muted' }, t('sync.noDevices'))
           : h(List, { label: t('sync.devices') }, state.devices.map((d) => h(ListRow, {
             key: d.id, title: d.name, icon: h(Icon, { name: 'device-laptop' }),
             subtitle: d.connected ? t('sync.connected') : t('sync.notConnected'),
             actions: h(RowAction, { icon: 'trash', label: t('sync.removeDevice', { name: d.name }), danger: true, onClick: () => { if (!busy) void removeDevice(d); } }),
-          }))),
-        state.devices.length < state.max_devices ? h(Stack, null,
-          state.looking
-            ? h(Stack, null,
-              h(Text, { tone: 'muted', size: 'sm' }, t('sync.looking')),
-              ...state.candidates.map((c) => h(ListRow, {
-                key: c.id, title: c.name || t('sync.newDevice'), icon: h(Icon, { name: 'device-laptop' }),
-                subtitle: t('sync.candidateId', { start: c.id.slice(0, 7) }),
-                actions: h(Button, { size: 'sm', icon: 'plus', disabled: busy, onClick: () => accept(c), 'data-testid': 'sync-accept' }, t('sync.accept')),
-              })))
-            : h('div', null, h(Button, { variant: 'secondary', icon: 'search', disabled: busy, onClick: look, 'data-testid': 'sync-look' }, t('sync.look'))),
-          h(Text, { tone: 'muted', size: 'sm' }, t('sync.orById'))) : null,
-        state.devices.length < state.max_devices ? h('form', { onSubmit: addDevice },
-          h(Stack, null,
-            h(Field, { label: t('sync.deviceName'), hint: t('sync.deviceNameHint') }, h(Input, { value: f.name, maxLength: 60, autoComplete: 'off', onChange: (e) => setF({ ...f, name: e.target.value }) })),
-            h(Field, { label: t('sync.deviceId'), hint: t('sync.deviceIdHint') }, h(Input, { value: f.id, spellCheck: false, autoComplete: 'off', onChange: (e) => setF({ ...f, id: e.target.value }) })),
-            h('div', null, h(Button, { type: 'submit', icon: 'plus', disabled: busy || !f.name.trim() || tidyId(f.id).length < 63 }, t('sync.addDevice'))))) : h(Text, { tone: 'muted', size: 'sm' }, t('sync.maxDevices', { n: state.max_devices }))),
+          })))),
+      state.devices.length >= state.max_devices ? h(Text, { tone: 'muted', size: 'sm' }, t('sync.maxDevices', { n: state.max_devices }))
+        : h(Stack, null,
+          heading(t('sync.addDevice')),
+          h(Step, { n: 1, title: t('sync.step1') }, h(Text, { tone: 'muted', size: 'sm' }, t('sync.step1Text'))),
+          h(Step, { n: 2, title: t('sync.step2') },
+            h(Text, { tone: 'muted', size: 'sm' }, t('sync.step2Text')),
+            h(CopyField, { api, label: t('sync.serverId'), value: state.id }),
+            h(QrCode, { text: state.id, label: t('sync.qr') }),
+            h(Text, { tone: 'muted', size: 'sm' }, t('sync.qrHint')),
+            h(Alert, { tone: 'warning' }, t('sync.addressWarning')),
+            h(CopyField, { api, label: t('sync.serverAddress'), hint: t('sync.addressHint'), value: state.address || '' })),
+          h(Step, { n: 3, title: t('sync.step3') },
+            state.looking
+              ? h(Stack, null,
+                h(Text, { tone: 'muted', size: 'sm' }, t('sync.looking')),
+                state.candidates.length === 0
+                  ? h('div', { 'data-testid': 'sync-nothing' }, h(Alert, { tone: 'info' }, t(state.looked_for >= 120 ? 'sync.nothingYetLong' : 'sync.nothingYet', { n: Math.max(1, Math.floor((state.looked_for || 0) / 60)) })))
+                  : null,
+                ...state.candidates.map((c) => h(ListRow, {
+                  key: c.id, title: c.name || t('sync.newDevice'), icon: h(Icon, { name: 'device-laptop' }),
+                  subtitle: t('sync.candidateId', { start: c.id.slice(0, 7) }),
+                  actions: h(Button, { size: 'sm', icon: 'plus', disabled: busy, onClick: () => accept(c), 'data-testid': 'sync-accept' }, t('sync.accept')),
+                })))
+              : h('div', null, h(Button, { variant: 'secondary', icon: 'search', disabled: busy, onClick: look, 'data-testid': 'sync-look' }, t('sync.look')))),
+          h(Step, { n: 4, title: t('sync.step4') }, h(Text, { tone: 'muted', size: 'sm' }, t('sync.step4Text'))),
+          h(Text, { tone: 'muted', size: 'sm' }, t('sync.orById')),
+          h('form', { onSubmit: addDevice },
+            h(Stack, null,
+              h(Field, { label: t('sync.deviceName'), hint: t('sync.deviceNameHint') }, h(Input, { value: f.name, maxLength: 60, autoComplete: 'off', onChange: (e) => setF({ ...f, name: e.target.value }) })),
+              h(Field, { label: t('sync.deviceId'), hint: t('sync.deviceIdHint') }, h(Input, { value: f.id, spellCheck: false, autoComplete: 'off', onChange: (e) => setF({ ...f, id: e.target.value }) })),
+              h('div', null, h(Button, { type: 'submit', icon: 'plus', disabled: busy || !f.name.trim() || tidyId(f.id).length < 63 }, t('sync.addByIdButton')))))),
       state.offers?.length ? h(Stack, null,
         heading(t('sync.offers')),
         h(Text, { tone: 'muted', size: 'sm' }, t('sync.offersHint')),
