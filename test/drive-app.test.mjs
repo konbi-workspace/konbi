@@ -85,7 +85,7 @@ describe('Drive', () => {
     const { at } = start('one.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3', 'three.mp3'] } });
     const player = await screen.findByTestId('drive-audio');
     expect(player.getAttribute('src')).toBe('blob:x');
-    expect(player.hasAttribute('autoplay')).toBe(false);
+    expect(player.hasAttribute('autoplay')).toBe(true);        // starts when the file is opened
     const list = await screen.findByTestId('drive-songs');
     const names = () => [...list.querySelectorAll('button')].map((b) => b.textContent);
     expect(names()).toEqual(['one.mp3', 'three.mp3', 'two.mp3']);

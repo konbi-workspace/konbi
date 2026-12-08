@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.62.0 (2026-12-08)
+
+- **Sound and video start when the file is opened** (lip: "lecture auto à l'ouverture du fichier"). In the pane and full size alike; a browser that refuses to start unprompted leaves the player's own button.
+
 ## 0.61.1 (2026-12-08)
 
 - **A network folder keeps its icon when the file server answers late** (lip: the network drive lost its coloured icon). The service asks again before giving up, and a failed answer no longer shows an empty list; the page keeps the network folders it already knew.

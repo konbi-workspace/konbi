@@ -557,8 +557,9 @@ integrated into the Drive plugin" (it replaces 0.48.0's Winamp player).
 - Under a song: the folder's songs, in the order of Drive's list, the open one marked; not
   shown for a single song. F29's player, no library, nothing from konbi draw.
 - Choosing a song selects it in Drive (in the pane or full size) and plays it; at its end the
-  next one follows, and playing stops after the last. Opening a file from Drive's list still
-  starts nothing. A browser that refuses to start leaves the player's own button.
+  next one follows, and playing stops after the last. Opening a sound or video file starts
+  it (0.62.0, lip: "lecture auto à l'ouverture du fichier"; it started nothing before). A browser
+  that refuses to start leaves the player's own button.
 - Only the open song is fetched. A song over 25 MB in the pane still waits for "Open it here".
 - Checked by `test/drive-app.test.mjs`.
 

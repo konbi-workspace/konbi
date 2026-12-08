@@ -1,6 +1,7 @@
 // Sound and video in Drive's preview (SPEC F29): the browser's own player on the file's
-// bytes, and under a song the folder's other songs. Nothing starts when a file is opened;
-// choosing a song in that list plays it, and so does the end of the one before.
+// bytes, and under a song the folder's other songs. A sound or video starts when its file is
+// opened (a browser may refuse: the player's own button is there); choosing a song in that
+// list plays it, and so does the end of the one before.
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { FileIcon } from '@plugin-host/ui';
@@ -17,7 +18,7 @@ export function MediaView({ api, client, path, kind, url, name, inPane = false, 
   // The frame can't download by itself (the file's actions can), and offers full screen
   // only where the webmail lets it.
   const controlsList = typeof document !== 'undefined' && document.fullscreenEnabled ? 'nodownload' : 'nodownload nofullscreen';
-  const player = { src: url, controls: true, controlsList, preload: 'metadata', 'aria-label': name, 'data-testid': `drive-${kind}`, onError: onFail };
+  const player = { src: url, controls: true, controlsList, preload: 'metadata', autoPlay: true, 'aria-label': name, 'data-testid': `drive-${kind}`, onError: onFail };
   if (kind === 'video') {
     return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' } },
       h('video', { ...player, playsInline: true, style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
