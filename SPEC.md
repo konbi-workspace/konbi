@@ -1000,6 +1000,11 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   (its ID, a name), remove one, and for each its state (connected, last seen). (3) *Synced folders*: the Drive
   folders I chose, with state (up to date, syncing n %, out of sync, paused) and a count of conflicts.
   A folder's menu also has **Sync with my devices** / **Stop syncing**.
+- **Devices found (0.56.0, lip: "the devices that added the server should be discovered too").** A device that has
+  added the server and dials it is unknown to Syncthing, which lists it as pending. **Look for a device** opens ten
+  minutes for that person alone (`POST /drive/sync/look`); the unknown devices that tried since then show in the page
+  (name and ID, never the address) with **Add**, which does what adding by ID does. Another person's page shows none.
+  Two people looking at once could see each other's device: the page tells them to check the ID's first group.
 - **Which folders.** My own folders only. Not a network folder, not a shared folder of a group or someone else, not
   my whole Drive root (a folder at least one level down). Up to 10 per person, 5 devices.
 - **How it works.** One Syncthing in the stack (official image, pinned), on the files of the file server

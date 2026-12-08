@@ -40,6 +40,7 @@ describe('the page and the folders', () => {
       expect(reasonText(t, 'something new')).not.toMatch(/MISSING/);
     }
   });
+  it('has a texts for finding a device', () => { for (const k of ['sync.look', 'sync.looking', 'sync.accept']) expect(manifest.locales.fr[k]).toBeTruthy(); });
   it('has every text the page uses', () => {
     const fr = Object.keys(manifest.locales.fr).filter((k) => k.startsWith('sync.'));
     const en = Object.keys(manifest.locales.en).filter((k) => k.startsWith('sync.'));

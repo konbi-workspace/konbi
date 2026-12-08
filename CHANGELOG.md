@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.56.0 (2026-12-08)
+
+- **Sync: a device that added the server is found** (lip). **Look for a device** opens ten minutes in which a device that has added the server in Syncthing shows up on your page (its name and the start of its ID, no address), to add with one click. Nobody else sees it. Adding by ID still works.
+
 ## 0.55.1 (2026-12-08)
 
 - **Sync: a QR code of the server's ID** (lip), to scan in Syncthing's Add device on a phone. Drawn in the page (qrcode-generator, MIT), nothing sent anywhere.

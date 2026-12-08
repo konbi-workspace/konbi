@@ -7,7 +7,7 @@ const CREDENTIAL = 'projects';
 /**
  * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
  * shrinkState(job), mounts(), usage(), addMount(body), removeMount(id),
- * sync(), addSyncDevice(id, name), removeSyncDevice(id), addSyncFolder(path), removeSyncFolder(id) }, or null when there is no konbi service. moveShared resolves to '' when
+ * sync(), lookForDevice(), addSyncDevice(id, name), removeSyncDevice(id), addSyncFolder(path), removeSyncFolder(id) }, or null when there is no konbi service. moveShared resolves to '' when
  * moved, else the service's reason; shrink to {job} or {error}.
  */
 export async function projectsClient(api) {
@@ -56,6 +56,7 @@ export async function projectsClient(api) {
     },
     // Sync with my devices (F33): the server's state, or {error} from the service.
     sync: () => get('/drive/sync'),
+    lookForDevice: () => send('POST', '/drive/sync/look', {}),
     addSyncDevice: (id, name) => send('POST', '/drive/sync/devices', { id, name }),
     removeSyncDevice: (id) => send('DELETE', `/drive/sync/devices/${encodeURIComponent(id)}`),
     addSyncFolder: (path) => send('POST', '/drive/sync/folders', { path }),

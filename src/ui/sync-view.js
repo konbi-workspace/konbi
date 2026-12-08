@@ -30,6 +30,8 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
     finally { setBusy(false); }
   };
 
+  const look = () => void act((service) => service.lookForDevice());
+  const accept = (c) => void act((service) => service.addSyncDevice(c.id, c.name || t('sync.newDevice')));
   const addDevice = (e) => {
     e?.preventDefault();
     void act((s) => s.addSyncDevice(tidyId(f.id), f.name.trim()), () => setF({ id: '', name: '' }));
@@ -65,6 +67,17 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
             subtitle: d.connected ? t('sync.connected') : t('sync.notConnected'),
             actions: h(RowAction, { icon: 'trash', label: t('sync.removeDevice', { name: d.name }), danger: true, onClick: () => { if (!busy) void removeDevice(d); } }),
           }))),
+        state.devices.length < state.max_devices ? h(Stack, null,
+          state.looking
+            ? h(Stack, null,
+              h(Text, { tone: 'muted', size: 'sm' }, t('sync.looking')),
+              ...state.candidates.map((c) => h(ListRow, {
+                key: c.id, title: c.name || t('sync.newDevice'), icon: h(Icon, { name: 'device-laptop' }),
+                subtitle: t('sync.candidateId', { start: c.id.slice(0, 7) }),
+                actions: h(Button, { size: 'sm', icon: 'plus', disabled: busy, onClick: () => accept(c), 'data-testid': 'sync-accept' }, t('sync.accept')),
+              })))
+            : h('div', null, h(Button, { variant: 'secondary', icon: 'search', disabled: busy, onClick: look, 'data-testid': 'sync-look' }, t('sync.look'))),
+          h(Text, { tone: 'muted', size: 'sm' }, t('sync.orById'))) : null,
         state.devices.length < state.max_devices ? h('form', { onSubmit: addDevice },
           h(Stack, null,
             h(Field, { label: t('sync.deviceName'), hint: t('sync.deviceNameHint') }, h(Input, { value: f.name, maxLength: 60, autoComplete: 'off', onChange: (e) => setF({ ...f, name: e.target.value }) })),
