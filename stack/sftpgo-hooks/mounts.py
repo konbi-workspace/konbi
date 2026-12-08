@@ -72,9 +72,9 @@ def fingerprints(ip, port):
     return sorted(set(out))
 
 def attached(user):
-    """The folders of an SFTPGo user that aren't a group's: their network folders, and any an
-    administrator attached."""
-    return [f for f in (user or {}).get("virtual_folders") or [] if not f["name"].startswith("group-")]
+    """The folders of an SFTPGo user that aren't a group's or a person's share: their network folders,
+    and any an administrator attached."""
+    return [f for f in (user or {}).get("virtual_folders") or [] if not places.kind_of(f["name"])]
 
 def kept(uid):
     """(folders, permissions) to carry over when the sign-in hooks rewrite the user."""

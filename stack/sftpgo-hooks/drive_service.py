@@ -10,6 +10,11 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
   GET    /drive/search?q=  names in my own and shared folders (search.py)
   GET    /drive/usage      the space my files take and may take (usage.py)
+  GET    /drive/shares     {owned, received}: folders I share, and shared with me (shares.py)
+  GET    /drive/shares/people?q=   people and groups I may share with
+  POST   /drive/shares     {path, members: [{type: user|group, id, right: r|rw, share?}]} -> {id}
+  POST   /drive/shares/ID  {members}: add or change (the owner, or one allowed to share on)
+  DELETE /drive/shares/ID[?member=user:ID|group:NAME]   stop sharing; or take one away; or leave
   GET    /drive/mounts     my network folders (mounts.py)
   POST   /drive/mounts     {name, host, port, username, password | private_key, passphrase?, remote}
   DELETE /drive/mounts/ID  take one of mine away (nothing is deleted on the other server)
@@ -83,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
-        if path not in ("/drive/shared", "/drive/mounts", "/drive/search", "/drive/usage", "/drive/sync", "/drive/sync/paths") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
+        if path not in ("/drive/shared", "/drive/shares", "/drive/shares/people", "/drive/mounts", "/drive/search", "/drive/usage", "/drive/sync", "/drive/sync/paths") and path not in NO_PROJECTS and not job: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         if job:
@@ -91,6 +96,10 @@ class Handler(BaseHTTPRequestHandler):
             try: return self.send(200, shrink.status(uid, job.group(1)))
             except shrink.Error as e: return self.send(e.status, {"error": e.code})
         if path in NO_PROJECTS: return self.send(200, NO_PROJECTS[path])
+        if path == "/drive/shares": return self._shares(uid, lambda shares: (200, shares.listing(uid)))
+        if path == "/drive/shares/people":
+            q = urllib.parse.parse_qs(self.path.partition("?")[2]).get("q", [""])[0]                 # the words aren't logged
+            return self._shares(uid, lambda shares: (200, shares.candidates(uid, q)))
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (200, mounts.listing(uid)))
         if path == "/drive/search": return self._search(uid)
         if path == "/drive/usage": return self._usage(uid)
@@ -103,7 +112,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders", "/drive/sync/look", "/drive/sync/offers"): return self.send(404, {"error": "not found"})
+        one = re.fullmatch(r"/drive/shares/([0-9a-f]{12})", path)
+        if path not in ("/drive/move", "/drive/shares", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders", "/drive/sync/look", "/drive/sync/offers") and not one: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         most = 32 * 1024 if path == "/drive/mounts" else 8 * 1024          # a private key is long
@@ -111,6 +121,8 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: return self.send(400, {"error": "bad json"})
         if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
         if path == "/drive/shrink": return self._shrink(uid, body)
+        if path == "/drive/shares": return self._shares(uid, lambda shares: (201, {"id": shares.share(uid, body.get("path"), body.get("members"))}), "folder shared")
+        if one: return self._shares(uid, lambda shares: (200, {"id": shares.add(uid, one.group(1), body.get("members"))}), "share changed")
         if path == "/drive/sync/look": return self._sync(uid, lambda devsync: (200, devsync.look(uid)))
         if path == "/drive/sync/offers": return self._sync(uid, lambda devsync: (201, devsync.accept_offer(uid, body)), "offer accepted")
         if path == "/drive/sync/devices": return self._sync(uid, lambda devsync: (201, devsync.add_device(uid, body)), "device added")
@@ -127,10 +139,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         path = self.path.split("?", 1)[0]
         found = re.fullmatch(r"/drive/mounts/([A-Za-z0-9._-]+)", path)
+        one = re.fullmatch(r"/drive/shares/([0-9a-f]{12})", path)
         sync = re.fullmatch(r"/drive/sync/(devices|folders)/([A-Za-z0-9._-]+)", path)
-        if not found and not sync: return self.send(404, {"error": "not found"})
+        if not found and not sync and not one: return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
+        if one:
+            member = urllib.parse.parse_qs(self.path.partition("?")[2]).get("member", [None])[0]
+            return self._shares(uid, lambda shares: (200, shares.unshare(uid, one.group(1), member) or {"ok": True}), "share removed")
         if sync:
             what, ident = sync.groups()
             return self._sync(uid, lambda devsync: (200, (devsync.remove_device if what == "devices" else devsync.remove_folder)(uid, ident) or {"ok": True}), what[:-1] + " removed")
@@ -147,6 +163,19 @@ class Handler(BaseHTTPRequestHandler):
             if done: self.log_message("network folder %s by %s", done, uid)
             self.send(status, answer)
         except mounts.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def _shares(self, uid, act, done=None):
+        """Folders shared with people of the directory: only for someone who (still) uses Drive."""
+        import shares
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            status, answer = act(shares)
+            if done: self.log_message("%s by %s", done, uid)
+            self.send(status, answer)
+        except shares.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 
     def _shrink(self, uid, body):

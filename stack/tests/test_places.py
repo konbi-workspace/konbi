@@ -78,7 +78,7 @@ class Places(unittest.TestCase):
     def test_something_of_ones_own_at_the_place_sends_the_folder_to_the_top(self):
         places.move("alice", "/Design", "/Work/Design")
         os.mkdir(self.home + "/Work/Design")
-        self.assertEqual(places.where("alice", "Design"), "/Design")
+        self.assertEqual(places.where("alice", "Design", "Design"), "/Design")
 
 if __name__ == "__main__":
     unittest.main()

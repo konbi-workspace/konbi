@@ -111,15 +111,17 @@ def drive_limit(uid):
     return QUOTA_MB * 1024 * 1024
 
 def user_object(uid, mail, status=1, groups=()):
-    import mounts, places
+    import mounts, places, shares
     ensure_folders(groups)
     # Each team group is a shared folder, the same storage for every member: at /<group>, or
     # in one of the person's own folders where they moved it (places.py).
     own, own_perms = mounts.kept(uid)       # their network folders, and any an administrator attached
     with places.lock:
-        folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders], [f["virtual_path"] for f in own])
+        folders = places.entries(uid, [g for g in groups if f"group-{g}" in _known_folders], [f["virtual_path"] for f in own],
+                                 shares.received(uid, groups))
+    perms = {f["virtual_path"]: f.pop("_perms") for f in folders}
     return {"status": status, "username": uid, "email": mail, "home_dir": f"{HOME_ROOT}/{uid}",
-            "permissions": {"/": ["*"], **own_perms, **{f["virtual_path"]: ["*"] for f in folders}},
+            "permissions": {"/": ["*"], **own_perms, **perms},
             "virtual_folders": folders + own, "quota_size": drive_limit(uid),
             "filters": {"web_client": ["mfa-disabled", "password-change-disabled", "password-reset-disabled"],
                         "allow_api_key_auth": True}}   # the Bulwark plugin connects with a user API key
@@ -159,22 +161,25 @@ SYNC_SECONDS = int(os.environ.get("GROUP_SYNC_SECONDS", "60"))
 
 def sync_folders(only=None):
     """Give SFTPGo users (all of them, or those named in `only`) the shared folders of their
-    LLDAP groups, each where they keep it."""
-    import connect, mounts, places
+    LLDAP groups and the folders people shared with them, each where they keep it."""
+    import connect, mounts, places, shares
     with places.lock:                     # not while someone is moving one
+        shares.refresh()
         code, users = connect.sftpgo("GET", "/api/v2/users?limit=500")
         for u in users or []:
             if only is not None and u["username"] not in only: continue
             info = lookup(u["username"])
             groups = info[3] if info and info[2] else []
+            given = shares.received(u["username"], groups) if info and info[2] else []     # by every group they are in
             ensure_folders(groups)
             groups = [g for g in groups if f"group-{g}" in _known_folders]
             taken = [f["virtual_path"] for f in mounts.attached(u)]
-            want = {f["virtual_path"]: f["name"][6:] for f in places.entries(u["username"], groups, taken)}
-            have = places.mounted(u)
+            want = {f["virtual_path"]: (f["name"], f["quota_size"], tuple(sorted(f["_perms"]))) for f in places.entries(u["username"], groups, taken, given)}
+            have = {f["virtual_path"]: (f["name"], f.get("quota_size"), tuple(sorted((u.get("permissions") or {}).get(f["virtual_path"]) or [])))
+                    for f in u.get("virtual_folders") or [] if places.kind_of(f["name"])}
             if want == have: continue
-            c = places.apply(u, groups)
-            print(f"group folders {u['username']}: {sorted(have)} -> {sorted(want)} ({c})", flush=True)
+            c = places.apply(u, groups, given)
+            print(f"shared folders {u['username']}: {sorted(have)} -> {sorted(want)} ({c})", flush=True)
 
 def sync_group_folders():
     """Drive signs in with an API key, which skips the login hooks: so also keep every
