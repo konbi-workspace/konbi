@@ -100,6 +100,10 @@ def candidates(uid):
     return [{"id": i, "name": str(v.get("name") or "")[:60].replace("/", " ")} for i, v in sorted(waiting.items())
             if i not in known and _seen(v.get("time")) >= began - 5]
 
+def paths(uid):
+    """The Drive paths of the person's synced folders, quickly (for the folder icons)."""
+    return {"paths": sorted(f["label"][len(uid) + 1:] for f in _mine(uid)[1])}
+
 def _folder_view(uid, f, connections):
     vpath = f["label"][len(uid) + 1:]
     try: st = _ok(_st("GET", f"/rest/db/status?folder={f['id']}"))
@@ -120,7 +124,7 @@ def listing(uid):
            "devices": [{"id": d["deviceID"], "name": d["name"][len(uid) + 1:], "connected": bool(conns.get(d["deviceID"], {}).get("connected")),
                         "last_seen": conns.get(d["deviceID"], {}).get("at") if conns.get(d["deviceID"], {}).get("connected") else None} for d in devices],
            "folders": [_folder_view(uid, f, {"mine": mine}) for f in folders],
-           "looking": time.time() - _looking.get(uid, 0) <= WINDOW, "candidates": candidates(uid)}
+           "offers": offers(uid, devices), "looking": time.time() - _looking.get(uid, 0) <= WINDOW, "candidates": candidates(uid)}
     _count_space(uid, out["folders"])
     return out
 
@@ -160,23 +164,64 @@ def remove_device(uid, ident):
         _ok(_st("PATCH", f"/rest/config/folders/{f['id']}", {"devices": [d for d in f["devices"] if d["deviceID"] != ident]}))
     _ok(_st("DELETE", f"/rest/config/devices/{ident}"))
 
-def add_folder(uid, body):
-    if not UID.match(uid): raise Error(403, "forbidden")
-    vpath = clean_path(body.get("path"))
-    if not places.own_folder(uid, vpath): raise Error(400, "not your own folder")
-    ensure()
-    devices, folders = _mine(uid)
+def _create(uid, vpath, fid, devices, folders):
+    """Share a folder of the person's Drive, under this Syncthing folder ID, with their devices."""
     if len(folders) >= MOST_FOLDERS: raise Error(400, "too many folders")
     for f in folders:
         other = f["label"][len(uid) + 1:]
         if places.within(vpath, other) or places.within(other, vpath): raise Error(409, "folder overlaps")
-    fid = _folder_id(uid, vpath)
+    if any(f["id"] == fid for f in _ok(_st("GET", "/rest/config/folders"))): raise Error(409, "folder in use")
     _ok(_st("PUT", f"/rest/config/folders/{fid}", {
         "id": fid, "label": f"{uid}:{vpath}", "path": f"{ROOT}/data/{uid}{vpath}", "type": "sendreceive",
         "devices": [{"deviceID": me()}] + [{"deviceID": d["deviceID"]} for d in devices],
         "fsWatcherEnabled": True, "rescanIntervalS": 3600, "ignorePerms": True, "markerName": ".stfolder",
         "versioning": {"type": "staggered", "params": {"maxAge": str(30 * 86400)}, "cleanupIntervalS": 3600}}))
     return {"id": fid, "path": vpath}
+
+def add_folder(uid, body):
+    if not UID.match(uid): raise Error(403, "forbidden")
+    vpath = clean_path(body.get("path"))
+    if not places.own_folder(uid, vpath): raise Error(400, "not your own folder")
+    ensure()
+    devices, folders = _mine(uid)
+    return _create(uid, vpath, _folder_id(uid, vpath), devices, folders)
+
+FOLDER_ID = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+
+def offers(uid, devices=None):
+    """Folders the person's own devices offer to the server (Syncthing: pending folders): {id, label, device}.
+    Only their own devices count, so nobody sees another person's offer."""
+    mine = {d["deviceID"]: d["name"][len(uid) + 1:] for d in (devices if devices is not None else _mine(uid)[0])}
+    if not mine: return []
+    try: waiting = _ok(_st("GET", "/rest/cluster/pending/folders")) or {}
+    except Error: return []
+    have = {f["id"] for f in _ok(_st("GET", "/rest/config/folders"))}
+    out = []
+    for fid, v in sorted(waiting.items()):
+        if fid in have or not FOLDER_ID.match(fid): continue
+        for dev, o in (v.get("offeredBy") or {}).items():
+            if dev in mine and not o.get("receiveEncrypted"): out.append({"id": fid, "label": str(o.get("label") or fid)[:80], "device": mine[dev], "device_id": dev}); break
+    return out
+
+def _child(label):
+    name = re.sub(r"[\\/\x00-\x1f]+", " ", str(label)).strip().lstrip(".~ ").strip()[:80]
+    return name or "Synced"
+
+def accept_offer(uid, body):
+    """Take a folder offered by one of the person's devices into the Drive folder `parent`, as a folder of its name."""
+    if not UID.match(uid): raise Error(403, "forbidden")
+    ensure()
+    devices, folders = _mine(uid)
+    fid = str(body.get("id") or "")
+    found = next((o for o in offers(uid, devices) if o["id"] == fid), None)
+    if not found: raise Error(404, "not found")
+    parent = places.normal(body.get("parent") or "/")
+    if not parent or any(part.startswith(".") for part in parent.split("/")) or not places.own_folder(uid, parent): raise Error(400, "not your own folder")
+    vpath = (parent.rstrip("/") + "/" + _child(found["label"]))
+    done = _create(uid, vpath, fid, devices, folders)
+    try: _st("DELETE", f"/rest/cluster/pending/folders?folder={fid}&device={found['device_id']}")
+    except Error: pass
+    return done
 
 def remove_folder(uid, fid):
     _, folders = _mine(uid)
