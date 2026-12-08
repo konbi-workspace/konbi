@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.61.0 (2026-12-08)
+
+- **Folders shared with people and groups of the directory** (lip: a better sharing between LLDAP members; SFTPGo only has links). A folder's menu has **Share with people…**: pick people or groups, give **Can read** or **Can edit**, and **May share on** if they may add others. It appears in their Shared with me; the left menu has **Shared with people** with what I share and what is shared with me. A folder moved, renamed or deleted pauses its sharing, and Drive asks first. Folders only (SPEC F34). Needs konbi's service (`shares.py`).
+
+## 0.60.0 (2026-12-08)
+
+- **Sync is marked beta** (lip, for CORE-1.0RC3): a "beta" mark on the menu entry and in the page's bar, and a note on the page saying few people have used it and adding a device takes several steps.
+
+## 0.59.0 (2026-12-08)
+
+- **Sync: adding a device is guided** (lip: a computer could not find the server). Four numbered steps: install Syncthing; add this server on the device with its ID (and QR code) **and its address in Advanced > Addresses**, which a device needs because there is no public discovery; let Drive find the device; share a folder with the server. While Drive looks, it says how long nothing has reached the server and what to check.
+
 ## 0.58.0 (2026-12-08)
 
 - **A synced folder has its own icon** (lip): two round arrows, in green, in the lists, the menu's tree and the folder choosers; the Sync page uses it too. It disappears when the sync is stopped.

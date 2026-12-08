@@ -1000,6 +1000,8 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   (its ID, a name), remove one, and for each its state (connected, last seen). (3) *Synced folders*: the Drive
   folders I chose, with state (up to date, syncing n %, out of sync, paused) and a count of conflicts.
   A folder's menu also has **Sync with my devices** / **Stop syncing**.
+- **Beta (0.60.0, lip: "marque en bêta pour RC3").** Sync is shown as beta in the menu, the page's bar and a note: it was tried end to end with test devices and a phone, but few people have used it, adding a device is long, and no more is built on it until someone has used it from a computer to the end. Revisit the approach (for example a WebDAV sync client) if adding a device stays painful.
+- **Guided (0.59.0, lip: "the computer can't find the server").** With no public discovery a device finds the server only by the address typed in its entry for the server (Advanced > Addresses; `dynamic` finds nothing). The page's "Add a device" is four steps (install, add the server with ID, QR code and **address**, look for the device, share a folder with the server); while looking it says how many minutes nothing has reached the server (`looked_for` in `GET /drive/sync`) and what to check.
 - **Devices found (0.56.0, lip: "the devices that added the server should be discovered too").** A device that has
   added the server and dials it is unknown to Syncthing, which lists it as pending. **Look for a device** opens ten
   minutes for that person alone (`POST /drive/sync/look`); the unknown devices that tried since then show in the page
@@ -1037,6 +1039,19 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   `projects.js` (`sync`, `addSyncDevice`, ...); the service is `devsync.py` in konbi/infra. Renaming or deleting a synced folder
   leaves Syncthing without its path: stop its sync on the Sync page first.
 - To check: `test/sync.test.mjs`; `infra/stack/tests/test_sync.py`; hiding markers `test/browse.test.mjs`.
+
+### F34 Folders shared with people and groups (0.61.0; konbi, wiki decision 205)
+Asked by lip, 2026-12-08: "un meilleur partage de fichier et dossier entre membres du LLDAP"; SFTPGo only shares by link, with nothing tied to the directory's accounts.
+- **What it is.** I share one of my own **folders** with people or groups of the directory, each with a right: **Can read** or **Can edit** (add, change, rename, delete inside it), and optionally **May share on**. They see it in **Shared with me**, like a group's folder, and may move it into their own folders (F18). Links (F7) stay for people outside.
+- **Folders only.** The file server mounts a folder, never one file: to share a file, put it in a folder and share that.
+- **Where.** A folder's menu: **Share with people…** (my own folders; a folder given to me that I may share on). It opens one dialog: who has it now (right, change it, ✕ to stop), the right to give, the "may share on" box, a search over people and groups, one click to give. The left menu has **Shared with people** (`/~people`): **Shared by me** (who has each, stop sharing) and **Shared with me** (from whom, my right, open, leave).
+- **Who may be picked** follows the directory (`.env` DIRECTORY, infra README): open, everyone who uses Drive and every team group; private, only the people of my own groups and those groups. A person is never found by guessing a name.
+- **Re-sharing.** The owner gives any right. Someone with **May share on** adds people with at most their own right and without the right to share on, sees only those they added, and removes only those. Nobody else can change a grant. Anyone leaves a share given to them directly; one given by a group ends by leaving the group.
+- **What a share is.** The folder stays in the owner's home; nothing is copied; its files count in the owner's space. A group is its members now: joining gives the folder, leaving takes it (every minute and at sign-in).
+- **When the folder moves.** A share follows the folder itself (device and inode), not its name. Moved, renamed or deleted, or another folder made at that path, and sharing **pauses** (nobody has it; the owner sees "Paused"); it resumes if the same folder returns. Before such a move or delete Drive asks: **Move and stop sharing** / **Delete and stop sharing** (`lib/sharing.js confirmEnding`, in `moveItem` and `removeItem`). Stopping a share deletes nothing.
+- **Limits.** 200 shares per person, 100 people and groups per share. Not for a network folder, a synced folder is allowed. A folder given to me can't be renamed or deleted by me, only moved (F18).
+- Built: `lib/sharing.js`, `ui/people-dialog.js`, `ui/people-page.js`, `projects.js` (`shares`, `sharePeople`, `shareFolder`, `shareAdd`, `unshare`); the service is `shares.py` in konbi/infra (routes `/drive/shares...` on port 8004), with `places.py` and `hooks.py`.
+- To check: `test/people.test.mjs`; `infra/stack/tests/test_shares.py` and `test_places.py`.
 
 ## Credits and source code (0.39.0)
 

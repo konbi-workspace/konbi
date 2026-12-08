@@ -43,6 +43,7 @@ import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/sync.js';
 import { HelpView } from './help-view.js';
+import { PeopleView } from './people-page.js';
 import { SyncView } from './sync-view.js';
 import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
 
@@ -128,8 +129,10 @@ function App({ api, client, connection, path, active }) {
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'sync'
     ? h(SyncView, { api, lead, reloadKey, onChanged: changed })
+    : route.kind === 'people'
+    ? h(PeopleView, { api, connection, lead, reloadKey, onChanged: changed })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove, usage, onListed: setListing })
+    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage }, main);
 }
@@ -174,7 +177,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), canSearch = false, bulkMove = null, usage = null, onListed }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), sharedFolders = [], canSearch = false, bulkMove = null, usage = null, onListed }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -220,7 +223,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     gone: async (to) => { await go(to); },
     changed: () => reload(),
   });
-  const { busy, run, unsaved, compress, share } = actions;
+  const { busy, run, unsaved, compress, share, people } = actions;
   const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
   useEffect(() => { if (uploadRef) uploadRef.current = () => void openUpload(); });
 
@@ -339,6 +342,9 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // Sync (F33): "Sync with my devices" for my own folders, when the server has it.
   const sync = useSync(api, reloadKey + (appKey || 0) * 1000);
   const syncing = syncedFolder(sync.state, folder);
+  // Share with people (F34): my own folders, or one given to me that I may share on.
+  const givenShare = sharedFolders.find((f) => f.path === folder && f.id);
+  const peopleOk = folder !== '/' && !networkRoot && !inNetwork && (givenShare ? !!givenShare.id : !sharedRoot);
   const syncable = sync.available && folder !== '/' && !sharedRoot && !inNetwork && !networkRoot;
   const toggleSync = () => run('folder-menu', async () => {
     const service = await projectsClient(api);
@@ -363,6 +369,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // The folder's own actions; beside the pane, deleting it is in the menu too.
   const folderItems = (withDelete) => [
     { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
+    ...(peopleOk ? [{ id: 'people', icon: 'users', label: t('people.menu'), onSelect: () => void people({ path: folder, name: baseName(folder), isDir: true }, givenShare?.id) }] : []),
     { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
     // The open file moves with its folder: unsaved changes first.
     ...(syncable || syncing ? [{ id: 'sync', icon: 'refresh', label: syncing ? t('sync.stopThis') : t('sync.startThis'), onSelect: () => void toggleSync() }] : []),
@@ -428,7 +435,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: true, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       h(NewMenu, {
         label: t('files.folderActions'),
-        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['upload', 'zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['upload', 'zip', 'share', 'people', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
         items: [
           { id: 'upload', icon: 'upload', label: t('files.upload'), onSelect: () => void openUpload() },
           ...(link ? [{ id: 'project', icon: 'layout-kanban', label: link.label, onSelect: link.open }] : []),
@@ -448,7 +455,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {
         label: t('files.folderActions'),
-        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+        trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.folderActions'), compact: true, busy: ['zip', 'share', 'people', 'folder-menu'].includes(busy), disabled: !!busy, onClick: m.toggle }),
         items: folderItems(false),
       }) : null,
       folder !== '/' && !networkRoot ? h(ToolbarButton, { icon: 'trash', label: t('files.deleteFolder'), compact: true, disabled: !!busy, onClick: () => void deleteFolder() }) : null)

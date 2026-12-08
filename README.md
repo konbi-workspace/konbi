@@ -59,6 +59,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   follows.
 - **Search** all of Drive by name from the folder's box: own, shared and network folders
   (konbi only; elsewhere the box filters the folder).
+- **Share with people** (konbi only, 0.61.0): a folder's menu, **Share with people…**, gives it to people or groups of the directory to read or to edit (and to share on); **Shared with people** in the menu lists both ways. Folders only; moving or deleting a shared folder pauses its sharing (SPEC F34).
 - **Shared folders** (konbi only): drag a team's or project's folder into one of your own
   folders; the others see no change.
 - **Projects** (konbi Projects only): **Create project** on a folder, or **Project: …** on one
