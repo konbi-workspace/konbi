@@ -41,6 +41,7 @@ describe('the page and the folders', () => {
     }
   });
   it('has a texts for finding a device', () => { for (const k of ['sync.look', 'sync.looking', 'sync.accept']) expect(manifest.locales.fr[k]).toBeTruthy(); });
+  it('has the texts for a folder offered by a device', () => { for (const lang of ['en', 'fr', 'de']) for (const k of ['sync.offers', 'sync.take', 'syncin.title', 'syncin.here']) expect(manifest.locales[lang][k], `${lang} ${k}`).toBeTruthy(); });
   it('has every text the page uses', () => {
     const fr = Object.keys(manifest.locales.fr).filter((k) => k.startsWith('sync.'));
     const en = Object.keys(manifest.locales.en).filter((k) => k.startsWith('sync.'));

@@ -11,7 +11,7 @@ export const isSyncMarker = (name) => MARKERS.has(name) || /^\.syncthing\..*\.tm
 /** Why the service refused, as a locale key's end. */
 export const REASONS = {
   'bad device id': 'deviceId', 'bad name': 'name', 'device in use': 'deviceUse', 'too many devices': 'tooManyDevices',
-  'too many folders': 'tooManyFolders', 'folder overlaps': 'overlap', 'not your own folder': 'notOwn', 'bad folder': 'notOwn',
+  'too many folders': 'tooManyFolders', 'folder overlaps': 'overlap', 'not your own folder': 'notOwn', 'bad folder': 'notOwn', 'folder in use': 'folderInUse', 'not found': 'other',
 };
 export const reasonText = (t, reason) => t(`sync.error.${REASONS[reason] || 'other'}`);
 

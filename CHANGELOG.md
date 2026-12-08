@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.57.0 (2026-12-08)
+
+- **Sync: a folder shared from a device is taken in Drive** (lip: nothing asked where to put it). Folders your devices offer to the server are listed on the Sync page (and a number on its menu entry); **Choose where** opens the folder chooser, and the folder is made there under its own name, then synced with the device. Only your own devices' offers show.
+
 ## 0.56.0 (2026-12-08)
 
 - **Sync: a device that added the server is found** (lip). **Look for a device** opens ten minutes in which a device that has added the server in Syncthing shows up on your page (its name and the start of its ID, no address), to add with one click. Nobody else sees it. Adding by ID still works.

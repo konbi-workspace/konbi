@@ -1005,6 +1005,12 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   minutes for that person alone (`POST /drive/sync/look`); the unknown devices that tried since then show in the page
   (name and ID, never the address) with **Add**, which does what adding by ID does. Another person's page shows none.
   Two people looking at once could see each other's device: the page tells them to check the ID's first group.
+- **Folders shared from a device (0.57.0, lip: "no pop up on the server to choose the receiving folder").** A folder a person's
+  own device shares with the server is listed by Syncthing as pending; the page lists it under **Offered by your devices**
+  (only offers from that person's devices, never another's; encrypted ones left out), with a number on the menu entry. **Choose
+  where** opens the folder chooser (`POST /drive/sync/offers {id, parent}`); the folder is made inside the chosen one, named
+  after the offer's label, under the offered ID, and shared with all the person's devices. The same limits and refusals as
+  any synced folder.
 - **Which folders.** My own folders only. Not a network folder, not a shared folder of a group or someone else, not
   my whole Drive root (a folder at least one level down). Up to 10 per person, 5 devices.
 - **How it works.** One Syncthing in the stack (official image, pinned), on the files of the file server

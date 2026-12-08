@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -572,7 +572,16 @@
       "sync.candidateId": "ID starts with {start}",
       "sync.accept": "Add",
       "sync.newDevice": "New device",
-      "sync.orById": "Or add a device by its ID:"
+      "sync.orById": "Or add a device by its ID:",
+      "sync.offers": "Offered by your devices",
+      "sync.offersHint": "A device shared a folder with this server. Choose where it goes in your Drive.",
+      "sync.offeredBy": "From {device}",
+      "sync.take": "Choose where",
+      "sync.taken": "{name} is being synced.",
+      "sync.error.folderInUse": "This folder is already synced.",
+      "syncin.title": "Where should {name} go?",
+      "syncin.choose": "Choose the folder it goes into. It is made inside it, under its own name.",
+      "syncin.here": "Put it here"
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1123,7 +1132,16 @@
       "sync.candidateId": "Identifiant commençant par {start}",
       "sync.accept": "Ajouter",
       "sync.newDevice": "Nouvel appareil",
-      "sync.orById": "Ou ajoutez un appareil avec son identifiant :"
+      "sync.orById": "Ou ajoutez un appareil avec son identifiant :",
+      "sync.offers": "Proposés par vos appareils",
+      "sync.offersHint": "Un appareil a partagé un dossier avec ce serveur. Choisissez où le mettre dans votre Drive.",
+      "sync.offeredBy": "De {device}",
+      "sync.take": "Choisir l'emplacement",
+      "sync.taken": "{name} est en cours de synchronisation.",
+      "sync.error.folderInUse": "Ce dossier est déjà synchronisé.",
+      "syncin.title": "Où mettre {name} ?",
+      "syncin.choose": "Choisissez le dossier qui le reçoit. Il y est créé, sous son propre nom.",
+      "syncin.here": "Le mettre ici"
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -1674,7 +1692,16 @@
       "sync.candidateId": "ID beginnt mit {start}",
       "sync.accept": "Hinzufügen",
       "sync.newDevice": "Neues Gerät",
-      "sync.orById": "Oder Gerät mit seiner ID hinzufügen:"
+      "sync.orById": "Oder Gerät mit seiner ID hinzufügen:",
+      "sync.offers": "Von Ihren Geräten angeboten",
+      "sync.offersHint": "Ein Gerät hat einen Ordner mit diesem Server geteilt. Wählen Sie, wohin er in Ihrem Drive kommt.",
+      "sync.offeredBy": "Von {device}",
+      "sync.take": "Ziel wählen",
+      "sync.taken": "{name} wird synchronisiert.",
+      "sync.error.folderInUse": "Dieser Ordner wird bereits synchronisiert.",
+      "syncin.title": "Wohin mit {name}?",
+      "syncin.choose": "Wählen Sie den Ordner, der ihn aufnimmt. Er wird darin unter seinem eigenen Namen angelegt.",
+      "syncin.here": "Hier ablegen"
     }
   },
   "credentials": {
