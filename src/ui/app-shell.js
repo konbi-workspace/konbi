@@ -11,6 +11,7 @@ import { dragProps, dropProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
+import { useSync } from '../lib/sync.js';
 import { DriveUsage } from './status-bar.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -268,6 +269,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const known = current && current !== '/' && tree.branches.get(parentPath(current))?.folders?.some((f) => f.path === current);
   useEffect(() => { if (known && !tree.branches.has(current)) tree.load(current); }, [known, current, tree.branches]);
   const [open, setOpen] = useState({ files: true, shared: true, links: true });
+  const sync = useSync(api, reloadKey);
   const go = (path) => { setMenu(false); void openRoute(api, path); };
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
@@ -285,6 +287,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
+      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: t('sync.title'), active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));
 

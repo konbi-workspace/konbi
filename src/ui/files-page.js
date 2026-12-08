@@ -41,7 +41,9 @@ import { keyIntent, neighbour } from '../lib/browse.js';
 import { useFileActions } from './file-actions.js';
 import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
+import { reasonText, syncedFolder, useSync } from '../lib/sync.js';
 import { HelpView } from './help-view.js';
+import { SyncView } from './sync-view.js';
 import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
 
 export { PAGE_ID, pagePath };
@@ -124,6 +126,8 @@ function App({ api, client, connection, path, active }) {
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
+    : route.kind === 'sync'
+    ? h(SyncView, { api, lead, reloadKey, onChanged: changed })
     : route.kind === 'files'
     ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
@@ -332,6 +336,16 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // Projects (F17): "Create project" on a folder that isn't in one, else its project.
   const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
   const tight = useNarrow(TIGHT);
+  // Sync (F33): "Sync with my devices" for my own folders, when the server has it.
+  const sync = useSync(api, reloadKey + (appKey || 0) * 1000);
+  const syncing = syncedFolder(sync.state, folder);
+  const syncable = sync.available && folder !== '/' && !sharedRoot && !inNetwork && !networkRoot;
+  const toggleSync = () => run('folder-menu', async () => {
+    const service = await projectsClient(api);
+    const out = syncing ? await service.removeSyncFolder(syncing.id) : await service.addSyncFolder(folder);
+    if (out?.error) api.toast.error(reasonText(t, out.error));
+    else { api.toast.success(t(syncing ? 'sync.stopped' : 'sync.started', { name: baseName(folder) })); sync.reload(); }
+  });
 
   // One "New" button for everything that can be created here.
   const newMenu = (trigger) => h(NewMenu, {
@@ -351,6 +365,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
     { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
     // The open file moves with its folder: unsaved changes first.
+    ...(syncable || syncing ? [{ id: 'sync', icon: 'refresh', label: syncing ? t('sync.stopThis') : t('sync.startThis'), onSelect: () => void toggleSync() }] : []),
     ...(networkRoot ? [] : [{ id: 'rename', icon: 'pencil', label: t('files.renameFolder'), onSelect: () => { if (!unsaved()) void renameFolder(); } }]),
     ...(withDelete && !networkRoot ? [{ id: 'delete', icon: 'trash', label: t('files.deleteFolder'), danger: true, separated: true, onSelect: () => { if (!unsaved()) void deleteFolder(); } }] : []),
   ];

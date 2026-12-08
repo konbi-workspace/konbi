@@ -991,7 +991,7 @@ usage, space used and allowed, that sort of useful feature".
 - Checked by `test/usage.test.mjs`, `shared/photo-editor/test/status.test.mjs`, and
   `tests/test_usage.py` in konbi/infra.
 
-### F33 Sync with my devices (Syncthing; decided 2026-12-08, for CORE-1.0RC3)
+### F33 Sync with my devices (Syncthing; 0.55.0, for CORE-1.0RC3)
 Asked by lip, 2026-12-08: add Syncthing to Drive.
 - **What it is.** A folder of my Drive can be kept identical on my computers and phone. Drive shows it: a
   **Sync** page in the left menu (no preferences, no redirect to Syncthing's own page). Syncthing is
@@ -1021,6 +1021,9 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
 - **Phones.** Android: Syncthing-Fork. iPhone: nothing built, the page does not mention it (lip: "osef").
 - **Without the service** (or without Syncthing in the stack): no Sync page; Drive is as before.
 - **Left out.** Photos' folders, and a restore button for old versions.
+- Built: `lib/sync.js` (markers, IDs, `useSync`), `ui/sync-view.js` (the page), the folder menu in `ui/files-page.js`,
+  `projects.js` (`sync`, `addSyncDevice`, ...); the service is `devsync.py` in konbi/infra. Renaming or deleting a synced folder
+  leaves Syncthing without its path: stop its sync on the Sync page first.
 - To check: `test/sync.test.mjs`; `infra/stack/tests/test_sync.py`; hiding markers `test/browse.test.mjs`.
 
 ## Credits and source code (0.39.0)

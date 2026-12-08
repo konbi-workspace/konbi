@@ -5,6 +5,7 @@
 import { SftpgoError, errorFromException, errorFromResponse, isTransient } from './errors.js';
 import { createByteCache } from './cache.js';
 import { normalizePath } from './paths.js';
+import { isSyncMarker } from './sync.js';
 
 export const CREDENTIAL = 'sftpgo';
 /** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
@@ -96,7 +97,7 @@ export function createClient(api, origin, opts = {}) {
         const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
         const data = parseJson(res.body);
         if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
-        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e), locale);
+        return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e && !isSyncMarker(e.name)), locale);
       })();
       listings.set(key, { at: now(), promise });
       promise.catch(() => { if (listings.get(key)?.promise === promise) listings.delete(key); });

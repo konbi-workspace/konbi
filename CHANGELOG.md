@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.55.0 (2026-12-08)
+
+- **Sync with my devices (Syncthing):** a **Sync** page in the left menu (the server's ID and address, my devices, my synced folders with their state), and **Sync with my devices** / **Stop syncing** in a folder's menu. Each device syncs with the server only; no public discovery; replaced or deleted files are kept 30 days. Syncthing's own files (`.stfolder`, `.stversions`, `.syncthing.*.tmp`) are hidden from the lists. Only shown when the server has Syncthing (konbi/infra).
+
 ## 0.54.0 (2026-12-05)
 
 - **The foot of the left menu is one line, as tall as the bar under the list:** the meter and the space used. A warning follows it in colour; the tooltip has all of it.

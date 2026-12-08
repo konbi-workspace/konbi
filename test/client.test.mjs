@@ -21,6 +21,13 @@ describe('client.list', () => {
     expect(entries[0]).toMatchObject({ isDir: true, size: 0, path: '/Mail attachments/Zeta' });
     expect(entries[2].modified).toBe(Date.parse('2026-11-26T10:07:57Z'));
   });
+  it('hides what Syncthing leaves in a synced folder (F33)', async () => {
+    const api = fakeApi({ handlers: { 'proxy.fetch': async () => ok([
+      { name: '.stfolder', mode: 2147484141 }, { name: '.stversions', mode: 2147484141 }, { name: 'a.txt', size: 1, mode: 420 },
+      { name: '.syncthing.a.txt.tmp', size: 1, mode: 420 },
+    ]) } });
+    expect((await createClient(api, 'https://f').list('/Docs')).map((e) => e.name)).toEqual(['a.txt']);
+  });
   it('accepts a JSON body given as text, and refuses other answers', async () => {
     let body = '[{"name":"x","mode":420,"size":1}]';
     const api = fakeApi({ handlers: { 'proxy.fetch': async () => ok(body) } });
