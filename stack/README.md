@@ -341,7 +341,7 @@ devices: open it in the firewall (`SYNC_ADDRESS`, `tcp://mail.<domain>:22000`, i
 - Old versions of replaced or deleted files stay 30 days (`.stversions`, in the person's space; hidden in Drive and
   its search). Restoring is done by copying back by hand.
 - Up to 10 folders and 5 devices per person; only their own folders (not the root, shared or network folders).
-- Backups: `syncthing-config` (the server's device key) is a volume to keep; the files are SFTPGo's, already saved.
+- Backups: the files are SFTPGo's, already saved (old versions included); `syncthing-config` (the server's device key and `config.xml`: the devices and folders) goes in `ram/volumes/` too, its index left out (`backup.sh`). Without it a restored server has a new ID and every device must be added again.
 - Checked by `tests/test_devsync.py` (a stand-in Syncthing) and `tests/test_search.py`.
 
 ## SFTP

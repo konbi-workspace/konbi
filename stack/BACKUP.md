@@ -13,7 +13,7 @@ the Restic repository encrypted.
 | `files/sftpgo-data/` | Drive files | Read-only bind mount of the live volume; no second copy |
 | `stalwart/` | Stalwart RocksDB store | `.sst` and `.blob` files are hard linked; changing files are copied. A temporary check copy/export uses scratch space on the application server and is removed afterward. |
 | `ram/db/immich.sql` | PostgreSQL `pg_dumpall` | tmpfs (memory) |
-| `ram/volumes/` | Small volumes and SQLite databases for Authelia, LLDAP and SFTPGo | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
+| `ram/volumes/` | Small volumes (among them Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP and SFTPGo | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
 | `ram/stack/` | Deployed configuration, `.env`, secrets and Stalwart config | tmpfs; plugin ZIPs excluded because they are currently built separately |
 | `ram/STATUS` | Last run result and UTC timestamp, or failure reason | tmpfs |
 
