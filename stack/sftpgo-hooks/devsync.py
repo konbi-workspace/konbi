@@ -8,7 +8,7 @@ key in SYNCTHING_API_KEY. The configuration of Syncthing is the only record:
   - discovery, relays and NAT are off: devices connect to the server's address, which the
     page shows (SYNC_ADDRESS).
 Old versions of replaced files are kept ("staggered", 30 days) in .stversions."""
-import hashlib, json, os, re, time, urllib.error, urllib.request
+import datetime, hashlib, json, os, re, time, urllib.error, urllib.request
 import hooks, places
 
 URL = os.environ.get("SYNCTHING_URL", "http://syncthing:8384")
@@ -21,6 +21,8 @@ UID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 HIDDEN = (".stfolder", ".stignore", ".stversions")
 RESCAN = 600                                                # seconds between two counts of a person's space
 _counted = {}
+WINDOW = 600                                                # seconds a person looks for a device that added the server
+_looking = {}
 
 class Error(Exception):
     def __init__(self, status, code): super().__init__(code); self.status, self.code = status, code
@@ -77,6 +79,27 @@ def conflicts(uid, vpath, most=500):
         if n >= most: return most
     return n
 
+def look(uid):
+    """The person starts looking for a device that has added the server (Syncthing keeps a list of
+    unknown devices that tried to connect). Only this person sees what appears, for WINDOW seconds."""
+    if not UID.match(uid): raise Error(403, "forbidden")
+    _looking[uid] = time.time()
+    return {"seconds": WINDOW}
+
+def _seen(when):
+    try: return datetime.datetime.fromisoformat(str(when).replace("Z", "+00:00")).timestamp()
+    except ValueError: return 0
+
+def candidates(uid):
+    """Unknown devices that tried to connect since this person began looking: {id, name}. No address."""
+    began = _looking.get(uid)
+    if not began or time.time() - began > WINDOW: return []
+    try: waiting = _ok(_st("GET", "/rest/cluster/pending/devices")) or {}
+    except Error: return []
+    known = {d["deviceID"] for d in _ok(_st("GET", "/rest/config/devices"))}
+    return [{"id": i, "name": str(v.get("name") or "")[:60].replace("/", " ")} for i, v in sorted(waiting.items())
+            if i not in known and _seen(v.get("time")) >= began - 5]
+
 def _folder_view(uid, f, connections):
     vpath = f["label"][len(uid) + 1:]
     try: st = _ok(_st("GET", f"/rest/db/status?folder={f['id']}"))
@@ -96,7 +119,8 @@ def listing(uid):
     out = {"id": me(), "address": ADDRESS, "max_devices": MOST_DEVICES, "max_folders": MOST_FOLDERS,
            "devices": [{"id": d["deviceID"], "name": d["name"][len(uid) + 1:], "connected": bool(conns.get(d["deviceID"], {}).get("connected")),
                         "last_seen": conns.get(d["deviceID"], {}).get("at") if conns.get(d["deviceID"], {}).get("connected") else None} for d in devices],
-           "folders": [_folder_view(uid, f, {"mine": mine}) for f in folders]}
+           "folders": [_folder_view(uid, f, {"mine": mine}) for f in folders],
+           "looking": time.time() - _looking.get(uid, 0) <= WINDOW, "candidates": candidates(uid)}
     _count_space(uid, out["folders"])
     return out
 
@@ -123,6 +147,8 @@ def add_device(uid, body):
     if len(devices) >= MOST_DEVICES: raise Error(400, "too many devices")
     _ok(_st("PUT", f"/rest/config/devices/{ident}", {"deviceID": ident, "name": f"{uid}/{name}", "addresses": ["dynamic"],
                                                     "autoAcceptFolders": False, "introducer": False, "paused": False}))
+    try: _st("DELETE", f"/rest/cluster/pending/devices?device={ident}")      # it is no longer waiting
+    except Error: pass
     for f in folders:                                       # a new device gets all the person's folders
         _ok(_st("PATCH", f"/rest/config/folders/{f['id']}", {"devices": f["devices"] + [{"deviceID": ident}]}))
     return {"id": ident, "name": name}

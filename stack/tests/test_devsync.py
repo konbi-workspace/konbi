@@ -13,10 +13,13 @@ REAL = devsync._st
 
 class Fake:
     """Just enough of Syncthing's REST API."""
-    def __init__(self): self.devices, self.folders, self.calls = {}, {}, []
+    def __init__(self): self.devices, self.folders, self.calls, self.pending = {}, {}, [], {}
     def __call__(self, method, path, body=None):
         self.calls.append((method, path))
-        path = path.split("?")[0]
+        path_q, path = path, path.split("?")[0]
+        if path == "/rest/cluster/pending/devices":
+            if method == "DELETE": self.pending.pop(path_q.split("device=")[1], None); return 200, None
+            return 200, self.pending
         if path == "/rest/system/status": return 200, {"myID": SERVER}
         if path == "/rest/config/options": return 200, None
         if path == "/rest/system/connections": return 200, {"connections": {A: {"connected": True, "at": "now"}}}
@@ -89,6 +92,25 @@ class Sync(unittest.TestCase):
         for i in range(devsync.MOST_DEVICES): devsync.add_device("ada", {"id": letters[i] + A[1:], "name": f"d{i}"})
         with self.assertRaises(devsync.Error): devsync.add_device("ada", {"id": "Z" + A[1:], "name": "one more"})
 
+    def test_a_device_that_added_the_server_is_offered_to_the_one_looking(self):
+        late = {"time": "2999-01-01T00:00:00Z", "name": "Phone/x", "address": "203.0.113.9:5555"}
+        old = {"time": "2001-01-01T00:00:00Z", "name": "Old", "address": "203.0.113.8:1"}
+        self.st.pending = {A: late, B: old}
+        self.assertEqual(devsync.listing("ada")["candidates"], [])           # nobody is looking yet
+        devsync.look("ada")
+        out = devsync.listing("ada")
+        self.assertEqual((out["looking"], out["candidates"]), (True, [{"id": A, "name": "Phone x"}]))     # not the old one, no address
+        self.assertEqual(devsync.listing("bob")["candidates"], [])           # nor the others
+        devsync.add_device("ada", {"id": A, "name": "Phone"})
+        self.assertEqual(devsync.listing("ada")["candidates"], [])
+        self.assertNotIn(A, self.st.pending)
+
+    def test_the_window_ends(self):
+        self.st.pending = {A: {"time": "2999-01-01T00:00:00Z", "name": "P"}}
+        devsync.look("ada")
+        with mock.patch.object(devsync, "WINDOW", -1):
+            self.assertEqual(devsync.listing("ada")["candidates"], [])
+
     def test_discovery_stays_off(self):
         devsync.listing("ada")
         self.assertIn(("PATCH", "/rest/config/options"), self.st.calls)
@@ -99,7 +121,7 @@ class Sync(unittest.TestCase):
         self.assertEqual(e.exception.status, 503)
 
     def test_drive_s_key_opens_the_routes(self):
-        for method, path in (("GET", "/drive/sync"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/folders"),
+        for method, path in (("GET", "/drive/sync"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/folders"), ("POST", "/drive/sync/look"),
                              ("DELETE", "/drive/sync/devices/" + A), ("DELETE", "/drive/sync/folders/konbi-0a1b2c3d4e5f")):
             self.assertTrue(key_routes.allowed("drive-projects", method, path), path)
         self.assertFalse(key_routes.allowed("drive-projects", "DELETE", "/drive/sync"))

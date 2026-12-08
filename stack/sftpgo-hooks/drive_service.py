@@ -102,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders"): return self.send(404, {"error": "not found"})
+        if path not in ("/drive/move", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders", "/drive/sync/look"): return self.send(404, {"error": "not found"})
         uid = self._who()
         if not uid: return
         most = 32 * 1024 if path == "/drive/mounts" else 8 * 1024          # a private key is long
@@ -110,6 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError: return self.send(400, {"error": "bad json"})
         if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
         if path == "/drive/shrink": return self._shrink(uid, body)
+        if path == "/drive/sync/look": return self._sync(uid, lambda devsync: (200, devsync.look(uid)))
         if path == "/drive/sync/devices": return self._sync(uid, lambda devsync: (201, devsync.add_device(uid, body)), "device added")
         if path == "/drive/sync/folders": return self._sync(uid, lambda devsync: (201, devsync.add_folder(uid, body)), "folder added")
         if path == "/drive/mounts": return self._mounts(uid, lambda mounts, info: (201, mounts.add(uid, info[1], body)), "added")
