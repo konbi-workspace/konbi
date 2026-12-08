@@ -47,3 +47,17 @@ describe('the page and the folders', () => {
     expect(Object.keys(manifest.locales.de).filter((k) => k.startsWith('sync.')).sort()).toEqual(en.sort());
   });
 });
+
+describe('the QR code of the server ID', () => {
+  it('is a square of modules with the finder pattern at three corners', async () => {
+    const { qrModules } = await import('../src/ui/qr-code.js');
+    const rows = qrModules('FZEEDGJ-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX');
+    const n = rows.length;
+    expect(n).toBeGreaterThanOrEqual(21);
+    expect(rows.every((r) => r.length === n)).toBe(true);
+    for (const [y, x] of [[0, 0], [0, n - 7], [n - 7, 0]]) {            // each finder pattern starts with 7 dark modules
+      expect(rows[y].slice(x, x + 7).every(Boolean)).toBe(true);
+    }
+    expect(rows[n - 1][n - 1]).toBeDefined();
+  });
+});

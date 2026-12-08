@@ -6,6 +6,7 @@ import { Alert, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowActi
 import { projectsClient } from '../lib/projects.js';
 import { reasonText, tidyId, useSync } from '../lib/sync.js';
 import { CopyField } from './copy-field.js';
+import { QrCode } from './qr-code.js';
 
 const POLL = 5000;
 const heading = (text) => h('h2', { style: { font: 'inherit', fontWeight: 600, fontSize: 18, margin: 0 } }, text);
@@ -53,6 +54,8 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
         heading(t('sync.server')),
         h(Text, { tone: 'muted', size: 'sm' }, t('sync.serverHint')),
         h(CopyField, { api, label: t('sync.serverId'), value: state.id }),
+        h(QrCode, { text: state.id, label: t('sync.qr') }),
+        h(Text, { tone: 'muted', size: 'sm' }, t('sync.qrHint')),
         h(CopyField, { api, label: t('sync.serverAddress'), value: state.address || '' })),
       h(Stack, null,
         heading(t('sync.devices')),

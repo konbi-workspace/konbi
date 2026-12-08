@@ -996,7 +996,7 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
 - **What it is.** A folder of my Drive can be kept identical on my computers and phone. Drive shows it: a
   **Sync** page in the left menu (no preferences, no redirect to Syncthing's own page). Syncthing is
   the engine, never shown.
-- **The Sync page.** (1) *This server*: its device ID, to copy or show as a QR code. (2) *My devices*: add one
+- **The Sync page.** (1) *This server*: its device ID, to copy and as a QR code (0.55.1, lip: drawn in the page, black on white; for Syncthing's Add device on a phone). (2) *My devices*: add one
   (its ID, a name), remove one, and for each its state (connected, last seen). (3) *Synced folders*: the Drive
   folders I chose, with state (up to date, syncing n %, out of sync, paused) and a count of conflicts.
   A folder's menu also has **Sync with my devices** / **Stop syncing**.

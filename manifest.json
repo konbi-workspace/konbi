@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.55.0",
+  "version": "0.55.1",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -564,7 +564,9 @@
       "sync.error.tooManyFolders": "You have reached the number of synced folders.",
       "sync.error.overlap": "This folder is inside or around a synced folder.",
       "sync.error.notOwn": "Only your own folders can be synced, not the whole Drive, shared folders or network folders.",
-      "sync.error.other": "Something went wrong. Try again."
+      "sync.error.other": "Something went wrong. Try again.",
+      "sync.qr": "QR code of the server ID",
+      "sync.qrHint": "On a phone: in Syncthing, Add device, then the scan button."
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1107,7 +1109,9 @@
       "sync.error.tooManyFolders": "Vous avez atteint le nombre de dossiers synchronisés.",
       "sync.error.overlap": "Ce dossier est dans un dossier synchronisé, ou en contient un.",
       "sync.error.notOwn": "Seuls vos propres dossiers peuvent être synchronisés, pas tout le Drive, les dossiers partagés ni les dossiers réseau.",
-      "sync.error.other": "Un problème est survenu. Réessayez."
+      "sync.error.other": "Un problème est survenu. Réessayez.",
+      "sync.qr": "QR code de l'identifiant du serveur",
+      "sync.qrHint": "Sur un téléphone : dans Syncthing, Ajouter un appareil, puis le bouton de scan."
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -1650,7 +1654,9 @@
       "sync.error.tooManyFolders": "Die Zahl der synchronisierten Ordner ist erreicht.",
       "sync.error.overlap": "Dieser Ordner liegt in oder um einen synchronisierten Ordner.",
       "sync.error.notOwn": "Nur eigene Ordner können synchronisiert werden, nicht das ganze Drive, geteilte oder Netzwerkordner.",
-      "sync.error.other": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
+      "sync.error.other": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+      "sync.qr": "QR-Code der Server-ID",
+      "sync.qrHint": "Auf dem Telefon: in Syncthing Gerät hinzufügen, dann die Scan-Schaltfläche."
     }
   },
   "credentials": {

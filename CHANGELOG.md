@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.55.1 (2026-12-08)
+
+- **Sync: a QR code of the server's ID** (lip), to scan in Syncthing's Add device on a phone. Drawn in the page (qrcode-generator, MIT), nothing sent anywhere.
+
 ## 0.55.0 (2026-12-08)
 
 - **Sync with my devices (Syncthing):** a **Sync** page in the left menu (the server's ID and address, my devices, my synced folders with their state), and **Sync with my devices** / **Stop syncing** in a folder's menu. Each device syncs with the server only; no public discovery; replaced or deleted files are kept 30 days. Syncthing's own files (`.stfolder`, `.stversions`, `.syncthing.*.tmp`) are hidden from the lists. Only shown when the server has Syncthing (konbi/infra).

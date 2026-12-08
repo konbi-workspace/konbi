@@ -1,4 +1,4 @@
-// CodeMirror 6 and Lezer, the text editor (ui/code-editor.js). MIT asks for this notice to
+// CodeMirror 6 and Lezer, the text editor (ui/code-editor.js), and qrcode-generator (ui/qr-code.js). MIT asks for this notice to
 // go with copies; the bundler keeps it in the plugin.
 /*!
  * Contains CodeMirror (https://codemirror.net) and Lezer.
@@ -24,5 +24,14 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
+ */
+
+/*!
+ * Contains qrcode-generator (https://github.com/kazuhikoarase/qrcode-generator), the QR code of the
+ * server's ID on the Sync page.
+ *
+ * Copyright (c) 2009 Kazuhiko Arase. Licensed under the MIT license (the permission notice above
+ * applies in the same words): http://www.opensource.org/licenses/mit-license.php
+ * The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
  */
 export {};

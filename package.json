@@ -1,6 +1,6 @@
 {
   "name": "bulwark-sftpgo",
-  "version": "0.55.0",
+  "version": "0.55.1",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -31,6 +31,7 @@
     "esbuild": "^0.28.1",
     "jsdom": "^28.1.0",
     "jszip": "^3.10.1",
+    "qrcode-generator": "^1.5.2",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "vitest": "^4.1.11"
