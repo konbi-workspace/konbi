@@ -7,6 +7,7 @@ const CREDENTIAL = 'projects';
 /**
  * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
  * shrinkState(job), mounts(), usage(), addMount(body), removeMount(id),
+ * shares(), sharePeople(q), shareFolder(path, members), shareAdd(id, members), unshare(id, member),
  * sync(), lookForDevice(), addSyncDevice(id, name), removeSyncDevice(id), addSyncFolder(path), acceptSyncOffer(id, parent), removeSyncFolder(id) }, or null when there is no konbi service. moveShared resolves to '' when
  * moved, else the service's reason; shrink to {job} or {error}.
  */
@@ -54,6 +55,13 @@ export async function projectsClient(api) {
       if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
       return res.status < 400;
     },
+    // Folders shared with people of the directory (F34): {owned, received}; people and groups to
+    // pick (q); each change answers {id} or {error}.
+    shares: () => get('/drive/shares'),
+    sharePeople: (q) => get(`/drive/shares/people?q=${encodeURIComponent(q)}`),
+    shareFolder: (path, members) => send('POST', '/drive/shares', { path, members }),
+    shareAdd: (id, members) => send('POST', `/drive/shares/${encodeURIComponent(id)}`, { members }),
+    unshare: (id, member) => send('DELETE', `/drive/shares/${encodeURIComponent(id)}${member ? `?member=${encodeURIComponent(member)}` : ''}`),
     // Sync with my devices (F33): the server's state, or {error} from the service.
     sync: () => get('/drive/sync'),
     syncPaths: () => get('/drive/sync/paths'),

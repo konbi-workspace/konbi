@@ -12,6 +12,7 @@ import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
+import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -23,6 +24,7 @@ export const ICON_COLORS = {
   folder: tint('--color-warning'),     // folder yellow
   shares: tint('--color-chart-2'),     // as Sent
   uploads: tint('--color-info'),
+  people: tint('--color-chart-4'),     // folders shared with people (F34)
   network: NETWORK_COLOR,              // a network folder (F23)
 };
 
@@ -271,6 +273,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   useEffect(() => { if (known && !tree.branches.has(current)) tree.load(current); }, [known, current, tree.branches]);
   const [open, setOpen] = useState({ files: true, shared: true, links: true });
   const sync = useSync(api, reloadKey);
+  const people = useShares(api, reloadKey);
   const go = (path) => { setMenu(false); void openRoute(api, path); };
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
@@ -286,7 +289,8 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
-        h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) })),
+        h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }),
+        people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
       sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),

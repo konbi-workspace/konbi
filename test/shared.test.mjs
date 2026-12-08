@@ -20,8 +20,9 @@ function server(files, service = {}) {
     },
   } });
 }
-// (Every move first asks for the network folders, which stay where they are.)
-const serviceCalls = (api) => api.calls('proxy.fetch').filter((c) => c.args[0] === 'projects' && !c.args[1].endsWith('/drive/mounts'));
+// (Every move first asks for the network folders, which stay where they are, and for the folders
+// shared with people, whose sharing a move ends.)
+const serviceCalls = (api) => api.calls('proxy.fetch').filter((c) => c.args[0] === 'projects' && !/\/drive\/(mounts|shares)$/.test(c.args[1]));
 const move = (api) => moveItem(api, createClient(api, O), '/Villa', '/Projets/Villa');
 
 describe('moving shared folders', () => {

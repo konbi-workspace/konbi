@@ -6,6 +6,7 @@
 import { SftpgoError } from './errors.js';
 import { projectsClient, isInside } from './projects.js';
 import { normalizePath } from './paths.js';
+import { confirmEnding } from './sharing.js';
 
 const REFUSED = new Set(['forbidden', 'rejected']);
 const REASONS = { 'inside shared': 'shared_inside', 'keeps name': 'shared_name', exists: 'exists' };
@@ -31,6 +32,8 @@ export async function networkRoots(api) {
 /** Move or rename `path` to the full path `target`; resolves to the new path. */
 export async function moveItem(api, client, path, target) {
   if ((await networkRoots(api)).includes(normalizePath(path))) throw new SftpgoError('network_fixed');
+  // A folder I share with people: moving it ends that (the file server follows the folder's place).
+  if (!(await confirmEnding(api, normalizePath(path), 'move'))) throw new SftpgoError('cancelled');
   try {
     return await client.move(path, target);
   } catch (err) {
@@ -55,6 +58,7 @@ export async function removeItem(api, client, entry) {
     if (mounts.includes(path)) throw new SftpgoError('network_delete');
     const held = mounts.find((p) => isInside(p, path));
     if (held) throw new SftpgoError('shared_held', { detail: held.split('/').pop() });
+    if (!(await confirmEnding(api, path, 'delete'))) throw new SftpgoError('cancelled');
   }
   try {
     await client.remove(entry);

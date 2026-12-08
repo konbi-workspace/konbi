@@ -82,6 +82,14 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     });
     if (result?.id) { api.toast.success(t('share.made')); setShared((n) => n + 1); changed(); }
   });
+  // Share a folder with people and groups (F34); `id` when it was given to me and I may share it on.
+  const people = (entry, id = null) => run('people', async () => {
+    const result = await api.ui.openDialog({
+      title: t('people.title', { name: entry.name }), slot: 'plugin-dialog', width: 560,
+      extraProps: { view: 'people', path: entry.path, name: entry.name, id },
+    });
+    if (result?.changed) changed();
+  });
   // Copies and moves (F26): never over another file.
   const duplicate = (entry) => run('copy', async () => { const to = await copyInto(client, entry, parentPath(entry.path)); api.toast.success(t('select.duplicated', { count: 1 })); await open(to); changed(); });
   const copyTo = (entry) => run('copy', async () => {
@@ -124,5 +132,5 @@ export function useFileActions({ api, client, connection, open, gone, changed })
       ],
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, share, download, attach, buttons };
+  return { busy, shared, run, unsaved, compress, share, people, download, attach, buttons };
 }

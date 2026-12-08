@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.61.0 (2026-12-08)
+
+- **Folders shared with people and groups of the directory** (lip: a better sharing between LLDAP members; SFTPGo only has links). A folder's menu has **Share with people…**: pick people or groups, give **Can read** or **Can edit**, and **May share on** if they may add others. It appears in their Shared with me; the left menu has **Shared with people** with what I share and what is shared with me. A folder moved, renamed or deleted pauses its sharing, and Drive asks first. Folders only (SPEC F34). Needs konbi's service (`shares.py`).
+
 ## 0.60.0 (2026-12-08)
 
 - **Sync is marked beta** (lip, for CORE-1.0RC3): a "beta" mark on the menu entry and in the page's bar, and a note on the page saying few people have used it and adding a device takes several steps.
