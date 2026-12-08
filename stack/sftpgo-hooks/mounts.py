@@ -83,7 +83,9 @@ def kept(uid):
     if status == 404: return [], {}
     if status != 200: raise RuntimeError(f"get user: {status}")           # never drop folders unseen
     # By name and place only: the folder itself, with its address and secret, is not rewritten.
-    folders = [{k: f[k] for k in ("name", "virtual_path", "quota_size", "quota_files") if k in f} for f in attached(user)]
+    # Their files are never the person's own space: quota 0 counts them apart (-1 would add a whole
+    # remote disk to the person's quota at each recount, as Drive Sync's does every ten minutes).
+    folders = [{"name": f["name"], "virtual_path": f["virtual_path"], "quota_size": 0, "quota_files": 0} for f in attached(user)]
     perms = user.get("permissions") or {}
     return folders, {f["virtual_path"]: perms.get(f["virtual_path"], ["*"]) for f in folders}
 

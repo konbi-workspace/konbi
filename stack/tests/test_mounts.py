@@ -41,12 +41,14 @@ class Asking(unittest.TestCase):
                 with self.assertRaises(mounts.Error, msg=folder): mounts.remove("ada", folder)
 
     def test_the_sign_in_hooks_keep_them(self):
-        user = {"virtual_folders": [{"name": "hdd", "virtual_path": "/zion", "quota_size": 0}, {"name": "group-old", "virtual_path": "/old"}],
+        user = {"virtual_folders": [{"name": "hdd", "virtual_path": "/zion", "quota_size": -1, "quota_files": -1}, {"name": "group-old", "virtual_path": "/old"}],
                 "permissions": {"/": ["*"], "/zion": ["list"]}}
         with mock.patch.object(connect, "sftpgo", lambda *a, **k: (200, user)):
             made = hooks.user_object("ada", "a@x")
         self.assertEqual([f["name"] for f in made["virtual_folders"]], ["hdd"])
         self.assertEqual(made["permissions"], {"/": ["*"], "/zion": ["list"]})
+        # counted apart whatever it was: -1 would add the whole remote disk to the person's quota
+        self.assertEqual([(f["quota_size"], f["quota_files"]) for f in made["virtual_folders"]], [(0, 0)])
         with mock.patch.object(connect, "sftpgo", lambda *a, **k: (500, None)):
             with self.assertRaises(RuntimeError): hooks.user_object("ada", "a@x")
 
