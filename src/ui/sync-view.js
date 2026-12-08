@@ -5,7 +5,7 @@ import { createElement as h, useState } from 'react';
 import { Alert, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowAction, Stack, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
 import { chooseFolder } from './selection.js';
 import { projectsClient } from '../lib/projects.js';
-import { reasonText, tidyId, useSync } from '../lib/sync.js';
+import { forgetSyncedPaths, reasonText, tidyId, useSync } from '../lib/sync.js';
 import { CopyField } from './copy-field.js';
 import { QrCode } from './qr-code.js';
 
@@ -26,7 +26,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
       const service = await projectsClient(api);
       const out = await call(service);
       if (out?.error) setMsg({ tone: 'danger', text: reasonText(t, out.error) });
-      else { if (done) done(); reload(); onChanged?.(); }
+      else { if (done) done(); reload(); forgetSyncedPaths(); onChanged?.(); }
     } catch { setMsg({ tone: 'danger', text: t('sync.error.other') }); }
     finally { setBusy(false); }
   };
@@ -92,7 +92,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
         heading(t('sync.offers')),
         h(Text, { tone: 'muted', size: 'sm' }, t('sync.offersHint')),
         h(List, { label: t('sync.offers') }, state.offers.map((o) => h(ListRow, {
-          key: o.id, title: o.label, folder: true, icon: h(Icon, { name: 'folder-share' }),
+          key: o.id, title: o.label, folder: true, icon: h(Icon, { name: 'refresh' }),
           subtitle: t('sync.offeredBy', { device: o.device }),
           actions: h(Button, { size: 'sm', icon: 'folder', disabled: busy, onClick: () => void take(o), 'data-testid': 'sync-take' }, t('sync.take')),
         })))) : null,
@@ -100,7 +100,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
         heading(t('sync.folders')),
         state.folders.length === 0 ? h(Text, { tone: 'muted' }, t('sync.noFolders'))
           : h(List, { label: t('sync.folders') }, state.folders.map((x) => h(ListRow, {
-            key: x.id, title: x.path, folder: true, icon: h(Icon, { name: 'folder-share' }),
+            key: x.id, title: x.path, folder: true, icon: h(Icon, { name: 'refresh' }),
             subtitle: [t(`sync.state.${x.state.replace(/ /g, '_')}`, { n: x.percent }), x.conflicts ? t('sync.conflicts', { n: x.conflicts }) : null].filter(Boolean).join(' · '),
             actions: h(RowAction, { icon: 'trash', label: t('sync.stopOne', { name: x.path }), danger: true, onClick: () => { if (!busy) void stop(x); } }),
           }))),

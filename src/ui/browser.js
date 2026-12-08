@@ -7,6 +7,7 @@ import { Breadcrumbs, Button, EmptyState, Icon, List, ListRow, Loading, SearchIn
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
+import { SYNC_COLOR, useSyncedFolders } from '../lib/sync.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
@@ -67,6 +68,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
 
 // The kit shows our element as it is: the menu's colour, a folder's size.
 const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { display: 'inline-flex', flex: 'none', color: NETWORK_COLOR } }, h(Icon, { name: 'server', size: 'lg' }));
+const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { display: 'inline-flex', flex: 'none', color: SYNC_COLOR } }, h(Icon, { name: 'refresh', size: 'lg' }));
 
 /**
  * The rows. mode "files": tick files, open folders; "folder": only folders;
@@ -78,6 +80,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
+  const synced = useSyncedFolders(api, browser.shown);               // a synced folder has its own icon (F33)
   const locale = api.i18n.getLocale?.();
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
@@ -100,7 +103,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         title: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),

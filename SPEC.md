@@ -1011,6 +1011,7 @@ Asked by lip, 2026-12-08: add Syncthing to Drive.
   where** opens the folder chooser (`POST /drive/sync/offers {id, parent}`); the folder is made inside the chosen one, named
   after the offer's label, under the offered ID, and shared with all the person's devices. The same limits and refusals as
   any synced folder.
+- **Its icon (0.58.0, lip).** A synced folder shows two round arrows in the theme's success green (as a network folder shows a server), in the lists, the menu's tree and the choosers. The icons come from `GET /drive/sync/paths` (quick, apart from the page's own state), asked once for a few seconds for all views.
 - **Which folders.** My own folders only. Not a network folder, not a shared folder of a group or someone else, not
   my whole Drive root (a folder at least one level down). Up to 10 per person, 5 devices.
 - **How it works.** One Syncthing in the stack (official image, pinned), on the files of the file server

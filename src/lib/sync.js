@@ -46,3 +46,33 @@ export function useSync(api, reloadKey = 0, { poll = 0 } = {}) {
   }, [api, reloadKey, again, poll]);
   return { ...now, reload: () => setAgain((n) => n + 1) };
 }
+
+/** A synced folder's icon colour, in the menu and in the lists. */
+export const SYNC_COLOR = 'color-mix(in srgb, var(--color-success) 80%, transparent)';
+
+// The lists, the tree and the pickers all ask which folders are synced: one answer for a few seconds.
+let known = null;
+export const forgetSyncedPaths = () => { known = null; };
+
+/** The Drive paths of my synced folders, to show them with their own icon; empty without Syncthing. */
+export function useSyncedFolders(api, reloadKey = 0) {
+  const [paths, setPaths] = useState(() => new Set());
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (!known || Date.now() - known.at > 15000) {
+        known = { at: Date.now(), promise: (async () => {
+          try {
+            const service = await projectsClient(api);
+            const found = service ? await service.syncPaths() : null;
+            return Array.isArray(found?.paths) ? found.paths : [];
+          } catch { return []; }
+        })() };
+      }
+      const list = await known.promise;
+      if (live) setPaths(new Set(list));
+    })();
+    return () => { live = false; };
+  }, [api, reloadKey]);
+  return paths;
+}

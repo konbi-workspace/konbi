@@ -56,6 +56,7 @@ export async function projectsClient(api) {
     },
     // Sync with my devices (F33): the server's state, or {error} from the service.
     sync: () => get('/drive/sync'),
+    syncPaths: () => get('/drive/sync/paths'),
     lookForDevice: () => send('POST', '/drive/sync/look', {}),
     addSyncDevice: (id, name) => send('POST', '/drive/sync/devices', { id, name }),
     removeSyncDevice: (id) => send('DELETE', `/drive/sync/devices/${encodeURIComponent(id)}`),

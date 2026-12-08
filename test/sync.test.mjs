@@ -1,7 +1,7 @@
 // Sync with my devices (SPEC F33): what Syncthing leaves is hidden, IDs are tidied, the service's
 // reasons are told, and a folder is found in the listing.
 import { describe, expect, it } from 'vitest';
-import { REASONS, isSyncMarker, reasonText, syncedFolder, tidyId } from '../src/lib/sync.js';
+import { REASONS, SYNC_COLOR, forgetSyncedPaths, isSyncMarker, reasonText, syncedFolder, tidyId } from '../src/lib/sync.js';
 import { parseRoute } from '../src/lib/routes.js';
 import manifest from '../manifest.json' with { type: 'json' };
 
@@ -61,5 +61,12 @@ describe('the QR code of the server ID', () => {
       expect(rows[y].slice(x, x + 7).every(Boolean)).toBe(true);
     }
     expect(rows[n - 1][n - 1]).toBeDefined();
+  });
+});
+
+describe('the synced folder\'s icon', () => {
+  it('has a colour of its own, and a way to forget what was known', () => {
+    expect(SYNC_COLOR).toContain('--color-success');
+    expect(() => forgetSyncedPaths()).not.toThrow();
   });
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.58.0 (2026-12-08)
+
+- **A synced folder has its own icon** (lip): two round arrows, in green, in the lists, the menu's tree and the folder choosers; the Sync page uses it too. It disappears when the sync is stopped.
+
 ## 0.57.0 (2026-12-08)
 
 - **Sync: a folder shared from a device is taken in Drive** (lip: nothing asked where to put it). Folders your devices offer to the server are listed on the Sync page (and a number on its menu entry); **Choose where** opens the folder chooser, and the folder is made there under its own name, then synced with the device. Only your own devices' offers show.
