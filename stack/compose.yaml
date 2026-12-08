@@ -152,6 +152,7 @@ services:
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}   # group_albums.py: owner of the group albums
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}                # devsync.py: Drive's "Sync" page
+      DIRECTORY: ${DIRECTORY:-open}                          # shares.py: who may be picked to share with
       SYNC_ADDRESS: tcp://mail.${BASE_DOMAIN}:22000          # what a device connects to (discovery is off)
     volumes:
       - hooks-state:/state

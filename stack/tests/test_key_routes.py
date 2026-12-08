@@ -6,7 +6,8 @@ sys.path.insert(0, "/app")
 import key_routes
 
 # What the Drive plugin calls (its src/lib client).
-DRIVE = ["GET /project-folder", "GET /project-folders", "GET /drive/shared", "POST /drive/move", "GET /drive/search"]
+DRIVE = ["GET /project-folder", "GET /project-folders", "GET /drive/shared", "POST /drive/move", "GET /drive/search",
+         "GET /drive/shares", "GET /drive/shares/people", "POST /drive/shares", "POST /drive/shares/0123456789ab", "DELETE /drive/shares/0123456789ab"]
 
 class KeyRoutes(unittest.TestCase):
     def test_drive_gets_its_calls(self):
@@ -16,7 +17,7 @@ class KeyRoutes(unittest.TestCase):
 
     def test_anything_else_is_refused(self):
         for call in ("POST /drive/shared", "GET /drive/move", "POST /project-folder", "GET /projects", "GET /drive/shared/x",
-                     "GET /admin", "GET /", "DELETE /drive/move"):
+                     "GET /admin", "GET /", "DELETE /drive/move", "DELETE /drive/shares", "POST /drive/shares/..", "GET /drive/shares/0123456789ab"):
             with self.subTest(call=call):
                 self.assertFalse(key_routes.allowed("drive-projects", *call.split()))
 

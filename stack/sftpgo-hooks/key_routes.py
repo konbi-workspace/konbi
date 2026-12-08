@@ -12,6 +12,7 @@ ROUTES = {
     # and its questions about projects (answered "none").
     "drive-projects": [("GET", "/project-folder"), ("GET", "/project-folders"), ("GET", "/drive/shared"), ("POST", "/drive/move"),
                        ("GET", "/drive/search"), ("GET", "/drive/usage"),
+                       ("GET", "/drive/shares"), ("GET", "/drive/shares/people"), ("POST", "/drive/shares"), ("POST DELETE", r"/drive/shares/[0-9a-f]{12}"),
                        ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+"),
                        ("GET POST", "/drive/mounts"), ("DELETE", r"/drive/mounts/[A-Za-z0-9._-]+"),
                        ("GET", "/drive/sync"), ("GET", "/drive/sync/paths"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/look"), ("POST", "/drive/sync/offers"), ("POST", "/drive/sync/folders"),

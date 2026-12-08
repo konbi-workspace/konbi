@@ -56,42 +56,58 @@ def own_folder(uid, vpath):
     if os.path.realpath(path) != posixpath.join(os.path.realpath(home), rel).rstrip("/"): return False
     return os.path.isdir(path)
 
-def where(uid, group, state=None):
-    """The Drive path of a shared folder for this person."""
-    parent = (load() if state is None else state).get(uid, {}).get(group)
+SHARE = "@share:"          # a received share's key here; a group's is its name (a group's never starts with "@")
+
+def folder_of(key):
+    """The SFTPGo folder behind a shared folder's key."""
+    return f"share-{key[len(SHARE):]}" if key.startswith(SHARE) else f"group-{key}"
+
+def where(uid, key, name, state=None):
+    """The Drive path of a shared folder for this person; `name` is how it is called."""
+    parent = (load() if state is None else state).get(uid, {}).get(key)
     if parent:
-        path = f"{parent}/{group}"
+        path = f"{parent}/{name}"
         # Something of their own made at that path meanwhile stays in sight: the shared
         # folder goes back to the top.
         if not os.path.lexists(f"{hooks.HOME_ROOT}/{uid}{path}"): return path
-    return f"/{group}"
+    return f"/{name}"
 
-def entries(uid, groups, taken=()):
-    """SFTPGo's virtual_folders for these groups' shared folders. `taken`: paths of the
-    person's other folders (network folders, mounts.py): two at one path, SFTPGo refuses."""
+def entries(uid, groups, taken=(), shares=()):
+    """SFTPGo's virtual_folders for these groups' shared folders, and the `shares` given to this person
+    ({id, name, right}, shares.py). `taken`: paths of the person's other folders (network folders,
+    mounts.py): two at one path, SFTPGo refuses."""
+    import shares as given
     state = load(); used = {t.lower() for t in taken}; out = []
-    for g in groups:
-        path, n = where(uid, g, state), 2
+    items = [(g, g, ["*"], -1) for g in groups] + [(SHARE + s["id"], s["name"], given.PERMS[s["right"]], 0) for s in shares]
+    for key, name, perms, quota in items:
+        path, n = where(uid, key, name, state), 2
         if path.lower() in used:
-            path = f"/{g} ({n})"
-            while path.lower() in used: path, n = f"/{g} ({n + 1})", n + 1
+            path = f"/{name} ({n})"
+            while path.lower() in used: path, n = f"/{name} ({n + 1})", n + 1
         used.add(path.lower())
-        out.append({"name": f"group-{g}", "virtual_path": path, "quota_size": -1, "quota_files": -1})
+        out.append({"name": folder_of(key), "virtual_path": path, "quota_size": quota, "quota_files": quota, "_perms": perms})
     return out
 
-def mounted(user):
-    """{Drive path: group} of the shared folders an SFTPGo user has now."""
-    return {f["virtual_path"]: f["name"][6:] for f in user.get("virtual_folders") or [] if f["name"].startswith("group-")}
+def kind_of(name):
+    """The key of an SFTPGo folder name, if it is a shared folder: a group's name, or a share's key."""
+    if name.startswith("group-"): return name[6:]
+    if name.startswith("share-"): return SHARE + name[6:]
+    return None
 
-def apply(user, groups):
-    """Give this SFTPGo user the shared folders of these groups, each where they keep it.
-    `user` is the object as read from SFTPGo; its other settings stay. Returns the status."""
+def mounted(user):
+    """{Drive path: key} of the shared folders (a group's, or one given by a person) an SFTPGo user has now."""
+    return {f["virtual_path"]: kind_of(f["name"]) for f in user.get("virtual_folders") or [] if kind_of(f["name"])}
+
+def apply(user, groups, shares=()):
+    """Give this SFTPGo user the shared folders of these groups and the shares given to them, each
+    where they keep it. `user` is the object as read from SFTPGo; its other settings stay. Returns the status."""
     import connect
-    others = [f for f in user.get("virtual_folders") or [] if not f["name"].startswith("group-")]
-    new = entries(user["username"], groups, [f["virtual_path"] for f in others])
+    others = [f for f in user.get("virtual_folders") or [] if not kind_of(f["name"])]
+    new = entries(user["username"], groups, [f["virtual_path"] for f in others], shares)
     gone = set(mounted(user))
     perms = {k: v for k, v in (user.get("permissions") or {}).items() if k == "/" or k not in gone}
-    perms.update({f["virtual_path"]: ["*"] for f in new})
+    perms.update({f["virtual_path"]: f["_perms"] for f in new})
+    new = [{k: v for k, v in f.items() if k != "_perms"} for f in new]
     status, _ = connect.sftpgo("PUT", f"/api/v2/users/{urllib.parse.quote(user['username'])}",
                                {**user, "virtual_folders": others + new, "permissions": perms})
     return status
@@ -103,8 +119,19 @@ def _user(uid):
     return user
 
 def shared(uid):
-    """My shared folders and where they are: [{name, path}]."""
-    return sorted(({"name": g, "path": p} for p, g in mounted(_user(uid)).items()), key=lambda s: s["path"])
+    """My shared folders and where they are: [{name, path}]. A folder given by a person also says
+    which share it is: {id}."""
+    out = []
+    for path, key in mounted(_user(uid)).items():
+        out.append({"name": key, "path": path} if not key.startswith(SHARE) else {"name": posixpath.basename(path), "path": path, "id": key[len(SHARE):]})
+    return sorted(out, key=lambda s: s["path"])
+
+def _given(uid, keys):
+    """(groups, shares) for apply(): the shared folders of these keys, as the person has them now."""
+    import shares as given
+    info = hooks.lookup(uid)
+    wanted = [s for s in given.received(uid, info[3] if info and info[2] else [])]
+    return [k for k in keys if not k.startswith(SHARE)], [s for s in wanted if SHARE + s["id"] in keys]
 
 def move(uid, src, dst):
     """The moves SFTPGo refuses: a shared folder (into a folder of one's own, or back to the
@@ -113,9 +140,10 @@ def move(uid, src, dst):
     src, dst = normal(src), normal(dst)
     if not src or not dst or "/" in (src, dst) or within(dst, src): raise Error(400, "bad path")
     with lock:
-        user = _user(uid); have = mounted(user); groups = list(have.values())
+        user = _user(uid); have = mounted(user); keys = list(have.values())
         held = {p: g for p, g in have.items() if within(p, src)}
         if not held: raise Error(409, "not shared")
+        groups, given = _given(uid, keys)
         # The destination: a free name, in a folder of one's own (in a shared folder only
         # this person would see it, though the others see everything around it).
         if dst in have: raise Error(409, "exists")
@@ -124,22 +152,23 @@ def move(uid, src, dst):
         if os.path.lexists(f"{hooks.HOME_ROOT}/{uid}{dst}") or any(within(p, dst) for p in have): raise Error(409, "exists")
         if not own_folder(uid, parent): raise Error(404, "not found")
         if src in have:
-            group = have[src]
-            if name != group: raise Error(409, "keeps name")
+            key = have[src]
+            called = next((s["name"] for s in given if SHARE + s["id"] == key), key)
+            if name != called: raise Error(409, "keeps name")
             before = posixpath.dirname(src)
-            save(uid, {group: parent})
-            if apply(user, groups) != 200:
-                save(uid, {group: before}); raise Error(502, "upstream")
+            save(uid, {key: parent})
+            if apply(user, groups, given) != 200:
+                save(uid, {key: before}); raise Error(502, "upstream")
             return
         # A folder of mine holding shared folders: take them out, move it, put them back.
         info = hooks.lookup(uid)
-        key = connect.issue_key(uid, info[1] if info else "", name=f"{brand.NAME} drive")
+        api_key = connect.issue_key(uid, info[1] if info else "", name=f"{brand.NAME} drive")
         new = {g: posixpath.dirname(dst + p[len(src):]) for p, g in held.items()}
         try:
-            if apply(user, [g for g in groups if g not in new]) != 200: raise Error(502, "upstream")
+            if apply(user, [g for g in groups if g not in new], [s for s in given if SHARE + s["id"] not in new]) != 200: raise Error(502, "upstream")
             query = urllib.parse.urlencode({"path": src, "target": dst})
-            status, _ = connect.sftpgo("POST", f"/api/v2/user/file-actions/move?{query}", key=key)
+            status, _ = connect.sftpgo("POST", f"/api/v2/user/file-actions/move?{query}", key=api_key)
             if status != 200: raise Error(502, "upstream")
             save(uid, new)
         finally:
-            apply(user, groups)          # where they are now saved: moved, or as before
+            apply(user, groups, given)          # where they are now saved: moved, or as before

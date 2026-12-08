@@ -367,6 +367,12 @@ SFTPGo connects from inside the stack, so only **public addresses** are accepted
 are read when the folder is added and pinned: if they change, remove the folder and add it again. Folders an
 administrator attached to a person are listed too, and can't be removed there.
 
+## Sharing folders with people
+
+A person shares one of their own folders with people or groups of LLDAP (Drive: a folder's menu, **Share with people…**), each with a right (read, or read and write) and optionally the right to share on (wiki decision 205, Drive SPEC F34). `sftpgo-hooks/shares.py` keeps `shares.json` in the state volume: the owner, the folder, its device and inode, who has it. SFTPGo gets a folder `share-<id>` mapped to the directory in the owner's home, and each person who has it gets it as a virtual folder in their Drive, with the permissions of their right, where they keep it (`places.py`, as a group's folder). Nothing is copied; the files count in the owner's space. A group is its members at that moment (`hooks.sync_folders`, every minute and at sign-in).
+
+A share follows the folder itself: if it is moved, renamed or deleted, or another folder takes its path, it pauses (nobody has it) and resumes if the same folder returns. Stopping a share deletes nothing. Single files can't be shared: SFTPGo mounts folders only. Who a person may pick follows `.env` `DIRECTORY` ([Directory](#directory)): open, everyone who uses Drive and every team group; private, only the people of their own groups and those groups. Routes: `/drive/shares...` on port 8004 (module docstring of `drive_service.py`).
+
 ## Drive's search
 
 Drive searches a whole Drive by name through konbi's service (`GET /drive/search`,
@@ -485,6 +491,7 @@ Unit tests of `sftpgo-hooks`, each run as
 | `test_drive_service.py` | Drive's service on port 8004, and which keys are handed out |
 | `test_key_routes.py` | Which plugin key opens which route |
 | `test_places.py` | Moving shared folders |
+| `test_shares.py` | Folders shared with people and groups: rights, groups, re-sharing, a folder that moves, who may be picked |
 | `test_search.py` | Drive's search by name |
 | `test_provision.py` | Whom a request for a key is for |
 | `test_immich_keys.py` | Names of the Photos keys and accounts made for people |
