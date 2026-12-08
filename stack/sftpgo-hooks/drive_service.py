@@ -22,6 +22,7 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   GET    /project-folder   -> {}
 """
 import json, os, re, secrets, threading, urllib.parse
+import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import key_routes
 
@@ -33,9 +34,7 @@ NO_PROJECTS = {"/project-folders": [], "/project-folder": {}}
 _lock = threading.Lock()
 
 def _load():
-    try:
-        with open(KEYS) as f: return json.load(f)
-    except (OSError, ValueError): return {}
+    return notes.read_json(KEYS, {})
 
 def _save(d):
     tmp = KEYS + ".tmp"

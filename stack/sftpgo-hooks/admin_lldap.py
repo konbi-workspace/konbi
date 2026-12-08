@@ -1,6 +1,7 @@
 """LLDAP for the Admin service: its GraphQL API (as the LLDAP administrator) and the
 LDAP password change. Nothing else in the stack holds this administrator's password."""
 import json, os, re, urllib.request
+import notes
 from ldap3 import Server, Connection
 
 URL = os.environ.get("LLDAP_URL", "http://lldap:17170")
@@ -40,7 +41,9 @@ class Lldap:
 
     def person(self, uid):
         try: return shape(self.gql("query($i: String!) { user(userId: $i) { %s } }" % USER_Q, i=uid)["user"])
-        except Error: return None
+        except Error as e:
+            if "not found" not in str(e).lower(): notes.note(("person", uid), f"lldap: looking up {uid} failed ({e})")
+            return None
 
     def groups(self):
         return [{"id": g["id"], "name": g["displayName"], "members": [u["id"] for u in g["users"]], "mail": attr(g, "mail"),

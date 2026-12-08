@@ -9,7 +9,7 @@ key in SYNCTHING_API_KEY. The configuration of Syncthing is the only record:
     page shows (SYNC_ADDRESS).
 Old versions of replaced files are kept ("staggered", 30 days) in .stversions."""
 import datetime, hashlib, json, os, re, time, urllib.error, urllib.request
-import hooks, places
+import hooks, notes, places
 
 URL = os.environ.get("SYNCTHING_URL", "http://syncthing:8384")
 KEY = os.environ.get("SYNCTHING_API_KEY", "")
@@ -95,7 +95,7 @@ def candidates(uid):
     began = _looking.get(uid)
     if not began or time.time() - began > WINDOW: return []
     try: waiting = _ok(_st("GET", "/rest/cluster/pending/devices")) or {}
-    except Error: return []
+    except Error as e: notes.note("pending-devices", f"sync: Syncthing's waiting devices unavailable ({e})"); return []
     known = {d["deviceID"] for d in _ok(_st("GET", "/rest/config/devices"))}
     return [{"id": i, "name": str(v.get("name") or "")[:60].replace("/", " ")} for i, v in sorted(waiting.items())
             if i not in known and _seen(v.get("time")) >= began - 5]
@@ -135,7 +135,7 @@ def _count_space(uid, folders):
     _counted[uid] = time.time()
     import connect
     try: connect.sftpgo("POST", f"/api/v2/quotas/users/{uid}/scan")
-    except Exception: pass
+    except Exception as e: notes.note(("scan", uid), f"sync: recount of {uid}'s space failed ({type(e).__name__}: {e})")
 
 # --- changes -------------------------------------------------------------------------------
 
@@ -195,7 +195,7 @@ def offers(uid, devices=None):
     mine = {d["deviceID"]: d["name"][len(uid) + 1:] for d in (devices if devices is not None else _mine(uid)[0])}
     if not mine: return []
     try: waiting = _ok(_st("GET", "/rest/cluster/pending/folders")) or {}
-    except Error: return []
+    except Error as e: notes.note("pending-folders", f"sync: Syncthing's offered folders unavailable ({e})"); return []
     have = {f["id"] for f in _ok(_st("GET", "/rest/config/folders"))}
     out = []
     for fid, v in sorted(waiting.items()):

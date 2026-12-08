@@ -17,6 +17,7 @@ administrator's password.
   GET|PUT /admin/defaults, GET /admin/journal
 """
 import html, json, os, re, secrets, threading, time
+import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
@@ -404,9 +405,7 @@ class Admin(admin_groups.Groups):
 def _holder(header):
     m = re.match(r"Bearer\s+(\S+)$", header or "")
     if not m: return None
-    try:
-        with open(KEYS) as f: v = json.load(f).get(m.group(1))
-    except (OSError, ValueError): return None
+    v = notes.read_json(KEYS, {}).get(m.group(1))
     uid, _, purpose = str(v or "").partition("|")
     return (uid, purpose) if uid and purpose in ("admin", "account") else None
 

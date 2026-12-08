@@ -13,6 +13,7 @@ SFTPGo semantics: auth hook answers {"username": ""} to refuse; pre-login answer
 keep the user unchanged, or a user object to create/update it.
 """
 import json, os, re, time
+import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ldap3 import Server, Connection, SUBTREE
 from ldap3.utils.conv import escape_filter_chars
@@ -104,10 +105,8 @@ LIMITS_FILE = os.environ.get("LIMITS_FILE", "/admin-state/limits.json")
 
 def drive_limit(uid):
     """The Drive limit in bytes the Admin service set for this person, else the default."""
-    try:
-        with open(LIMITS_FILE) as f: v = json.load(f).get(uid, {}).get("drive")
-        if isinstance(v, int) and v > 0: return v
-    except (OSError, ValueError): pass
+    v = notes.read_json(LIMITS_FILE, {}).get(uid, {}).get("drive")
+    if isinstance(v, int) and v > 0: return v
     return QUOTA_MB * 1024 * 1024
 
 def user_object(uid, mail, status=1, groups=()):

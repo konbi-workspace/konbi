@@ -6,15 +6,13 @@ not network folders. A limit of 0 means none. Where Admin gives one space shared
 Photos (admin_quota.py), `photos` is what Photos held at its last measure: the Drive limit
 is what that leaves."""
 import json, urllib.parse
-import admin_quota
+import admin_quota, notes
 
 class Error(Exception):
     def __init__(self, status, code): super().__init__(code); self.status, self.code = status, code
 
 def photos(uid):
-    try:
-        with open(admin_quota.LIMITS) as f: v = json.load(f).get(uid, {}).get("photos")
-    except (OSError, ValueError): return None
+    v = notes.read_json(admin_quota.LIMITS, {}).get(uid, {}).get("photos")
     return v if isinstance(v, int) and v >= 0 else None
 
 def of(uid):

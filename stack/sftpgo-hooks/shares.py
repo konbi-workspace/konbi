@@ -22,7 +22,7 @@ uses Drive and every team group; private, the people of their own groups and tho
 State: SHARES_STATE (JSON), {id: {owner, path, name, dev, ino, made, people: {uid: grant},
 groups: {group: grant}}} with grant = {right: "r"|"rw", share: bool, by: uid}."""
 import json, os, posixpath, secrets, threading, time, urllib.parse
-import hooks, places
+import hooks, notes, places
 from places import Error
 
 STATE = os.environ.get("SHARES_STATE", "/state/shares.json")
@@ -34,9 +34,7 @@ PERMS = {"r": ["list", "download"],
 lock = places.lock                       # one lock: shares, shared folders and places change together
 
 def load():
-    try:
-        with open(STATE, encoding="utf-8") as f: return json.load(f)
-    except (FileNotFoundError, ValueError): return {}
+    return notes.read_json(STATE, {})
 
 def _write(state):
     with open(STATE + ".tmp", "w", encoding="utf-8") as f: json.dump(state, f, ensure_ascii=False)

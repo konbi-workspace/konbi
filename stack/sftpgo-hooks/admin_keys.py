@@ -1,6 +1,7 @@
 """The Admin app's key for one administrator (provision.py, "admin/service"). Written here,
 read by admin_service.py in its own container (the state volume, read-only there)."""
 import json, os, re, secrets, threading
+import notes
 
 ORIGIN = "http://admin-service:8005"
 PURPOSE = "admin"
@@ -11,9 +12,7 @@ KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "admin-keys.json")
 _lock = threading.Lock()
 
 def _load():
-    try:
-        with open(KEYS) as f: return json.load(f)
-    except (OSError, ValueError): return {}
+    return notes.read_json(KEYS, {})
 
 def issue(uid, info, purpose=PURPOSE):
     """A fresh key for uid; their older one of this purpose stops working."""

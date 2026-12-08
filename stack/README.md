@@ -101,6 +101,8 @@ docker compose logs -f <service>
 
 Each container's log is capped at 3 files of 10 MB (`x-logs` in `compose.yaml`; `tests/test_logs.sh` checks that every service has it), so a log never fills a small server's disk.
 
+Failures that are allowed to pass (a state file that is not valid JSON, Syncthing not answering, a recount of someone's space that fails) leave one line, at most every 10 minutes, in `docker compose logs sftpgo-hooks` (`sftpgo-hooks/notes.py`); a broken state file is also kept as `<file>.corrupt` before anything writes over it. Immich is capped at 1.25 GB of memory (`mem_limit`), about 770 MB at rest.
+
 A new dev `.env`: `cat .env.example dev/env.example > .env`.
 
 ### Install

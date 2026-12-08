@@ -308,6 +308,7 @@ services:
   immich-server:
     logging: *logs
     image: ghcr.io/immich-app/immich-server:v3.4.2
+    mem_limit: 1280m                                         # about 770 MB at rest on a 4 GB server (no machine learning); leaves room for thumbnails and video
     environment:
       DB_HOSTNAME: immich-db
       DB_USERNAME: immich
