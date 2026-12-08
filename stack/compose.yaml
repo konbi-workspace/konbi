@@ -151,17 +151,48 @@ services:
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}   # group_albums.py: owner of the group albums
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
+      SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}                # devsync.py: Drive's "Sync" page
+      SYNC_ADDRESS: tcp://mail.${BASE_DOMAIN}:22000          # what a device connects to (discovery is off)
     volumes:
       - hooks-state:/state
       - admin-state:/admin-state:ro                          # limits.json: each person's Drive limit (Admin)
       - sftpgo-data:/srv/sftpgo:ro                           # places.py: looks at the folder a shared one moves into
     depends_on: [lldap]
-    networks: [default, shrink]
+    networks: [default, shrink, sync]
     healthcheck:                                             # sign-in hooks, key provisioning, Drive's shared folders
       test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]"]
       interval: 30s
       timeout: 20s
     mem_limit: 512m                                          # peaked under 100 MB on dev
+
+  # Drive's "Sync" page (Drive SPEC F33): Syncthing keeps folders of Drive identical on people's
+  # devices. Its web page and API are on a network of their own with sftpgo-hooks, which alone
+  # speaks to it (devsync.py); only port 22000 is open, for the devices. Discovery, relays and NAT
+  # are off (set by devsync.py); old versions of replaced files stay 30 days. It writes in SFTPGo's
+  # files as SFTPGo's own user (SFTPGO_UID, 1000 in the official image).
+  syncthing:
+    image: syncthing/syncthing:2.1.7
+    restart: unless-stopped
+    hostname: konbi-sync
+    environment:
+      PUID: ${SFTPGO_UID:-1000}
+      PGID: ${SFTPGO_UID:-1000}
+      STGUIADDRESS: 0.0.0.0:8384
+      STGUIAPIKEY: ${SYNCTHING_API_KEY}
+      STNODEFAULTFOLDER: "1"
+      STNOUPGRADE: "1"
+    ports:
+      - "0.0.0.0:22000:22000/tcp"
+      - "0.0.0.0:22000:22000/udp"
+    volumes:
+      - syncthing-config:/var/syncthing
+      - sftpgo-data:/srv/sftpgo
+    networks: [sync]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 3 http://127.0.0.1:8384/rest/noauth/health | grep -q OK"]
+      interval: 30s
+      timeout: 10s
 
   # Drive's "Reduce size" for PDFs (README, "Shrinking PDFs"): Ghostscript reads files people
   # hand it, so it runs apart, with no secrets and a network of its own that leads nowhere.
@@ -288,6 +319,7 @@ services:
 networks:
   shrink:
     internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
+  sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
 
 volumes:
   hooks-state:
@@ -297,6 +329,7 @@ volumes:
   authelia-data:
   sftpgo-data:
   sftpgo-home:
+  syncthing-config:
   bulwark-data:
   caddy-data:
   caddy-config:

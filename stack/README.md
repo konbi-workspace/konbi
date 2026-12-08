@@ -325,6 +325,25 @@ Ghostscript reads whatever people upload, so `pdf-shrink` runs it apart: no secr
 CPU, one file at a time, on an internal network it shares with `sftpgo-hooks` only, whose ports refuse it.
 Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-hooks` restarts.
 
+## Sync with my devices (Syncthing)
+
+Drive's **Sync** page (Drive SPEC F33) keeps folders of a person's Drive identical on their computers and
+phone. `syncthing` (2.1.7, official image, MPL-2.0, unchanged) runs as SFTPGo's own user (`SFTPGO_UID`, 1000) on
+the same files volume (`sftpgo-data`), and `sftpgo-hooks/devsync.py` is the only thing that talks to it:
+Syncthing's web page and API sit on a network (`sync`) shared with `sftpgo-hooks` alone, with the key
+`SYNCTHING_API_KEY` (made by `scripts/gen-secrets.sh`). Nothing public except **port 22000, TCP and UDP**, for the
+devices: open it in the firewall (`SYNC_ADDRESS`, `tcp://mail.<domain>:22000`, is what the page shows).
+
+- One Syncthing for everybody. A device is named `<user>/<name>`, a folder `<user>:<path in Drive>`, and a
+  folder is shared with its owner's devices and the server only: a device sees nothing else.
+- No public discovery, no relay, no NAT (lip, 2026-12-08): `devsync.ensure()` sets it at each call. A device
+  connects straight to the server's address; devices never reach one another, only the server.
+- Old versions of replaced or deleted files stay 30 days (`.stversions`, in the person's space; hidden in Drive and
+  its search). Restoring is done by copying back by hand.
+- Up to 10 folders and 5 devices per person; only their own folders (not the root, shared or network folders).
+- Backups: `syncthing-config` (the server's device key) is a volume to keep; the files are SFTPGo's, already saved.
+- Checked by `tests/test_devsync.py` (a stand-in Syncthing) and `tests/test_search.py`.
+
 ## SFTP
 
 Members of `files` reach their Drive, shared folders included, over SFTP: `mail.<domain>`, port **2222**, LLDAP
