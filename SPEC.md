@@ -991,6 +991,46 @@ usage, space used and allowed, that sort of useful feature".
 - Checked by `test/usage.test.mjs`, `shared/photo-editor/test/status.test.mjs`, and
   `tests/test_usage.py` in konbi/infra.
 
+### F33 Sync with my devices (Syncthing; 0.55.0, for CORE-1.0RC3)
+Asked by lip, 2026-12-08: add Syncthing to Drive.
+- **What it is.** A folder of my Drive can be kept identical on my computers and phone. Drive shows it: a
+  **Sync** page in the left menu (no preferences, no redirect to Syncthing's own page). Syncthing is
+  the engine, never shown.
+- **The Sync page.** (1) *This server*: its device ID, to copy and as a QR code (0.55.1, lip: drawn in the page, black on white; for Syncthing's Add device on a phone). (2) *My devices*: add one
+  (its ID, a name), remove one, and for each its state (connected, last seen). (3) *Synced folders*: the Drive
+  folders I chose, with state (up to date, syncing n %, out of sync, paused) and a count of conflicts.
+  A folder's menu also has **Sync with my devices** / **Stop syncing**.
+- **Devices found (0.56.0, lip: "the devices that added the server should be discovered too").** A device that has
+  added the server and dials it is unknown to Syncthing, which lists it as pending. **Look for a device** opens ten
+  minutes for that person alone (`POST /drive/sync/look`); the unknown devices that tried since then show in the page
+  (name and ID, never the address) with **Add**, which does what adding by ID does. Another person's page shows none.
+  Two people looking at once could see each other's device: the page tells them to check the ID's first group.
+- **Which folders.** My own folders only. Not a network folder, not a shared folder of a group or someone else, not
+  my whole Drive root (a folder at least one level down). Up to 10 per person, 5 devices.
+- **How it works.** One Syncthing in the stack (official image, pinned), on the files of the file server
+  (same volume, same user id). One instance for all: each synced folder is shared with its owner's devices only, so
+  a device sees nothing else. Its own web page and API are never public; only konbi's service (`projects` credential:
+  `GET/POST/DELETE /drive/sync/...` on port 8004) talks to it, with its key, and only for the person whose key
+  asks. Open port 22000 (TCP and UDP) for devices; discovery on the local network off.
+- **Drive's side.** Syncthing's markers and temporary files (`.stfolder`, `.stignore`, `.syncthing.*.tmp`,
+  `.stversions`) are hidden from lists, search and sizes. After a sync, the person's space is counted again
+  (the file server scans its quota), so the status bar stays right. A file changed on two sides is kept
+  by Syncthing as `name.sync-conflict-…`; Drive shows the number in the Sync page.
+- **Privacy (lip, 2026-12-08: no public discovery).** Global discovery, relays and local discovery are off.
+  Devices connect straight to the server, so the Sync page shows its address (`tcp://<mail host>:22000`) beside
+  its ID, and a device is added by ID with that address. No outside server hears of the devices. Two devices
+  never reach each other, only the server: each device syncs with the server, not with the other devices.
+- **Versions (lip: keep them).** A replaced or deleted file is kept as an old version (Syncthing "staggered": 30
+  days, one per hour the first day, one per day the first month) in `.stversions`, hidden from Drive. It counts
+  in the person's space. Restoring one is done by copying it back by hand (no restore button yet).
+- **Phones.** Android: Syncthing-Fork. iPhone: nothing built, the page does not mention it (lip: "osef").
+- **Without the service** (or without Syncthing in the stack): no Sync page; Drive is as before.
+- **Left out.** Photos' folders, and a restore button for old versions.
+- Built: `lib/sync.js` (markers, IDs, `useSync`), `ui/sync-view.js` (the page), the folder menu in `ui/files-page.js`,
+  `projects.js` (`sync`, `addSyncDevice`, ...); the service is `devsync.py` in konbi/infra. Renaming or deleting a synced folder
+  leaves Syncthing without its path: stop its sync on the Sync page first.
+- To check: `test/sync.test.mjs`; `infra/stack/tests/test_sync.py`; hiding markers `test/browse.test.mjs`.
+
 ## Credits and source code (0.39.0)
 
 "Connect & apps" ends with **Software and source code**: SFTPGo with its authors and no claim of endorsement (SFTPGo's additional terms, AGPL 7.3(b) and 13.1), EdenText with what konbi adds to it, and konbi, each with a link to its source. The SFTPGo and EdenText links name the versions konbi's stack runs: change them with the stack.

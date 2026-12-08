@@ -6,7 +6,8 @@ const CREDENTIAL = 'projects';
 
 /**
  * { folderState(path), folders(), shared(), moveShared(from, to), shrink(path, level, word),
- * shrinkState(job), mounts(), usage(), addMount(body), removeMount(id) }, or null when there is no konbi service. moveShared resolves to '' when
+ * shrinkState(job), mounts(), usage(), addMount(body), removeMount(id),
+ * sync(), lookForDevice(), addSyncDevice(id, name), removeSyncDevice(id), addSyncFolder(path), removeSyncFolder(id) }, or null when there is no konbi service. moveShared resolves to '' when
  * moved, else the service's reason; shrink to {job} or {error}.
  */
 export async function projectsClient(api) {
@@ -19,6 +20,15 @@ export async function projectsClient(api) {
     const res = await api.proxy.fetch(CREDENTIAL, base + path, { method: 'GET', responseType: 'text' });
     if (!res || res.proxyError || res.status >= 400) throw new Error(res?.proxyError || `HTTP ${res?.status}`);
     return JSON.parse(res.body);
+  };
+  const send = async (method, path, body) => {
+    const res = await api.proxy.fetch(CREDENTIAL, base + path, {
+      method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), responseType: 'text',
+    });
+    if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
+    let answer = {};
+    try { answer = JSON.parse(res.body); } catch { /* not the service's answer */ }
+    return res.status < 400 ? answer : { error: String(answer.error || `HTTP ${res.status}`) };
   };
   return {
     folderState: (path) => get(`/project-folder?path=${encodeURIComponent(path)}`),
@@ -44,6 +54,13 @@ export async function projectsClient(api) {
       if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
       return res.status < 400;
     },
+    // Sync with my devices (F33): the server's state, or {error} from the service.
+    sync: () => get('/drive/sync'),
+    lookForDevice: () => send('POST', '/drive/sync/look', {}),
+    addSyncDevice: (id, name) => send('POST', '/drive/sync/devices', { id, name }),
+    removeSyncDevice: (id) => send('DELETE', `/drive/sync/devices/${encodeURIComponent(id)}`),
+    addSyncFolder: (path) => send('POST', '/drive/sync/folders', { path }),
+    removeSyncFolder: (id) => send('DELETE', `/drive/sync/folders/${encodeURIComponent(id)}`),
     async shrink(path, level, word) {
       const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/shrink`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, level, word }), responseType: 'text',
