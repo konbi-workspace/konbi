@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.65.0 (2026-12-08)
+
+- **Going through pictures** (lip): in the full view, previous / next and the ← → keys move between the folder's pictures only (no more stopping on a PDF or a zip). **Smoother:** the next two pictures and the one before are fetched and decoded ahead, and their addresses are kept, so a warmed picture shows at once with no "loading" flash.
+
 ## 0.64.0 (2026-12-08)
 
 - **Player tunings** (lip): the phone's lock screen and headphones show the title, the folder and the cover and have play, pause, previous and next; **Space** plays and pauses a sound or video; going through the files with the **arrow keys** no longer starts each sound or video (a click, Enter or a chosen song still does).

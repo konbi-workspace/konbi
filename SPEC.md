@@ -1097,3 +1097,17 @@ Asked by lip: small tunings of the player.
   The last arrow key counts for 0.8 s and a click clears it.
 - Checked by `test/drive-app.test.mjs`; **the lock screen is not tried on a phone**.
 
+### F37 Going through pictures (0.65.0)
+Asked by lip: "fais défiler seulement les images, et plus fluide? cache?". Refines F19.
+- **Pictures only:** in the full view of a picture, previous / next and the keys ← and → go to the
+  folder's other pictures (not to a PDF, a zip or a song in between), in the list's order; the
+  position counts pictures. Other files go through all files as before; the pane's ↑ and ↓ still
+  go through all files.
+- **Faster:** the next two pictures and the one before are fetched after 120 ms on a picture (they
+  are up to 10 MB each, through the byte cache of F19) and **decoded ahead** (an `Image` on
+  their address). Their addresses are kept (the last 8, the oldest revoked): a picture already
+  warmed shows at once, with no "loading" step, and no new decoding.
+- Memory stays small: 8 addresses, and the existing 96 MB cache of bytes.
+- Checked by `test/browse.test.mjs`, `test/image-urls.test.mjs` and `test/drive-app.test.mjs`;
+  **the speed is not measured in a browser** (jsdom decodes nothing).
+

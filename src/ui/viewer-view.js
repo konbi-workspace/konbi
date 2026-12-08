@@ -19,6 +19,7 @@ import { PhotoRetouch } from './photo-retouch.js';
 import { photoText } from '../../shared/photo-editor/src/locales.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
+import { imageKey, imageUrl, peekImageUrl } from '../lib/image-urls.js';
 import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
@@ -49,7 +50,9 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
 
   useEffect(() => {
     let live = true, objectUrl = null;
-    setState({ status: 'loading' }); setError(null); setUrl(null); setFetched(0); setUnplayable(false); setRetouching(false);
+    // A picture already warmed shows at once (F37): its address is there before its bytes are asked for.
+    const warm = kind === 'image' && !none ? peekImageUrl(imageKey({ path, size, modified: entry?.modified })) : null;
+    setState(warm ? { status: 'ready' } : { status: 'loading' }); setError(null); setUrl(warm); setFetched(0); setUnplayable(false); setRetouching(false);
     if (none) return undefined;
     const stop = new AbortController();
     (async () => {
@@ -65,9 +68,10 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
         } else if (kind === 'image' || media) {
-          if (kind === 'image' || media) bytesRef.current = bytes;      // a song's cover is read from them
-          objectUrl = URL.createObjectURL(new Blob([bytes], { type: media ? mediaType(name) : imageType(name) }));
-          setUrl(objectUrl); setState({ status: 'ready' });
+          bytesRef.current = bytes;                                        // a song's cover and the editor read from them
+          if (kind === 'image') setUrl(imageUrl(imageKey(file), bytes, imageType(name)));   // kept for a few pictures, not revoked here
+          else { objectUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType(name) })); setUrl(objectUrl); }
+          setState({ status: 'ready' });
         } else if (kind === 'pdf') {
           bytesRef.current = bytes; setState({ status: 'ready' });
         } else {

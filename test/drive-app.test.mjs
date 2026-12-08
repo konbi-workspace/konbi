@@ -199,6 +199,20 @@ describe('Drive', () => {
   });
 });
 
+describe('Drive going through pictures (F37)', () => {
+  it('goes from a picture to the next picture only', async () => {
+    const dirs = { '/': ['a.png', 'b.zip', 'c.png', 'notes.txt', 'd.png'] };
+    const { at } = start('~view/c.png', { dirs });
+    await waitFor(() => expect(screen.getByTestId('view-place')).toBeTruthy());
+    press('ArrowRight');
+    await waitFor(() => expect(at.path).toBe('~view/d.png'));
+    press('ArrowRight');
+    expect(at.path).toBe('~view/d.png');                                                          // the last picture
+    press('ArrowLeft'); await waitFor(() => expect(at.path).toBe('~view/c.png'));
+    press('ArrowLeft'); await waitFor(() => expect(at.path).toBe('~view/a.png'));                 // b.zip is skipped
+  });
+});
+
 describe('Drive with files that change', () => {
   const open = (tree, path = '', opts = {}, more = {}) => {
     const drive = fakeDrive(tree, opts);

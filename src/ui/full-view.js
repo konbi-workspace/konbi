@@ -6,9 +6,10 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { sortList } from '../lib/sort.js';
 import { useSort } from './use-sort.js';
 import { Loading, Text, ToolbarButton } from '@plugin-host/ui';
-import { aheadOf, keyIntent, neighbour, position } from '../lib/browse.js';
+import { aheadOf, keyIntent, neighbour, onlyPictures, position } from '../lib/browse.js';
+import { warmImage } from '../lib/image-urls.js';
 import { baseName, parentPath } from '../lib/paths.js';
-import { PANE_LIST, paneAction } from '../lib/preview.js';
+import { PANE_LIST, paneAction, previewKind } from '../lib/preview.js';
 import { editPath, openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { EditorView } from './editor-view.js';
 import { useFileActions } from './file-actions.js';
@@ -16,14 +17,20 @@ import { useWidth } from './file-pane.js';
 import { ViewerView } from './viewer-view.js';
 
 const AHEAD_AFTER = 400;                                // ms on a file before the next ones
+const AHEAD_PICTURES = 120;                             // on a picture: sooner, a picture is quick to fetch
 
-/** Fetches the files beside `path` in `entries`, once the person stays on it. */
-export function useAhead(client, entries, path) {
+/** Fetches the files beside `path` in `entries`, once the person stays on it. A picture is also decoded
+ *  ahead, so the next one shows at once. `only`: going through pictures (the next two and the one before). */
+export function useAhead(client, entries, path, only = null) {
   useEffect(() => {
     if (!path) return undefined;
-    const timer = setTimeout(() => { for (const e of aheadOf(entries, path)) client.read(e).catch(() => {}); }, AHEAD_AFTER);
+    const timer = setTimeout(() => {
+      for (const e of aheadOf(entries, path, only)) {
+        client.read(e).then((bytes) => { if (previewKind(e) === 'image') warmImage(e, bytes); }, () => {});
+      }
+    }, only ? AHEAD_PICTURES : AHEAD_AFTER);
     return () => clearTimeout(timer);
-  }, [client, path, entries]);
+  }, [client, path, entries, only]);
 }
 
 export function FullView({ api, client, connection, path, kind, config, narrow, lead, onChanged, reloadKey }) {
@@ -52,7 +59,8 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     changed: () => { setAgain((n) => n + 1); onChanged?.(); },
   });
   const ordered = useMemo(() => (entries ? sortList(entries, sort, api.i18n.getLocale?.()) : null), [entries, sort]);
-  const beside = (step) => (ordered ? neighbour(ordered, path, step) : null);
+  const only = kind === 'view' && previewKind(path) === 'image' ? onlyPictures : null;   // a picture goes to pictures (F37)
+  const beside = (step) => (ordered ? neighbour(ordered, path, step, only) : null);
   const step = (by) => { const to = beside(by); if (to) void openRoute(api, viewPath(to.path)); };
   const keys = useRef({}); keys.current = { step, back, kind };
   useEffect(() => {
@@ -68,10 +76,10 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  useAhead(client, ordered ?? NONE, kind === 'view' ? path : null);
+  useAhead(client, ordered ?? NONE, kind === 'view' ? path : null, only);
 
   const small = narrow || (width > 0 && width < PANE_LIST.both);
-  const place = kind === 'view' && ordered ? position(ordered, path) : null;
+  const place = kind === 'view' && ordered ? position(ordered, path, only) : null;
   const arrow = (icon, label, by) => h(ToolbarButton, { key: label, icon, label: t(label), compact: true, disabled: !beside(by), onClick: () => step(by) });
   const extra = [
     place && place.of > 1 ? arrow('chevron-left', 'view.previous', -1) : null,

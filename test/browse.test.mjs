@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aheadOf, keyIntent, neighbour, position } from '../src/lib/browse.js';
+import { aheadOf, keyIntent, neighbour, onlyPictures, position } from '../src/lib/browse.js';
 import { createByteCache } from '../src/lib/cache.js';
 import { paneAction } from '../src/lib/preview.js';
 import { FITTED, clamp, fitScale, rotate, scaleOf, toggle, zoomBy } from '../src/lib/zoom.js';
@@ -71,5 +71,17 @@ describe('picture geometry', () => {
     expect(scaleOf(big, picture, box)).toBe(1);
     expect(toggle(big, picture, box)).toEqual(FITTED);
     expect(toggle(FITTED, { w: 100, h: 100 }, box).scale).toBe(2);
+  });
+
+  it('goes through pictures only, with two ahead and one behind (F37)', () => {
+    const e = (name, size = 1000) => ({ name, path: `/d/${name}`, isDir: false, size });
+    const list = [e('a.png'), e('notes.pdf'), e('b.jpg'), e('song.mp3'), e('c.webp'), e('d.gif'), e('e.zip')];
+    expect(neighbour(list, '/d/a.png', 1, onlyPictures).name).toBe('b.jpg');
+    expect(neighbour(list, '/d/b.jpg', 1, onlyPictures).name).toBe('c.webp');
+    expect(neighbour(list, '/d/a.png', -1, onlyPictures)).toBe(null);
+    expect(neighbour(list, '/d/d.gif', 1, onlyPictures)).toBe(null);
+    expect(position(list, '/d/c.webp', onlyPictures)).toEqual({ at: 3, of: 4 });
+    expect(aheadOf(list, '/d/b.jpg', onlyPictures).map((x) => x.name)).toEqual(['c.webp', 'd.gif', 'a.png']);
+    expect(aheadOf(list, '/d/b.jpg').map((x) => x.name)).toEqual(['notes.pdf']);   // without the filter: the next one (a song, not fetched) and the one before
   });
 });
