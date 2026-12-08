@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.64.0 (2026-12-08)
+
+- **Player tunings** (lip): the phone's lock screen and headphones show the title, the folder and the cover and have play, pause, previous and next; **Space** plays and pauses a sound or video; going through the files with the **arrow keys** no longer starts each sound or video (a click, Enter or a chosen song still does).
+
 ## 0.63.1 (2026-12-08)
 
 - **The cover shows** (lip: the cover didn't show in 0.63.0). The webmail doesn't let a page fetch its own blob address, so the cover is now read from the song's bytes the page already holds. Checked on a real MP3's tag (ID3v2.3, 14 KB cover) and by a test that opens a song with a cover.

@@ -18,6 +18,7 @@ Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true
 afterEach(() => { cleanup(); width = 1200; });
 
 function start(path, { dirs = {}, shared = null, mounts = null, usage = null, file = null } = {}) {
+  document.dispatchEvent(new Event('pointerdown'));          // a page is opened by a click, not by the arrow keys
   let show;
   const at = { path };
   const api = fakeApi({ handlers: {
@@ -104,6 +105,21 @@ describe('Drive', () => {
     fireEvent.click(within(list).getByRole('button', { name: /two\.mp3/ }));
     await waitFor(() => expect(played).toEqual(['two.mp3']));
     expect(at.path).toBe('two.mp3');
+  });
+  it('does not start what the arrow keys bring up, and Space plays and pauses (F36)', async () => {
+    const calls = [];
+    HTMLMediaElement.prototype.play = function play() { calls.push('play'); Object.defineProperty(this, 'paused', { configurable: true, value: false }); return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause = function pause() { calls.push('pause'); Object.defineProperty(this, 'paused', { configurable: true, value: true }); };
+    start('one.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3'] } });
+    const player = await screen.findByTestId('drive-audio');
+    expect(player.hasAttribute('autoplay')).toBe(true);                // opened as a click does
+    fireEvent.keyDown(document.body, { key: ' ' });
+    fireEvent.keyDown(document.body, { key: ' ' });
+    expect(calls).toEqual(['play', 'pause']);
+    cleanup();
+    start('two.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3'] } });
+    fireEvent.keyDown(document, { key: 'ArrowDown' });                // a song brought up by the arrow keys
+    expect((await screen.findByTestId('drive-audio')).hasAttribute('autoplay')).toBe(false);
   });
   it('goes on to the next song when one ends, and stops after the last', async () => {
     const played = [];

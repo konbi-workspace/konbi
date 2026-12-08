@@ -1084,3 +1084,16 @@ follow the sound and the cover, **no sliders** (no tone controls).
   "reduce motion" they stay still. Videos have neither.
 - Checked by `test/cover.test.mjs` (tags built by hand) and `test/drive-app.test.mjs`; **the bars
   are not tested with real sound in jsdom, only by eye in a browser.**
+
+### F36 Sound and video: lock screen, Space, arrow keys (0.64.0)
+Asked by lip: small tunings of the player.
+- **Lock screen and headphones** (Media Session): title (file name without its extension), the
+  folder as artist, the cover, and play, pause, previous and next (the last two when the folder
+  has a song before or after). Videos get title and play / pause. Nothing new is loaded.
+- **Space** plays and pauses the open sound or video, unless the key is meant for something else
+  (a field, a button, a link, the text editor).
+- **Arrow keys do not start each file**: going through the list with them opens the file without
+  starting it; a click, Enter, a chosen song or the end of the one before starts it (F29, F30).
+  The last arrow key counts for 0.8 s and a click clears it.
+- Checked by `test/drive-app.test.mjs`; **the lock screen is not tried on a phone**.
+

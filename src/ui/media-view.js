@@ -1,7 +1,9 @@
 // Sound and video in Drive's preview (SPEC F29): the browser's own player on the file's
 // bytes, and under a song the folder's other songs. A sound or video starts when its file is
 // opened (a browser may refuse: the player's own button is there); choosing a song in that
-// list plays it, and so does the end of the one before. Under a song: its cover when the file
+// list plays it, and so does the end of the one before. Space pauses and plays; the phone's lock
+// screen and headphones get the title, the cover and play / pause / previous / next (Media Session).
+// Going through files with the arrow keys does not start each one (F36). Under a song: its cover when the file
 // holds one, and bars that follow the sound (Web Audio, no library; SPEC F35).
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +15,53 @@ import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { sortList } from '../lib/sort.js';
 import { useSort } from './use-sort.js';
 
+// Arrow keys go through the files; the one that comes up is not started (a click, Enter or a
+// chosen song starts it). The last arrow key's moment is kept to tell the two apart.
+let lastArrow = 0;
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (/^Arrow(Up|Down|Left|Right)$/.test(e.key)) lastArrow = Date.now(); }, true);
+  for (const type of ['pointerdown', 'click']) document.addEventListener(type, () => { lastArrow = 0; }, true);   // a click opens: start it
+}
+const afterArrow = () => Date.now() - lastArrow < 800;
+
+/** Space plays and pauses the open sound or video, unless it is meant for something else (a field, a button). */
+function useSpaceKey(media) {
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== ' ' && e.key !== 'Spacebar') return;
+      const el = e.target;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (el?.closest?.('input, textarea, select, button, a, [contenteditable="true"], [role="textbox"], .cm-editor')) return;
+      const m = media.current;
+      if (!m) return;
+      e.preventDefault();
+      if (m.paused) m.play()?.catch?.(() => {}); else m.pause();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [media]);
+}
+
+/** What the lock screen and headphones show and do (Media Session): the title, the cover, play, pause, previous, next. */
+function useLockScreen({ name, folder, cover, media, previous, next }) {
+  const latest = useRef({});
+  latest.current = { previous, next };                  // the newest ones, without setting the handlers again at each render
+  const [hasPrevious, hasNext] = [!!previous, !!next];
+  useEffect(() => {
+    const session = typeof navigator !== 'undefined' ? navigator.mediaSession : null;
+    if (!session) return undefined;
+    try {
+      session.metadata = new MediaMetadata({ title: name.replace(/\.[^.]+$/, ''), artist: folder || '', artwork: cover ? [{ src: cover }] : [] });
+    } catch { /* not supported */ }
+    const set = (action, fn) => { try { session.setActionHandler(action, fn); } catch { /* not supported */ } };
+    set('play', () => media.current?.play()?.catch?.(() => {}));
+    set('pause', () => media.current?.pause());
+    set('previoustrack', hasPrevious ? () => latest.current.previous?.() : null);
+    set('nexttrack', hasNext ? () => latest.current.next?.() : null);
+    return () => { for (const a of ['play', 'pause', 'previoustrack', 'nexttrack']) set(a, null); try { session.metadata = null; } catch { /* */ } };
+  }, [name, folder, cover, media, hasPrevious, hasNext]);
+}
+
 let toPlay = null;                                      // the song chosen to play once it is open
 
 /** `inPane`: beside the list, where another song is selected rather than opened full size. */
@@ -20,12 +69,18 @@ export function MediaView({ api, client, path, kind, url, name, bytes = null, in
   // The frame can't download by itself (the file's actions can), and offers full screen
   // only where the webmail lets it.
   const controlsList = typeof document !== 'undefined' && document.fullscreenEnabled ? 'nodownload' : 'nodownload nofullscreen';
-  const player = { src: url, controls: true, controlsList, preload: 'metadata', autoPlay: true, 'aria-label': name, 'data-testid': `drive-${kind}`, onError: onFail };
-  if (kind === 'video') {
-    return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' } },
-      h('video', { ...player, playsInline: true, style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
-  }
+  const [auto] = useState(() => !afterArrow());              // not when the arrow keys brought it up
+  const player = { src: url, controls: true, controlsList, preload: 'metadata', autoPlay: auto, 'aria-label': name, 'data-testid': `drive-${kind}`, onError: onFail };
+  if (kind === 'video') return h(VideoView, { name, folder: parentPath(path), player });
   return h(SongView, { api, client, path, name, player, bytes, inPane });
+}
+
+function VideoView({ name, folder, player }) {
+  const video = useRef(null);
+  useSpaceKey(video);
+  useLockScreen({ name, folder: folder.split('/').filter(Boolean).pop(), cover: null, media: video });
+  return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' } },
+    h('video', { ...player, ref: video, playsInline: true, style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
 }
 
 /** The folder's songs, in the order of Drive's list. */
@@ -138,7 +193,12 @@ function SongView({ api, client, path, name, player, bytes, inPane }) {
     toPlay = song.path;
     void openRoute(api, (inPane ? pagePath : viewPath)(song.path));
   };
-  const next = () => { const song = songs[songs.findIndex((e) => e.path === path) + 1]; if (song) play(song); };
+  const at = songs.findIndex((e) => e.path === path);
+  const next = () => { const song = songs[at + 1]; if (song) play(song); };
+  const previous = () => { const song = at > 0 ? songs[at - 1] : null; if (song) play(song); };
+  useSpaceKey(audio);
+  useLockScreen({ name, folder: parentPath(path).split('/').filter(Boolean).pop(), cover, media: audio,
+    previous: at > 0 ? previous : null, next: at >= 0 && at < songs.length - 1 ? next : null });
 
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     h('div', { style: { flex: songs.length > 1 ? 'none' : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20, textAlign: 'center' } },
