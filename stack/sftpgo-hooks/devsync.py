@@ -124,7 +124,8 @@ def listing(uid):
            "devices": [{"id": d["deviceID"], "name": d["name"][len(uid) + 1:], "connected": bool(conns.get(d["deviceID"], {}).get("connected")),
                         "last_seen": conns.get(d["deviceID"], {}).get("at") if conns.get(d["deviceID"], {}).get("connected") else None} for d in devices],
            "folders": [_folder_view(uid, f, {"mine": mine}) for f in folders],
-           "offers": offers(uid, devices), "looking": time.time() - _looking.get(uid, 0) <= WINDOW, "candidates": candidates(uid)}
+           "offers": offers(uid, devices), "looking": time.time() - _looking.get(uid, 0) <= WINDOW,
+           "looked_for": int(time.time() - _looking[uid]) if time.time() - _looking.get(uid, 0) <= WINDOW else None, "candidates": candidates(uid)}
     _count_space(uid, out["folders"])
     return out
 

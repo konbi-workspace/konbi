@@ -100,7 +100,9 @@ class Sync(unittest.TestCase):
         old = {"time": "2001-01-01T00:00:00Z", "name": "Old", "address": "203.0.113.8:1"}
         self.st.pending = {A: late, B: old}
         self.assertEqual(devsync.listing("ada")["candidates"], [])           # nobody is looking yet
+        self.assertIsNone(devsync.listing("ada")["looked_for"])
         devsync.look("ada")
+        self.assertIn(devsync.listing("ada")["looked_for"], (0, 1))
         out = devsync.listing("ada")
         self.assertEqual((out["looking"], out["candidates"]), (True, [{"id": A, "name": "Phone x"}]))     # not the old one, no address
         self.assertEqual(devsync.listing("bob")["candidates"], [])           # nor the others
