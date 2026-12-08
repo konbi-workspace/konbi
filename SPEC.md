@@ -1071,3 +1071,16 @@ is read-only. Markdown keeps its own editor (F15). No preferences.
 extension is one edited as text, or Markdown's) and opens it. The shared folders (F18) are
 a tree like Home's: each opens down to the current place, itself included.
 
+### F35 Cover and bars under a song (0.63.0)
+Asked by lip, after Winamp's removal: "something pretty, with an equalizer?"; answer: bars that
+follow the sound and the cover, **no sliders** (no tone controls).
+- The cover: the picture inside the file, read from its first bytes (MP3 ID3v2.2 / 2.3 / 2.4 and
+  FLAC; nothing else, nothing from a server, `src/lib/cover.js`); shown beside the name instead of
+  the file's icon. Without one, the icon as before.
+- The bars: 32 bars on a canvas in the theme's primary colour, drawn from Web Audio's analyser
+  on the player's own sound. The audio graph is made only once the browser lets it run (a
+  suspended one would silence the song), so a song that autoplays unprompted plays at once and
+  its bars start with the first allowed moment. They fall to a thin line when paused; with
+  "reduce motion" they stay still. Videos have neither.
+- Checked by `test/cover.test.mjs` (tags built by hand) and `test/drive-app.test.mjs`; **the bars
+  are not tested with real sound in jsdom, only by eye in a browser.**

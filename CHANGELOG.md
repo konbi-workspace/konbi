@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.63.0 (2026-12-08)
+
+- **A cover and moving bars under a song** (lip: "something pretty, with an equalizer"). The picture inside an MP3 or FLAC replaces the file's icon; 32 bars in the theme's colour follow the sound while it plays and rest when paused (still with "reduce motion"). No sliders, no library.
+
 ## 0.62.0 (2026-12-08)
 
 - **Sound and video start when the file is opened** (lip: "lecture auto à l'ouverture du fichier"). In the pane and full size alike; a browser that refuses to start unprompted leaves the player's own button.

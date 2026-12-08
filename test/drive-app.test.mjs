@@ -86,6 +86,8 @@ describe('Drive', () => {
     const player = await screen.findByTestId('drive-audio');
     expect(player.getAttribute('src')).toBe('blob:x');
     expect(player.hasAttribute('autoplay')).toBe(true);        // starts when the file is opened
+    expect(await screen.findByTestId('drive-bars')).toBeTruthy();   // the bars under the name (F35)
+    expect(screen.queryByTestId('drive-cover')).toBeNull();        // no picture in this file
     const list = await screen.findByTestId('drive-songs');
     const names = () => [...list.querySelectorAll('button')].map((b) => b.textContent);
     expect(names()).toEqual(['one.mp3', 'three.mp3', 'two.mp3']);
