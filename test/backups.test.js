@@ -17,7 +17,7 @@ const host = (answer, accounts = [account]) => ({
 });
 
 describe('the Backups app', () => {
-  it('is added for administrators only', async () => {
+  it('is added for who is given a key', async () => {
     const other = host(() => ({}), []);
     await activate(other);
     expect(other.ui.setPages).not.toHaveBeenCalled();
@@ -32,6 +32,13 @@ describe('the Backups app', () => {
     expect(api.proxy.fetch.mock.calls[0][1]).toBe('http://backup-service:8000/snapshots/abc/files?path=%2Fexport%2Fa%20b%26c');
   });
 
+  it('asks for the whole server only when it says so', async () => {
+    const api = host(() => ({ files: [] }));
+    await backupsClient(api, 'server').files('abc', '/ram');
+    await backupsClient(api).overview();
+    expect(api.proxy.fetch.mock.calls.map((c) => c[1])).toEqual(['http://backup-service:8000/snapshots/abc/files?path=%2Fram&scope=server', 'http://backup-service:8000/me']);
+  });
+
   it('turns the local time into UTC and back', () => {
     const at = utcTime('06:30', new Date('2026-12-10T12:00:00'));
     expect(localTime(at.hour, at.minute, new Date('2026-12-10T12:00:00'))).toBe('06:30');
@@ -42,13 +49,15 @@ describe('the Backups app', () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     setApi(host(() => ({ prepared: { ok: true, at: '2026-12-10T03:00:00Z' }, recoverySaved: false, status: 'success', lastAt: 1, nextAt: 2,
       destination: { kind: 'sftp', where: 'bk@nas:konbi', healthy: true }, schedule: { hour: 4, minute: 0, enabled: true, daily: 7, weekly: 4, monthly: 6 },
-      snapshots: [{ id: 'abc', time: 1, size: 9 }] })));
+      snapshots: [{ id: 'abc', time: 1, size: 9 }], admin: false, missed: ['mail'], running: null })));
     const el = document.createElement('div');
     await act(async () => { createRoot(el).render(h(BackupsPage)); });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(el.querySelectorAll('[data-kit="Card"]').length).toBe(3);
     expect(el.textContent).toContain('bk@nas:konbi');
     expect(el.textContent).toContain('key.needed');
+    expect(el.textContent).toContain('missed');
+    expect(el.querySelector('[data-kit="Segmented"]')).toBeNull();     // not an administrator
   });
 
   it('has the same words in both languages', () => {

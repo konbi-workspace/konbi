@@ -1,6 +1,6 @@
-// Backups for Bulwark (konbi): the server's backups, kept by Zerobyte, served by the stack's
-// backup-service. For administrators only: the page is added only for who is given a key.
-// See SPEC.md.
+// Backups for Bulwark (konbi): each person's data to a server of their own choice, kept by
+// Zerobyte, served by the stack's backup-service. The page is added only for who is given a key
+// (the team). See SPEC.md.
 import { getApi, setApi } from './lib/host.js';
 import { CREDENTIAL } from './lib/backups.js';
 import { BackupsPage } from './ui/backups-page.js';

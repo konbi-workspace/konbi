@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 (2026-12-10)
+
+- For everyone: each person's mail, contacts, calendars, Drive and photos, to their own
+  destination, with their own schedule, SSH key and recovery key.
+- Administrators also have the whole server's.
+
 ## 1.0.0 (2026-12-10)
 
 - First version: destination (SFTP or S3), daily schedule and retention, back up now, history,

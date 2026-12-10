@@ -10,8 +10,10 @@ export class BackupError extends Error {
   }
 }
 
-export function backupsClient(api) {
+/** `scope` is "mine" (one's own data) or "server" (the whole server, administrators only). */
+export function backupsClient(api, scope = 'mine') {
   let origin = null;
+  const scoped = (path) => (scope === 'server' ? `${path}${path.includes('?') ? '&' : '?'}scope=server` : path);
 
   async function call(method, path, body, binary = false) {
     if (!origin) {
@@ -25,7 +27,7 @@ export function backupsClient(api) {
       init.headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
     }
-    const res = await api.proxy.fetch(CREDENTIAL, origin + path, init);
+    const res = await api.proxy.fetch(CREDENTIAL, origin + scoped(path), init);
     if (!res || res.proxyError) throw new BackupError(0, res?.proxyError ?? 'unreachable');
     const ok = res.status >= 200 && res.status < 300;
     if (ok && binary) return res.body;

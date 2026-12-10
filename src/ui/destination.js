@@ -27,7 +27,10 @@ export function DestinationForm({ api, client, onDone, onCancel }) {
     setBusy(true);
     setError(null);
     try { await work(); } catch (e) {
-      setError(e.status === 409 && e.code.startsWith('destination refused') ? t('dest.refused', { why: e.code.replace(/^destination refused: /, '').slice(0, 200) })
+      setError(e.code === 'private address' ? t('dest.private')
+        : e.status === 429 ? t('dest.tooMany')
+        : e.code === 'running' ? t('dest.running')
+        : e.status === 409 && e.code.startsWith('destination refused') ? t('dest.refused', { why: e.code.replace(/^destination refused: /, '').slice(0, 200) })
         : e.status === 409 ? t('dest.noAnswer') : e.status === 400 ? t('dest.invalid') : t('app.unreachable'));
     } finally { setBusy(false); }
   };

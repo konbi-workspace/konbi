@@ -3,7 +3,9 @@ import { createElement as h, useEffect, useState } from 'react';
 import { Alert, Breadcrumbs, Card, EmptyState, Icon, ListRow, Loading, ToolbarButton } from '@plugin-host/ui';
 import { bytes, dateTime } from '../lib/format.js';
 
-const ROOT = '/export';
+const ROOT = '/';
+// The first folders of a backup, as the service names them.
+const PARTS = ['mail', 'contacts', 'calendars', 'drive', 'photos', 'library', 'files', 'ram', 'stalwart'];
 const LIMIT = 25 * 1024 * 1024;
 
 function Browser({ api, client, snapshot, onClose }) {
@@ -28,15 +30,16 @@ function Browser({ api, client, snapshot, onClose }) {
     } catch { setError(t('files.failed')); }
   };
 
-  const parts = path.slice(ROOT.length).split('/').filter(Boolean);
-  const crumbs = [{ id: ROOT, label: t('files.root') }, ...parts.map((p, i) => ({ id: `${ROOT}/${parts.slice(0, i + 1).join('/')}`, label: p }))];
+  const named = (name, depth) => (depth === 0 && PARTS.includes(name) ? t(`part.${name}`) : name);
+  const parts = path.split('/').filter(Boolean);
+  const crumbs = [{ id: ROOT, label: t('files.root') }, ...parts.map((p, i) => ({ id: `/${parts.slice(0, i + 1).join('/')}`, label: named(p, i) }))];
   return h(Card, { title: t('files.title', { date: dateTime(snapshot.time, locale) }), padded: false, actions: h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) },
     h('div', { style: { padding: '8px 12px', display: 'flex' } }, h(Breadcrumbs, { items: crumbs, onSelect: setPath, label: t('files.path') })),
     error ? h('div', { style: { padding: '0 12px 8px' } }, h(Alert, { tone: 'danger' }, error)) : null,
     !found ? (error ? null : h(Loading, { label: t('app.loading') }))
       : found.files.length
         ? h('div', { role: 'list', style: { maxHeight: 360, overflowY: 'auto' } }, found.files.map((f) => h(ListRow, {
-          key: f.path, title: f.name, folder: f.dir, icon: f.dir ? undefined : h(Icon, { name: 'file-text' }),
+          key: f.path, title: named(f.name, parts.length), folder: f.dir, icon: f.dir ? undefined : h(Icon, { name: 'file-text' }),
           subtitle: f.dir ? undefined : bytes(f.size, locale), onClick: f.dir ? () => setPath(f.path) : undefined,
           actions: !f.dir && f.size <= LIMIT ? h(ToolbarButton, { icon: 'download', label: t('files.download'), compact: true, onClick: () => void download(f) }) : null,
         })))

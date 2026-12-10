@@ -1,6 +1,7 @@
-// The Backups app: how the last one went, where they go, when, and what is in them.
+// The Backups app: how the last one went, where they go, when, and what is in them. Everyone
+// has their own data's; administrators also the whole server's.
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, EmptyState, Field, Input, Loading, Page, PageHeader, SettingRow, Switch } from '@plugin-host/ui';
+import { Alert, Button, Card, EmptyState, Field, Input, Loading, Page, PageHeader, Segmented, SettingRow, Switch } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { backupsClient } from '../lib/backups.js';
 import { dateTime, localTime, utcTime } from '../lib/format.js';
@@ -36,11 +37,17 @@ function Schedule({ api, schedule, onSave }) {
 }
 
 export function BackupsPage({ active = true }) {
+  const [scope, setScope] = useState('mine');
+  // One view per scope: nothing of one stays on the other's.
+  return h(ScopeView, { key: scope, scope, setScope, active });
+}
+
+function ScopeView({ scope, setScope, active }) {
   const api = getApi();
   const t = api.i18n.t;
   const locale = api.i18n.locale || undefined;
   const holder = useRef(null);
-  if (!holder.current) holder.current = backupsClient(api);
+  if (!holder.current) holder.current = backupsClient(api, scope);
   const client = holder.current;
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(null);
@@ -53,7 +60,7 @@ export function BackupsPage({ active = true }) {
   }, [client]);
   useEffect(() => { if (active) void load(); }, [active, load]);
   // While one runs, look again until it ends.
-  const running = data?.status === 'in_progress' || starting;
+  const running = Boolean(data?.running) || data?.status === 'in_progress' || starting;
   useEffect(() => {
     if (!running || !active) return undefined;
     const timer = setInterval(() => { void load().then(() => setStarting(false)); }, 5000);
@@ -71,7 +78,7 @@ export function BackupsPage({ active = true }) {
     setError(null);
     try {
       const key = await client.recoveryKey();
-      await api.ui.downloadFile({ content: `${key}\n`, filename: 'konbi-backup-recovery-key.txt', contentType: 'text/plain' });
+      await api.ui.downloadFile({ content: `${key}\n`, filename: scope === 'server' ? 'konbi-server-recovery-key.txt' : 'konbi-backup-recovery-key.txt', contentType: 'text/plain' });
       await load();
     } catch { setError(t('key.failed')); }
   };
@@ -85,16 +92,19 @@ export function BackupsPage({ active = true }) {
   if (!data) return h(Page, null, h(Loading, { label: t('app.loading') }));
 
   const { destination, prepared } = data;
-  const state = running ? t('status.running') : data.lastAt ? t(`status.${data.status === 'success' ? 'ok' : data.status === 'warning' ? 'warning' : 'error'}`, { date: dateTime(data.lastAt, locale) }) : t('status.never');
+  const mine = scope === 'mine';
+  const state = running ? t(`status.${data.running === 'queued' ? 'queued' : data.running === 'reading' ? 'reading' : 'running'}`) : data.lastAt ? t(`status.${data.status === 'success' ? 'ok' : data.status === 'warning' ? 'warning' : 'error'}`, { date: dateTime(data.lastAt, locale) }) : t('status.never');
   return h(Page, null,
     h(PageHeader, {
-      title: t('page.title'), description: t('page.intro'), icon: 'database',
+      title: t('page.title'), description: t(mine ? 'page.mine' : 'page.server'), icon: 'database',
       actions: destination ? h(Button, { icon: 'player-play', busy: running, onClick: () => void run(), 'data-testid': 'run' }, t('run.now')) : null,
     }),
+    data.admin ? h(Segmented, { label: t('scope.label'), value: scope, onChange: setScope, options: [{ value: 'mine', label: t('scope.mine') }, { value: 'server', label: t('scope.server') }] }) : null,
     error ? h(Alert, { tone: 'danger' }, error) : null,
+    data.missed?.length ? h(Alert, { tone: 'warning' }, t('missed', { parts: data.missed.map((m) => t(`part.${m}`)).join(', ') })) : null,
     destination && !data.recoverySaved ? h(Alert, { tone: 'warning', action: h(Button, { size: 'sm', onClick: () => void recovery() }, t('key.download')) }, t('key.needed')) : null,
-    prepared && !prepared.ok ? h(Alert, { tone: 'danger' }, t('prepared.failed')) : null,
-    !prepared ? h(Alert, { tone: 'warning' }, t('prepared.none')) : null,
+    !mine && prepared && !prepared.ok ? h(Alert, { tone: 'danger' }, t('prepared.failed')) : null,
+    !mine && !prepared ? h(Alert, { tone: 'warning' }, t('prepared.none')) : null,
     data.lastAt && data.status !== 'success' && data.error ? h(Alert, { tone: 'danger' }, data.error) : null,
     destination && !destination.healthy ? h(Alert, { tone: 'danger' }, t('dest.unhealthy')) : null,
     editing ? h(DestinationForm, { api, client, onCancel: () => setEditing(false), onDone: () => { setEditing(false); void load(); } }) : null,
@@ -105,7 +115,7 @@ export function BackupsPage({ active = true }) {
         h(SettingRow, { label: destination.where, description: t('status.destination') },
           h(Button, { variant: 'secondary', size: 'sm', onClick: () => setEditing(true) }, t('dest.change'))),
         data.recoverySaved ? h(SettingRow, { label: t('key.title'), description: t('key.hint') }, h(Button, { variant: 'secondary', size: 'sm', onClick: () => void recovery() }, t('key.download'))) : null)
-      : (editing ? null : h(EmptyState, { icon: 'database', title: t('dest.none'), description: t('dest.noneText'), actions: h(Button, { onClick: () => setEditing(true), 'data-testid': 'add' }, t('dest.add')) })),
+      : (editing ? null : h(EmptyState, { icon: 'database', title: t('dest.none'), description: t(mine ? 'dest.noneMine' : 'dest.noneText'), actions: h(Button, { onClick: () => setEditing(true), 'data-testid': 'add' }, t('dest.add')) })),
     data.schedule ? h(Schedule, { api, schedule: data.schedule, onSave: save }) : null,
     destination ? h(History, { api, client, snapshots: data.snapshots }) : null);
 }

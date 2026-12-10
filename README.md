@@ -1,6 +1,7 @@
 # bulwark-backup
 
-The server's backups inside Bulwark (konbi), in SECU, for administrators.
+Backups inside Bulwark (konbi), in SECU: each person's data to a server of their choice;
+administrators also have the whole server's.
 
 It needs the konbi stack: Zerobyte keeps the backups and `backup-service` answers this plugin
 (stack README, "Backups"). The webmail needs `backup/service` in `PLUGIN_PROVISION`, with its own secret.
