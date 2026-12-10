@@ -49,7 +49,7 @@ def state():
         with open(STATE) as f: s = json.load(f)
     except (OSError, ValueError):
         s = {}
-    for name, empty in (("liked", {}), ("disliked", {}), ("pages", []), ("removed", []), ("shares", {}), ("paid", {}), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", [])): s.setdefault(name, empty)
+    for name, empty in (("liked", {}), ("disliked", {}), ("pages", []), ("removed", []), ("shares", {}), ("paid", {}), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", []), ("tags", []), ("untagged", [])): s.setdefault(name, empty)
     return s
 
 
@@ -84,7 +84,48 @@ def host_of(url):
 
 
 def themes():
-    with open(os.path.join(HERE, "themes.json")) as f: return json.load(f)
+    """The themes of themes.json and the tags added on the page, less those removed there."""
+    with open(os.path.join(HERE, "themes.json")) as f: built = json.load(f)
+    s = state()
+    built.update({n: {"text": f"actualité sur {n}", "words": [n.lower()]} for n in s["tags"]})
+    return {n: t for n, t in built.items() if n not in s["untagged"]}
+
+
+# A tag added on the page is searched in Bing News: the one thing that leaves this server is the tag.
+SEARCH = "https://www.bing.com/news/search?"
+
+
+def search_feed(tag):
+    return SEARCH + urllib.parse.urlencode({"q": tag, "format": "rss", "setlang": "fr", "cc": "fr"})
+
+
+def unwrap(e):
+    """A search result as an article of its own site, without the engine's redirect."""
+    if not e["feed"].get("feed_url", "").startswith(SEARCH): return e
+    u = urllib.parse.urlsplit(e["url"])
+    real = urllib.parse.parse_qs(u.query).get("url", [""])[0] if u.hostname.endswith("bing.com") else e["url"]
+    if not real.startswith(("http://", "https://")): real = e["url"]
+    return {**e, "url": real, "search": e["feed"]["category"]["title"], "feed": {**e["feed"], "title": host_of(real)}}
+
+
+def add_tag(name):
+    name = " ".join(name.split())[:40]
+    if not name: return ""
+    for old in themes():
+        if old.lower() == name.lower(): return old
+    if name.lower() in ("all", "généralistes", "tout"): return ""
+    category = category_of(name)
+    try: miniflux("POST", "/v1/feeds", {"feed_url": search_feed(name), "category_id": category})
+    except Exception as e: print("search not subscribed", type(e).__name__, flush=True)
+    update(lambda s: (name in s["tags"] or s["tags"].append(name), name in s["untagged"] and s["untagged"].remove(name)))
+    return name
+
+
+def remove_tag(name):
+    if name not in themes() or len(themes()) < 2: return
+    for f in miniflux("GET", "/v1/feeds"):
+        if f["feed_url"] == search_feed(name): miniflux("DELETE", f"/v1/feeds/{f['id']}")
+    update(lambda s: s["tags"].remove(name) if name in s["tags"] else s["untagged"].append(name))
 
 
 def ensure_feeds():
@@ -119,7 +160,7 @@ def vet():
     """Look once at each source's articles: mostly paid, it goes; partly paid, those are hidden."""
     for f in miniflux("GET", "/v1/feeds"):
         url = f["feed_url"]
-        if url in state()["shares"]: continue
+        if url.startswith(SEARCH) or url in state()["shares"]: continue
         entries = miniflux("GET", f"/v1/feeds/{f['id']}/entries?limit=10&order=published_at&direction=desc")["entries"]
         if not entries: continue
         share, read = sources.paid_share([e["url"] for e in entries])
@@ -169,7 +210,8 @@ def sort_articles():
 def sort_now():
     started = time.time()
     entries = miniflux("GET", "/v1/entries?limit=1000&order=published_at&direction=desc")["entries"]
-    entries = [e for e in entries + page_entries() if time.time() - when(e) < 14 * 86400]
+    entries = [unwrap(e) for e in entries + page_entries() if time.time() - when(e) < 14 * 86400]
+    entries = [e for e in entries if not (e.get("search") and sources.known_paid(e["url"]))]
     urls = defaultdict(list)
     for e in entries: urls[e["feed"]["title"]].append(e["url"])
     data["urls"] = urls
@@ -204,7 +246,7 @@ def sort_now():
             near = float(np.max(disliked @ v))
             if near > 0.5: score -= 0.8 * (near - 0.5)
         a = {"id": e["id"], "title": e["title"], "url": e["url"], "feed": e["feed"]["title"], "at": when(e), "why": why, "theme": theme, "score": score,
-             "links": e.get("links") or pages[e["id"]].hrefs}
+             "links": e.get("links") or pages[e["id"]].hrefs, "search": e.get("search")}
         # the same story: close enough to the first article of an earlier group, within three days
         for story in stories:
             if abs(story[0]["at"] - a["at"]) < 3 * 86400 and float(vectors[story[0]["id"]] @ v) >= SAME_STORY and float(title_vectors[story[0]["id"]] @ title_vectors[e["id"]]) >= SAME_TITLE:
@@ -296,13 +338,14 @@ def discover(articles, theme_vectors):
     by_theme = defaultdict(list)
     for a in sorted(articles, key=lambda a: -a["score"]):
         if a["theme"]: by_theme[a["theme"]].append(a)
-    for a in [a for best in by_theme.values() for a in best[:30] if a["id"] not in full_links]:
+    for a in [a for best in by_theme.values() for a in best[:30] if a["id"] not in full_links and not a["search"]]:
         if str(a["id"]).startswith("p"): continue
         try: full_links[a["id"]] = parse(miniflux("GET", f"/v1/entries/{a['id']}/fetch-content")["content"]).hrefs
         except Exception: full_links[a["id"]] = []
     for a in articles:
         if not a["why"]: continue
         own = host_of(a["url"])
+        if a["search"] and own not in known: cited[own][a["id"]] = f"recherche « {a['search']} »"; about[own][a["search"]] += 1
         for link in a["links"] + full_links.get(a["id"], []):
             h = host_of(urllib.parse.urljoin(a["url"], link))
             if h and h != own and h not in known and not any(h == i or h.endswith("." + i) for i in IGNORED):
@@ -351,6 +394,9 @@ def refresh():
     print("refreshed", data["timings"], "proposals", len(suggestions()), flush=True)
 
 
+wake = threading.Event()
+
+
 def loop():
     while True:
         try: ensure_feeds(); break
@@ -358,7 +404,8 @@ def loop():
     while True:
         try: refresh()
         except Exception as e: print("refresh failed", type(e).__name__, e, flush=True)
-        time.sleep(900)
+        wake.wait(900)
+        wake.clear()
 
 
 E_ = html.escape
@@ -455,12 +502,8 @@ def page(view, theme=None):
     stories = defaultdict(list)
     for a in articles: stories[a["story"]].append(a)
     now = time.time()
-    if view == "une":
-        top = sorted((s for s in stories.values() if len({a["feed"] for a in s}) > 1 and now - max(a["at"] for a in s) < 4 * 86400),
-                     key=lambda s: (-len({a["feed"] for a in s}), -max(a["at"] for a in s)))[:25]
-        body = "".join(row(s[0], f" · {len({a['feed'] for a in s})} sources : " + E_(", ".join(sorted({a['feed'] for a in s})))) +
-                       "<ul class=more>" + "".join(f'<li><a href="{E_(a["url"])}" rel=noreferrer target=_blank>{E_(a["title"])}</a></li>' for a in s[1:5]) + "</ul>" for s in top)
-    elif view in ("sources", "flux"):
+    aside = ""
+    if view in ("sources", "flux"):
         view = "sources"
         s = state()
         count = defaultdict(int)
@@ -468,7 +511,7 @@ def page(view, theme=None):
         urls = data.get("urls", {})
         followed = [{"theme": f["category"]["title"], "name": f["title"], "site": f["site_url"], "host": host_of(f["site_url"] if bridge.ours(f["feed_url"]) else f["feed_url"]), "key": "feed", "value": f["id"],
                      "note": (" · par RSS-Bridge" if bridge.ours(f["feed_url"]) else "") + (" · en erreur" if f["parsing_error_count"] else "") + (" · articles payants masqués" if any(s["paid"].get(u) for u in urls.get(f["title"], [])) else "")}
-                    for f in miniflux("GET", "/v1/feeds")]
+                    for f in miniflux("GET", "/v1/feeds") if not f["feed_url"].startswith(SEARCH)]
         followed += [{"theme": x["theme"], "name": x["name"], "site": x["url"], "host": host_of(x["url"]), "key": "page", "value": x["url"], "note": " · sans flux, lu sur la page"}
                      for x in s["pages"]]
         groups = defaultdict(list)
@@ -495,33 +538,57 @@ def page(view, theme=None):
                          f'<small>{E_(" | ".join(p["titles"]))}</small></div><span><form method=post action=/add>{hidden}<button>Ajouter</button></form>'
                          f'<form method=post action=/ignore>{hidden}<button>Ignorer</button></form></span></li>')
     else:
-        view = "moi"
-        queues, seen, per_feed, picks = defaultdict(list), set(), defaultdict(int), []
-        for a in sorted(articles, key=lambda a: -(a["score"] - 0.12 * (now - a["at"]) / 86400)):
-            if a["theme"] and now - a["at"] < 7 * 86400: queues[a["theme"]].append(a)
+        view = "actu"
+        names = data["themes"]
+        if theme not in names: theme = None
+        rank = lambda a: a["score"] - 0.12 * (now - a["at"]) / 86400
+        mine = [s for s in stories.values() if theme is None or any(a["theme"] == theme for a in s)]
+        outlets = lambda s: sorted({a["feed"] for a in s})
+        def shown(s):
+            first = max(s, key=rank)
+            others = [a for a in s if a is not first][:3]
+            more = "".join(f'<li><a href="{E_(a["url"])}" rel="noreferrer noopener" target=_blank>{E_(a["title"])}</a> <small>{E_(a["feed"])}</small></li>' for a in others)
+            extra = f" · {len(outlets(s))} sources" if len(outlets(s)) > 1 else ""
+            return row(first, extra) + (f"<ul class=more>{more}</ul>" if more else "")
+        top = sorted((s for s in mine if len(outlets(s)) > 1 and now - max(a["at"] for a in s) < 2 * 86400),
+                     key=lambda s: (-len(outlets(s)), -max(a["at"] for a in s)))[:5]
+        queues, per_feed, picks = defaultdict(list), defaultdict(int), []
+        for s in sorted(mine, key=lambda s: -max(map(rank, s))):
+            first = max(s, key=rank)
+            t = theme or first["theme"]
+            if s not in top and t and now - first["at"] < 7 * 86400: queues[t].append(s)
         # one theme after the other, so that none drowns the others
-        wanted = [theme] if theme in queues else [t for t in data["themes"] if t in queues]
-        limit = 40
-        while len(picks) < limit and any(queues[t] for t in wanted):
+        wanted = [t for t in names if t in queues]
+        while len(picks) < 40 and any(queues[t] for t in wanted):
             for t in wanted:
                 while queues[t]:
-                    a = queues[t].pop(0)
-                    if a["story"] in seen or (per_feed[a["feed"]] >= 5 and not theme): continue
-                    seen.add(a["story"]); per_feed[a["feed"]] += 1; picks.append(row(a))
+                    s = queues[t].pop(0)
+                    feed = max(s, key=rank)["feed"]
+                    if per_feed[feed] >= 5: continue
+                    per_feed[feed] += 1; picks.append(shown(s))
                     break
-                if len(picks) >= limit: break
-        chips = "".join(f'<a class="{"on" if t == theme else ""}" href="/?v=moi&t={urllib.parse.quote(t)}">{E_(t)}</a>' for t in data["themes"])
-        body = f'<li class=chips><a class="{"" if theme else "on"}" href="/">Tout</a>{chips}</li>' + "".join(picks)
-    tabs = "".join(f'<a class="{"on" if v == view else ""}" href="/?v={v}">{n}</a>' for v, n in (("moi", "Pour toi"), ("une", "À la une"), ("sources", "Sources")))
+                if len(picks) >= 40: break
+        body = ("<li class=head>À la une</li>" + "".join(map(shown, top)) if top else "") + ("<li class=head>Pour toi</li>" if picks else "") + "".join(picks)
+        count = defaultdict(int)
+        for a in articles: count[a["theme"]] += 1
+        links = "".join(f'<li><a class="{"on" if t == theme else ""}" href="/?t={urllib.parse.quote(t)}">{E_(t)} <small>{count[t]}</small></a>'
+                        f'<form method=post action=/untag><input type=hidden name=t value="{E_(t)}"><button title="Retirer ce tag">×</button></form></li>' for t in names)
+        aside = (f'<aside><ul><li><a class="{"" if theme else "on"}" href="/">Tout</a></li>{links}</ul>'
+                 '<form method=post action=/tag class=add><input name=name required maxlength=40 placeholder="Nouveau tag"><button>+</button></form></aside>')
+    tabs = "".join(f'<a class="{"on" if v == view else ""}" href="/?v={v}">{n}</a>' for v, n in (("actu", "Actualités"), ("sources", "Sources")))
     return f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>NEWS (essai)</title><style>
-body{{font:15px system-ui;max-width:820px;margin:24px auto;padding:0 16px;color:#111}}nav a{{margin-right:16px;text-decoration:none;color:#555}}nav a.on{{color:#111;font-weight:600}}
+body{{font:15px system-ui;max-width:1040px;margin:24px auto;padding:0 16px;color:#111}}nav a{{margin-right:16px;text-decoration:none;color:#555}}nav a.on{{color:#111;font-weight:600}}
 ul{{list-style:none;padding:0}}li{{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee}}small{{display:block;color:#777}}a{{color:#0b4bb3;text-decoration:none}}
 li.chips{{flex-wrap:wrap;justify-content:flex-start;gap:6px}}li.chips a{{border:1px solid #ddd;border-radius:99px;padding:2px 10px;font-size:13px}}li.chips a.on{{background:#0b4bb3;color:#fff;border-color:#0b4bb3}}
 form.add{{display:flex;gap:6px;flex-wrap:wrap;width:100%}}form.add input{{flex:1;min-width:220px;padding:6px 8px}}
 li.new{{background:#f5f8ff;padding-left:8px;padding-right:8px}}em{{font-size:12px;color:#0b4bb3}}
+.cols{{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}}.cols>ul{{flex:1;min-width:300px;margin-top:8px}}
+aside{{width:220px}}aside ul{{margin:8px 0}}aside li{{padding:0;border:0;align-items:center;gap:4px}}aside li a{{flex:1;padding:4px 10px;border-radius:8px;color:#333}}aside li a.on{{background:#0b4bb3;color:#fff}}
+aside small{{display:inline;color:inherit;opacity:.6}}aside button{{border:0;background:none;color:#aaa}}aside form.add input{{min-width:0}}
+li.head{{font-weight:600;border-bottom:2px solid #ddd;margin-top:10px}}ul.more small{{display:inline}}
 li.group{{margin-top:14px;border-bottom:2px solid #ddd}}
 ul.more{{margin:0 0 0 16px;font-size:13px}}ul.more li{{padding:2px 0;border:0}}span{{display:flex;gap:4px}}button{{cursor:pointer}}</style>
-<h2>NEWS — essai</h2><nav>{tabs}</nav><small>{E_(data["status"])} · {E_(json.dumps(t))}</small><ul>{body or "<li>Rien pour l'instant.</li>"}</ul>"""
+<h2>NEWS — essai</h2><nav>{tabs}</nav><small>{E_(data["status"])} · {E_(json.dumps(t))}</small><div class=cols>{aside}<ul>{body or "<li>Rien pour l'instant.</li>"}</ul></div>"""
 
 
 class Page(BaseHTTPRequestHandler):
@@ -544,7 +611,7 @@ class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.ours(): return self.reply(403)
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-        self.reply(200, page(q.get("v", ["moi"])[0], q.get("t", [None])[0]))
+        self.reply(200, page(q.get("v", ["actu"])[0], q.get("t", [None])[0]))
 
     def do_POST(self):
         if not self.ours(): return self.reply(403)
@@ -555,7 +622,15 @@ class Page(BaseHTTPRequestHandler):
                 kind = "liked" if form.get("v") == "1" else "disliked"
                 update(lambda s: s[kind].update({str(a["id"]): a["title"]}))
                 sort_articles()
-            return self.reply(303, location="/")
+            came = urllib.parse.urlsplit(self.headers.get("Referer") or "").query
+            return self.reply(303, location="/?" + came if came else "/")
+        if self.path in ("/tag", "/untag"):
+            name = ""
+            if self.path == "/tag": name = add_tag(form.get("name", ""))
+            else: remove_tag(form.get("t", ""))
+            sort_articles()
+            wake.set()
+            return self.reply(303, location="/?t=" + urllib.parse.quote(name) if name else "/")
         if self.path == "/ignore":
             p = state()["proposals"].get(form.get("feed"))
             if p: update(lambda s: s["ignored"].append(p["host"]))

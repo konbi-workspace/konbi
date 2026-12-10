@@ -42,3 +42,10 @@ addresses so that it can reach it.
 Suggestions sit on the same page, under their theme (add or ignore). They come from `catalog.txt`
 (sites chosen by hand) and from the sites the articles link to; a round runs every 15 minutes and
 looks at a site again after 7 days. Every article of every source is checked once for a paywall.
+
+## One news page and tags (2026-12-10)
+
+`Actualités` merges the former two views: the stories told by several sources first, then the rest,
+one tag after the other, with the tags in a column. A tag added there (or removed) is a theme like
+those of `themes.json`; an added one also subscribes to a Bing News search for its word, which is
+the only thing sent outside. The sites found are judged as source suggestions.
