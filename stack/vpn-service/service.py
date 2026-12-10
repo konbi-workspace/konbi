@@ -7,6 +7,10 @@ administrators' group also see and remove everyone's. WG Portal's API token stay
 Port 8001: POST /provision, which Bulwark calls (signed with VPN_PROVISION_SECRET) to get a
 person's konbi key. It isn't among the proxy's allowed addresses, so no plugin reaches it.
 
+Devices ask AdGuard Home for names. Each person chooses whether it blocks advertising for their
+devices; members of the administrators' group keep the list of sites it never blocks. The choices
+are given to AdGuard as its clients (a person's devices' addresses, with filtering off).
+
 It also creates the WireGuard interface, and keeps the address and DNS given to new devices.
 Who leaves the member group is cut off by WG Portal itself (vpn/config.yaml). A device's
 configuration holds its private key: it is passed on and never logged.
@@ -20,7 +24,8 @@ MEMBER_CACHE = 30              # seconds
 MAX_DEVICES = 10               # a person's
 NETWORKS = ["10.13.13.0/24", "fd0d:1313::/64"]
 INTERFACE = "wg0"
-DNS = ["10.13.13.1"]          # the tunnel's own address: vpn/firewall.sh passes it to a resolver
+DNS = ["10.13.13.1"]          # the tunnel's own address, where AdGuard Home listens
+DOMAIN = re.compile(r"(?=.{4,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]{1,62}")
 
 
 class Refused(Exception):
@@ -91,8 +96,65 @@ class Portal:
         self.call("PUT" if found else "POST", f"/interface/by-id/{INTERFACE}" if found else "/interface/new", interface)
 
 
+def site(value):
+    """A domain name, or an address a person pasted, reduced to its domain."""
+    if not isinstance(value, str): raise Refused(400, "bad domain")
+    name = value.strip().lower().split("://")[-1].split("/")[0].rstrip(".")
+    try: name = name.encode("idna").decode()
+    except UnicodeError as e: raise Refused(400, "bad domain") from e
+    if not DOMAIN.fullmatch(name): raise Refused(400, "bad domain")
+    return name
+
+
+class AdGuard:
+    """AdGuard Home's API. Its clients and its own rules are this service's alone."""
+    def __init__(self, url, password, upstream, user="konbi"):
+        self.url, self.user, self.password, self.upstream = url.rstrip("/"), user, password, upstream
+        self.auth = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+
+    def call(self, method, path, body=None, gone=()):
+        req = urllib.request.Request(self.url + "/control" + path, method=method, data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Authorization": self.auth, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r: data = r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in gone: return None
+            raise RuntimeError(f"adguard {method} {path}: {e.code}") from None
+        return json.loads(data) if data[:1] in (b"{", b"[") else None
+
+    def ensure(self):
+        """Set it up the first time; then keep what matters here: its resolver, no log of queries."""
+        self.call("POST", "/install/configure", {"web": {"ip": "0.0.0.0", "port": 3000}, "dns": {"ip": "0.0.0.0", "port": 53},
+                                                  "username": self.user, "password": self.password}, gone=(403, 404))
+        self.call("POST", "/dns_config", {"upstream_dns": self.upstream, "ratelimit": 0})
+        self.call("PUT", "/querylog/config/update", {"enabled": False, "interval": 86400000, "anonymize_client_ip": True, "ignored": []})
+        self.call("PUT", "/stats/config/update", {"enabled": True, "interval": 86400000, "ignored": []})
+
+    def set_unfiltered(self, wanted):
+        """wanted: person → their devices' addresses, for those who turned blocking off."""
+        have = {c["name"]: c for c in (self.call("GET", "/clients") or {}).get("clients") or []}
+        same = lambda c, ids: sorted(c["ids"]) == ids and not c["filtering_enabled"] and not c["use_global_settings"]
+        stale = [name for name, c in have.items() if name not in wanted or not same(c, wanted[name])]
+        for name in stale: self.call("POST", "/clients/delete", {"name": name})     # first: an address moves between people
+        for name, ids in wanted.items():
+            if name not in have or name in stale:
+                self.call("POST", "/clients/add", {"name": name, "ids": ids, "use_global_settings": False, "filtering_enabled": False,
+                                                   "safebrowsing_enabled": False, "parental_enabled": False,
+                                                   "use_global_blocked_services": True, "tags": []})
+
+    def counts(self):
+        found = self.call("GET", "/stats")
+        return {"queries": found["num_dns_queries"], "blocked": found["num_blocked_filtering"]}
+
+    def allowed(self):
+        rules = (self.call("GET", "/filtering/status") or {}).get("user_rules") or []
+        return sorted(r[4:-1] for r in rules if r.startswith("@@||") and r.endswith("^"))
+
+    def allow(self, domains): self.call("POST", "/filtering/set_rules", {"rules": [f"@@||{d}^" for d in sorted(set(domains))]})
+
+
 class State:
-    """keys: person → hash of their konbi key."""
+    """keys: person → hash of their konbi key; unfiltered: those who turned ad blocking off."""
     def __init__(self, path):
         self.path, self.lock = path, threading.RLock()
         try:
@@ -100,15 +162,27 @@ class State:
         except FileNotFoundError:
             self.data = {}
         self.data.setdefault("keys", {})
+        self.data.setdefault("unfiltered", [])
 
     def issue(self, person):
         key = "kn_" + secrets.token_urlsafe(32)
         with self.lock:
             self.data["keys"][person] = hashlib.sha256(key.encode()).hexdigest()
-            tmp = self.path + ".new"
-            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(self.data, f)
-            os.replace(tmp, self.path)
+            self.save()
         return key
+
+    def save(self):
+        tmp = self.path + ".new"
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(self.data, f)
+        os.replace(tmp, self.path)
+
+    def filtered(self, person): return person not in self.data["unfiltered"]
+
+    def filter(self, person, on):
+        with self.lock:
+            others = [p for p in self.data["unfiltered"] if p != person]
+            self.data["unfiltered"] = others if on else others + [person]
+            self.save()
 
     def person_of(self, key):
         want = hashlib.sha256(key.encode()).hexdigest()
@@ -117,9 +191,10 @@ class State:
 
 
 class Vpn:
-    def __init__(self, portal, state, directory):
+    def __init__(self, portal, state, directory, adguard):
         """directory: member(person) → {name, admin} or None; by_mail(address) → person."""
-        self.portal, self.state, self.directory = portal, state, directory
+        self.portal, self.state, self.directory, self.adguard = portal, state, directory, adguard
+        self.syncing = threading.Lock()
         self.cache, self.adding = {}, threading.Lock()
 
     def member(self, person):
@@ -141,7 +216,50 @@ class Vpn:
     def mine(self, person):
         me = self.member(person)
         metrics = self.portal.metrics(person)
-        return {"admin": me["admin"], "max": MAX_DEVICES, "devices": [self.device(p, metrics) for p in self.portal.devices(person)]}
+        return {"admin": me["admin"], "max": MAX_DEVICES, "devices": [self.device(p, metrics) for p in self.portal.devices(person)],
+                "adblock": self.adblock(person, me["admin"])}
+
+    def adblock(self, person, admin):
+        """None when AdGuard doesn't answer: the devices are still shown."""
+        try:
+            found = {"on": self.state.filtered(person), **self.adguard.counts()}
+            if admin: found["allowed"] = self.adguard.allowed()
+            return found
+        except Exception as e:
+            print(f"vpn: adguard: {type(e).__name__} {str(e)[:200]}", flush=True)
+            return None
+
+    def sync(self):
+        """Give AdGuard the addresses of the devices of those who turned blocking off."""
+        with self.syncing:
+            wanted = {}
+            for peer in self.portal.everyone():
+                owner = peer.get("UserIdentifier")
+                if owner and not self.state.filtered(owner):
+                    wanted.setdefault(owner, []).extend(a.split("/")[0] for a in peer.get("Addresses") or [])
+            self.adguard.set_unfiltered({owner: sorted(ids) for owner, ids in wanted.items()})
+
+    def sync_soon(self):
+        """After a change to the devices; the minute's round repeats it if this one fails."""
+        try: self.sync()
+        except Exception as e: print(f"vpn: adguard: {type(e).__name__} {str(e)[:200]}", flush=True)
+
+    def choose(self, person, on):
+        self.member(person)
+        if not isinstance(on, bool): raise Refused(400, "bad request")
+        self.state.filter(person, on)
+        self.sync()
+
+    def allow(self, person, domain, keep=True):
+        if not self.member(person)["admin"]: raise Refused(403, "administrators only")
+        name = site(domain)
+        with self.syncing:
+            others = [d for d in self.adguard.allowed() if d != name]
+            self.adguard.allow(others + [name] if keep else others)
+
+    def remove(self, person, wanted):
+        self.portal.delete(self.find(person, wanted, anyones=True))
+        self.sync_soon()
 
     def everyone(self, person):
         if not self.member(person)["admin"]: raise Refused(403, "administrators only")
@@ -169,6 +287,7 @@ class Vpn:
             if len(peers) >= MAX_DEVICES: raise Refused(409, "too many devices")
             if any(p.get("DisplayName") == name for p in peers): raise Refused(409, "name taken")
             peer = self.portal.add(person, name)
+        self.sync_soon()
         return {"id": public_id(peer["Identifier"]), **self.setup(peer["Identifier"])}
 
 
@@ -224,15 +343,25 @@ def api_handler(vpn):
                 if self.command == "GET" and path == "/all": return self.send(200, {"devices": vpn.everyone(self.person)})
                 if self.command == "GET" and one: return self.send(200, vpn.setup(vpn.find(self.person, one[1])))
                 if self.command == "DELETE" and one:
-                    vpn.portal.delete(vpn.find(self.person, one[1], anyones=True))
+                    vpn.remove(self.person, one[1])
                     return self.send(200, {"ok": True})
-                if self.command == "POST" and path == "/devices":
-                    try: name = json.loads(body)["name"]
+                def field(name):
+                    try: return json.loads(body)[name]
                     except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad request") from e
-                    return self.send(200, vpn.add(self.person, name))
+                if self.command == "POST" and path == "/devices": return self.send(200, vpn.add(self.person, field("name")))
+                if self.command == "PUT" and path == "/adblock":
+                    vpn.choose(self.person, field("on"))
+                    return self.send(200, {"ok": True})
+                if self.command == "POST" and path == "/allowed":
+                    vpn.allow(self.person, field("domain"))
+                    return self.send(200, {"ok": True})
+                site_path = re.fullmatch(r"/allowed/([A-Za-z0-9._-]{4,253})", path)
+                if self.command == "DELETE" and site_path:
+                    vpn.allow(self.person, site_path[1], keep=False)
+                    return self.send(200, {"ok": True})
                 raise Refused(404, "not found")
             self.answer(work)
-        do_GET = do_POST = do_DELETE = handle_any
+        do_GET = do_POST = do_PUT = do_DELETE = handle_any
     return Api
 
 
@@ -294,14 +423,20 @@ class Directory:
         return found[0][0] if len(found) == 1 else ""
 
 
-def prepare(portal, endpoint):
-    """The interface, as soon as WG Portal answers; checked again every hour."""
+def prepare(vpn, endpoint):
+    """The interface and AdGuard, as soon as they answer, checked again every hour; every minute,
+    AdGuard's clients (a device removed by WG Portal itself, or a restart)."""
+    due = 0
     while True:
         try:
-            portal.ensure_interface(endpoint)
-            time.sleep(3600)
+            if time.time() >= due:
+                vpn.portal.ensure_interface(endpoint)
+                vpn.adguard.ensure()
+                due = time.time() + 3600
+            vpn.sync()
+            time.sleep(60)
         except Exception as e:
-            print(f"vpn: interface not ready: {type(e).__name__} {str(e)[:200]}", flush=True)
+            print(f"vpn: not ready: {type(e).__name__} {str(e)[:200]}", flush=True)
             time.sleep(5)
 
 
@@ -310,8 +445,12 @@ def main():
     token = os.environ.get("VPN_API_TOKEN", "")
     if len(secret) < 32 or len(token) < 32: raise SystemExit("VPN_PROVISION_SECRET and VPN_API_TOKEN (32 characters or more) are required")
     portal = Portal(os.environ.get("PORTAL_URL", "http://wg-portal:8888"), token)
-    vpn = Vpn(portal, State(os.path.join(os.environ.get("STATE_DIR", "/state"), "vpn.json")), Directory())
-    threading.Thread(target=prepare, args=(portal, os.environ["VPN_ENDPOINT"]), daemon=True).start()
+    password = os.environ.get("VPN_ADBLOCK_PASSWORD", "")
+    if len(password) < 32: raise SystemExit("VPN_ADBLOCK_PASSWORD (32 characters or more) is required")
+    upstream = [d.strip() for d in os.environ.get("VPN_DNS", "172.17.0.1").split(",") if d.strip()]
+    adguard = AdGuard(os.environ.get("ADGUARD_URL", "http://wg-portal:3000"), password, upstream)
+    vpn = Vpn(portal, State(os.path.join(os.environ.get("STATE_DIR", "/state"), "vpn.json")), Directory(), adguard)
+    threading.Thread(target=prepare, args=(vpn, os.environ["VPN_ENDPOINT"]), daemon=True).start()
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(vpn, secret, os.environ.get("VPN_ORIGIN", "http://vpn-service:8000")))
     threading.Thread(target=provision.serve_forever, daemon=True).start()
     print("vpn-service: API on 8000, provisioning on 8001", flush=True)

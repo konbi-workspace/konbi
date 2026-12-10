@@ -40,7 +40,7 @@ if ! docker compose exec -T authelia cat /config/configuration.yml 2>/dev/null |
 fi
 # WG Portal's rules and configuration: read when it starts.
 if [ "$(cat vpn/firewall.sh vpn/config.yaml | sha256sum)" != "$(docker compose exec -T wg-portal cat /firewall.sh /app/config/config.yaml 2>/dev/null | sha256sum)" ]; then
-  docker compose up -d --force-recreate wg-portal
+  docker compose up -d --force-recreate wg-portal adguard   # AdGuard lives on wg-portal's network
 fi
 # Never ban the stack's own network (the webmail reaches SFTPGo from it).
 retry sh -c 'docker compose exec -T sftpgo-hooks python3 - < scripts/setup-defender.py'

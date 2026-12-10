@@ -429,8 +429,11 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **To open:** UDP 51820 (`VPN_PORT`), nothing else. Devices connect to `mail.<domain>` (`VPN_ENDPOINT`).
 - **Who:** the team's group. Who leaves it is cut off within a minute. Members of `lldap_admin` see and remove
   everyone's devices. `seed-lldap.py` makes the read-only account `konbi-vpn`.
-- **Names:** devices ask `10.13.13.1`, passed to the server's own resolver (`unbound`), or to `VPN_DNS`. Test a
-  public resolver from the server first: Quad9 refused ours.
+- **Names and advertising:** devices ask `10.13.13.1`, where AdGuard Home 1.0.2 listens (on wg-portal's
+  network, no public page, set up and driven by `vpn-service`). It asks the server's own resolver (`unbound`), or
+  `VPN_DNS`; test a public resolver from the server first (Quad9 refused ours). Each person turns ad blocking on
+  (the default) or off for their devices; `lldap_admin` keeps the sites it never blocks. No log of queries; only
+  24-hour counts. DNS blocking leaves some advertising (a video's own, for one).
 - **What passes** (`vpn/firewall.sh`): the internet only. Not the stack or any private network, not other
   devices, not other mail servers (port 25). IPv6 is taken into the tunnel and refused there.
 - **Abuse:** the traffic leaves with the mail server's address; a misuse of it can cost the mail its reputation.

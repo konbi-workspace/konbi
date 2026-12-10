@@ -407,7 +407,6 @@ services:
       VPN_ADMIN_PASSWORD: ${VPN_ADMIN_PASSWORD}
       VPN_API_TOKEN: ${VPN_API_TOKEN}
       VPN_DB_PASSPHRASE: ${VPN_DB_PASSPHRASE}
-      VPN_DNS: ${VPN_DNS:-172.17.0.1}                           # where devices' names are asked
     cap_add: [NET_ADMIN]
     sysctls:
       net.ipv4.ip_forward: 1
@@ -424,9 +423,22 @@ services:
     depends_on: [lldap]
     mem_limit: 256m
 
+  # The VPN's names and ad blocking (AdGuard Home), on wg-portal's network so that it sees which
+  # device asks. No public page: vpn-service sets it up and drives it. No log of queries.
+  adguard:
+    logging: *logs
+    image: adguard/adguardhome:v1.0.2
+    restart: unless-stopped
+    network_mode: "service:wg-portal"
+    volumes:
+      - adguard-conf:/opt/adguardhome/conf
+      - adguard-work:/opt/adguardhome/work
+    depends_on: [wg-portal]
+    mem_limit: 384m
+
   vpn-service:
     logging: *logs
-    image: konbi-vpn-service:1.0.0
+    image: konbi-vpn-service:1.1.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -435,6 +447,8 @@ services:
       VPN_GROUP: ${TEAM_NAME:-konbi}
       VPN_API_TOKEN: ${VPN_API_TOKEN}
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}
+      VPN_ADBLOCK_PASSWORD: ${VPN_ADBLOCK_PASSWORD}             # AdGuard Home's, set by this service
+      VPN_DNS: ${VPN_DNS:-172.17.0.1}                           # the resolver behind AdGuard Home
       VPN_ENDPOINT: ${VPN_ENDPOINT:-mail.${BASE_DOMAIN}:${VPN_PORT:-51820}}   # what devices connect to
     volumes:
       - vpn-service-state:/state
@@ -468,3 +482,5 @@ volumes:
   vault-service-state:
   vpn-data:
   vpn-service-state:
+  adguard-conf:
+  adguard-work:
