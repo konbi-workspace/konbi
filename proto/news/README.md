@@ -49,3 +49,8 @@ looks at a site again after 7 days. Every article of every source is checked onc
 one tag after the other, with the tags in a column. A tag added there (or removed) is a theme like
 those of `themes.json`; an added one also subscribes to a Bing News search for its word, which is
 the only thing sent outside. The sites found are judged as source suggestions.
+
+Pictures are fetched by `news` itself (feed picture, else the page's `og:image`) and served as small
+JPEGs, so the reader's browser calls no other site; a row without one has none. Tags are removed on
+the `Sources` page. `Tech et numérique` is a broad theme (`"broad": true`): its feeds' articles go
+to a more precise theme when one fits.

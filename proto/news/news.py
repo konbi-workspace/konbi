@@ -9,7 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import io
 import numpy as np
+from PIL import Image
 import bridge
 import sources
 from sources import fetch
@@ -228,17 +230,23 @@ def sort_now():
     for e in entries:
         v = vectors[e["id"]]
         sims = theme_vectors @ v
+        # A broad theme (its feeds speak of everything in tech) takes only what no precise one claims.
         # A theme is the feed's own, else one whose words the title holds, else the closest in meaning.
         own, title = e["feed"]["category"]["title"], e["title"].lower()
-        worded = [i for i, n in enumerate(names) if named(wished[n]["words"], title)]
-        best = int(np.argmax(sims))
-        if own in names: why, score = own, max(float(sims[names.index(own)]), 0.45)
+        broad = {i for i, n in enumerate(names) if wished[n].get("broad")}
+        narrow = [i for i in range(len(names)) if i not in broad]
+        worded = [i for i in narrow if named(wished[names[i]]["words"], title)]
+        best = max(narrow, key=lambda i: sims[i]) if narrow else int(np.argmax(sims))
+        if own in names and names.index(own) not in broad: why, score = own, max(float(sims[names.index(own)]), 0.45)
         elif worded: why, score = names[max(worded, key=lambda i: sims[i])], max(float(sims[worded].max()), 0.5)
         elif sims[best] >= ON_THEME: why, score = names[best], float(sims[best])
+        elif own in names: why, score = own, max(float(sims[names.index(own)]), 0.45)
+        elif broad and max(sims[i] for i in broad) >= ON_THEME:
+            top = max(broad, key=lambda i: sims[i]); why, score = names[top], float(sims[top])
         else: why, score = None, float(sims[best])
         theme = why
         a = {"id": e["id"], "title": e["title"], "url": e["url"], "feed": e["feed"]["title"], "at": when(e), "why": why, "theme": theme, "score": score,
-             "links": e.get("links") or pages[e["id"]].hrefs, "search": e.get("search")}
+             "links": e.get("links") or pages[e["id"]].hrefs, "search": e.get("search"), "img": picture_of(e)}
         # the same story: close enough to the first article of an earlier group, within three days
         for story in stories:
             if abs(story[0]["at"] - a["at"]) < 3 * 86400 and float(vectors[story[0]["id"]] @ v) >= SAME_STORY and float(title_vectors[story[0]["id"]] @ title_vectors[e["id"]]) >= SAME_TITLE:
@@ -252,6 +260,82 @@ def sort_now():
         data["articles"], data["themes"] = out, names
         data["timings"].update(sorted=len(out), new=len(new), sort_s=round(time.time() - started, 1))
     return out, theme_vectors
+
+
+def picture_of(e):
+    """The address of an article's picture, as its feed gives it."""
+    for x in e.get("enclosures") or []:
+        if x.get("mime_type", "").startswith("image/") and x["url"].startswith(("http://", "https://")): return x["url"]
+    for tag in re.findall(r"<img[^>]*>", e.get("content") or ""):
+        src = re.search(r'\ssrc="(https?://[^"]+)"', tag)
+        if src and not re.search(r'pixel|gravatar|emoji|feedburner|doubleclick|\.gif|(width|height)="1"', tag, re.I): return html.unescape(src[1])
+    return None
+
+
+thumbs = {}                                      # address → small JPEG, or None when it cannot be had
+
+
+def thumbnail(url):
+    """The picture fetched by this server, so that the reader's browser calls no other site."""
+    if url not in thumbs:
+        small = None
+        try:
+            image = Image.open(io.BytesIO(fetch(url)[0]))
+            if image.width >= 120 and image.height >= 80:
+                image.thumbnail((360, 360))
+                out = io.BytesIO(); image.convert("RGB").save(out, "JPEG", quality=78); small = out.getvalue()
+        except Exception:
+            pass
+        while len(thumbs) > 800: thumbs.pop(next(iter(thumbs)), None)
+        thumbs[url] = small
+    return thumbs[url]
+
+
+def page_picture(url):
+    """The picture an article's own page announces, for the feeds that give none."""
+    if url not in announced:
+        try:
+            page, final = sources.text_of(url)
+            meta = sources.parse(page).meta
+            found = meta.get("og:image") or meta.get("twitter:image")
+            announced[url] = urllib.parse.urljoin(final, found) if found else None
+        except Exception:
+            announced[url] = None
+        while len(announced) > 2000: announced.pop(next(iter(announced)), None)
+    return announced[url]
+
+
+announced, resizing = {}, threading.Semaphore(4)
+
+
+def story_picture(a, others):
+    """A small picture for an article: its feed's, its page's, else that of another telling of the story."""
+    with resizing:
+        for x in (a, *others[:2]):
+            for address in (x["img"], None):
+                address = address or page_picture(x["url"])
+                small = thumbnail(address) if address else None
+                if small: return small
+    return None
+
+
+picked, queued, pool = {}, set(), ThreadPoolExecutor(4)      # article id → its small picture, or None
+
+
+def want_picture(a, others):
+    """Fetch it behind the page; it shows from the next load on."""
+    key = str(a["id"])
+    if key in picked or key in queued: return
+    queued.add(key)
+    def run():
+        try: picked[key] = story_picture(a, others)
+        finally: queued.discard(key)
+    pool.submit(run)
+
+
+def prepare_pictures():
+    for key in set(picked) - {str(a["id"]) for a in data["articles"]}: picked.pop(key, None)
+    for tag in (None, *themes()): page("actu", tag)
 
 
 def link_of(node):
@@ -380,6 +464,7 @@ def refresh():
     vet()
     data["status"] = "tri en cours"
     articles, themes = sort_articles()
+    prepare_pictures()
     data["status"] = "recherche de nouvelles sources"
     discover(articles, themes)
     data["status"] = "à jour"
@@ -393,7 +478,9 @@ pending = []                                      # one entry per re-sort still 
 def sort_behind():
     pending.append(1)
     def run():
-        try: sort_articles()
+        try:
+            sort_articles()
+            prepare_pictures()
         finally:
             pending.pop()
             wake.set()
@@ -490,11 +577,18 @@ def remove_source(form):
     return f"« {feed['title']} » retirée."
 
 
-def row(a, extra=""):
+def source_link(a):
+    u = urllib.parse.urlsplit(a["url"])
+    if u.scheme not in ("http", "https"): return E_(a["feed"])
+    return f'<a class=src href="{E_(u.scheme + "://" + u.netloc)}/" rel="noreferrer noopener" target=_blank>{E_(a["feed"])}</a>'
+
+
+def row(a, extra="", picture=None, more=""):
     link = a["url"] if a["url"].startswith(("http://", "https://")) else "#"
     why = f" · parce que : {E_(a['why'])}" if a["why"] else ""
+    image = f'<img src="/img?id={urllib.parse.quote(str(picture["id"]))}" alt="" loading=lazy>' if picture and picked.get(str(picture["id"])) else ""
     return (f'<li><div><a href="{E_(link)}" rel="noreferrer noopener" target=_blank>{E_(a["title"])}</a>'
-            f'<small>{E_(a["feed"])} · {datetime.fromtimestamp(a["at"]).strftime("%d/%m %Hh")}{why}{extra}</small></div></li>')
+            f'<small>{source_link(a)} · {datetime.fromtimestamp(a["at"]).strftime("%d/%m %Hh")}{why}{extra}</small>{more}</div>{image}</li>')
 
 
 SAID = {"added": "Tag « {} » ajouté", "known": "Le tag « {} » existe déjà", "removed": "Tag « {} » retiré",
@@ -542,6 +636,8 @@ def page(view, theme=None, said="", about=""):
                 body += (f'<li class=new><div><b>{E_(p["host"])}</b> <em>suggestion</em><small>{round(100 * p["share"])} % sur vos thèmes · {E_(why)}</small>'
                          f'<small>{E_(" | ".join(p["titles"]))}</small></div><span><form method=post action=/add>{hidden}<button>Ajouter</button></form>'
                          f'<form method=post action=/ignore>{hidden}<button>Ignorer</button></form></span></li>')
+        body += "<li class=group><b>Tags</b></li><li class=chips>" + "".join(
+            f'<form method=post action=/untag class=tag><input type=hidden name=t value="{E_(t)}">{E_(t)}<button title="Retirer ce tag">×</button></form>' for t in themes()) + "</li>"
     else:
         view = "actu"
         names = list(themes())
@@ -552,9 +648,10 @@ def page(view, theme=None, said="", about=""):
         def shown(s):
             first = max(s, key=rank)
             others = [a for a in s if a is not first][:3]
-            more = "".join(f'<li><a href="{E_(a["url"])}" rel="noreferrer noopener" target=_blank>{E_(a["title"])}</a> <small>{E_(a["feed"])}</small></li>' for a in others)
+            more = "".join(f'<li><a href="{E_(a["url"])}" rel="noreferrer noopener" target=_blank>{E_(a["title"])}</a> <small>{source_link(a)}</small></li>' for a in others)
             extra = f" · {len(outlets(s))} sources" if len(outlets(s)) > 1 else ""
-            return row(first, extra) + (f"<ul class=more>{more}</ul>" if more else "")
+            want_picture(first, [a for a in s if a is not first])
+            return row(first, extra, first, f"<ul class=more>{more}</ul>" if more else "")
         top = sorted((s for s in mine if len(outlets(s)) > 1 and now - max(a["at"] for a in s) < 2 * 86400),
                      key=lambda s: (-len(outlets(s)), -max(a["at"] for a in s)))[:5]
         queues, per_feed, picks = defaultdict(list), defaultdict(int), []
@@ -570,14 +667,15 @@ def page(view, theme=None, said="", about=""):
                     s = queues[t].pop(0)
                     feed = max(s, key=rank)["feed"]
                     if per_feed[feed] >= 5: continue
-                    per_feed[feed] += 1; picks.append(shown(s))
+                    per_feed[feed] += 1
+                    picks.append(shown(s))
                     break
                 if len(picks) >= 40: break
         body = ("<li class=head>À la une</li>" + "".join(map(shown, top)) if top else "") + ("<li class=head>Pour toi</li>" if picks else "") + "".join(picks)
         count = defaultdict(int)
         for a in articles: count[a["theme"]] += 1
         links = "".join(f'<li><a class="{"on" if t == theme else ""}" href="/?t={urllib.parse.quote(t)}">{E_(t)} <small>{count[t]}</small></a>'
-                        f'<form method=post action=/untag><input type=hidden name=t value="{E_(t)}"><button title="Retirer ce tag">×</button></form></li>' for t in names)
+                        '</li>' for t in names)
         aside = (f'<aside><ul><li><a class="{"" if theme else "on"}" href="/">Tout</a></li>{links}</ul>'
                  '<form method=post action=/tag class=add><input name=name required maxlength=40 placeholder="Nouveau tag"><button>+</button></form></aside>')
     flash = refresh_tag = ""
@@ -589,18 +687,21 @@ def page(view, theme=None, said="", about=""):
     tabs = "".join(f'<a class="{"on" if v == view else ""}" href="/?v={v}">{n}</a>' for v, n in (("actu", "Actualités"), ("sources", "Sources")))
     return f"""<!doctype html><meta charset=utf-8>{refresh_tag}<meta name=viewport content="width=device-width"><title>NEWS (essai)</title><style>
 body{{font:15px system-ui;max-width:1040px;margin:24px auto;padding:0 16px;color:#111}}nav a{{margin-right:16px;text-decoration:none;color:#555}}nav a.on{{color:#111;font-weight:600}}
-ul{{list-style:none;padding:0}}li{{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee}}small{{display:block;color:#777}}a{{color:#0b4bb3;text-decoration:none}}
+ul{{list-style:none;padding:0}}li{{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #ddd}}small{{display:block;color:#777}}a{{color:#0b4bb3;text-decoration:none}}
 li.chips{{flex-wrap:wrap;justify-content:flex-start;gap:6px}}li.chips a{{border:1px solid #ddd;border-radius:99px;padding:2px 10px;font-size:13px}}li.chips a.on{{background:#0b4bb3;color:#fff;border-color:#0b4bb3}}
 form.add{{display:flex;gap:6px;flex-wrap:wrap;width:100%}}form.add input{{flex:1;min-width:220px;padding:6px 8px}}
 li.new{{background:#f5f8ff;padding-left:8px;padding-right:8px}}em{{font-size:12px;color:#0b4bb3}}
 .cols{{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}}.cols>ul{{flex:1;min-width:300px;margin-top:8px}}
 aside{{width:220px}}aside ul{{margin:8px 0}}aside li{{padding:0;border:0;align-items:center;gap:4px}}aside li a{{flex:1;padding:4px 10px;border-radius:8px;color:#333}}aside li a.on{{background:#0b4bb3;color:#fff}}
 aside small{{display:inline;color:inherit;opacity:.6}}aside button{{border:0;background:none;color:#aaa}}aside form.add input{{min-width:0}}
-li.head{{font-weight:600;border-bottom:2px solid #ddd;margin-top:10px}}ul.more small{{display:inline}}
+li.head{{font-weight:600;border-bottom:2px solid #ddd;margin-top:10px}}ul.more small{{display:inline}}ul.more small::before{{content:"· "}}
 .flash{{background:#e8f6ea;color:#1b6b30;border-radius:8px;padding:6px 12px}}.flash.busy{{background:#fff4dc;color:#7a5500}}
 button:active{{transform:scale(.85);background:#0b4bb3;color:#fff}}
+img{{width:120px;height:80px;object-fit:cover;border-radius:8px;flex:none}}li>div{{flex:1;min-width:0}}
+small a.src{{color:#555;text-decoration:underline dotted}}
+form.tag{{border:1px solid #ddd;border-radius:99px;padding:2px 4px 2px 10px;font-size:13px;display:flex;gap:4px;align-items:center}}form.tag button{{border:0;background:none;color:#999}}
 li.group{{margin-top:14px;border-bottom:2px solid #ddd}}
-ul.more{{margin:0 0 0 16px;font-size:13px}}ul.more li{{padding:2px 0;border:0}}span{{display:flex;gap:4px}}button{{cursor:pointer}}</style>
+ul.more{{margin:6px 0 0 2px;padding-left:12px;border-left:3px solid #d5deee;font-size:13px}}ul.more li{{display:block;padding:2px 0;border:0}}span{{display:flex;gap:4px}}button{{cursor:pointer}}</style>
 <h2>NEWS — essai</h2><nav>{tabs}</nav><small>{E_(data["status"])} · {E_(json.dumps(t))}</small>{flash}<div class=cols>{aside}<ul>{body or "<li>Rien pour l'instant.</li>"}</ul></div>"""
 
 
@@ -618,12 +719,20 @@ class Page(BaseHTTPRequestHandler):
         self.send_response(code)
         if location: self.send_header("Location", location)
         self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
         self.end_headers(); self.wfile.write(raw)
 
     def do_GET(self):
         if not self.ours(): return self.reply(403)
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        u = urllib.parse.urlsplit(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        if u.path == "/img":
+            with lock: a = next((a for a in data["articles"] if str(a["id"]) == q.get("id", [""])[0]), None)   # only a listed article's
+            small = picked.get(str(a["id"])) if a else None
+            if not small: return self.reply(404)
+            self.send_response(200)
+            for k, v in (("Content-Type", "image/jpeg"), ("Content-Length", str(len(small))), ("Cache-Control", "private, max-age=86400"), ("X-Content-Type-Options", "nosniff")): self.send_header(k, v)
+            self.end_headers(); return self.wfile.write(small)
         self.reply(200, page(q.get("v", ["actu"])[0], q.get("t", [None])[0], q.get("m", [""])[0], q.get("n", [""])[0][:40]))
 
     def do_POST(self):
@@ -636,7 +745,7 @@ class Page(BaseHTTPRequestHandler):
                 said = {"t": name, "m": "known" if name in before else "added"} if name else {"m": "refused"}
             else:
                 name = form.get("t", "")
-                said = {"m": "removed", "n": name} if remove_tag(name) else {"m": "last"}
+                said = {"v": "sources", "m": "removed", "n": name} if remove_tag(name) else {"v": "sources", "m": "last"}
             sort_behind()
             return self.reply(303, location="/?" + urllib.parse.urlencode(said))
         if self.path == "/ignore":

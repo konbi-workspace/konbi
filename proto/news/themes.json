@@ -8,5 +8,6 @@
   "Logiciel libre": {"text": "logiciel libre, open source, Linux, communautés du libre", "words": ["logiciel libre", "open source", "linux"]},
   "Vie privée et souveraineté": {"text": "vie privée, protection des données personnelles, RGPD, surveillance, souveraineté numérique européenne", "words": ["rgpd", "vie privée", "cnil"]},
   "IA locale": {"text": "intelligence artificielle exécutée localement, petits modèles de langage ouverts", "words": ["ollama", "modèle local", "open weights"]},
-  "Sécurité informatique": {"text": "cybersécurité, faille de sécurité, vulnérabilité, correctif, attaque informatique", "words": ["cybersécurité", "cyberattaque", "ransomware", "rançongiciel"]}
+  "Sécurité informatique": {"text": "cybersécurité, faille de sécurité, vulnérabilité, correctif, attaque informatique", "words": ["cybersécurité", "cyberattaque", "ransomware", "rançongiciel"]},
+  "Tech et numérique": {"text": "actualité de la tech et du numérique : smartphones, ordinateurs, logiciels, internet, entreprises technologiques, intelligence artificielle", "words": [], "broad": true}
 }
