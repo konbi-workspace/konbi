@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { createElement as h, act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { backupsClient } from '../src/lib/backups.js';
+import { localTime, utcTime } from '../src/lib/format.js';
+import { setApi } from '../src/lib/host.js';
+import { activate } from '../src/index.js';
+import { BackupsPage } from '../src/ui/backups-page.js';
+
+const account = { credentialId: 'service', connected: true, origin: 'http://backup-service:8000/' };
+const host = (answer, accounts = [account]) => ({
+  i18n: { locale: 'en', t: (k) => k },
+  ui: { setPages: vi.fn(), downloadFile: vi.fn() },
+  proxy: { accounts: async () => accounts, fetch: vi.fn(async (_c, url) => ({ status: 200, body: JSON.stringify(answer(url)) })) },
+});
+
+describe('the Backups app', () => {
+  it('is added for administrators only', async () => {
+    const other = host(() => ({}), []);
+    await activate(other);
+    expect(other.ui.setPages).not.toHaveBeenCalled();
+    const admin = host(() => ({}));
+    await activate(admin);
+    expect(admin.ui.setPages.mock.calls[0][0][0]).toMatchObject({ id: 'backups', workspace: 'secu' });
+  });
+
+  it('keeps paths and ids in the address', async () => {
+    const api = host(() => ({ files: [] }));
+    await backupsClient(api).files('abc', '/export/a b&c');
+    expect(api.proxy.fetch.mock.calls[0][1]).toBe('http://backup-service:8000/snapshots/abc/files?path=%2Fexport%2Fa%20b%26c');
+  });
+
+  it('turns the local time into UTC and back', () => {
+    const at = utcTime('06:30', new Date('2026-12-10T12:00:00'));
+    expect(localTime(at.hour, at.minute, new Date('2026-12-10T12:00:00'))).toBe('06:30');
+    expect(utcTime('')).toBeNull();
+  });
+
+  it('shows the state, the schedule and the backups', async () => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    setApi(host(() => ({ prepared: { ok: true, at: '2026-12-10T03:00:00Z' }, recoverySaved: false, status: 'success', lastAt: 1, nextAt: 2,
+      destination: { kind: 'sftp', where: 'bk@nas:konbi', healthy: true }, schedule: { hour: 4, minute: 0, enabled: true, daily: 7, weekly: 4, monthly: 6 },
+      snapshots: [{ id: 'abc', time: 1, size: 9 }] })));
+    const el = document.createElement('div');
+    await act(async () => { createRoot(el).render(h(BackupsPage)); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(el.querySelectorAll('[data-kit="Card"]').length).toBe(3);
+    expect(el.textContent).toContain('bk@nas:konbi');
+    expect(el.textContent).toContain('key.needed');
+  });
+
+  it('has the same words in both languages', () => {
+    const { locales } = JSON.parse(readFileSync('manifest.json', 'utf8'));
+    expect(Object.keys(locales.fr)).toEqual(Object.keys(locales.en));
+  });
+});
