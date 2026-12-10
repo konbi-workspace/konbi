@@ -33,6 +33,19 @@ describe('provisioning', () => {
     expect(provisionConfig(env(SECRET, 'nope'))).toBeNull();
   });
 
+  it('signs for a service with its own secret with that one only', () => {
+    const own = 'y'.repeat(40);
+    const map = JSON.stringify({ 'drive/sftpgo': 'http://hooks:8003/provision', 'vault/service': { url: 'http://vault:8001/provision', secretEnv: 'VAULT_SECRET' } });
+    const env = (extra: Record<string, string>): NodeJS.ProcessEnv => ({ NODE_ENV: 'test', PLUGIN_PROVISION_SECRET: SECRET, PLUGIN_PROVISION: map, ...extra });
+    expect(provisionConfig(env({ VAULT_SECRET: own }))?.services).toEqual({
+      'drive/sftpgo': { url: 'http://hooks:8003/provision', secret: SECRET },
+      'vault/service': { url: 'http://vault:8001/provision', secret: own },
+    });
+    // Never the shared secret in its place.
+    expect(Object.keys(provisionConfig(env({}))!.services)).toEqual(['drive/sftpgo']);
+    expect(Object.keys(provisionConfig(env({ VAULT_SECRET: 'short' }))!.services)).toEqual(['drive/sftpgo']);
+  });
+
   it('signs the request with the session user and stores the key', async () => {
     const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
       const body = String(init.body);
