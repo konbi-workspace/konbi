@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2026-12-10)
+
+- Vault is the first screen of the webmail's SECU side (konbi-bulwark's CORE / SECU list). On a
+  webmail without sides it stays in the app bar with the other apps.
+
 ## 1.0.0 (2026-11-29)
 
 - Account: change the master password and the key derivation rounds; two-step sign-in with

@@ -6,7 +6,7 @@ import { SettingsSection } from './ui/settings-section.js';
 
 export async function activate(api) {
   setApi(api);
-  await api.ui.setPages([{ id: 'vault', title: getApi().i18n.t('page.title'), icon: 'lock', keepAlive: true }]);
+  await api.ui.setPages([{ id: 'vault', title: getApi().i18n.t('page.title'), icon: 'lock', keepAlive: true, workspace: 'secu' }]);
 }
 
 export const slots = { 'app-page': { component: VaultPage, fill: true }, 'settings-section': { component: SettingsSection } };
