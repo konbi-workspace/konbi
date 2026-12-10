@@ -431,8 +431,8 @@ services:
     restart: unless-stopped
     network_mode: "service:wg-portal"
     volumes:
-      - adguard-conf:/opt/adguardhome/conf
-      - adguard-work:/opt/adguardhome/work
+      - vpn-adguard-conf:/opt/adguardhome/conf
+      - vpn-adguard-work:/opt/adguardhome/work
     depends_on: [wg-portal]
     mem_limit: 384m
 
@@ -482,5 +482,5 @@ volumes:
   vault-service-state:
   vpn-data:
   vpn-service-state:
-  adguard-conf:
-  adguard-work:
+  vpn-adguard-conf:      # not "adguard-conf": the mail server still has one from an earlier try
+  vpn-adguard-work:

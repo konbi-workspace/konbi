@@ -439,7 +439,7 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Abuse:** the traffic leaves with the mail server's address; a misuse of it can cost the mail its reputation.
 - **Known limit:** a device reaching this server's own public services (SFTP, SSH) arrives from a Docker address,
   which SFTPGo's defender never bans. Only the team's devices can do that.
-- **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`). `VPN_DB_PASSPHRASE` in
+- **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
 ## Photos without a public address
