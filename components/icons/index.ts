@@ -147,6 +147,7 @@ export {
   IconLanguage as Languages,
   IconLabel as LabelIcon,
   IconStack as Layers,
+  IconRss as Rss,
   IconLayoutDashboard as LayoutDashboard,
   IconLayoutGrid as LayoutGrid,
   IconLayoutList as LayoutList,
