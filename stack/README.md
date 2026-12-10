@@ -432,6 +432,8 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **What passes** (`vpn/firewall.sh`): the internet only. Not the stack or any private network, not other
   devices, not other mail servers (port 25). IPv6 is taken into the tunnel and refused there.
 - **Abuse:** the traffic leaves with the mail server's address; a misuse of it can cost the mail its reputation.
+- **Known limit:** a device reaching this server's own public services (SFTP, SSH) arrives from a Docker address,
+  which SFTPGo's defender never bans. Only the team's devices can do that.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
