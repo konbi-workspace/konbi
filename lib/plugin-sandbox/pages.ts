@@ -3,7 +3,7 @@
 // the plugin's `app-page` slot fills the content area. konbi: the page a plugin
 // names after itself has the shorter route /apps/<pluginId>.
 
-import { isSide } from '@/lib/workspaces';
+import { isSide, type Workspace } from '@/lib/workspaces';
 
 export interface PluginPage {
   id: string;
@@ -17,7 +17,7 @@ export interface PluginPage {
    */
   keepAlive?: boolean;
   /** konbi: the rail's side the page is on; CORE when absent (lib/workspaces.ts). */
-  workspace?: 'secu';
+  workspace?: Exclude<Workspace, 'core'>;
 }
 
 export interface RegisteredPage extends PluginPage {
@@ -50,7 +50,7 @@ export function checkPages(value: unknown): PluginPage[] {
       if (p.keepAlive) out.keepAlive = true;
     }
     if (p.workspace !== undefined) {
-      if (!isSide(p.workspace)) throw new Error(`pages[${i}].workspace must be core or secu`);
+      if (!isSide(p.workspace)) throw new Error(`pages[${i}].workspace must be core, secu or news`);
       if (p.workspace !== 'core') out.workspace = p.workspace;
     }
     return out;
