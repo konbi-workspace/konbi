@@ -3,7 +3,7 @@
 **Goal.** Each person has an encrypted copy of their data on a server they choose, without
 leaving the webmail. An administrator also has one of the whole server.
 
-1. **Who.** The team. Each sees only their own backup; `lldap_admin` also the server's.
+1. **Who.** Everyone with a mail account. Each sees only their own backup; `lldap_admin` also the server's.
 2. **What.** One's own: mail (.eml, by mailbox), contacts (.vcf), calendars (.ics), Drive and
    Photos. Not: shared folders and books, the Vault. The server's: the stack's nightly export
    (BACKUP.md) with the Drive and Photos files.
