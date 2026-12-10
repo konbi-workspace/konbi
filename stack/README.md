@@ -471,6 +471,22 @@ of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
   server, keep a second copy it can't write to: a backup server that fetches the export
   (BACKUP.md), or a destination with append-only or object-lock storage.
 
+## News (NEWS)
+
+The webmail's third side: each person's own sources, sorted by tags (`bulwark-news`,
+`news-service`). Everyone with a mail account has one; it starts from `news-service/feeds.txt` and
+`themes.json`, and is worked on only while the person uses it (seen in the last week).
+
+- `news-service` sorts with a small model in its image and keeps what is each person's: tags,
+  suggestions, a key. Their feeds are in a Miniflux account of their own; RSS-Bridge makes feeds
+  for sites without one. Miniflux and RSS-Bridge sit on a network that holds nothing else of the
+  stack but `news-service`.
+- Leaves the server: the pages of the sources and of the sites they link to, and, for a tag a
+  person adds, its word to Bing News. Pictures are fetched by the server, not by the browser.
+- Memory: `news-service` takes about 900 MB with its model. Count it before putting it on a
+  4 GB server.
+- Check: `tests/test_news_service.py` (in the service's image).
+
 ## Photos without a public address
 
 `PHOTOS_URL=http://immich-server:2283` and `PHOTOS_SITE=http://photos.invalid` in `.env` keep Photos inside the

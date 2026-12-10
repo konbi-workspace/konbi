@@ -22,6 +22,8 @@ services:
     build: ./vpn-service
   backup-service:
     build: ./backup-service
+  news-service:
+    build: ./news-service
   sftpgo-hooks:
     build: ./sftpgo-hooks
     environment:

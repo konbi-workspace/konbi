@@ -43,6 +43,8 @@ def accounts(env):
         ("konbi-vpn", f"vpn@service.{mail}", f"{brand} VPN (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VPN_PASSWORD", False),
         # SECU's backups (backup-service): who is in the team and who administers; reads only.
         ("konbi-backups", f"backups@service.{mail}", f"{brand} Backups (lookups)", [], ["lldap_strict_readonly"], "LLDAP_BACKUP_PASSWORD", False),
+        # NEWS (news-service): who has news; reads only.
+        ("konbi-news", f"news@service.{mail}", f"{brand} News (lookups)", [], ["lldap_strict_readonly"], "LLDAP_NEWS_PASSWORD", False),
         # With Stalwart's `impersonate` (setup-stalwart.sh), backup-service reads each person's mail,
         # contacts and calendars to put them in their own backup. Its mailbox stays empty.
         ("backup-reader", f"backup-reader@{mail}", f"{brand} backup reader", [], ["mail"], "BACKUP_MAIL_PASSWORD", False),

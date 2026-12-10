@@ -1,0 +1,534 @@
+"""One person's news: their sources (in their own Miniflux account), tags, sorting and suggestions."""
+import base64, html, json, math, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+
+import numpy as np
+from defusedxml import ElementTree as ET
+
+import bridge
+import pictures
+import sources
+from model import embed
+from store import Store
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SAME_STORY = 0.74        # cosine above which two articles tell the same story
+SAME_TITLE = 0.55        # and their titles must be close too: long texts on one broad subject look alike
+ON_THEME = 0.42          # cosine above which an article is about a theme
+MAX_TAGS, MAX_SOURCES = 40, 150
+DAYS = 14
+# Places that are linked everywhere and are not publications to follow.
+IGNORED = ("youtube.com youtu.be twitter.com x.com facebook.com instagram.com linkedin.com reddit.com github.com gitlab.com google.com "
+           "wikipedia.org wikimedia.org apple.com amazon.com amazon.fr microsoft.com t.me bsky.app tiktok.com archive.org doi.org mastodon.social "
+           "gravatar.com wp.com feedburner.com paypal.com liberapay.com patreon.com awin1.com booking.com tradedoubler.com kqzyfj.com "
+           "tkqlhce.com anrdoezrs.net jdoqocy.com amzn.to fnac.com cdiscount.com leboncoin.fr getyourguide.com skyscanner.fr").split()
+# A tag added by a person is searched in Bing News: the one thing that leaves the server is the tag.
+SEARCH = "https://www.bing.com/news/search?"
+
+
+class Shared:
+    """What is the same for everyone: facts about articles, computed once."""
+    def __init__(self, folder):
+        self.paid = Store(os.path.join(folder, "paid.json"), (("paid", {}),))
+        self.vectors, self.title_vectors, self.links = {}, {}, {}      # by article address
+
+    def trim(self):
+        for cache, most in ((self.vectors, 20000), (self.title_vectors, 20000), (self.links, 4000)):
+            while len(cache) > most: cache.pop(next(iter(cache)), None)
+
+    def mark_paid(self, urls):
+        ask = [u for u in urls if u not in self.paid.data["paid"]]
+        with ThreadPoolExecutor(5) as pool:
+            found = {u: r for u, r in zip(ask, pool.map(sources.check_article, ask)) if r is not None}
+        if found:
+            def change(d):
+                d["paid"].update(found)
+                while len(d["paid"]) > 30000: d["paid"].pop(next(iter(d["paid"])))
+            self.paid.update(change)
+        return len(found)
+
+    def is_paid(self, url):
+        return bool(self.paid.data["paid"].get(url))
+
+
+def host_of(url):
+    try: h = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError: return ""
+    return h[4:] if h.startswith("www.") else h
+
+
+def site_of(url):
+    u = urllib.parse.urlsplit(url)
+    return f"{u.scheme}://{u.netloc}/" if u.scheme in ("http", "https") else ""
+
+
+def path_key(url):
+    """A site, or a section of one: actu.fr/paris and actu.fr/lyon are two sources."""
+    u = urllib.parse.urlsplit(url)
+    return u.netloc.removeprefix("www.") + u.path.rstrip("/")
+
+
+def named(words, text):
+    """Whether one of the theme's words is in the text, at the start of a word."""
+    return any(re.search(r"(?<!\w)" + re.escape(w), text) for w in words)
+
+
+def when(entry):
+    return datetime.fromisoformat(entry["published_at"].replace("Z", "+00:00")).timestamp()
+
+
+def search_feed(tag):
+    return SEARCH + urllib.parse.urlencode({"q": tag, "format": "rss", "setlang": "fr", "cc": "fr"})
+
+
+def words_of(page):
+    p = sources.parse(page)
+    return " ".join(p.words), [h for h, _ in p.links]
+
+
+def picture_of(entry):
+    """The address of an article's picture, as its feed gives it."""
+    for x in entry.get("enclosures") or []:
+        if x.get("mime_type", "").startswith("image/") and x["url"].startswith(("http://", "https://")): return x["url"]
+    for tag in re.findall(r"<img[^>]*>", entry.get("content") or ""):
+        src = re.search(r'\ssrc="(https?://[^"]+)"', tag)
+        if src and not re.search(r'pixel|gravatar|emoji|feedburner|doubleclick|\.gif|(width|height)="1"', tag, re.I):
+            return html.unescape(src[1])
+    return None
+
+
+def link_of(node):
+    for c in node:
+        if c.tag.rsplit("}", 1)[-1] == "link" and c.get("rel", "alternate") == "alternate":
+            return (c.get("href") or c.text or "").strip()
+    return ""
+
+
+def feed_items(raw):
+    """(title, summary, date, link) of a feed's first entries."""
+    items = []
+    for node in ET.fromstring(raw).iter():
+        if node.tag.rsplit("}", 1)[-1] not in ("item", "entry"): continue
+        parts = {c.tag.rsplit("}", 1)[-1]: (c.text or "") for c in node}
+        title = parts.get("title", "").strip()
+        if title:
+            items.append((title, words_of(parts.get("description") or parts.get("summary") or "")[0][:300],
+                          parts.get("pubDate") or parts.get("updated") or parts.get("published") or "", link_of(node)))
+    return items[:15]
+
+
+def age_days(text):
+    for read in (parsedate_to_datetime, lambda t: datetime.fromisoformat(t.replace("Z", "+00:00"))):
+        try:
+            d = read(text.strip())
+            return (datetime.now(timezone.utc) - (d if d.tzinfo else d.replace(tzinfo=timezone.utc))).days
+        except (ValueError, TypeError, AttributeError): pass
+    return None
+
+
+def catalog():
+    with open(os.path.join(HERE, "catalog.txt")) as f:
+        return [line.split(None, 1) for line in f.read().splitlines() if line.startswith("http")]
+
+
+class Miniflux:
+    def __init__(self, url, user, password):
+        self.url, self.auth = url, "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
+
+    def __call__(self, method, path, body=None):
+        req = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Authorization": self.auth, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=100) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else None
+
+
+class Reader:
+    DEFAULTS = (("started", False), ("pages", []), ("removed", []), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", []),
+                ("tags", []), ("untagged", []), ("seen", 0.0))
+
+    def __init__(self, person, folder, miniflux, shared):
+        self.person, self.miniflux, self.shared = person, miniflux, shared
+        self.store = Store(os.path.join(folder, f"{person}.json"), self.DEFAULTS)
+        self.articles, self.ready, self.pending, self.refreshed = [], False, 0, 0.0
+        self.lock, self.sorting, self.preparing = threading.Lock(), threading.Lock(), threading.Lock()
+
+    @property
+    def s(self): return self.store.data
+
+    # --- tags ---
+
+    def themes(self):
+        """The themes of themes.json and the person's tags, less those they removed."""
+        with open(os.path.join(HERE, "themes.json")) as f: built = json.load(f)
+        built.update({n: {"text": f"actualité sur {n}", "words": [n.lower()]} for n in self.s["tags"]})
+        return {n: t for n, t in built.items() if n not in self.s["untagged"]}
+
+    def category(self, theme):
+        categories = {c["title"]: c["id"] for c in self.miniflux("GET", "/v1/categories")}
+        if not theme: return min(categories.values())
+        return categories[theme] if theme in categories else self.miniflux("POST", "/v1/categories", {"title": theme})["id"]
+
+    def add_tag(self, name):
+        """(the tag's name, "added" / "known" / "refused")."""
+        name = " ".join(str(name).split())[:40]
+        if not name or name.lower() in ("all", "tout") or len(self.themes()) >= MAX_TAGS: return name, "refused"
+        for old in self.themes():
+            if old.lower() == name.lower(): return old, "known"
+        try: self.miniflux("POST", "/v1/feeds", {"feed_url": search_feed(name), "category_id": self.category(name)})
+        except Exception as e: print("search not subscribed", type(e).__name__, flush=True)
+        with open(os.path.join(HERE, "themes.json")) as f: builtin = set(json.load(f))
+        def change(s):
+            if name in s["untagged"]: s["untagged"].remove(name)
+            if name not in builtin and name not in s["tags"]: s["tags"].append(name)
+        self.store.update(change)
+        return name, "added"
+
+    def remove_tag(self, name):
+        if name not in self.themes() or len(self.themes()) < 2: return False
+        for f in self.miniflux("GET", "/v1/feeds"):
+            if f["feed_url"] == search_feed(name): self.miniflux("DELETE", f"/v1/feeds/{f['id']}")
+        self.store.update(lambda s: s["tags"].remove(name) if name in s["tags"] else s["untagged"].append(name))
+        return True
+
+    # --- sources ---
+
+    def start(self):
+        """A new person gets the starting sources; one about a single thing sits in its theme's category."""
+        if self.s["started"]: return
+        have = {f["feed_url"] for f in self.miniflux("GET", "/v1/feeds")}
+        with open(os.path.join(HERE, "feeds.txt")) as f: lines = f.read().splitlines()
+        for line in lines:
+            url, _, theme = line.strip().partition(" ")
+            if not url.startswith("http") or url in have or url in self.s["removed"]: continue
+            try: self.miniflux("POST", "/v1/feeds", {"feed_url": url, "category_id": self.category(theme), "crawler": False})
+            except Exception as e: print("feed refused", url, type(e).__name__, flush=True)
+        self.store.update(lambda s: s.__setitem__("started", True))
+
+    def follow(self, feed, theme, enough=1):
+        """Subscribe to a feed, unless it is mostly paid. None when a made feed gives too little."""
+        try: items = feed_items(bridge.fetch(feed) if bridge.ours(feed) else sources.fetch(feed)[0])
+        except Exception: items = []
+        if bridge.ours(feed) and len(items) < enough: return None
+        share, read = sources.paid_share([i[3] for i in items if i[3].startswith("http")])
+        if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
+        try: self.miniflux("POST", "/v1/feeds", {"feed_url": feed, "category_id": self.category(theme)})
+        except Exception: return {"result": "refused"}
+        self.store.update(lambda s: feed in s["removed"] and s["removed"].remove(feed))
+        return {"result": "added", "share": round(share * 100), "checked": bool(read)}
+
+    def add_source(self, address, theme="", selector=""):
+        """Follow a site: by its feed, else through RSS-Bridge, else by reading its page ourselves."""
+        url = str(address).strip()
+        if "://" not in url: url = "https://" + url
+        if theme not in self.themes(): theme = ""
+        if len(url) > 500 or not sources.public(url): return {"result": "private"}
+        if sources.known_paid(url): return {"result": "paid"}
+        if len(self.miniflux("GET", "/v1/feeds")) + len(self.s["pages"]) >= MAX_SOURCES: return {"result": "full"}
+        if selector:
+            url = self.landed(url)
+            try:
+                feed = bridge.css(url, selector)
+                links = [i[3] for i in feed_items(bridge.fetch(feed)) if i[3].startswith("http")]
+                feed = bridge.css(url, selector, content=bridge.content_of(sources.text_of(links[0])[0]))
+            except Exception:
+                return {"result": "selector"}
+            return self.follow(feed, theme) or {"result": "selector"}
+        try: feed, _ = sources.find_feed(url)
+        except Exception: feed = None
+        if feed: return self.follow(feed, theme)
+        special = bridge.detect(url)
+        said = self.follow(special, theme) if special else None
+        if said: return said
+        url = self.landed(url)
+        try: found = {u: a for u, a in sources.read_site(url, {}, 12).items() if a}
+        except Exception: found = {}
+        if len(found) < 3: return {"result": "nothing"}
+        share = sum(a["paid"] for a in found.values()) / len(found)
+        if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
+        try:
+            made = bridge.css(url, pattern=bridge.pattern_of(list(found)), content=bridge.content_of(sources.text_of(next(iter(found)))[0]))
+            said = self.follow(made, theme, 3)
+        except Exception:
+            said = None
+        if said: return said
+        if any(x["url"] == url for x in self.s["pages"]): return {"result": "refused"}
+        self.store.update(lambda s: (s["pages"].append({"url": url, "name": host_of(url), "theme": theme}), s["read"].update({url: found})))
+        return {"result": "added", "share": round(share * 100), "checked": True}
+
+    def landed(self, url):
+        """Where the address leads: RSS-Bridge does not follow every redirect."""
+        try: return sources.text_of(url)[1]
+        except Exception: return url
+
+    def remove_source(self, feed=None, page=None):
+        if page:
+            self.store.update(lambda s: (s.__setitem__("pages", [x for x in s["pages"] if x["url"] != page]), s["read"].pop(page, None)))
+            return True
+        found = next((f for f in self.miniflux("GET", "/v1/feeds") if str(f["id"]) == str(feed)), None)
+        if not found: return False
+        self.miniflux("DELETE", f"/v1/feeds/{found['id']}")
+        self.store.update(lambda s: s["removed"].append(found["feed_url"]))
+        return True
+
+    def vet(self):
+        """A source that is mostly paid goes."""
+        for f in self.miniflux("GET", "/v1/feeds"):
+            url = f["feed_url"]
+            if url.startswith(SEARCH): continue
+            entries = self.miniflux("GET", f"/v1/feeds/{f['id']}/entries?limit=10&order=published_at&direction=desc")["entries"]
+            read = [self.shared.paid.data["paid"].get(e["url"]) for e in entries]
+            read = [r for r in read if r is not None]
+            mostly = len(read) >= 4 and sum(read) / len(read) >= sources.PAID
+            if mostly or sources.known_paid(f["site_url"]) or sources.known_paid(url):
+                self.miniflux("DELETE", f"/v1/feeds/{f['id']}")
+                self.store.update(lambda s: s["removed"].append(url))
+                print("paid source removed", f["title"], flush=True)
+
+    # --- articles ---
+
+    def unwrap(self, entry):
+        """A search result as an article of its own site, without the engine's redirect."""
+        if not entry["feed"].get("feed_url", "").startswith(SEARCH): return entry
+        u = urllib.parse.urlsplit(entry["url"])
+        real = urllib.parse.parse_qs(u.query).get("url", [""])[0] if (u.hostname or "").endswith("bing.com") else entry["url"]
+        if not real.startswith(("http://", "https://")): real = entry["url"]
+        return {**entry, "url": real, "search": entry["feed"]["category"]["title"], "feed": {**entry["feed"], "title": host_of(real)}}
+
+    def page_entries(self):
+        """The articles of the sources without a feed, shaped like Miniflux's."""
+        out = []
+        for source in list(self.s["pages"]):
+            known = dict(self.s["read"].get(source["url"], {}))
+            try: found = sources.read_site(source["url"], known)
+            except Exception: found = known
+            self.store.update(lambda s: s["read"].update({source["url"]: found}))
+            for link, a in found.items():
+                if a and not a["paid"]:
+                    out.append({"url": a["url"], "title": a["title"], "content": html.escape(a["text"]), "links": a["links"],
+                                "published_at": datetime.fromtimestamp(a["at"], timezone.utc).isoformat(),
+                                "feed": {"title": source["name"], "feed_url": source["url"], "category": {"title": source["theme"] or "All"}}})
+        return out
+
+    def sort(self):
+        with self.sorting:
+            entries = self.miniflux("GET", "/v1/entries?limit=1000&order=published_at&direction=desc")["entries"]
+            entries = [self.unwrap(e) for e in entries + self.page_entries() if time.time() - when(e) < DAYS * 86400]
+            entries = [e for e in entries if not (e.get("search") and sources.known_paid(e["url"])) and not self.shared.is_paid(e["url"])]
+            entries = sorted({e["url"]: e for e in entries}.values(), key=when, reverse=True)
+            shared = self.shared
+            parsed = {e["url"]: words_of(e.get("content")) for e in entries}
+            new = [e for e in entries if e["url"] not in shared.vectors]
+            for e, v in zip(new, embed([f"{e['title']}. {parsed[e['url']][0][:400]}" for e in new])): shared.vectors[e["url"]] = v
+            for e, v in zip(new, embed([e["title"] for e in new])): shared.title_vectors[e["url"]] = v
+            wished = self.themes()
+            names = list(wished)
+            theme_vectors = embed([t["text"] for t in wished.values()])
+            broad = {i for i, n in enumerate(names) if wished[n].get("broad")}
+            narrow = [i for i in range(len(names)) if i not in broad]
+            out, stories = [], []
+            for e in entries:
+                v, tv = shared.vectors[e["url"]], shared.title_vectors[e["url"]]
+                sims = theme_vectors @ v
+                a = {"title": e["title"], "url": e["url"], "feed": e["feed"]["title"], "at": when(e), "search": e.get("search"),
+                     "links": e.get("links") or parsed[e["url"]][1], "img": picture_of(e)}
+                a["theme"], a["score"] = choose(e["feed"]["category"]["title"], e["title"].lower(), sims, names, wished, narrow, broad)
+                # the same story: close enough to the first article of an earlier group, within three days
+                for story, first_v, first_tv in stories:
+                    if abs(story[0]["at"] - a["at"]) < 3 * 86400 and float(first_v @ v) >= SAME_STORY and float(first_tv @ tv) >= SAME_TITLE:
+                        story.append(a); break
+                else:
+                    stories.append(([a], v, tv))
+                out.append(a)
+            for n, (story, _, _) in enumerate(stories):
+                for a in story: a["story"] = n
+            with self.lock:
+                self.articles, self.ready = out, True
+            shared.trim()
+            return out, theme_vectors
+
+    def prepare(self):
+        """Sort at once with what is known, then look for paid articles and sort again without them."""
+        self.pending += 1
+        try:
+            with self.preparing:
+                self.start()
+                out, _ = self.sort()
+                for tag in (None, *self.themes()): self.news(tag)       # asks for the pictures shown
+                if self.shared.mark_paid([a["url"] for a in out]):
+                    self.vet()
+                    self.sort()
+                    for tag in (None, *self.themes()): self.news(tag)
+        except Exception as e:
+            print("not sorted", self.person, type(e).__name__, str(e)[:200], flush=True)
+        finally:
+            self.pending -= 1
+
+    def prepare_behind(self):
+        threading.Thread(target=self.prepare, daemon=True).start()
+
+    # --- suggestions ---
+
+    def judge(self, url, theme_vectors, names, wished):
+        """The feed of a site if it is alive and free, with how much of it is on one's themes; else None."""
+        feed, _ = sources.find_feed(url)
+        if not feed: return None
+        items = feed_items(sources.fetch(feed)[0])
+        ages = [x for x in (age_days(i[2]) for i in items) if x is not None]
+        if len(items) < 3 or (ages and min(ages) > 60): return None
+        sims = embed([f"{t}. {d}" for t, d, _, _ in items]) @ theme_vectors.T
+        # an article is on a theme when it is close to it in meaning, or its title holds one of its words
+        on = np.array([[sims[k][i] >= ON_THEME or named(wished[n]["words"], items[k][0].lower()) for i, n in enumerate(names)]
+                       for k in range(len(items))])
+        if sources.paid_share([i[3] for i in items if i[3]][:6])[0] >= sources.PAID: return None
+        return {"feed": feed, "share": float(on.any(axis=1).mean()),
+                "theme": names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))], "titles": [t for t, _, _, _ in items[:3]]}
+
+    def followed_hosts(self):
+        feeds = self.miniflux("GET", "/v1/feeds")
+        hosts = {host_of(f["site_url"]) for f in feeds} | {host_of(f["feed_url"]) for f in feeds if not bridge.ours(f["feed_url"])}
+        return hosts | {host_of(x["url"]) for x in self.s["pages"]} | {host_of(u) for u in self.s["removed"]} | set(self.s["ignored"])
+
+    def discover(self):
+        """New suggestions: the catalog, and the sites the articles on one's themes link to."""
+        with self.lock: articles = list(self.articles)
+        wished = self.themes()
+        names = list(wished)
+        theme_vectors = embed([t["text"] for t in wished.values()])
+        known = self.followed_hosts()
+        cited, about = defaultdict(dict), defaultdict(lambda: defaultdict(int))
+        # Feeds often give a summary only: the whole text of the articles on one's themes has the links.
+        by_theme = defaultdict(list)
+        for a in sorted(articles, key=lambda a: -a["score"]):
+            if a["theme"] and not a["search"]: by_theme[a["theme"]].append(a)
+        for a in [a for best in by_theme.values() for a in best[:30] if a["url"] not in self.shared.links]:
+            try: self.shared.links[a["url"]] = words_of(sources.text_of(a["url"])[0])[1]
+            except Exception: self.shared.links[a["url"]] = []
+        for a in articles:
+            if not a["theme"]: continue
+            own = host_of(a["url"])
+            if a["search"] and own not in known: cited[own][a["url"]] = a["search"]; about[own][a["search"]] += 1
+            for link in a["links"] + self.shared.links.get(a["url"], []):
+                h = host_of(urllib.parse.urljoin(a["url"], link))
+                if h and h != own and h not in known and not any(h == i or h.endswith("." + i) for i in IGNORED):
+                    cited[h][a["url"]] = a["feed"]; about[h][a["theme"]] += 1
+        due = lambda key: time.time() - self.s["tested"].get(key, 0) > 7 * 86400
+        # The most cited candidates of every theme: the talkative themes do not take all the places.
+        queues = defaultdict(list)
+        for host, by in sorted(cited.items(), key=lambda c: (-len(set(c[1].values())), -len(c[1]))):
+            if due(host): queues[max(about[host], key=about[host].get)].append(host)
+        wanted = [(path_key(u), u, t) for u, t in catalog() if t in names and due(path_key(u)) and host_of(u) not in known]
+        wanted += [(h, f"https://{h}/", None) for hosts in queues.values() for h in hosts[:10]]
+        for key, url, theme in wanted:
+            if sources.known_paid(url): continue
+            try: found = self.judge(url, theme_vectors, names, wished)
+            except Exception: found = None
+            # a site picked by hand need not speak of its theme in every title; a cited one must
+            if found and (theme or found["share"] >= 0.3):
+                by = cited.get(host_of(url), {})
+                found.update(host=key, theme=theme or found["theme"], cited=len(by), by=sorted(set(by.values())),
+                             rank=found["share"] + math.log(1 + len(by) + 2 * len(set(by.values()))))
+                self.store.update(lambda s: s["proposals"].update({found["feed"]: found}))
+            self.store.update(lambda s: s["tested"].update({key: time.time()}))
+
+    def suggestions(self, feeds):
+        have = {f["feed_url"] for f in feeds} | set(self.s["removed"])
+        gone = set(self.s["ignored"])
+        return sorted((p for p in list(self.s["proposals"].values()) if p["feed"] not in have and p["host"] not in gone),
+                      key=lambda p: -p["rank"])
+
+    def answer_offer(self, feed, action):
+        """Only what was proposed can be added or set aside from here."""
+        p = self.s["proposals"].get(feed)
+        if not p: return {"result": "refused"}
+        if action == "ignore":
+            self.store.update(lambda s: s["ignored"].append(p["host"]))
+            return {"result": "ignored"}
+        said = self.add_source(p["feed"], p["theme"])
+        if said["result"] in ("added", "paid"): self.store.update(lambda s: s["proposals"].pop(p["feed"], None))
+        return said
+
+    # --- what the app shows ---
+
+    def news(self, tag=None):
+        """The stories told by several sources first, then the rest, one tag after the other."""
+        with self.lock: articles, ready = list(self.articles), self.ready
+        names = list(self.themes())
+        if tag not in names: tag = None
+        now = time.time()
+        stories = defaultdict(list)
+        for a in articles: stories[a["story"]].append(a)
+        rank = lambda a: a["score"] - 0.12 * (now - a["at"]) / 86400
+        mine = [s for s in stories.values() if tag is None or any(a["theme"] == tag for a in s)]
+        outlets = lambda s: {a["feed"] for a in s}
+
+        def shown(s):
+            first = max(s, key=rank)
+            others = [a for a in s if a is not first][:3]
+            pictures.want(first, others)
+            brief = lambda a: {"title": a["title"], "url": a["url"], "source": a["feed"], "site": site_of(a["url"])}
+            return {**brief(first), "at": int(first["at"]), "theme": first["theme"], "count": len(outlets(s)),
+                    "image": pictures.have(first["url"]), "others": [brief(a) for a in others]}
+
+        top = sorted((s for s in mine if len(outlets(s)) > 1 and now - max(a["at"] for a in s) < 2 * 86400),
+                     key=lambda s: (-len(outlets(s)), -max(a["at"] for a in s)))[:5]
+        queues, per_feed, picks = defaultdict(list), defaultdict(int), []
+        for s in sorted(mine, key=lambda s: -max(map(rank, s))):
+            first = max(s, key=rank)
+            theme = tag or first["theme"]
+            if s not in top and theme and now - first["at"] < 7 * 86400: queues[theme].append(s)
+        wanted = [t for t in names if t in queues]
+        while len(picks) < 40 and any(queues[t] for t in wanted):
+            for t in wanted:
+                while queues[t]:
+                    s = queues[t].pop(0)
+                    feed = max(s, key=rank)["feed"]
+                    if per_feed[feed] >= 5: continue
+                    per_feed[feed] += 1
+                    picks.append(shown(s))
+                    break
+                if len(picks) >= 40: break
+        count = defaultdict(int)
+        for a in articles: count[a["theme"]] += 1
+        return {"ready": ready, "busy": self.pending > 0, "tag": tag, "tags": [{"name": n, "count": count[n]} for n in names],
+                "top": [shown(s) for s in top], "items": picks}
+
+    def sources_view(self):
+        """For each theme: what is followed, then what is suggested."""
+        with self.lock: articles = list(self.articles)
+        count = defaultdict(int)
+        for a in articles: count[a["feed"]] += 1
+        feeds = self.miniflux("GET", "/v1/feeds")
+        names = list(self.themes())
+        followed = [{"theme": f["category"]["title"], "feed": f["id"], "name": f["title"], "site": f["site_url"],
+                     "count": count[f["title"]], "bridge": bridge.ours(f["feed_url"]), "error": bool(f["parsing_error_count"])}
+                    for f in feeds if not f["feed_url"].startswith(SEARCH)]
+        followed += [{"theme": x["theme"], "page": x["url"], "name": x["name"], "site": x["url"], "count": count[x["name"]]} for x in self.s["pages"]]
+        offers = self.suggestions(feeds)
+        groups = []
+        for name in [*names, ""]:
+            mine = [{k: v for k, v in f.items() if k != "theme"} for f in followed if (f["theme"] if f["theme"] in names else "") == name]
+            proposed = [{"feed": p["feed"], "host": p["host"], "share": round(100 * p["share"]), "by": p["by"], "titles": p["titles"]}
+                        for p in offers if p["theme"] == name][:5]
+            if mine or proposed:
+                groups.append({"theme": name, "followed": sorted(mine, key=lambda f: f["name"].lower()), "offers": proposed})
+        return {"busy": self.pending > 0, "themes": names, "groups": groups}
+
+
+def choose(own, title, sims, names, wished, narrow, broad):
+    """An article's theme and how much it counts. The feed's own theme, else one whose words the title
+    holds, else the closest in meaning. A broad theme (its feeds speak of everything in tech) takes
+    only what no precise one claims."""
+    worded = [i for i in narrow if named(wished[names[i]]["words"], title)]
+    best = max(narrow, key=lambda i: sims[i]) if narrow else int(np.argmax(sims))
+    if own in names and names.index(own) not in broad: return own, max(float(sims[names.index(own)]), 0.45)
+    if worded: return names[max(worded, key=lambda i: sims[i])], max(float(sims[worded].max()), 0.5)
+    if sims[best] >= ON_THEME: return names[best], float(sims[best])
+    if own in names: return own, max(float(sims[names.index(own)]), 0.45)
+    if broad:
+        top = max(broad, key=lambda i: sims[i])
+        if sims[top] >= ON_THEME: return names[top], float(sims[top])
+    return None, float(sims[best])
