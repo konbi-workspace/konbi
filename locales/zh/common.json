@@ -220,6 +220,7 @@
     "show_more": "更多",
     "show_fewer": "收起",
     "mail": "邮件",
+    "sides": "Spaces",
     "nav_label": "导航",
     "add_app": "应用",
     "shared": "共享",
@@ -4144,7 +4145,8 @@
       "manage": "管理规则",
       "senders_count": "{count, plural, other {# 个发件人}}",
       "cross_account": "请选择同一账户中的邮件",
-      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置",
+      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置"
+,
       "loading": "正在加载规则…",
       "load_failed": "无法加载规则",
       "none": "暂无规则",

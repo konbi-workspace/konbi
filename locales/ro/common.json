@@ -225,6 +225,7 @@
     "folder_options": "Opțiuni pentru {name}",
     "unread_filter": "Afișează doar necitite ({count})",
     "mail": "E-mail",
+    "sides": "Spaces",
     "nav_label": "Navigare",
     "add_app": "Aplicații",
     "scheduled": "Programat",
@@ -4144,7 +4145,8 @@
       "manage": "Gestionați regulile",
       "senders_count": "{count, plural, one {# expeditor} few {# expeditori} other {# de expeditori}}",
       "cross_account": "Selectați mesaje dintr-un singur cont",
-      "opaque_hint": "Filtrele dvs. au fost editate manual. Deschideți setările filtrelor",
+      "opaque_hint": "Filtrele dvs. au fost editate manual. Deschideți setările filtrelor"
+,
       "loading": "Se încarcă regulile…",
       "load_failed": "Regulile nu au putut fi încărcate",
       "none": "Nicio regulă încă",

@@ -225,6 +225,7 @@
     "folder_options": "Options for {name}",
     "unread_filter": "Show unread only ({count})",
     "mail": "Mail",
+    "sides": "Spaces",
     "nav_label": "Navigation",
     "add_app": "Apps",
     "scheduled": "Scheduled",

@@ -220,6 +220,7 @@
     "show_more": "Vairāk",
     "show_fewer": "Mazāk",
     "mail": "Pasts",
+    "sides": "Spaces",
     "nav_label": "Navigācija",
     "add_app": "Lietotnes",
     "shared": "Koplietots",
@@ -4144,7 +4145,8 @@
       "manage": "Pārvaldīt noteikumus",
       "senders_count": "{count, plural, zero {# sūtītājiem} one {# sūtītāja} other {# sūtītājiem}}",
       "cross_account": "Izvēlieties vēstules no viena konta",
-      "opaque_hint": "Jūsu filtri ir rediģēti manuāli. Atveriet filtru iestatījumus",
+      "opaque_hint": "Jūsu filtri ir rediģēti manuāli. Atveriet filtru iestatījumus"
+,
       "loading": "Ielādē kārtulas…",
       "load_failed": "Neizdevās ielādēt kārtulas",
       "none": "Vēl nav kārtulu",

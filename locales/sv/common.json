@@ -225,6 +225,7 @@
     "folder_options": "Alternativ för {name}",
     "unread_filter": "Visa endast olästa ({count})",
     "mail": "E-post",
+    "sides": "Spaces",
     "nav_label": "Navigering",
     "add_app": "Appar",
     "scheduled": "Schemalagt",

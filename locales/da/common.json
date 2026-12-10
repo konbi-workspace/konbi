@@ -225,6 +225,7 @@
     "folder_options": "Indstillinger for {name}",
     "unread_filter": "Vis kun ulæste ({count})",
     "mail": "Mail",
+    "sides": "Spaces",
     "nav_label": "Navigation",
     "add_app": "Apps",
     "scheduled": "Planlagt",
@@ -4144,7 +4145,8 @@
       "manage": "Administrer regler",
       "senders_count": "{count, plural, one {# afsender} other {# afsendere}}",
       "cross_account": "Vælg beskeder fra én konto",
-      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne",
+      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne"
+,
       "loading": "Indlæser regler…",
       "load_failed": "Reglerne kunne ikke indlæses",
       "none": "Ingen regler endnu",

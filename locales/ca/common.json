@@ -225,6 +225,7 @@
     "folder_options": "Opcions de {name}",
     "unread_filter": "Mostra només els no llegits ({count})",
     "mail": "Correu",
+    "sides": "Spaces",
     "nav_label": "Navegació",
     "add_app": "Aplicacions",
     "scheduled": "Programats",
@@ -4144,7 +4145,8 @@
       "manage": "Gestiona les regles",
       "senders_count": "{count, plural, one {# remitent} other {# remitents}}",
       "cross_account": "Selecciona missatges d'un sol compte",
-      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres",
+      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres"
+,
       "loading": "S'estan carregant les regles…",
       "load_failed": "No s'han pogut carregar les regles",
       "none": "Encara no hi ha regles",

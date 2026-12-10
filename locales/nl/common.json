@@ -220,6 +220,7 @@
     "show_more": "Meer",
     "show_fewer": "Minder",
     "mail": "E-mail",
+    "sides": "Spaces",
     "nav_label": "Navigatie",
     "add_app": "Apps",
     "shared": "Gedeeld",
@@ -4144,7 +4145,8 @@
       "manage": "Regels beheren",
       "senders_count": "{count, plural, one {# afzender} other {# afzenders}}",
       "cross_account": "Selecteer berichten uit één account",
-      "opaque_hint": "Je filters zijn met de hand bewerkt. Open de filterinstellingen",
+      "opaque_hint": "Je filters zijn met de hand bewerkt. Open de filterinstellingen"
+,
       "loading": "Regels laden…",
       "load_failed": "De regels konden niet worden geladen",
       "none": "Nog geen regels",

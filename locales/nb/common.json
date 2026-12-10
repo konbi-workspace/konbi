@@ -225,6 +225,7 @@
     "folder_options": "Alternativer for {name}",
     "unread_filter": "Vis bare uleste ({count})",
     "mail": "E-post",
+    "sides": "Spaces",
     "nav_label": "Navigasjon",
     "add_app": "Apper",
     "scheduled": "Planlagt",
@@ -4144,7 +4145,8 @@
       "manage": "Administrer regler",
       "senders_count": "{count, plural, one {# avsender} other {# avsendere}}",
       "cross_account": "Velg meldinger fra én konto",
-      "opaque_hint": "Filtrene dine er redigert for hånd. Åpne filterinnstillingene",
+      "opaque_hint": "Filtrene dine er redigert for hånd. Åpne filterinnstillingene"
+,
       "loading": "Laster inn regler…",
       "load_failed": "Kunne ikke laste inn reglene",
       "none": "Ingen regler ennå",

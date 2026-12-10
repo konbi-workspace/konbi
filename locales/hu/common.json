@@ -225,6 +225,7 @@
     "folder_options": "{name} beállításai",
     "unread_filter": "Csak az olvasatlanok ({count})",
     "mail": "Levelek",
+    "sides": "Spaces",
     "nav_label": "Navigáció",
     "add_app": "Alkalmazások",
     "scheduled": "Ütemezett",
@@ -4144,7 +4145,8 @@
       "manage": "Szabályok kezelése",
       "senders_count": "{count, plural, one {# feladó} other {# feladó}}",
       "cross_account": "Egyetlen fiók üzeneteit válaszd ki",
-      "opaque_hint": "A szűrőidet kézzel szerkesztették. Nyisd meg a szűrőbeállításokat",
+      "opaque_hint": "A szűrőidet kézzel szerkesztették. Nyisd meg a szűrőbeállításokat"
+,
       "loading": "Szabályok betöltése…",
       "load_failed": "Nem sikerült betölteni a szabályokat",
       "none": "Még nincsenek szabályok",

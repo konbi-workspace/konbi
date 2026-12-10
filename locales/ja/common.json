@@ -220,6 +220,7 @@
     "show_more": "もっと見る",
     "show_fewer": "折りたたむ",
     "mail": "メール",
+    "sides": "Spaces",
     "nav_label": "ナビゲーション",
     "add_app": "アプリ",
     "shared": "共有",
@@ -4144,7 +4145,8 @@
       "manage": "ルールを管理",
       "senders_count": "{count, plural, other {送信者 # 人}}",
       "cross_account": "1 つのアカウントのメールを選択してください",
-      "opaque_hint": "フィルターは手動で編集されています。フィルター設定を開いてください",
+      "opaque_hint": "フィルターは手動で編集されています。フィルター設定を開いてください"
+,
       "loading": "ルールを読み込み中…",
       "load_failed": "ルールを読み込めませんでした",
       "none": "ルールはまだありません",

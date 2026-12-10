@@ -220,6 +220,7 @@
     "show_more": "Mais",
     "show_fewer": "Menos",
     "mail": "E-mail",
+    "sides": "Spaces",
     "nav_label": "Navegação",
     "add_app": "Apps",
     "shared": "Compartilhado",
@@ -4144,7 +4145,8 @@
       "manage": "Gerenciar regras",
       "senders_count": "{count, plural, one {# remetente} other {# remetentes}}",
       "cross_account": "Selecione mensagens de uma única conta",
-      "opaque_hint": "Seus filtros foram editados manualmente. Abra as configurações de filtros",
+      "opaque_hint": "Seus filtros foram editados manualmente. Abra as configurações de filtros"
+,
       "loading": "Carregando regras…",
       "load_failed": "Não foi possível carregar as regras",
       "none": "Ainda não há regras",

@@ -380,6 +380,7 @@
     "folder_options": "ตัวเลือกสำหรับ {name}",
     "unread_filter": "แสดงเฉพาะที่ยังไม่อ่าน ({count})",
     "mail": "จดหมาย",
+    "sides": "Spaces",
     "nav_label": "การนำทาง",
     "add_app": "แอปพลิเคชัน",
     "scheduled": "กำหนดเวลาส่ง",

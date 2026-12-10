@@ -225,6 +225,7 @@
     "folder_options": "{name} 的選項",
     "unread_filter": "只顯示未讀（{count}）",
     "mail": "郵件",
+    "sides": "Spaces",
     "nav_label": "導覽",
     "add_app": "應用程式",
     "scheduled": "排程寄送",
@@ -4144,7 +4145,8 @@
       "manage": "管理規則",
       "senders_count": "{count, plural, other {# 位寄件者}}",
       "cross_account": "請選取同一個帳號中的郵件",
-      "opaque_hint": "你的篩選規則曾被手動編輯。請開啟篩選規則設定",
+      "opaque_hint": "你的篩選規則曾被手動編輯。請開啟篩選規則設定"
+,
       "loading": "正在載入規則…",
       "load_failed": "無法載入規則",
       "none": "尚無規則",

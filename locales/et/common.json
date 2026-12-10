@@ -225,6 +225,7 @@
     "folder_options": "{name}: valikud",
     "unread_filter": "Näita ainult lugemata ({count})",
     "mail": "Kirjad",
+    "sides": "Spaces",
     "nav_label": "Navigeerimine",
     "add_app": "Rakendused",
     "scheduled": "Ajastatud",

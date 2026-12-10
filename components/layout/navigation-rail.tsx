@@ -33,6 +33,9 @@ import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
+import { WorkspaceMenu } from "@/components/layout/workspace-menu";
+import { sidesPresent, workspaceOf, workspaceOnScreen, type Workspace } from "@/lib/workspaces";
+import { useWorkspaceStore } from "@/stores/workspace-store";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
@@ -308,9 +311,16 @@ export function NavigationRail({
   const tasksAppHidden = !supportsCalendar || !calendarEnabled || !tasksPolicyEnabled || !enableCalendarTasks || !showTasksApp;
   // Operator-provided apps (#931) plus the user's own; the gate above only
   // removes the user's, so a pinned set still shows when custom apps are off.
-  const visibleSidebarApps = useResolvedSidebarApps();
+  const resolvedSidebarApps = useResolvedSidebarApps();
   // Pages plugins added (api.ui.setPages); listed after the built-in apps.
-  const pluginPages = usePluginPages();
+  const allPluginPages = usePluginPages();
+  // konbi: CORE and SECU (lib/workspaces.ts). With nothing on SECU the rail is as before.
+  const sides = sidesPresent(allPluginPages);
+  const hasSides = sides.length > 1;
+  const storedSide = useWorkspaceStore((s) => s.side);
+  const side: Workspace = hasSides && sides.includes(storedSide) ? storedSide : 'core';
+  const pluginPages = allPluginPages.filter((p) => workspaceOf(p) === side);
+  const visibleSidebarApps = side === 'core' ? resolvedSidebarApps : [];
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
@@ -365,7 +375,45 @@ export function NavigationRail({
     ? activeItemId === 'settings'
     : !activeAppId && pathname.startsWith("/settings");
 
-  const visibleItems = navItems.filter((item) => !item.hidden);
+  const visibleItems = side === 'core' ? navItems.filter((item) => !item.hidden) : [];
+
+  // konbi: the side follows the screen; Settings and Admin keep the one left.
+  const screenSide = workspaceOnScreen(pathname, allPluginPages.find((p) => isPluginPageActive(pathname, p)));
+  useEffect(() => {
+    if (screenSide) useWorkspaceStore.getState().show(screenSide);
+  }, [screenSide, pathname]);
+
+  // A side opens on its first screen: Mail for CORE, its first app for SECU.
+  const switchSide = (next: Workspace) => {
+    const page = allPluginPages.find((p) => workspaceOf(p) === next);
+    const href = next === 'core' ? "/" : page ? pluginPageHref(page) : null;
+    if (!href) return;
+    useWorkspaceStore.getState().show(next);
+    if (activeAppId) onCloseInlineApp?.();
+    router.push(href as never);
+  };
+
+  // Through the Settings entry's own handling: a leave guard, the host's panel, an open app.
+  const openSettings = () => {
+    let handled = false;
+    handleNavClick('settings')({ preventDefault: () => { handled = true; } } as React.MouseEvent);
+    if (!handled) router.push("/settings" as never);
+  };
+
+  const sideMenu = (className: string, iconClassName: string, caption?: boolean) => (
+    <WorkspaceMenu
+      sides={sides}
+      side={side}
+      onSwitch={switchSide}
+      onSettings={openSettings}
+      label={t("sides")}
+      settingsLabel={t("settings")}
+      active={isSettingsActive}
+      className={className}
+      iconClassName={iconClassName}
+      caption={caption}
+    />
+  );
 
   // Leave the next page load's skeleton a note of what this rail shows
   // (lib/boot-skeleton/hints.ts). Only once a session is up: before that the
@@ -595,7 +643,8 @@ export function NavigationRail({
 
         </div>
 
-        {/* Settings */}
+        {/* Settings, or the list of sides with Settings in it (konbi) */}
+        {hasSides ? sideMenu("flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]", "w-5 h-5", true) : (
         <Link
           prefetch={prefetchLinks}
           href="/settings"
@@ -618,6 +667,7 @@ export function NavigationRail({
           </div>
           <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("settings")}</span>
         </Link>
+        )}
       </nav>
     );
   }
@@ -658,7 +708,7 @@ export function NavigationRail({
         role="navigation"
         aria-label={t("nav_label")}
       >
-        {composeOnRail && (
+        {composeOnRail && side === 'core' && (
           <>
             <button
               type="button"
@@ -841,7 +891,7 @@ export function NavigationRail({
         })}
 
         {/* Manage apps button */}
-        {sidebarAppsEnabled && onManageApps && (
+        {sidebarAppsEnabled && onManageApps && side === 'core' && (
           <button
             onClick={onManageApps}
             className={cn(
@@ -905,8 +955,8 @@ export function NavigationRail({
           </button>
         )}
 
+        {hasSides ? sideMenu("flex items-center justify-center w-10 h-10 rounded-md transition-colors hover:bg-muted", "w-[18px] h-[18px]") : (
         <Link
-
           prefetch={prefetchLinks}
           href="/settings"
           onClick={handleNavClick('settings')}
@@ -922,6 +972,7 @@ export function NavigationRail({
         >
           <Settings className="w-[18px] h-[18px]" />
         </Link>
+        )}
 
         <div className="w-8 border-t" style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }} />
 
