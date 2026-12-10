@@ -111,13 +111,14 @@ class Test(unittest.TestCase):
         self.assertEqual(self.api(bo, "GET", "/me")[0], 403)
 
     def test_the_interface_is_made_once_then_kept_up_to_date(self):
-        self.portal.ensure_interface("mail.example.test:51820", ["9.9.9.9"])
+        self.portal.ensure_interface("mail.example.test:51820")
         self.assertEqual((self.portal.interface["Identifier"], self.portal.interface["PeerDefAllowedIPs"]), ("wg0", ["0.0.0.0/0", "::/0"]))
+        self.assertEqual(self.portal.interface["PeerDefDns"], ["10.13.13.1"])
         self.assertNotIn("TotalPeers", self.portal.interface)
         self.portal.calls.clear()
-        self.portal.ensure_interface("mail.example.test:51820", ["9.9.9.9"])
+        self.portal.ensure_interface("mail.example.test:51820")
         self.assertEqual(self.portal.calls, [("GET", "/interface/all")])
-        self.portal.ensure_interface("other.example.test:51820", ["9.9.9.9"])
+        self.portal.ensure_interface("other.example.test:51820")
         self.assertEqual(self.portal.calls[-1], ("PUT", "/interface/by-id/wg0"))
 
 if __name__ == "__main__":

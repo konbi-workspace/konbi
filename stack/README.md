@@ -429,6 +429,8 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **To open:** UDP 51820 (`VPN_PORT`), nothing else. Devices connect to `mail.<domain>` (`VPN_ENDPOINT`).
 - **Who:** the team's group. Who leaves it is cut off within a minute. Members of `lldap_admin` see and remove
   everyone's devices. `seed-lldap.py` makes the read-only account `konbi-vpn`.
+- **Names:** devices ask `10.13.13.1`, passed to the server's own resolver (`unbound`), or to `VPN_DNS`. Test a
+  public resolver from the server first: Quad9 refused ours.
 - **What passes** (`vpn/firewall.sh`): the internet only. Not the stack or any private network, not other
   devices, not other mail servers (port 25). IPv6 is taken into the tunnel and refused there.
 - **Abuse:** the traffic leaves with the mail server's address; a misuse of it can cost the mail its reputation.

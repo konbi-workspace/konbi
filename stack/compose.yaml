@@ -407,6 +407,7 @@ services:
       VPN_ADMIN_PASSWORD: ${VPN_ADMIN_PASSWORD}
       VPN_API_TOKEN: ${VPN_API_TOKEN}
       VPN_DB_PASSPHRASE: ${VPN_DB_PASSPHRASE}
+      VPN_DNS: ${VPN_DNS:-172.17.0.1}                           # where devices' names are asked
     cap_add: [NET_ADMIN]
     sysctls:
       net.ipv4.ip_forward: 1
@@ -435,7 +436,6 @@ services:
       VPN_API_TOKEN: ${VPN_API_TOKEN}
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}
       VPN_ENDPOINT: ${VPN_ENDPOINT:-mail.${BASE_DOMAIN}:${VPN_PORT:-51820}}   # what devices connect to
-      VPN_DNS: ${VPN_DNS:-9.9.9.9}                              # the resolver devices use
     volumes:
       - vpn-service-state:/state
     networks: [default, vpn]

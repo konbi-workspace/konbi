@@ -20,6 +20,7 @@ MEMBER_CACHE = 30              # seconds
 MAX_DEVICES = 10               # a person's
 NETWORKS = ["10.13.13.0/24", "fd0d:1313::/64"]
 INTERFACE = "wg0"
+DNS = ["10.13.13.1"]          # the tunnel's own address: vpn/firewall.sh passes it to a resolver
 
 
 class Refused(Exception):
@@ -75,9 +76,9 @@ class Portal:
     def config(self, identifier): return self.call("GET", "/provisioning/data/peer-config?PeerId=" + urllib.parse.quote(identifier, safe=""), raw=True).decode()
     def qr(self, identifier): return self.call("GET", "/provisioning/data/peer-qr?PeerId=" + urllib.parse.quote(identifier, safe=""), raw=True)
 
-    def ensure_interface(self, endpoint, dns):
+    def ensure_interface(self, endpoint):
         """Create wg0 the first time; later, only keep what new devices are given."""
-        wanted = {"PeerDefEndpoint": endpoint, "PeerDefDns": dns, "PeerDefNetwork": NETWORKS,
+        wanted = {"PeerDefEndpoint": endpoint, "PeerDefDns": DNS, "PeerDefNetwork": NETWORKS,
                   "PeerDefAllowedIPs": ["0.0.0.0/0", "::/0"], "PeerDefPersistentKeepalive": 25, "PeerDefMtu": 1380, "Mtu": 1380}
         found = next((i for i in self.call("GET", "/interface/all") or [] if i["Identifier"] == INTERFACE), None)
         if found and all(found.get(k) == v for k, v in wanted.items()): return
@@ -293,11 +294,11 @@ class Directory:
         return found[0][0] if len(found) == 1 else ""
 
 
-def prepare(portal, endpoint, dns):
+def prepare(portal, endpoint):
     """The interface, as soon as WG Portal answers; checked again every hour."""
     while True:
         try:
-            portal.ensure_interface(endpoint, dns)
+            portal.ensure_interface(endpoint)
             time.sleep(3600)
         except Exception as e:
             print(f"vpn: interface not ready: {type(e).__name__} {str(e)[:200]}", flush=True)
@@ -310,8 +311,7 @@ def main():
     if len(secret) < 32 or len(token) < 32: raise SystemExit("VPN_PROVISION_SECRET and VPN_API_TOKEN (32 characters or more) are required")
     portal = Portal(os.environ.get("PORTAL_URL", "http://wg-portal:8888"), token)
     vpn = Vpn(portal, State(os.path.join(os.environ.get("STATE_DIR", "/state"), "vpn.json")), Directory())
-    dns = [d.strip() for d in os.environ.get("VPN_DNS", "9.9.9.9").split(",") if d.strip()]
-    threading.Thread(target=prepare, args=(portal, os.environ["VPN_ENDPOINT"], dns), daemon=True).start()
+    threading.Thread(target=prepare, args=(portal, os.environ["VPN_ENDPOINT"]), daemon=True).start()
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(vpn, secret, os.environ.get("VPN_ORIGIN", "http://vpn-service:8000")))
     threading.Thread(target=provision.serve_forever, daemon=True).start()
     print("vpn-service: API on 8000, provisioning on 8001", flush=True)
