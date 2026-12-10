@@ -442,6 +442,29 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Backups (SECU)
+
+Zerobyte (`zerobyte`, Restic) sends an encrypted copy of the server somewhere else, and the
+**Backups** app of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
+Administrators (`lldap_admin`) only: the others don't see the app.
+
+- **What is sent:** the nightly export of `scripts/backup.sh` (BACKUP.md), mounted read only in
+  Zerobyte: mail, Drive, Photos, databases, settings and secrets. Run `sudo scripts/prepare-backup.sh`
+  once on the server, or there is nothing to send (the app says so).
+- **Where:** one destination, SFTP (the app shows this server's key to add there, and the
+  destination's fingerprint to check) or S3-compatible storage.
+- **When:** daily, 04:00 UTC by default, after the export of 03:00; 7 daily, 4 weekly and 6 monthly
+  backups are kept.
+- **Recovery key:** download it from the app and keep it away from the server. Without it, nobody can
+  read the backups of a lost server.
+- **Looking inside:** browse a backup and download a file (25 MB at most). An administrator can
+  thereby read anyone's files. Restoring the whole server: BACKUP.md.
+- Zerobyte has no public page: `backup-service` makes its one account and closes sign-up.
+  `BACKUP_APP_SECRET` encrypts its settings: never change it.
+- A server that can write to its backups can also destroy them if it is broken into. Keep a second
+  copy it can't write to: a backup server that fetches the export (BACKUP.md), or a destination with
+  append-only or object-lock storage.
+
 ## Photos without a public address
 
 `PHOTOS_URL=http://immich-server:2283` and `PHOTOS_SITE=http://photos.invalid` in `.env` keep Photos inside the

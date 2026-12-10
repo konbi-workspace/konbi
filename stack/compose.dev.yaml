@@ -20,6 +20,8 @@ services:
     build: ./vault-service
   vpn-service:
     build: ./vpn-service
+  backup-service:
+    build: ./backup-service
   sftpgo-hooks:
     build: ./sftpgo-hooks
     environment:

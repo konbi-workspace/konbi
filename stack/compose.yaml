@@ -97,12 +97,13 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
+      BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -456,7 +457,45 @@ services:
     depends_on: [lldap, wg-portal]
     mem_limit: 128m
 
+  # SECU's backups (README, "Backups"): Zerobyte keeps them (Restic, encrypted) to a destination
+  # elsewhere. It has no public page: backup-service sets it up and drives it, for administrators.
+  # What it sends is the nightly export (BACKUP.md), read only: the same files a backup server
+  # fetches. Its network holds backup-service and nothing else of the stack.
+  zerobyte:
+    logging: *logs
+    image: ghcr.io/nicotsx/zerobyte:v0.45.0
+    restart: unless-stopped
+    environment:
+      APP_SECRET: ${BACKUP_APP_SECRET}                          # encrypts its settings: never change it
+      BASE_URL: http://zerobyte:4096
+    volumes:
+      - backup-zerobyte-data:/var/lib/zerobyte
+      - ${BACKUP_EXPORT:-/srv/backup}/ram:/export/ram:ro        # databases, small volumes, settings
+      - ${BACKUP_EXPORT:-/srv/backup}/stalwart:/export/stalwart:ro   # mail
+      - immich-data:/export/files/immich-data:ro
+      - sftpgo-data:/export/files/sftpgo-data:ro
+    networks: [backups]
+    mem_limit: 768m
+
+  backup-service:
+    logging: *logs
+    image: konbi-backup-service:1.0.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-backups,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_BACKUP_PASSWORD}
+      BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}
+      BACKUP_ZEROBYTE_PASSWORD: ${BACKUP_ZEROBYTE_PASSWORD}      # its one account, made by this service
+    volumes:
+      - backup-service-state:/state
+      - ${BACKUP_EXPORT:-/srv/backup}/ram:/export-status:ro      # only STATUS is readable to it
+    networks: [default, backups]
+    depends_on: [lldap, zerobyte]
+    mem_limit: 128m
+
 networks:
+  backups:                         # zerobyte and backup-service; out to the destination
   vpn:                             # wg-portal, vpn-service and lldap
   vault:
     internal: true
@@ -484,3 +523,5 @@ volumes:
   vpn-service-state:
   vpn-adguard-conf:      # not "adguard-conf": the mail server still has one from an earlier try
   vpn-adguard-work:
+  backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
+  backup-service-state:

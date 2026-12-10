@@ -13,7 +13,7 @@ the Restic repository encrypted.
 | `files/sftpgo-data/` | Drive files | Read-only bind mount of the live volume; no second copy |
 | `stalwart/` | Stalwart RocksDB store | `.sst` and `.blob` files are hard linked; changing files are copied. A temporary check copy/export uses scratch space on the application server and is removed afterward. |
 | `ram/db/immich.sql` | PostgreSQL `pg_dumpall` | tmpfs (memory) |
-| `ram/volumes/` | Small volumes (among them Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP and SFTPGo | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
+| `ram/volumes/` | Small volumes (among them Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
 | `ram/stack/` | Deployed configuration, `.env`, secrets and Stalwart config | tmpfs; plugin ZIPs excluded because they are currently built separately |
 | `ram/STATUS` | Last run result and UTC timestamp, or failure reason | tmpfs |
 
@@ -22,6 +22,18 @@ run. The Photos and Drive data are exposed read-only in place, so a second copy 
 application server. Stalwart's check uses hard links for immutable files and temporary disk space
 for changing files and the export; this space is cleaned up after the check. Nothing is stopped
 during the backup.
+
+## From the server itself (the Backups app)
+
+The stack also runs Zerobyte, driven from the webmail (README, "Backups"): it **sends** the same
+export, encrypted, to an SFTP server or an S3 storage. It needs the application server prepared as
+below (the export), but no backup server fetching it. The two ways can be used together, and should:
+a copy that is fetched can't be destroyed from this server.
+
+To restore from it, on any machine with Restic: the repository is the destination's folder or bucket,
+the password is the recovery key downloaded in the app. `restic -r <repository> restore latest
+--target <folder>` gives `export/ram`, `export/files` and `export/stalwart`, the same tree as
+`/srv/backup`: continue with "Restore outline".
 
 ## Configure the application server
 

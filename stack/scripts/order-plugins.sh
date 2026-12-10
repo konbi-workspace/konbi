@@ -5,7 +5,7 @@
 # Usage: scripts/order-plugins.sh [ids...]   (default: drive photos)
 set -e
 cd "$(dirname "$0")/.."
-ORDER="${*:-drive photos vault vpn}"
+ORDER="${*:-drive photos vault vpn backup}"
 docker compose exec -T -e ORDER="$ORDER" bulwark node -e '
 const fs = require("fs"); const f = "/app/data/admin/plugins/registry.json";
 const r = JSON.parse(fs.readFileSync(f, "utf8")); const want = process.env.ORDER.split(/\s+/);

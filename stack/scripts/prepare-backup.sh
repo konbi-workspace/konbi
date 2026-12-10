@@ -29,7 +29,7 @@ chmod 644 /etc/ssh/authorized_keys.konbi-backup
 sed -i '/^# konbi-backup begin/,/^# konbi-backup end/d' /etc/fstab
 cat >> /etc/fstab <<EOF
 # konbi-backup begin
-tmpfs /srv/backup/ram tmpfs size=512m,mode=0755,nodev,nosuid,noexec,nofail 0 0
+tmpfs /srv/backup/ram tmpfs size=512m,mode=0755,nodev,nosuid,noexec,nofail,x-systemd.before=docker.service 0 0
 /var/lib/docker/volumes/${project}_immich-data/_data /srv/backup/files/immich-data none bind,ro,nofail 0 0
 /var/lib/docker/volumes/${project}_sftpgo-data/_data /srv/backup/files/sftpgo-data none bind,ro,nofail 0 0
 # konbi-backup end
