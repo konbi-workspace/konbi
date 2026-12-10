@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -41,7 +41,7 @@ mv "$RAM/db/immich.sql.tmp" "$RAM/db/immich.sql"
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    [ "$v" = syncthing-config ] && continue      # a server not yet updated to Drive's Sync has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state) continue;; esac   # a server not yet updated to Sync or the Vault has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -49,12 +49,15 @@ for v in $SMALL; do
     authelia-data) extra="--exclude=/db.sqlite3*";;
     lldap-data) extra="--exclude=/users.db*";;
     sftpgo-home) extra="--exclude=/sftpgo.db*";;
+    vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     syncthing-config) extra="--exclude=/config/index-v2";;      # Syncthing's index: rebuilt by a rescan; its key, certificate and config.xml are what a restore needs
   esac
   # shellcheck disable=SC2086
   rsync -a --delete $extra "$VOL/${PROJECT}_$v/_data/" "$RAM/volumes/$v/" || fail "rsync $v (or memory full)"
 done
-for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db; do
+VAULT_DB=
+[ -f "$VOL/${PROJECT}_vaultwarden-data/_data/db.sqlite3" ] && VAULT_DB=vaultwarden-data/db.sqlite3
+for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB; do
   src="$VOL/${PROJECT}_${db%%/*}/_data/${db#*/}"
   [ -f "$src" ] || fail "no database $db"
   python3 -I - "$src" "$RAM/volumes/$db.tmp" <<'PY' || fail "sqlite backup $db"

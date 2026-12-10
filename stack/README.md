@@ -392,6 +392,32 @@ The space used and allowed under Drive's list comes from `GET /drive/usage`
 (`sftpgo-hooks/usage.py`): SFTPGo's own counts for the signed-in person, which their key
 can't ask it for, and what Photos holds where Admin shares one space between the two.
 
+## Vault (SECU)
+
+The webmail has two sides, **CORE** (Mail first) and **SECU**, chosen from the list that takes the place
+of the Settings entry in the app bar (Settings is at its end). SECU holds the **Vault**
+([bulwark-vault](https://git.dev.konbi.cc/konbi/bulwark-vault), its SPEC.md): passwords, cards, identities
+and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY-REVIEW.md`).
+
+| Service | Is |
+|---|---|
+| `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port, no public name |
+| `vault-service` | between Bulwark's plugin proxy and Vaultwarden (`vault-service/service.py`): each person's key, a list of allowed routes, account creation with sign-up closed, and disabling who left the team |
+
+- **Signing in:** the webmail's own sign-in (Authelia) is the only one: Bulwark asks `vault-service` for the
+  signed-in person's key. Opening the vault then takes the **master password**, which never leaves the
+  browser and can't be recovered.
+- **Who:** members of the team group (`TEAM_NAME`) in LLDAP. A new member finds "Create your vault" on
+  first opening; whoever leaves the group has their vault disabled within five minutes, and gets it back on
+  return. `seed-lldap.py` makes the read-only account `konbi-vault`.
+- **Shared vaults:** `VAULT_OWNER` (default: the administrator) may create them.
+- **Backup:** in the nightly export (`backup.sh`: `vaultwarden-data`, `vault-service-state`).
+- **A forgotten master password:** delete that vault, for good, so the person can start again:
+  `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
+- **Upgrading Vaultwarden:** read its release notes, change the pinned tag, and run
+  `sh scripts/interop/run.sh` in bulwark-vault against the new image first.
+- No Bitwarden phone apps or browser extension: that would need a public address.
+
 ## DNS records
 
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part

@@ -4,7 +4,7 @@ and sets its admin config; also konbi's other webmail policy (calendar tasks on,
 directory sync's account left out of the directory). Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
 Default: the zips in ../plugins; where there are none (the dev server), those built next to
-this repository (`npm run package` in bulwark-sftpgo and bulwark-immich)."""
+this repository (`npm run package` in bulwark-sftpgo, bulwark-immich and bulwark-vault)."""
 import glob, http.cookiejar, io, json, os, re, sys, urllib.request, uuid, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -55,7 +55,7 @@ if changed:
 
 NEXT = os.path.join(HERE, "..", "..", "..")
 zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.zip")))
-        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account")])
+        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault")])
 missing = [z for z in zips if not os.path.exists(z)]
 if missing: sys.exit(f"missing: {', '.join(missing)} (put the plugins' zips in stack/plugins)")
 def for_this_server(path):

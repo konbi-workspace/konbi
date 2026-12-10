@@ -16,4 +16,5 @@ for key in $(grep -E '^[A-Z_]+=$' .env | cut -d= -f1 | grep -v -x -e IMMICH_ADMI
   sed -i "s|^$key=\$|$key=$val|" .env
 done
 chmod 600 .env
+sh scripts/vault-admin-hash.sh
 echo "secrets ok"
