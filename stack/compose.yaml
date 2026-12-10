@@ -27,6 +27,7 @@ services:
     environment:
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
+      PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -95,7 +96,7 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},https://photos.${BASE_DOMAIN},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
       PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"}}'
@@ -160,7 +161,7 @@ services:
       SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py: users, folders, plugin API keys
       PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
       IMMICH_URL: http://immich-server:2283                  # immich_connect.py: Photos accounts and keys
-      IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
+      IMMICH_PUBLIC_ORIGIN: ${PHOTOS_URL:-https://photos.${BASE_DOMAIN}}
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}          # adminUser.* only (scripts/setup-immich.py)
       PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}   # group_albums.py: owner of the group albums
@@ -247,7 +248,7 @@ services:
       SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}
       PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
       IMMICH_URL: http://immich-server:2283
-      IMMICH_PUBLIC_ORIGIN: https://photos.${BASE_DOMAIN}
+      IMMICH_PUBLIC_ORIGIN: ${PHOTOS_URL:-https://photos.${BASE_DOMAIN}}
       IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}       # a renamed or deleted group's album

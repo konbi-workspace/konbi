@@ -107,7 +107,7 @@ docs.{$BASE_DOMAIN} {
 	reverse_proxy edentext:80
 }
 
-photos.{$BASE_DOMAIN} {
+{$PHOTOS_SITE} {
 	encode zstd gzip
 	request_body {
 		max_size 50GB

@@ -2,9 +2,10 @@
 with Authelia, machine learning off (the stack doesn't run Immich's service for it), and the
 connect service's admin API key, limited to adminUser.*: written to .env as
 IMMICH_ADMIN_API_KEY when it is made (Immich shows a key once). Then `docker compose up -d`
-gives it to sftpgo-hooks. Idempotent.
-Usage: python3 -I scripts/setup-immich.py   (reads ../.env; calls https://photos.<domain>)"""
-import json, os, re, sys, urllib.error, urllib.request
+gives it to sftpgo-hooks. With PHOTOS_URL set to Immich's address inside the stack (no public
+address), sign-in with Authelia is off. Idempotent.
+Usage: python3 -I scripts/setup-immich.py   (reads ../.env; calls the immich-server container)"""
+import json, os, re, subprocess, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE = os.path.join(HERE, "..", ".env")
@@ -39,9 +40,19 @@ def call(api, method, path, body=None, token=None):
     except urllib.error.HTTPError as e: return e.code, e.read()[:200]
     except OSError as e: sys.exit(f"{api}: {e}")
 
+def container_api():
+    """Immich's API by the container's address: needs no name, certificate or public site."""
+    run = lambda *c: subprocess.run(c, cwd=os.path.join(HERE, ".."), check=True, capture_output=True, text=True).stdout.split()
+    ids = run("docker", "compose", "ps", "-q", "immich-server")
+    ips = run("docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", ids[0]) if ids else []
+    if not ips: sys.exit("immich-server isn't running")
+    return f"http://{ips[0]}:2283/api"
+
 def main():
     env = read_env()
-    api = f"https://photos.{env['BASE_DOMAIN']}/api"
+    api = container_api()
+    url = env.get("PHOTOS_URL") or f"https://photos.{env['BASE_DOMAIN']}"
+    public = url.startswith("https:")
     admin = "admin@" + env["MAIL_DOMAIN"]
     status, _ = call(api, "POST", "/auth/admin-sign-up", {"email": admin, "password": env["IMMICH_ADMIN_PASSWORD"], "name": "Admin"})
     print("admin account:", "created" if status in (200, 201) else "exists", file=sys.stderr)
@@ -54,19 +65,19 @@ def main():
         status, cfg = call(api, "GET", "/system-config", token=token)
         if status != 200: sys.exit(f"read settings failed: {status}")
         cfg["oauth"].update({
-            "enabled": True, "issuerUrl": f"https://auth.{env['BASE_DOMAIN']}",
+            "enabled": public, "issuerUrl": f"https://auth.{env['BASE_DOMAIN']}",
             "clientId": "immich", "clientSecret": env["IMMICH_OIDC_CLIENT_SECRET"],
             "scope": "openid email profile", "tokenEndpointAuthMethod": "client_secret_post",
             "autoRegister": True, "autoLaunch": True, "buttonText": f"Sign in with {brand(env)}",
             "storageLabelClaim": "preferred_username", "mobileOverrideEnabled": False,
         })
-        cfg.setdefault("server", {})["externalDomain"] = f"https://photos.{env['BASE_DOMAIN']}"
+        cfg.setdefault("server", {})["externalDomain"] = url if public else ""
         # In a private directory people are not offered to each other when an album is shared.
         cfg["server"]["publicUsers"] = (env.get("DIRECTORY") or "open") == "open"
         cfg["machineLearning"]["enabled"] = False   # the whole of it: search by content, faces, text, duplicates
         status, res = call(api, "PUT", "/system-config", cfg, token=token)
         if status != 200: sys.exit(f"save settings failed: {status} {res}")
-        print("sign-in with Authelia set, machine learning off", file=sys.stderr)
+        print(f"sign-in with Authelia {'set' if public else 'off (no public address)'}, machine learning off", file=sys.stderr)
         _, keys = call(api, "GET", "/api-keys", token=token)
         mine = [k for k in keys or [] if k.get("name") == key_name(env)]
         if mine and env.get("IMMICH_ADMIN_API_KEY"):

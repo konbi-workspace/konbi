@@ -19,7 +19,7 @@ CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn"
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}"},   # no SFTP or FTP
           # Photos (bulwark-immich): each person's Immich key is handed out too.
-          "photos": {"serverUrl": f"https://photos.{env['BASE_DOMAIN']}"}}
+          "photos": {"serverUrl": env.get("PHOTOS_URL") or f"https://photos.{env['BASE_DOMAIN']}"}}
 
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

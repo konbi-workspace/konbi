@@ -418,6 +418,13 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
   `sh scripts/interop/run.sh` in bulwark-vault against the new image first.
 - No Bitwarden phone apps or browser extension: that would need a public address.
 
+## Photos without a public address
+
+`PHOTOS_URL=http://immich-server:2283` and `PHOTOS_SITE=http://photos.invalid` in `.env` keep Photos inside the
+stack: the webmail shows, uploads and edits as before, through its own proxy. There are then no shared links,
+phone app, Immich site or sign-in with Authelia on it, and a video over 25 MB can neither be played nor
+downloaded from the webmail. Needs bulwark-immich 1.11.0.
+
 ## DNS records
 
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
