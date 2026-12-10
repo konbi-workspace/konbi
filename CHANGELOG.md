@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.0 (2026-12-10)
+
+- A server with no public address (its address inside the stack, `http:`) is supported: shared
+  links, the phone app page and "Open in Immich" are then left out.
+- A key stored for the server's earlier address is replaced by itself.
+
 ## 1.10.0 (2026-12-05)
 
 - **The foot of the left menu is one line, as tall as the bar under the list:** the meter and the space used. A warning follows it in colour; the tooltip has all of it.

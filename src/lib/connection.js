@@ -25,11 +25,23 @@ export async function serverOf(api) {
   return originOf(c?.serverUrl);
 }
 
+/** Whether the server has a site of its own that a browser can open (https). A server named
+ * by its address inside the stack (http) has none: no shared links, phone app or Immich site. */
+export const hasSite = (origin) => /^https:/i.test(origin || '');
+
 /** { origin, username } when connected to the admin's server, else null. */
 export async function getConnection(api, server) {
   let list = [];
   try { list = await api.proxy.accounts(); } catch { return null; }
-  const a = Array.isArray(list) ? list.find((x) => x.credentialId === CREDENTIAL) : null;
+  let a = Array.isArray(list) ? list.find((x) => x.credentialId === CREDENTIAL) : null;
+  // The server's address changed since the key was stored: drop it, and a new one is given.
+  if (server && a?.connected && a.origin && originOf(a.origin) !== server) {
+    try {
+      await api.proxy.disconnect(CREDENTIAL);
+      list = await api.proxy.accounts();
+    } catch { return null; }
+    a = Array.isArray(list) ? list.find((x) => x.credentialId === CREDENTIAL) : null;
+  }
   if (!a?.connected || !a.origin) return null;
   if (server && originOf(a.origin) !== server) return null;
   return { origin: originOf(a.origin), username: a.username || '' };

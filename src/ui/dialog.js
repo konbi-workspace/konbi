@@ -7,7 +7,7 @@
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Checkbox, Loading, Text } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { getConnection, serverOf } from '../lib/connection.js';
+import { getConnection, serverOf, hasSite } from '../lib/connection.js';
 import { createImmich } from '../lib/immich.js';
 import { createThumbs } from '../lib/thumbs.js';
 import { attachAssets, linkBlockHtml } from '../lib/mail.js';
@@ -57,7 +57,7 @@ function AttachDialog({ api, immich, origin, composerId, onResult }) {
       h('div', { style: { flex: 1 } }),
       busy ? h(Text, { tone: 'muted', size: 'sm' }, t('mail.attaching', { done: busy.done, total: busy.total })) : h(Text, { tone: 'muted', size: 'sm' }, t('sel.count', { count: ids.length })),
       h(Button, { variant: 'secondary', onClick: () => onResult?.(null) }, t('common.cancel')),
-      h(Button, { variant: 'secondary', disabled: !ids.length || !!busy, onClick: () => void link(), 'data-testid': 'attach-link' }, t('mail.asLink')),
+      hasSite(origin) ? h(Button, { variant: 'secondary', disabled: !ids.length || !!busy, onClick: () => void link(), 'data-testid': 'attach-link' }, t('mail.asLink')) : null,
       h(Button, { disabled: !ids.length || !!busy, onClick: () => void attach(), 'data-testid': 'attach-go' }, t('mail.attach'))));
 }
 

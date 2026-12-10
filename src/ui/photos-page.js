@@ -7,7 +7,7 @@ import { createElement as h, useCallback, useEffect, useMemo, useRef, useState }
 import { Alert, Button, Icon, Loading, Page, Text, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { createImmich, supportedVersion, toItem } from '../lib/immich.js';
-import { connect, getConnection, serverOf } from '../lib/connection.js';
+import { connect, getConnection, serverOf, hasSite } from '../lib/connection.js';
 import { createThumbs } from '../lib/thumbs.js';
 import { openRoute, parseRoute } from '../lib/routes.js';
 import { fileName } from '../lib/format.js';
@@ -76,6 +76,9 @@ const NAV_FOR = { album: 'albums', place: 'places' };
 
 function App({ api, origin, user, path, onExpired }) {
   const t = api.i18n.t;
+  const site = hasSite(origin);
+  // Shared links and the phone app need a site of their own (lib/connection.js).
+  const nav = site ? NAV : NAV.filter((n, i) => !(n && ['links', 'apps'].includes(n.kind)) && !(n === null && NAV[i + 1]?.kind === 'apps'));
   const thumbs = useMemo(() => createThumbs(async (x) => x), []);
   const immich = useMemo(() => createImmich(api, origin, { onWait: () => thumbs.noteWait() }), [origin]);
   const route = parseRoute(path);
@@ -117,7 +120,7 @@ function App({ api, origin, user, path, onExpired }) {
       h(ToolbarButton, { icon: 'upload', label: t('upload.button'), compact: true, onClick: () => fileRef.current?.click(), 'data-testid': 'photos-upload' }),
       h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
-    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, NAV.map((n, i) => (n
+    h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, nav.map((n, i) => (n
       ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
     h(PhotosUsage, { api, usage: figures.usage }));
@@ -127,8 +130,9 @@ function App({ api, origin, user, path, onExpired }) {
   if (['photos', 'favorites', 'archive', 'trash', 'album', 'place'].includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
   else if (route.kind === 'albums') view = h(AlbumsView, common);
   else if (route.kind === 'places') view = h(PlacesView, common);
-  else if (route.kind === 'links') view = h(LinksView, common);
-  else if (route.kind === 'apps') view = h(AppsView, common);
+  else if (route.kind === 'links' && site) view = h(LinksView, common);
+  else if (route.kind === 'apps' && site) view = h(AppsView, common);
+  else view = h(AssetsView, { key: 'photos/', ...common, route: { kind: 'photos' } });
 
   return h('div', { style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
     !narrow || menu ? side : null,
@@ -221,11 +225,11 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     } catch (err) { api.toast.error(err.status === 413 || /large|too_large/i.test(err.message) ? t('sel.tooLargeDownload') : err.message); }
   };
   const actions = {
-    origin,
+    origin: hasSite(origin) ? origin : null,
     changed,
     albumId: kind === 'album' ? route.id : undefined,   // an edited copy goes there too
     addToAlbum: (assetIds) => setDialog({ type: 'album', ids: assetIds }),
-    share: (assetIds) => setDialog({ type: 'link', ids: assetIds }),
+    share: hasSite(origin) ? (assetIds) => setDialog({ type: 'link', ids: assetIds }) : undefined,
     download,
   };
 
@@ -245,7 +249,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           h(Button, { key: 'fav', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { isFavorite: kind !== 'favorites' }), kind === 'favorites' ? 'sel.unfavorited' : 'sel.favorited'), 'data-testid': 'sel-favorite' }, kind === 'favorites' ? t('sel.unfavorite') : t('sel.favorite')),
           h(Button, { key: 'alb', size: 'sm', variant: 'secondary', onClick: () => actions.addToAlbum(ids), 'data-testid': 'sel-album' }, t('sel.addToAlbum')),
           kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
-          h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')),
+          actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
           h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
@@ -270,7 +274,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   }, [canUpload, pendingFiles]);
   const albumButtons = kind === 'album' && subject ? [
     h(Button, { key: 'share', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'albumShare', album: subject }), 'data-testid': 'album-share-button' }, t('album.share')),
-    h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'link', albumId: subject.id }) }, t('album.link')),
+    hasSite(origin) ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => setDialog({ type: 'link', albumId: subject.id }) }, t('album.link')) : null,
     subject.isOwner !== false ? h(Button, { key: 'ren', size: 'sm', variant: 'ghost', onClick: async () => { const n = await askName({ title: t('album.rename'), label: t('album.name'), initial: subject.albumName }); if (n) { try { await immich.updateAlbum(subject.id, { albumName: n }); void loadSubject(); } catch (e) { api.toast.error(e.message); } } } }, t('album.rename')) : null,
     subject.isOwner !== false ? h(Button, { key: 'del', size: 'sm', variant: 'ghost', onClick: async () => { if (await ask({ title: t('album.deleteTitle', { name: subject.albumName }), text: t('album.deleteText'), danger: true, confirmLabel: t('album.delete') })) { try { await immich.deleteAlbum(subject.id); go('albums'); } catch (e) { api.toast.error(e.message); } } } }, t('album.delete')) : null,
   ] : [];

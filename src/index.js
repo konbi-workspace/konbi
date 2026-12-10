@@ -6,7 +6,7 @@
 // save pictures from a message to Photos. No settings (SPEC F16).
 
 import { getApi, setApi } from './lib/host.js';
-import { getConnection, serverOf } from './lib/connection.js';
+import { getConnection, hasSite, serverOf } from './lib/connection.js';
 import { createImmich } from './lib/immich.js';
 import { mediaAttachments, saveAttachments } from './lib/mail.js';
 import { isMedia } from './lib/upload.js';
@@ -19,14 +19,16 @@ export async function activate(api) {
   const t = api.i18n.t;
   await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'photo' }]);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-photos', label: t('actions.attach'), icon: 'photo' }]);
-  await api.ui.setActions('composer-options-menu', [{ id: 'share-album', label: t('actions.shareAlbum'), icon: 'photo' }]);
+  // Sharing by link needs a site of the server's own.
+  const site = hasSite(await serverOf(api));
+  if (site) await api.ui.setActions('composer-options-menu', [{ id: 'share-album', label: t('actions.shareAlbum'), icon: 'photo' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-to-photos', label: t('actions.saveAttachment'), icon: 'photo' }]);
   await api.ui.setActions('reader-actions', [{ id: 'save-pictures', label: t('actions.savePictures'), icon: 'photo' }]);
   try {
     await api.ui.setActions('command-palette', [
       { id: 'open', label: t('commands.open'), icon: 'photo' },
       { id: 'albums', label: t('commands.albums'), icon: 'photo' },
-      { id: 'links', label: t('commands.links'), icon: 'link' },
+      ...(site ? [{ id: 'links', label: t('commands.links'), icon: 'link' }] : []),
     ]);
   } catch { /* older host */ }
 }
