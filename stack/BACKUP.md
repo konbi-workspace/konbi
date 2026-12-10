@@ -146,6 +146,8 @@ and original server intact until service checks pass.
 3. Restore `stalwart/` to `konbi_stalwart-data`, `files/immich-data/` to
    `konbi_immich-data`, and `files/sftpgo-data/` to `konbi_sftpgo-data`. Restore each directory
    under `ram/volumes/<name>/` into its matching `konbi_<name>` volume.
+The VPN's devices are in `ram/volumes/vpn-data/` and `vpn-service-state/` (`konbi_vpn-data`,
+   `konbi_vpn-service-state`; `VPN_DB_PASSPHRASE` in `.env` opens them).
 4. Start PostgreSQL alone and load `ram/db/immich.sql` with `psql -U immich -d postgres -f` (two errors are
    expected: "role immich already exists" and "current user cannot be dropped"). Start the rest of the stack.
 5. Check Authelia sign-in and second factor, LLDAP users/groups, mail send and receive, Drive file

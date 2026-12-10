@@ -18,6 +18,8 @@ services:
     build: ./draw
   vault-service:
     build: ./vault-service
+  vpn-service:
+    build: ./vpn-service
   sftpgo-hooks:
     build: ./sftpgo-hooks
     environment:

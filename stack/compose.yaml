@@ -1,5 +1,5 @@
 # konbi: the stack as installed on a server. Official images, pinned. See README.md.
-# konbi's own images (webmail, draw, sftpgo-hooks, vault-service) are built elsewhere and loaded or pulled.
+# konbi's own images (webmail, draw, sftpgo-hooks, vault-service, vpn-service) are built elsewhere and loaded or pulled.
 # The dev server adds compose.dev.yaml (.env: COMPOSE_FILE).
 name: konbi
 
@@ -41,6 +41,7 @@ services:
   lldap:
     logging: *logs
     image: lldap/lldap:v0.6.3
+    networks: [default, vpn]
     restart: unless-stopped
     environment:
       LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -96,11 +97,12 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
+      VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -390,7 +392,58 @@ services:
     depends_on: [lldap, vaultwarden]
     mem_limit: 256m
 
+  # SECU's VPN (README, "VPN"): WireGuard, kept by WG Portal. Only UDP 51820 is open; WG Portal has
+  # no public page. Its network holds the directory and vpn-service, nothing else, and its rules
+  # (vpn/firewall.sh) keep VPN devices off that and every other private network.
+  wg-portal:
+    logging: *logs
+    image: wgportal/wg-portal:v2.3.1
+    restart: unless-stopped
+    entrypoint: [sh, /firewall.sh]
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LLDAP_VPN_PASSWORD: ${LLDAP_VPN_PASSWORD}
+      VPN_GROUP: ${TEAM_NAME:-konbi}                            # who may use the VPN: the team
+      VPN_ADMIN_PASSWORD: ${VPN_ADMIN_PASSWORD}
+      VPN_API_TOKEN: ${VPN_API_TOKEN}
+      VPN_DB_PASSPHRASE: ${VPN_DB_PASSPHRASE}
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.src_valid_mark: 1
+      net.ipv6.conf.all.disable_ipv6: 0
+      net.ipv6.conf.all.forwarding: 1
+    ports:
+      - "${VPN_PORT:-51820}:51820/udp"
+    volumes:
+      - vpn-data:/app/data
+      - ./vpn/config.yaml:/app/config/config.yaml:ro
+      - ./vpn/firewall.sh:/firewall.sh:ro
+    networks: [vpn]
+    depends_on: [lldap]
+    mem_limit: 256m
+
+  vpn-service:
+    logging: *logs
+    image: konbi-vpn-service:1.0.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-vpn,ou=people,${LDAP_BASE_DN}     # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_VPN_PASSWORD}
+      VPN_GROUP: ${TEAM_NAME:-konbi}
+      VPN_API_TOKEN: ${VPN_API_TOKEN}
+      VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}
+      VPN_ENDPOINT: ${VPN_ENDPOINT:-mail.${BASE_DOMAIN}:${VPN_PORT:-51820}}   # what devices connect to
+      VPN_DNS: ${VPN_DNS:-9.9.9.9}                              # the resolver devices use
+    volumes:
+      - vpn-service-state:/state
+    networks: [default, vpn]
+    depends_on: [lldap, wg-portal]
+    mem_limit: 128m
+
 networks:
+  vpn:                             # wg-portal, vpn-service and lldap
   vault:
     internal: true
   shrink:
@@ -413,3 +466,5 @@ volumes:
   stalwart-data:
   vaultwarden-data:
   vault-service-state:
+  vpn-data:
+  vpn-service-state:

@@ -1,0 +1,38 @@
+# WG Portal (README, "VPN"). It has no public page: vpn-service drives it through its API.
+core:
+  admin_user: admin@wgportal.local
+  admin_password: ${VPN_ADMIN_PASSWORD}
+  admin_api_token: ${VPN_API_TOKEN}
+  import_existing: false
+  create_default_peer_on_login: false
+database:
+  type: sqlite
+  dsn: data/sqlite.db
+  encryption_passphrase: ${VPN_DB_PASSPHRASE}      # devices' keys at rest; never change it
+web:
+  external_url: http://localhost:8888
+  listening_address: :8888
+  session_secret: ${VPN_ADMIN_PASSWORD}
+  csrf_secret: ${VPN_API_TOKEN}
+statistics:
+  use_ping_checks: false
+auth:
+  webauthn:
+    enabled: false
+  ldap:
+    - provider_name: lldap
+      url: ldap://lldap:3890
+      base_dn: ou=people,${LDAP_BASE_DN}
+      bind_user: uid=konbi-vpn,ou=people,${LDAP_BASE_DN}   # read-only
+      bind_pass: ${LLDAP_VPN_PASSWORD}
+      # Nobody signs in to WG Portal: the people here are only those who may own a device.
+      login_filter: "(&(uid={{login_identifier}})(uid=nobody-signs-in))"
+      sync_filter: "(memberOf=cn=${VPN_GROUP},ou=groups,${LDAP_BASE_DN})"
+      sync_interval: 1m
+      disable_missing: true          # who leaves the group loses the VPN, devices and all
+      auto_re_enable: true
+      field_map:
+        user_identifier: uid
+        email: mail
+        firstname: givenName
+        lastname: sn

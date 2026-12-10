@@ -418,6 +418,23 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
   `sh scripts/interop/run.sh` in bulwark-vault against the new image first.
 - No Bitwarden phone apps or browser extension: that would need a public address.
 
+## VPN (SECU)
+
+Browse with the server's address. SECU holds **VPN**
+([bulwark-vpn](https://git.dev.konbi.cc/konbi/bulwark-vpn), its SPEC.md): each person of the team adds their
+phone or computer, scans the code in the WireGuard app, and is connected.
+
+- **Parts:** `wg-portal` (WG Portal 2.3.1, WireGuard in its own container) and `vpn-service`, which the app
+  talks to through the webmail. WG Portal has no public page and nobody signs in to it.
+- **To open:** UDP 51820 (`VPN_PORT`), nothing else. Devices connect to `mail.<domain>` (`VPN_ENDPOINT`).
+- **Who:** the team's group. Who leaves it is cut off within a minute. Members of `lldap_admin` see and remove
+  everyone's devices. `seed-lldap.py` makes the read-only account `konbi-vpn`.
+- **What passes** (`vpn/firewall.sh`): the internet only. Not the stack or any private network, not other
+  devices, not other mail servers (port 25). IPv6 is taken into the tunnel and refused there.
+- **Abuse:** the traffic leaves with the mail server's address; a misuse of it can cost the mail its reputation.
+- **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`). `VPN_DB_PASSPHRASE` in
+  `.env` opens it.
+
 ## Photos without a public address
 
 `PHOTOS_URL=http://immich-server:2283` and `PHOTOS_SITE=http://photos.invalid` in `.env` keep Photos inside the

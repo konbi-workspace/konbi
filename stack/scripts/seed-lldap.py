@@ -38,7 +38,9 @@ def accounts(env):
         ("authelia", f"authelia@service.{mail}", "Authelia (sign-in)", [], ["lldap_password_manager"], "LLDAP_AUTHELIA_BIND_PASSWORD", False),
         ("sftpgo", f"sftpgo@service.{mail}", "SFTPGo hooks (lookups)", [], ["lldap_strict_readonly"], "LLDAP_SFTPGO_BIND_PASSWORD", False),
         # SECU's Vault (vault-service): who is in the team; reads only.
-        ("konbi-vault", f"vault@service.{mail}", "konbi Vault (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VAULT_PASSWORD", False),
+        ("konbi-vault", f"vault@service.{mail}", f"{brand} Vault (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VAULT_PASSWORD", False),
+        # SECU's VPN (wg-portal, vpn-service): who may have devices; reads only.
+        ("konbi-vpn", f"vpn@service.{mail}", f"{brand} VPN (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VPN_PASSWORD", False),
         # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
         # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
         ("webmail-signin", f"webmail@{mail}", f"{brand} webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),

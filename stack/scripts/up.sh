@@ -38,6 +38,10 @@ fi
 if ! docker compose exec -T authelia cat /config/configuration.yml 2>/dev/null | cmp -s - authelia/configuration.yml; then
   docker compose up -d --force-recreate authelia
 fi
+# WG Portal's rules and configuration: read when it starts.
+if [ "$(cat vpn/firewall.sh vpn/config.yaml | sha256sum)" != "$(docker compose exec -T wg-portal cat /firewall.sh /app/config/config.yaml 2>/dev/null | sha256sum)" ]; then
+  docker compose up -d --force-recreate wg-portal
+fi
 # Never ban the stack's own network (the webmail reaches SFTPGo from it).
 retry sh -c 'docker compose exec -T sftpgo-hooks python3 - < scripts/setup-defender.py'
 # The address books, now (the Admin service then keeps them; README, "Directory").
