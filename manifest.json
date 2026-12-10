@@ -1,9 +1,9 @@
 {
   "id": "vpn",
   "name": "VPN",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "konbi",
-  "description": "VPN: browse through your konbi server. Each person's WireGuard devices, inside Bulwark.",
+  "description": "VPN: browse through your konbi server, with ad blocking. Each person's WireGuard devices, inside Bulwark.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
@@ -60,7 +60,15 @@
       "remove.text": "This device can't connect any more. To use it again, add it as a new device.",
       "remove.failed": "The device couldn't be removed.",
       "all.title": "All devices",
-      "all.empty": "Nobody has added a device yet."
+      "all.empty": "Nobody has added a device yet.",
+      "ads.title": "Advertising",
+      "ads.block": "Block advertising",
+      "ads.hint": "For all your devices, while they use the VPN. Some advertising still gets through, such as a video's own.",
+      "ads.counts": "On this server in the last 24 hours: {blocked} blocked out of {queries} requests.",
+      "ads.allowed": "Sites never blocked",
+      "ads.allowedHint": "For everyone. Add one if a site doesn't work with blocking on.",
+      "ads.failed": "That couldn't be changed.",
+      "ads.badSite": "That isn't a site's name, such as example.com."
     },
     "fr": {
       "page.title": "VPN",
@@ -98,7 +106,15 @@
       "remove.text": "Cet appareil ne pourra plus se connecter. Pour le réutiliser, ajoutez-le comme un nouvel appareil.",
       "remove.failed": "L'appareil n'a pas pu être retiré.",
       "all.title": "Tous les appareils",
-      "all.empty": "Personne n'a encore ajouté d'appareil."
+      "all.empty": "Personne n'a encore ajouté d'appareil.",
+      "ads.title": "Publicités",
+      "ads.block": "Bloquer les publicités",
+      "ads.hint": "Pour tous vos appareils, quand ils utilisent le VPN. Certaines publicités passent quand même, comme celles intégrées aux vidéos.",
+      "ads.counts": "Sur ce serveur depuis 24 heures : {blocked} requêtes bloquées sur {queries}.",
+      "ads.allowed": "Sites jamais bloqués",
+      "ads.allowedHint": "Pour tout le monde. Ajoutez-en un si un site ne marche pas avec le blocage.",
+      "ads.failed": "Le changement n'a pas pu être fait.",
+      "ads.badSite": "Ce n'est pas un nom de site, comme exemple.com."
     }
   }
 }

@@ -40,5 +40,8 @@ export function vpnClient(api) {
     add: (name) => call('POST', '/devices', { name }),
     setup: (id) => call('GET', one(id)),
     remove: (id) => call('DELETE', one(id)),
+    adblock: (on) => call('PUT', '/adblock', { on }),
+    allow: (domain) => call('POST', '/allowed', { domain }),
+    disallow: (domain) => call('DELETE', `/allowed/${encodeURIComponent(domain)}`),
   };
 }

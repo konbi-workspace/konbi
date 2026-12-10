@@ -1,6 +1,6 @@
 // The VPN app: my devices, adding one (its code and file), and for administrators everyone's.
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, EmptyState, Field, Input, ListRow, Loading, Page, PageHeader, ToolbarButton, Icon } from '@plugin-host/ui';
+import { Alert, Button, Card, EmptyState, Field, Input, ListRow, Loading, Page, PageHeader, SettingRow, Switch, ToolbarButton, Icon } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { vpnClient } from '../lib/vpn.js';
 import { bytes, dateTime, fileName, qrBlob } from '../lib/format.js';
@@ -25,6 +25,32 @@ function Setup({ api, device, setup, onClose }) {
         h('div', null, t('setup.file')),
         h('div', null, h(Button, { variant: 'secondary', icon: 'download', onClick: () => void download(), 'data-testid': 'download' }, t('setup.download'))),
         h(Alert, { tone: 'warning' }, t('setup.once')))));
+}
+
+/** Ad blocking: the person's own choice; administrators also keep the sites never blocked. */
+function Ads({ api, adblock, onChoose, onAllow, onDisallow }) {
+  const t = api.i18n.t;
+  const [site, setSite] = useState('');
+  const add = async (e) => {
+    e.preventDefault();
+    if (site.trim() && await onAllow(site.trim())) setSite('');
+  };
+  const count = new Intl.NumberFormat(api.i18n.locale || undefined);
+  return h(Card, { title: t('ads.title') },
+    h('div', { 'data-testid': 'ads' },
+      h(SettingRow, { label: t('ads.block'), description: t('ads.hint') },
+        h(Switch, { checked: adblock.on, onChange: (on) => void onChoose(on), label: t('ads.block') })),
+      h('div', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', paddingTop: 8 } },
+        t('ads.counts', { blocked: count.format(adblock.blocked), queries: count.format(adblock.queries) })),
+      adblock.allowed ? h('div', { style: { marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 } },
+        h('form', { onSubmit: add, style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end' } },
+          h('div', { style: { flex: '1 1 220px' } }, h(Field, { label: t('ads.allowed'), hint: t('ads.allowedHint') },
+            h(Input, { value: site, placeholder: 'example.com', onChange: (e) => setSite(e.target.value), 'data-testid': 'site' }))),
+          h(Button, { type: 'submit', variant: 'secondary', icon: 'plus', disabled: !site.trim() }, t('add.submit'))),
+        adblock.allowed.length ? h('div', { role: 'list' }, adblock.allowed.map((d) => h(ListRow, {
+          key: d, title: d, icon: h(Icon, { name: 'world' }),
+          actions: h(ToolbarButton, { icon: 'trash', label: t('device.remove'), compact: true, onClick: () => void onDisallow(d) }),
+        }))) : null) : null));
 }
 
 export function VpnPage({ active = true }) {
@@ -87,6 +113,14 @@ export function VpnPage({ active = true }) {
     await load();
   };
 
+  /** One change to advertising, then what the server says now. */
+  const change = async (work, message) => {
+    setError(null);
+    try { await work(); } catch { setError(t(message)); await load(); return false; }
+    await load();
+    return true;
+  };
+
   const row = (device, mineToo) => {
     const state = device.disabled ? t('device.disabled') : device.lastSeen ? t('device.seen', { date: dateTime(device.lastSeen, locale) }) : t('device.never');
     const data = device.lastSeen ? t('device.data', { down: bytes(device.received, locale), up: bytes(device.sent, locale) }) : null;
@@ -117,6 +151,12 @@ export function VpnPage({ active = true }) {
       mine.devices.length
         ? h('div', { role: 'list' }, mine.devices.map((d) => row(d, true)))
         : h(EmptyState, { icon: 'device-mobile', title: t('list.empty'), description: t('list.emptyText'), compact: true })),
+    mine.adblock ? h(Ads, {
+      api, adblock: mine.adblock,
+      onChoose: (on) => change(() => vpn.adblock(on), 'ads.failed'),
+      onAllow: (site) => change(() => vpn.allow(site), 'ads.badSite'),
+      onDisallow: (site) => change(() => vpn.disallow(site), 'ads.failed'),
+    }) : null,
     all ? h(Card, { title: t('all.title'), padded: false },
       all.length
         ? h('div', { role: 'list' }, all.map((d) => row(d, false)))

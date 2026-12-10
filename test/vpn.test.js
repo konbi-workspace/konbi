@@ -18,6 +18,19 @@ describe('vpn-service through the proxy', () => {
     ]);
   });
 
+  it('keeps ad blocking and the sites never blocked', async () => {
+    const host = api(200, { ok: true });
+    const vpn = vpnClient(host);
+    await vpn.adblock(false);
+    await vpn.allow('example.org');
+    await vpn.disallow('example.org');
+    expect(host.proxy.fetch.mock.calls.map((c) => [c[2].method, c[1], c[2].body])).toEqual([
+      ['PUT', 'http://vpn-service:8000/adblock', '{"on":false}'],
+      ['POST', 'http://vpn-service:8000/allowed', '{"domain":"example.org"}'],
+      ['DELETE', 'http://vpn-service:8000/allowed/example.org', undefined],
+    ]);
+  });
+
   it('says why something was refused', async () => {
     await expect(vpnClient(api(409, { error: 'name taken' })).add('x')).rejects.toMatchObject({ status: 409, code: 'name taken' });
     await expect(vpnClient(api(200, {}, [])).mine()).rejects.toMatchObject({ status: 403 });

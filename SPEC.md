@@ -14,5 +14,8 @@ code in the WireGuard app, and are connected. Chosen over Headscale and NetBird 
    other mail servers (port 25).
 5. **Parts.** This plugin → Bulwark's proxy → `vpn-service` → WG Portal's API. WG Portal has no
    public page; only UDP 51820 is open.
-6. **Not in this version.** IPv6 to the internet, choosing which traffic goes through, access
+6. **Advertising.** AdGuard Home answers the devices' names. Each person turns blocking on (the
+   default) or off for all their devices. Administrators keep the sites never blocked. No log of
+   queries is kept; the counts shown are the server's, over 24 hours.
+7. **Not in this version.** IPv6 to the internet, choosing which traffic goes through, access
    to anything private, renaming or pausing a device.
