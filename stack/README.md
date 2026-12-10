@@ -444,26 +444,32 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 
 ## Backups (SECU)
 
-Zerobyte (`zerobyte`, Restic) sends an encrypted copy of the server somewhere else, and the
-**Backups** app of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
-Administrators (`lldap_admin`) only: the others don't see the app.
+Zerobyte (`zerobyte`, Restic) keeps encrypted copies on servers elsewhere, and the **Backups** app
+of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
 
-- **What is sent:** the nightly export of `scripts/backup.sh` (BACKUP.md), mounted read only in
-  Zerobyte: mail, Drive, Photos, databases, settings and secrets. Run `sudo scripts/prepare-backup.sh`
-  once on the server, or there is nothing to send (the app says so).
-- **Where:** one destination, SFTP (the app shows this server's key to add there, and the
-  destination's fingerprint to check) or S3-compatible storage.
-- **When:** daily, 04:00 UTC by default, after the export of 03:00; 7 daily, 4 weekly and 6 monthly
-  backups are kept.
-- **Recovery key:** download it from the app and keep it away from the server. Without it, nobody can
-  read the backups of a lost server.
-- **Looking inside:** browse a backup and download a file (25 MB at most). An administrator can
-  thereby read anyone's files. Restoring the whole server: BACKUP.md.
+- **Everyone** (the team) backs up their own mail, contacts, calendars, Drive and photos to a
+  destination they choose, and sees only that. Mail, contacts and calendars are first written as
+  files (`.eml`, `.vcf`, `.ics`) in the `backup-people` volume, read from Stalwart as the person by
+  the `backup-reader` account (`impersonate`): mail takes its size twice on the server. Not
+  included: shared folders and address books, the Vault.
+- **Administrators** (`lldap_admin`) also have the whole server: the nightly export of
+  `scripts/backup.sh` (BACKUP.md) with the Drive and Photos files. Run
+  `sudo scripts/prepare-backup.sh` once on the server, or there is nothing to send.
+- **Destination:** one per backup, SFTP (the app shows that backup's own key to add there, and the
+  destination's fingerprint to check) or S3-compatible storage. People who aren't administrators can
+  only name a server on the Internet; `BACKUP_PRIVATE_HOSTS` names the exceptions (a NAS on the
+  server's network). The address is checked when it is saved; an S3 name is looked up again at each
+  backup.
+- **When:** daily around 04:00 UTC by default, one backup at a time; 7 daily, 4 weekly and 6 monthly
+  backups are kept. People's data is current at that moment; Drive and Photos files too.
+- **Recovery key:** one per backup, downloaded from the app and kept away from the server.
+- **Looking inside:** browse a backup and download a file (25 MB at most). Restoring the whole
+  server: BACKUP.md. A person's files are restored with Restic and their recovery key.
 - Zerobyte has no public page: `backup-service` makes its one account and closes sign-up.
   `BACKUP_APP_SECRET` encrypts its settings: never change it.
-- A server that can write to its backups can also destroy them if it is broken into. Keep a second
-  copy it can't write to: a backup server that fetches the export (BACKUP.md), or a destination with
-  append-only or object-lock storage.
+- A server that can write to its backups can also destroy them if it is broken into. For the whole
+  server, keep a second copy it can't write to: a backup server that fetches the export
+  (BACKUP.md), or a destination with append-only or object-lock storage.
 
 ## Photos without a public address
 

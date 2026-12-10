@@ -41,8 +41,11 @@ def accounts(env):
         ("konbi-vault", f"vault@service.{mail}", f"{brand} Vault (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VAULT_PASSWORD", False),
         # SECU's VPN (wg-portal, vpn-service): who may have devices; reads only.
         ("konbi-vpn", f"vpn@service.{mail}", f"{brand} VPN (lookups)", [], ["lldap_strict_readonly"], "LLDAP_VPN_PASSWORD", False),
-        # SECU's backups (backup-service): who is an administrator; reads only.
+        # SECU's backups (backup-service): who is in the team and who administers; reads only.
         ("konbi-backups", f"backups@service.{mail}", f"{brand} Backups (lookups)", [], ["lldap_strict_readonly"], "LLDAP_BACKUP_PASSWORD", False),
+        # With Stalwart's `impersonate` (setup-stalwart.sh), backup-service reads each person's mail,
+        # contacts and calendars to put them in their own backup. Its mailbox stays empty.
+        ("backup-reader", f"backup-reader@{mail}", f"{brand} backup reader", [], ["mail"], "BACKUP_MAIL_PASSWORD", False),
         # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
         # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
         ("webmail-signin", f"webmail@{mail}", f"{brand} webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),

@@ -88,6 +88,15 @@ def main():
             if status not in (200, 201): sys.exit(f"create key failed: {status} {made}")
             save(ENV_FILE, "IMMICH_ADMIN_API_KEY", made["secret"])
             print(f"key '{key_name(env)}' made and written to .env", file=sys.stderr)
+        # backup-service's: which account is whose, nothing else.
+        name = f"{brand(env)} backups"
+        mine = [k for k in keys or [] if k.get("name") == name]
+        if not (mine and env.get("IMMICH_BACKUP_API_KEY")):
+            for k in mine: call(api, "DELETE", f"/api-keys/{k['id']}", token=token)
+            status, made = call(api, "POST", "/api-keys", {"name": name, "permissions": ["adminUser.read"]}, token=token)
+            if status not in (200, 201): sys.exit(f"create key failed: {status} {made}")
+            save(ENV_FILE, "IMMICH_BACKUP_API_KEY", made["secret"])
+            print(f"key '{name}' made and written to .env", file=sys.stderr)
     finally:
         call(api, "POST", "/auth/logout", token=token)
 

@@ -457,10 +457,10 @@ services:
     depends_on: [lldap, wg-portal]
     mem_limit: 128m
 
-  # SECU's backups (README, "Backups"): Zerobyte keeps them (Restic, encrypted) to a destination
-  # elsewhere. It has no public page: backup-service sets it up and drives it, for administrators.
-  # What it sends is the nightly export (BACKUP.md), read only: the same files a backup server
-  # fetches. Its network holds backup-service and nothing else of the stack.
+  # SECU's backups (README, "Backups"): Zerobyte keeps them (Restic, encrypted) to destinations
+  # elsewhere: each person's own, and the whole server's. It has no public page: backup-service sets it up and drives it, for administrators.
+  # What it reads is read only: the nightly export (BACKUP.md), the Drive and Photos files, and
+  # what backup-service writes of each person's mail. Its network holds backup-service and nothing else of the stack.
   zerobyte:
     logging: *logs
     image: ghcr.io/nicotsx/zerobyte:v0.45.0
@@ -474,12 +474,13 @@ services:
       - ${BACKUP_EXPORT:-/srv/backup}/stalwart:/export/stalwart:ro   # mail
       - immich-data:/export/files/immich-data:ro
       - sftpgo-data:/export/files/sftpgo-data:ro
+      - backup-people:/export/people:ro                         # each person's mail, contacts, calendars
     networks: [backups]
     mem_limit: 768m
 
   backup-service:
     logging: *logs
-    image: konbi-backup-service:1.0.0
+    image: konbi-backup-service:1.1.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -487,8 +488,14 @@ services:
       LDAP_BIND_PASSWORD: ${LLDAP_BACKUP_PASSWORD}
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}
       BACKUP_ZEROBYTE_PASSWORD: ${BACKUP_ZEROBYTE_PASSWORD}      # its one account, made by this service
+      BACKUP_MEMBER_GROUP: ${TEAM_NAME:-konbi}                    # who has a backup of their own: the team
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BACKUP_MAIL_PASSWORD: ${BACKUP_MAIL_PASSWORD}               # reads mail as each person (backup-reader)
+      IMMICH_BACKUP_API_KEY: ${IMMICH_BACKUP_API_KEY:-}           # lists accounts only (setup-immich.py)
+      BACKUP_PRIVATE_HOSTS: ${BACKUP_PRIVATE_HOSTS:-}             # servers on private networks anyone may use
     volumes:
       - backup-service-state:/state
+      - backup-people:/people
       - ${BACKUP_EXPORT:-/srv/backup}/ram:/export-status:ro      # only STATUS is readable to it
     networks: [default, backups]
     depends_on: [lldap, zerobyte]
@@ -525,3 +532,4 @@ volumes:
   vpn-adguard-work:
   backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
   backup-service-state:
+  backup-people:

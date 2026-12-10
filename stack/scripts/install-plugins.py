@@ -47,8 +47,8 @@ for key in ("enableCalendarTasks", "showTasksOnCalendar"):
     if defaults.get(key) is not True: defaults[key] = True; changed.append(f"{key} on by default")
 # Nobody writes to the account that fills the team address book: not in the directory.
 hidden = policy.get("directoryHiddenLocalparts") or []
-if "directory-sync" not in hidden:
-    policy["directoryHiddenLocalparts"] = [*hidden, "directory-sync"]; changed.append("directory-sync left out of the directory")
+if not {"directory-sync", "backup-reader"} <= set(hidden):
+    policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader"}); changed.append("service accounts left out of the directory")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))

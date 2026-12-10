@@ -25,15 +25,17 @@ during the backup.
 
 ## From the server itself (the Backups app)
 
-The stack also runs Zerobyte, driven from the webmail (README, "Backups"): it **sends** the same
-export, encrypted, to an SFTP server or an S3 storage. It needs the application server prepared as
-below (the export), but no backup server fetching it. The two ways can be used together, and should:
-a copy that is fetched can't be destroyed from this server.
+The stack also runs Zerobyte, driven from the webmail (README, "Backups"). Each person backs up
+their own data there; an administrator can also have it **send** this whole export, encrypted, to
+an SFTP server or an S3 storage ("Whole server"). That needs the application server prepared as
+below (the export), but no backup server fetching it. The two ways can be used together, and
+should: a copy that is fetched can't be destroyed from this server.
 
-To restore from it, on any machine with Restic: the repository is the destination's folder or bucket,
-the password is the recovery key downloaded in the app. `restic -r <repository> restore latest
---target <folder>` gives `export/ram`, `export/files` and `export/stalwart`, the same tree as
-`/srv/backup`: continue with "Restore outline".
+To restore from it, on any machine with Restic: the repository is the destination's folder or
+bucket, the password is the recovery key downloaded in the app. `restic -r <repository> restore
+latest --target <folder>` gives `export/ram`, `export/files` and `export/stalwart`, the same tree
+as `/srv/backup`: continue with "Restore outline". A person's own backup restores the same way, to
+`export/people/<person>` and `export/files`.
 
 ## Configure the application server
 

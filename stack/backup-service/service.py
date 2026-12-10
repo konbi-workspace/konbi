@@ -1,24 +1,31 @@
 """backup-service: between Bulwark's plugin proxy and Zerobyte (README, "Backups").
 
-Port 8000, internal network only: the Backups app's requests, for members of the
-administrators' group only. Zerobyte has no public page; its password stays here.
+Port 8000, internal network only: the Backups app's requests. Each member of the team has
+their own backup (mail, Drive, Photos, contacts, calendars) to their own destination, with
+their own password and SSH key, and sees only that. Members of the administrators' group
+also have the whole server's.
 Port 8001: POST /provision, which Bulwark calls (signed with BACKUP_PROVISION_SECRET).
 
-What is backed up is the stack's nightly export (BACKUP.md, scripts/backup.sh), mounted
-read only in Zerobyte at /export: the same files a backup server fetches over SFTP. One
-destination (SFTP or S3) and one schedule. Nothing here deletes a backup: Zerobyte's
-retention does, and replacing the destination leaves the old one's data where it is.
+Zerobyte has no public page; its password stays here. It reads /export, read only: the
+stack's nightly export (BACKUP.md), the Drive and Photos files, and what export.py writes
+under /export/people. A "scope" is one backup: "p-<person>" or "server". This service runs
+them, one at a time, when they are due. Nothing here deletes a backup: Zerobyte's retention
+does, and replacing a destination leaves the old one's data where it is.
 """
-import base64, hashlib, hmac, http.cookiejar, json, os, re, secrets, socket, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, hmac, http.cookiejar, ipaddress, json, os, queue, re, secrets, shutil, socket, threading, time
+import urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import export
 
 MAX_BODY = 32 * 1024
 MAX_FILE = 25 * 1024 * 1024    # the largest file the app downloads
 MAX_AGE = 120                  # of a provisioning request, seconds
 SOURCE = "/export"
-NAME = "konbi"                 # of the volume, the destination and the schedule
+VOLUME = "konbi"
 KEEP = {"daily": 7, "weekly": 4, "monthly": 6}
-AT = (4, 0)                    # UTC: after the export of 03:00
+SERVER_PATHS = ["/ram", "/stalwart", "/files"]
 
 
 class Refused(Exception):
@@ -27,15 +34,21 @@ class Refused(Exception):
         self.code, self.error = code, error
 
 
+class Failed(RuntimeError):
+    """Zerobyte's answer; its words are shown to who asked, never logged."""
+    def __init__(self, status, said):
+        super().__init__(f"zerobyte: {status}")
+        self.said = said
+
+
 def host_name(value):
     name = str(value).strip()
     if not re.fullmatch(r"[A-Za-z0-9._:-]{1,253}", name) or name.startswith("-"): raise Refused(400, "bad host")
     return name
 
 
-def text(data, name, pattern=r"[^\x00-\x1f]{1,512}", optional=False):
+def text(data, name, pattern=r"[^\x00-\x1f]{1,512}"):
     value = data.get(name)
-    if optional and value in (None, ""): return None
     if not isinstance(value, str) or not re.fullmatch(pattern, value.strip()): raise Refused(400, f"bad {name}")
     return value.strip()
 
@@ -45,11 +58,23 @@ def number(value, low, high, name):
     return value
 
 
+def resolve(host, any_address, allowed=()):
+    """The address to connect to. People other than administrators may only name a server on the
+    Internet: a destination must not become a way into the server's own networks."""
+    try:
+        found = [a[4][0] for a in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
+    except (OSError, UnicodeError) as e:
+        raise Refused(409, "no answer from that server") from e
+    if not any_address and host.lower() not in allowed and not all(ipaddress.ip_address(a.split("%")[0]).is_global for a in found):
+        raise Refused(403, "private address")
+    return sorted(found, key=lambda a: ":" in a)[0]
+
+
 def inside(path):
-    """A path of a backup, within what is backed up."""
-    if not isinstance(path, str) or "\x00" in path or ".." in path.split("/") or not (path == SOURCE or path.startswith(SOURCE + "/")):
-        raise Refused(400, "bad path")
-    return path
+    """A path as the app names it: "/" or "/<part>/…", without "..". """
+    path = path or "/"
+    if not isinstance(path, str) or not path.startswith("/") or "\x00" in path or ".." in path.split("/"): raise Refused(400, "bad path")
+    return path.rstrip("/") or "/"
 
 
 class Zerobyte:
@@ -95,23 +120,22 @@ class Zerobyte:
         self.sign_in()
         self.call("PUT", "/system/registration-status", {"enabled": False})
         if not self.volume():
-            self.call("POST", "/volumes", {"sourceKind": "managed", "name": NAME, "config": {"backend": "directory", "path": SOURCE}})
+            self.call("POST", "/volumes", {"sourceKind": "managed", "name": VOLUME, "config": {"backend": "directory", "path": SOURCE}})
 
-    def volume(self): return next((v for v in self.call("GET", "/volumes") if v["name"] == NAME), None)
-    def repository(self): return next(iter(self.call("GET", "/repositories")), None)
-    def schedule(self): return next(iter(self.call("GET", "/backups")), None)
+    def volume(self): return next((v for v in self.call("GET", "/volumes") if v["name"] == VOLUME), None)
 
-
-class Failed(RuntimeError):
-    """Zerobyte's answer; its words are shown to the administrator, never logged."""
-    def __init__(self, status, said):
-        super().__init__(f"zerobyte: {status}")
-        self.said = said
+    def has(self, path):
+        """Whether the volume holds the folder `path` (asked of Zerobyte: nothing else is mounted here)."""
+        try:
+            self.call("GET", f"/volumes/{self.volume()['shortId']}/files?limit=1&path=" + urllib.parse.quote(path, safe=""))
+            return True
+        except Failed:
+            return False
 
 
 class State:
-    """keys: person → hash of their konbi key; ssh: the key this server offers to an SFTP
-    destination; saved: the recovery key has been downloaded."""
+    """keys: person → hash of their konbi key; scopes: per backup, its password (the recovery key),
+    its SSH key, its Zerobyte ids, its schedule and what happened last."""
     def __init__(self, path):
         self.path, self.lock = path, threading.RLock()
         try:
@@ -119,11 +143,13 @@ class State:
         except FileNotFoundError:
             self.data = {}
         self.data.setdefault("keys", {})
+        self.data.setdefault("scopes", {})
 
     def save(self):
-        tmp = self.path + ".new"
-        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(self.data, f)
-        os.replace(tmp, self.path)
+        with self.lock:
+            tmp = self.path + ".new"
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(self.data, f)
+            os.replace(tmp, self.path)
 
     def issue(self, person):
         key = "kb_" + secrets.token_urlsafe(32)
@@ -137,24 +163,35 @@ class State:
         with self.lock:
             return next((p for p, h in self.data["keys"].items() if hmac.compare_digest(h, want)), None)
 
-    def ssh_key(self):
-        """(private in OpenSSH form, public line), made on first use."""
+    def scope(self, name):
+        with self.lock:
+            if name not in self.data["scopes"]:
+                self.data["scopes"][name] = {"password": secrets.token_hex(32), "hour": 4,
+                                             # spread over the half hour: the export of 03:00 is long done
+                                             "minute": 0 if name == "server" else int(hashlib.sha256(name.encode()).hexdigest(), 16) % 60,
+                                             "enabled": True, **KEEP}
+                self.save()
+            return self.data["scopes"][name]
+
+    def ssh_key(self, name):
+        """(private in OpenSSH form, public line) of one backup, made on first use."""
         from cryptography.hazmat.primitives import serialization as s
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         with self.lock:
-            if "ssh" not in self.data:
+            scope = self.scope(name)
+            if "ssh" not in scope:
                 key = Ed25519PrivateKey.generate()
-                self.data["ssh"] = [key.private_bytes(s.Encoding.PEM, s.PrivateFormat.OpenSSH, s.NoEncryption()).decode(),
-                                    key.public_key().public_bytes(s.Encoding.OpenSSH, s.PublicFormat.OpenSSH).decode() + " konbi-backups"]
+                scope["ssh"] = [key.private_bytes(s.Encoding.PEM, s.PrivateFormat.OpenSSH, s.NoEncryption()).decode(),
+                                key.public_key().public_bytes(s.Encoding.OpenSSH, s.PublicFormat.OpenSSH).decode() + " konbi-backups"]
                 self.save()
-            return self.data["ssh"]
+            return scope["ssh"]
 
 
-def host_key(host, port):
-    """The server's key, for the administrator to check, then pinned."""
+def host_key(address, port):
+    """The server's key, for the person to check, then pinned."""
     import paramiko
     try:
-        with socket.create_connection((host, port), timeout=10) as sock:
+        with socket.create_connection((address, port), timeout=10) as sock:
             transport = paramiko.Transport(sock)
             try:
                 transport.start_client(timeout=10)
@@ -163,19 +200,37 @@ def host_key(host, port):
                 transport.close()
     except (OSError, paramiko.SSHException) as e:
         raise Refused(409, "no answer from that server") from e
-    name = host if port == 22 else f"[{host}]:{port}"
-    return {"line": f"{name} {key.get_name()} {key.get_base64()}",
+    return {"line": f"{key.get_name()} {key.get_base64()}",
             "fingerprint": "SHA256:" + base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode().rstrip("=")}
 
 
-class Backups:
-    def __init__(self, zb, state, directory, status_file):
-        """directory: admin(person) → bool; by_mail(address) → person."""
-        self.zb, self.state, self.directory, self.status_file = zb, state, directory, status_file
-        self.changing = threading.Lock()
+def due_after(scope, moment):
+    """The first time after `moment` (UTC) at which the backup is due."""
+    at = moment.replace(hour=scope["hour"], minute=scope["minute"], second=0, microsecond=0)
+    return at if at > moment else at + timedelta(days=1)
 
-    def admin(self, person):
-        if not self.directory.admin(person): raise Refused(403, "administrators only")
+
+class Backups:
+    def __init__(self, zb, state, directory, status_file, mailserver, people, photos, allowed=()):
+        """directory: admin(person), member(person), mail(person), by_mail(address);
+        photos(address) → the folders of their Photos under the volume."""
+        self.zb, self.state, self.directory, self.status_file = zb, state, directory, status_file
+        self.mailserver, self.people, self.photos, self.allowed = mailserver, people, photos, {h.lower() for h in allowed}
+        self.changing = threading.Lock()
+        self.queue = queue.Queue()
+        self.busy = {}                      # scope → "queued" | "reading" | "sending"
+        self.probes = {}
+
+    # who
+    def scope_of(self, person, wanted):
+        if wanted == "server":
+            if not self.directory.admin(person): raise Refused(403, "administrators only")
+            return "server"
+        if wanted not in (None, "", "mine"): raise Refused(400, "bad scope")
+        return "p-" + person
+
+    def check(self, person):
+        if not (self.directory.member(person) or self.directory.admin(person)): raise Refused(403, "no access")
 
     def person_for(self, username):
         name = str(username).strip().lower()
@@ -189,109 +244,212 @@ class Backups:
             return None
         return {"ok": line.startswith("ok "), "at": line[3:] if line.startswith("ok ") else None}
 
-    def overview(self):
-        repo, schedule = self.zb.repository(), self.zb.schedule()
-        out = {"prepared": self.prepared(), "recoverySaved": bool(self.state.data.get("saved")), "destination": None,
-               "schedule": None, "snapshots": []}
-        if repo:
-            config = repo["config"]
-            where = (f"{config.get('user')}@{config.get('host')}:{config.get('path')}" if config["backend"] == "sftp"
-                     else f"{config.get('endpoint')}/{config.get('bucket')}" if config["backend"] == "s3" else config["backend"])
-            out["destination"] = {"kind": config["backend"], "where": where, "healthy": repo.get("status") != "error"}
-        if schedule:
-            minute, hour = (schedule["cronExpression"].split() + ["0", "4"])[:2]
-            keep = schedule.get("retentionPolicy") or {}
-            out["schedule"] = {"hour": int(hour), "minute": int(minute), "enabled": schedule["enabled"],
-                               "daily": keep.get("keepDaily", 0), "weekly": keep.get("keepWeekly", 0), "monthly": keep.get("keepMonthly", 0)}
-            out.update(status=schedule.get("lastBackupStatus"), lastAt=schedule.get("lastBackupAt"),
-                       error=(schedule.get("lastBackupError") or "")[:300] or None, nextAt=schedule.get("nextBackupAt") if schedule["enabled"] else None)
-        if repo and schedule:
-            try:
-                found = self.zb.call("GET", f"/repositories/{repo['shortId']}/snapshots?backupId={schedule['shortId']}")
-                out["snapshots"] = [{"id": s["short_id"], "time": s["time"], "size": s["size"]} for s in sorted(found, key=lambda s: -s["time"])[:60]]
-            except Failed:
-                out["destination"]["healthy"] = False
+    def _schedule(self, scope):
+        if not scope.get("repo"): return None
+        try: return self.zb.call("GET", f"/backups/{scope['schedule']}")
+        except Failed: return None
+
+    def overview(self, person, wanted=None):
+        name = self.scope_of(person, wanted)
+        scope = self.state.scope(name)
+        out = {"scope": "server" if name == "server" else "mine", "admin": self.directory.admin(person),
+               "recoverySaved": bool(scope.get("saved")), "destination": None, "snapshots": [],
+               "running": self.busy.get(name), "missed": scope.get("missed") or [],
+               "schedule": {k: scope[k] for k in ("hour", "minute", "enabled", "daily", "weekly", "monthly")}}
+        if name == "server": out["prepared"] = self.prepared()
+        if not scope.get("repo"): return out
+        out["destination"] = {"kind": scope["kind"], "where": scope["where"], "healthy": True}
+        schedule = self._schedule(scope)
+        if not schedule:
+            out["destination"]["healthy"] = False
+            return out
+        out.update(status=schedule.get("lastBackupStatus"), lastAt=schedule.get("lastBackupAt"),
+                   error=(schedule.get("lastBackupError") or scope.get("error") or "")[:300] or None,
+                   nextAt=int(due_after(scope, datetime.now(timezone.utc)).timestamp() * 1000) if scope["enabled"] else None)
+        try:
+            found = self.zb.call("GET", f"/repositories/{scope['repo']}/snapshots?backupId={scope['schedule']}")
+            out["snapshots"] = [{"id": s["short_id"], "time": s["time"], "size": s["size"]} for s in sorted(found, key=lambda s: -s["time"])[:60]]
+        except Failed:
+            out["destination"]["healthy"] = False
         return out
 
-    def destination(self, data):
-        kind = data.get("kind")
+    # where
+    def probe(self, person, data):
+        recent = [t for t in self.probes.get(person, []) if time.time() - t < 60]
+        if len(recent) >= 10: raise Refused(429, "too many")
+        self.probes[person] = [*recent, time.time()]
+        address = resolve(host_name(data.get("host", "")), self.directory.admin(person), self.allowed)
+        return host_key(address, number(data.get("port"), 1, 65535, "port"))
+
+    def destination(self, person, wanted, data):
+        name = self.scope_of(person, wanted)
+        scope, any_address, kind = self.state.scope(name), self.directory.admin(person), data.get("kind")
         if kind == "sftp":
-            line = text(data, "hostKey", r"[^\x00-\x1f]{20,2000}")
-            config = {"backend": "sftp", "host": host_name(data.get("host", "")), "port": number(data.get("port"), 1, 65535, "port"),
-                      "user": text(data, "user", r"[A-Za-z0-9._@-]{1,64}"), "path": text(data, "path"),
-                      "privateKey": self.state.ssh_key()[0], "knownHosts": line, "skipHostKeyCheck": False}
+            kind_of_key = text(data, "hostKey", r"(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp\d+) [A-Za-z0-9+/=]{20,1500}")
+            host, port = host_name(data.get("host", "")), number(data.get("port"), 1, 65535, "port")
+            user, path = text(data, "user", r"[A-Za-z0-9._@-]{1,64}"), text(data, "path")
+            address = resolve(host, any_address, self.allowed)            # pinned: the name is not asked again
+            config = {"backend": "sftp", "host": address, "port": port, "user": user, "path": path,
+                      "privateKey": self.state.ssh_key(name)[0], "skipHostKeyCheck": False,
+                      "knownHosts": f"{address if port == 22 else f'[{address}]:{port}'} {kind_of_key}"}
+            where = f"{user}@{host}:{path}"
         elif kind == "s3":
-            config = {"backend": "s3", "endpoint": text(data, "endpoint", r"https?://[^\s\x00-\x1f]{3,300}"),
-                      "bucket": text(data, "bucket", r"[A-Za-z0-9._/-]{1,200}"), "accessKeyId": text(data, "accessKeyId"),
+            endpoint = text(data, "endpoint", r"https?://[^\s\x00-\x1f/?#@]{3,300}/?")
+            if not any_address and not endpoint.startswith("https://"): raise Refused(400, "bad endpoint")
+            resolve(urllib.parse.urlsplit(endpoint).hostname or "", any_address, self.allowed)
+            bucket = text(data, "bucket", r"[A-Za-z0-9._/-]{1,200}")
+            config = {"backend": "s3", "endpoint": endpoint, "bucket": bucket, "accessKeyId": text(data, "accessKeyId"),
                       "secretAccessKey": text(data, "secretAccessKey")}
+            where = f"{endpoint.rstrip('/')}/{bucket}"
         else:
             raise Refused(400, "bad kind")
         with self.changing:
-            old, schedule = self.zb.repository(), self.zb.schedule()
-            when = self.current(schedule)
+            if name in self.busy: raise Refused(409, "running")
+            unique = f"{name}-{secrets.token_hex(3)}"
             try:                                     # the new one first: a refused one changes nothing
-                repo = self.zb.call("POST", "/repositories", {"name": f"{NAME}-{secrets.token_hex(3)}", "config": config})["repository"]
+                repo = self.zb.call("POST", "/repositories", {"name": unique, "config": {**config, "customPassword": scope["password"]}})["repository"]
+                made = self.zb.call("POST", "/backups", {"name": unique, "volumeId": self.zb.volume()["shortId"], "repositoryId": repo["shortId"],
+                                                         "enabled": False, "cronExpression": "0 4 * * *",
+                                                         "includePaths": SERVER_PATHS if name == "server" else [f"/people/{person}"],
+                                                         "retentionPolicy": self.retention(scope)})
             except Failed as e:
                 raise Refused(409, f"destination refused: {e.said}") from e
-            if old:                                  # forgotten by Zerobyte; its data stays where it is
-                if schedule: self.zb.call("DELETE", f"/backups/{schedule['shortId']}")
-                self.zb.call("DELETE", f"/repositories/{old['shortId']}")
-            self.make_schedule(repo, when)
+            self.forget(scope)                       # the old one; its data stays where it is
+            with self.state.lock:
+                scope.update(repo=repo["shortId"], schedule=made["shortId"], kind=kind, where=where, since=time.time())
+                self.state.save()
 
-    def current(self, schedule):
-        if not schedule: return {"hour": AT[0], "minute": AT[1], "enabled": True, **KEEP}
-        minute, hour = schedule["cronExpression"].split()[:2]
-        keep = schedule.get("retentionPolicy") or {}
-        return {"hour": int(hour), "minute": int(minute), "enabled": schedule["enabled"],
-                "daily": keep.get("keepDaily", 0), "weekly": keep.get("keepWeekly", 0), "monthly": keep.get("keepMonthly", 0)}
+    def forget(self, scope):
+        if not scope.get("repo"): return
+        for path in (f"/backups/{scope['schedule']}", f"/repositories/{scope['repo']}"):
+            try: self.zb.call("DELETE", path)
+            except Failed: pass
 
-    def settings(self, when):
-        return {"enabled": when["enabled"], "cronExpression": f"{when['minute']} {when['hour']} * * *",
-                "retentionPolicy": {"keepDaily": when["daily"], "keepWeekly": when["weekly"], "keepMonthly": when["monthly"]}}
+    # when
+    def retention(self, scope):
+        return {"keepDaily": scope["daily"], "keepWeekly": scope["weekly"], "keepMonthly": scope["monthly"]}
 
-    def make_schedule(self, repo, when):
-        self.zb.call("POST", "/backups", {"name": NAME, "volumeId": self.zb.volume()["shortId"], "repositoryId": repo["shortId"], **self.settings(when)})
-
-    def change_schedule(self, data):
+    def change_schedule(self, person, wanted, data):
+        name = self.scope_of(person, wanted)
         when = {"hour": number(data.get("hour"), 0, 23, "hour"), "minute": number(data.get("minute"), 0, 59, "minute"),
                 "enabled": bool(data.get("enabled")), "daily": number(data.get("daily"), 1, 90, "daily"),
                 "weekly": number(data.get("weekly"), 0, 52, "weekly"), "monthly": number(data.get("monthly"), 0, 60, "monthly")}
+        scope = self.state.scope(name)
+        with self.state.lock:
+            scope.update(when, since=time.time())
+            self.state.save()
+
+    def run(self, person, wanted):
+        name = self.scope_of(person, wanted)
+        scope = self.state.scope(name)
+        if not scope.get("repo"): raise Refused(409, "no destination")
+        if name == "server" and not (self.prepared() or {}).get("ok"): raise Refused(409, "nothing prepared")
+        self.enqueue(name)
+
+    def enqueue(self, name):
         with self.changing:
-            schedule, repo = self.zb.schedule(), self.zb.repository()
-            if not repo: raise Refused(409, "no destination")
-            if not schedule: return self.make_schedule(repo, when)
-            self.zb.call("PATCH", f"/backups/{schedule['shortId']}", {"repositoryId": repo["shortId"], **self.settings(when)})
+            if name in self.busy: return
+            self.busy[name] = "queued"
+        self.queue.put(name)
 
-    def run(self):
-        schedule = self.zb.schedule()
-        if not schedule: raise Refused(409, "no destination")
-        prepared = self.prepared()
-        if not prepared or not prepared["ok"]: raise Refused(409, "nothing prepared")
-        self.zb.call("POST", f"/backups/{schedule['shortId']}/run")
+    def tick(self, now=None):
+        """Queue what is due: its time has passed since the last try (or since it was set up)."""
+        now = now or datetime.now(timezone.utc)
+        with self.state.lock:
+            scopes = list(self.state.data["scopes"].items())
+        for name, scope in scopes:
+            if not (scope.get("repo") and scope["enabled"]): continue
+            last = datetime.fromtimestamp(max(scope.get("tried", 0), scope.get("since", 0)), timezone.utc)
+            if due_after(scope, last) <= now: self.enqueue(name)
 
-    def _snapshot(self, snapshot):
-        repo = self.zb.repository()
-        if not repo or not re.fullmatch(r"[0-9a-f]{8,64}", snapshot): raise Refused(404, "no such backup")
-        return f"/repositories/{repo['shortId']}/snapshots/{snapshot}"
+    def work(self, name, wait=time.sleep):
+        """One backup: read what must be read, say what to include, have Zerobyte send it, wait."""
+        scope = self.state.scope(name)
+        try:
+            with self.state.lock:
+                scope.update(tried=time.time(), error=None, missed=[])
+                self.state.save()
+            paths, missed = SERVER_PATHS, []
+            if name != "server":
+                person = name[2:]
+                folder = os.path.join(self.people, person)
+                if not (self.directory.member(person) or self.directory.admin(person)):
+                    shutil.rmtree(folder, ignore_errors=True)       # gone from the team: no more copies
+                    return
+                self.busy[name] = "reading"
+                address = self.directory.mail(person)
+                missed = export.person(self.mailserver, address, folder)
+                parts = {kind: f"/people/{person}/{kind}" for kind in ("mail", "contacts", "calendars")}
+                parts["drive"] = f"/files/sftpgo-data/data/{person}"
+                try:
+                    parts.update(self.photos(address))
+                except Exception as e:
+                    print(f"backups: photos not found: {type(e).__name__}", flush=True)
+                    missed.append("photos")
+                parts = {k: v for k, v in parts.items() if self.zb.has(v)}
+                paths = list(parts.values())
+                with self.state.lock:
+                    scope["parts"] = {**scope.get("parts", {}), **parts}      # what was once saved stays browsable
+                    scope["missed"] = missed
+                    self.state.save()
+            if not scope.get("repo"): return
+            self.busy[name] = "sending"
+            self.zb.call("PATCH", f"/backups/{scope['schedule']}", {"repositoryId": scope["repo"], "cronExpression": "0 4 * * *", "enabled": False,
+                                                                    "includePaths": paths, "retentionPolicy": self.retention(scope)})
+            self.zb.call("POST", f"/backups/{scope['schedule']}/run")
+            for _ in range(12 * 720):                                    # twelve hours at most
+                wait(5)
+                if (self._schedule(scope) or {}).get("lastBackupStatus") != "in_progress": break
+        except Exception as e:
+            print(f"backups: a backup failed to start: {type(e).__name__} {str(e)[:120]}", flush=True)
+            with self.state.lock:
+                scope["error"] = getattr(e, "said", None) or "the backup couldn't be started"
+                self.state.save()
+        finally:
+            self.busy.pop(name, None)
 
-    def files(self, snapshot, path):
-        path = inside(path or SOURCE)
-        found = self.zb.call("GET", self._snapshot(snapshot) + "/files?limit=500&path=" + urllib.parse.quote(path, safe=""))
+    # what
+    def _snapshot(self, scope, snapshot):
+        if not scope.get("repo") or not re.fullmatch(r"[0-9a-f]{8,64}", snapshot): raise Refused(404, "no such backup")
+        return f"/repositories/{scope['repo']}/snapshots/{snapshot}"
+
+    def roots(self, name, scope):
+        """The first folders the app shows, and where each is in the backup."""
+        if name == "server": return {k.strip("/"): SOURCE + k for k in SERVER_PATHS}
+        return {k: SOURCE + v for k, v in scope.get("parts", {}).items()}
+
+    def real(self, name, scope, path):
+        first, _, rest = inside(path)[1:].partition("/")
+        root = self.roots(name, scope).get(first)
+        if not root: raise Refused(404, "no such folder")
+        return root + ("/" + rest if rest else "")
+
+    def files(self, person, wanted, snapshot, path):
+        name = self.scope_of(person, wanted)
+        scope, path = self.state.scope(name), inside(path)
+        base = self._snapshot(scope, snapshot)
+        if path == "/":
+            return {"path": "/", "more": False, "files": [{"name": k, "path": "/" + k, "dir": True, "size": None} for k in sorted(self.roots(name, scope))]}
+        real = self.real(name, scope, path)
+        found = self.zb.call("GET", base + "/files?limit=500&path=" + urllib.parse.quote(real, safe=""))
         return {"path": path, "more": bool(found.get("hasMore")),
-                "files": sorted(({"name": f["name"], "path": f["path"], "dir": f["type"] == "dir", "size": f.get("size")}
-                                 for f in found["files"] if f["path"] != path), key=lambda f: (not f["dir"], f["name"].lower()))}
+                "files": sorted(({"name": f["name"], "path": path + "/" + f["name"], "dir": f["type"] == "dir", "size": f.get("size")}
+                                 for f in found["files"] if f["path"] != real), key=lambda f: (not f["dir"], f["name"].lower()))}
 
-    def file(self, snapshot, path):
-        data = self.zb.call("GET", self._snapshot(snapshot) + "/dump?kind=file&path=" + urllib.parse.quote(inside(path), safe=""), limit=MAX_FILE)
+    def file(self, person, wanted, snapshot, path):
+        name = self.scope_of(person, wanted)
+        scope = self.state.scope(name)
+        real = self.real(name, scope, path)
+        data = self.zb.call("GET", self._snapshot(scope, snapshot) + "/dump?kind=file&path=" + urllib.parse.quote(real, safe=""), limit=MAX_FILE)
         if len(data) > MAX_FILE: raise Refused(413, "too large")
         return data
 
-    def recovery_key(self):
-        key = self.zb.call("POST", "/system/restic-password", {"password": self.zb.password}).strip()
+    def recovery_key(self, person, wanted):
+        scope = self.state.scope(self.scope_of(person, wanted))
         with self.state.lock:
-            self.state.data["saved"] = True
+            scope["saved"] = True
             self.state.save()
-        return key
+        return scope["password"]
 
 
 class Base(BaseHTTPRequestHandler):
@@ -338,25 +496,25 @@ def api_handler(backups):
                 key = self.headers.get("Authorization", "")
                 self.person = backups.state.person_of(key[7:]) if key.startswith("Bearer ") else None
                 if not self.person: raise Refused(401, "unknown key")
-                backups.admin(self.person)
+                backups.check(self.person)
                 raw = self.body()
                 try: data = json.loads(raw) if raw else {}
                 except ValueError as e: raise Refused(400, "bad json") from e
                 if not isinstance(data, dict): raise Refused(400, "bad json")
                 args = dict(urllib.parse.parse_qsl(query))
+                who, scope = self.person, args.get("scope")
                 snap = re.fullmatch(r"/snapshots/([0-9a-f]+)/(files|file)", path)
                 route = (self.command, path)
-                if route == ("GET", "/me"): return self.send(200, backups.overview())
-                if route == ("GET", "/ssh-key"): return self.send(200, {"key": backups.state.ssh_key()[1]})
-                if route == ("POST", "/host-key"):
-                    return self.send(200, host_key(host_name(data.get("host", "")), number(data.get("port"), 1, 65535, "port")))
-                if route == ("PUT", "/destination"): backups.destination(data); return self.send(200, {"ok": True})
-                if route == ("PUT", "/schedule"): backups.change_schedule(data); return self.send(200, {"ok": True})
-                if route == ("POST", "/run"): backups.run(); return self.send(200, {"ok": True})
-                if route == ("POST", "/recovery-key"): return self.send(200, {"key": backups.recovery_key()})
+                if route == ("GET", "/me"): return self.send(200, backups.overview(who, scope))
+                if route == ("GET", "/ssh-key"): return self.send(200, {"key": backups.state.ssh_key(backups.scope_of(who, scope))[1]})
+                if route == ("POST", "/host-key"): return self.send(200, backups.probe(who, data))
+                if route == ("PUT", "/destination"): backups.destination(who, scope, data); return self.send(200, {"ok": True})
+                if route == ("PUT", "/schedule"): backups.change_schedule(who, scope, data); return self.send(200, {"ok": True})
+                if route == ("POST", "/run"): backups.run(who, scope); return self.send(200, {"ok": True})
+                if route == ("POST", "/recovery-key"): return self.send(200, {"key": backups.recovery_key(who, scope)})
                 if self.command == "GET" and snap:
-                    if snap[2] == "files": return self.send(200, backups.files(snap[1], args.get("path")))
-                    return self.send(200, backups.file(snap[1], args.get("path")), "application/octet-stream")
+                    if snap[2] == "files": return self.send(200, backups.files(who, scope, snap[1], args.get("path")))
+                    return self.send(200, backups.file(who, scope, snap[1], args.get("path")), "application/octet-stream")
                 raise Refused(404, "not found")
             self.answer(work)
         do_GET = do_POST = do_PUT = handle_any
@@ -384,8 +542,8 @@ def provision_handler(backups, secret, origin):
                 if not fresh: raise Refused(401, "stale")
                 if kind != "backup/service": raise Refused(404, "unknown credential")
                 person = backups.person_for(username)
-                if not re.fullmatch(r"[a-z0-9._-]{2,64}", person): raise Refused(403, "no access")
-                backups.admin(person)
+                if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{1,63}", person): raise Refused(403, "no access")
+                backups.check(person)
                 self.person = person
                 self.send(200, {"secret": backups.state.issue(person), "origin": origin, "username": person})
             self.answer(work)
@@ -398,23 +556,49 @@ class Directory:
         from ldap3 import Server
         self.base = os.environ["LDAP_BASE_DN"]
         self.bind = (os.environ["LDAP_BIND_DN"], os.environ["LDAP_BIND_PASSWORD"])
-        self.admins = f"cn={os.environ.get('BACKUP_ADMIN_GROUP', 'lldap_admin')},ou=groups,{self.base}".lower()
+        self.admins = self._group(os.environ.get("BACKUP_ADMIN_GROUP", "lldap_admin"))
+        self.members = self._group(os.environ.get("BACKUP_MEMBER_GROUP", "konbi"))
         self.server = Server(os.environ.get("LDAP_URL", "ldap://lldap:3890"))
+
+    def _group(self, name): return f"cn={name},ou=groups,{self.base}".lower()
 
     def _search(self, query):
         from ldap3 import Connection, SUBTREE
         with Connection(self.server, *self.bind, auto_bind=True, receive_timeout=15) as c:
-            c.search(f"ou=people,{self.base}", query, SUBTREE, attributes=["uid", "memberOf"])
-            return [(str(e.uid), [str(g).lower() for g in (e.memberOf.values if "memberOf" in e else [])]) for e in c.entries]
+            c.search(f"ou=people,{self.base}", query, SUBTREE, attributes=["uid", "mail", "memberOf"])
+            return [(str(e.uid), str(e.mail), [str(g).lower() for g in (e.memberOf.values if "memberOf" in e else [])]) for e in c.entries]
 
-    def admin(self, person):
+    def _person(self, person):
         from ldap3.utils.conv import escape_filter_chars
-        return any(self.admins in groups for _, groups in self._search(f"(uid={escape_filter_chars(person)})"))
+        return self._search(f"(uid={escape_filter_chars(person)})")
+
+    def admin(self, person): return any(self.admins in groups for _, _, groups in self._person(person))
+    def member(self, person): return any(self.members in groups for _, _, groups in self._person(person))
+
+    def mail(self, person):
+        found = self._person(person)
+        if len(found) != 1: raise RuntimeError("person not found")
+        return found[0][1].lower()
 
     def by_mail(self, address):
         from ldap3.utils.conv import escape_filter_chars
         found = self._search(f"(mail={escape_filter_chars(address)})")
         return found[0][0] if len(found) == 1 else ""
+
+
+def immich_folders(url, key):
+    """address → the folders of their Photos under the volume (none without an account)."""
+    def folders(address):
+        if not key: raise RuntimeError("no Immich key")
+        req = urllib.request.Request(url.rstrip("/") + "/api/admin/users", headers={"x-api-key": key})
+        with urllib.request.urlopen(req, timeout=20) as r: users = json.load(r)
+        user = next((u for u in users if str(u.get("email", "")).lower() == address), None)
+        if not user or not re.fullmatch(r"[0-9a-f-]{36}", str(user.get("id"))): return {}
+        label = user.get("storageLabel") or user["id"]
+        out = {"photos": f"/files/immich-data/upload/{user['id']}"}
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", label): out["library"] = f"/files/immich-data/library/{label}"
+        return out
+    return folders
 
 
 def prepare(zb):
@@ -433,9 +617,25 @@ def main():
     password = os.environ.get("BACKUP_ZEROBYTE_PASSWORD", "")
     if len(secret) < 32 or len(password) < 32: raise SystemExit("BACKUP_PROVISION_SECRET and BACKUP_ZEROBYTE_PASSWORD (32 characters or more) are required")
     zb = Zerobyte(os.environ.get("ZEROBYTE_URL", "http://zerobyte:4096"), password)
+    domain = os.environ["MAIL_DOMAIN"]
     backups = Backups(zb, State(os.path.join(os.environ.get("STATE_DIR", "/state"), "backups.json")), Directory(),
-                      os.environ.get("EXPORT_STATUS", "/export-status/STATUS"))
-    threading.Thread(target=prepare, args=(zb,), daemon=True).start()
+                      os.environ.get("EXPORT_STATUS", "/export-status/STATUS"),
+                      export.Mailserver(os.environ.get("STALWART_URL", "http://stalwart:8080"), f"backup-reader@{domain}", os.environ["BACKUP_MAIL_PASSWORD"]),
+                      os.environ.get("PEOPLE_DIR", "/people"),
+                      immich_folders(os.environ.get("IMMICH_URL", "http://immich-server:2283"), os.environ.get("IMMICH_BACKUP_API_KEY", "")),
+                      os.environ.get("BACKUP_PRIVATE_HOSTS", "").replace(",", " ").split())
+
+    def runner():
+        while True: backups.work(backups.queue.get())
+
+    def clock():
+        while True:
+            time.sleep(60)
+            try: backups.tick()
+            except Exception as e: print(f"backups: schedule check failed: {type(e).__name__}", flush=True)
+
+    for work in (lambda: prepare(zb), runner, clock):
+        threading.Thread(target=work, daemon=True).start()
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(backups, secret, os.environ.get("BACKUP_ORIGIN", "http://backup-service:8000")))
     threading.Thread(target=provision.serve_forever, daemon=True).start()
     print("backup-service: API on 8000, provisioning on 8001", flush=True)

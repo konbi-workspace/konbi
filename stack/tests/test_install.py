@@ -13,7 +13,7 @@ class Accounts(unittest.TestCase):
 
     def test_an_install_has_the_services_and_one_person(self):
         made = seed.accounts(self.env)
-        self.assertEqual([a[0] for a in made], ["stalwart", "authelia", "sftpgo", "konbi-vault", "konbi-vpn", "konbi-backups", "webmail-signin", "directory-sync", "mailer", "ada"])
+        self.assertEqual([a[0] for a in made], ["stalwart", "authelia", "sftpgo", "konbi-vault", "konbi-vpn", "konbi-backups", "backup-reader", "webmail-signin", "directory-sync", "mailer", "ada"])
         self.assertEqual([a[0] for a in made if a[6]], ["ada"])          # only their password is kept
         self.assertIn("lldap_admin", made[-1][4])
         self.assertEqual([a[0] for a in made if "lldap_admin" in a[4]], ["ada"])
