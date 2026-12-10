@@ -16,6 +16,8 @@ services:
   # konbi's own images are built here, from this folder.
   draw:
     build: ./draw
+  vault-service:
+    build: ./vault-service
   sftpgo-hooks:
     build: ./sftpgo-hooks
     environment:

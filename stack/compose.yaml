@@ -373,7 +373,6 @@ services:
 
   vault-service:
     logging: *logs
-    build: ./vault-service
     image: konbi-vault-service:1.0.0
     restart: unless-stopped
     environment:
