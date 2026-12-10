@@ -488,7 +488,7 @@ services:
       LDAP_BIND_PASSWORD: ${LLDAP_BACKUP_PASSWORD}
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}
       BACKUP_ZEROBYTE_PASSWORD: ${BACKUP_ZEROBYTE_PASSWORD}      # its one account, made by this service
-      BACKUP_MEMBER_GROUP: ${TEAM_NAME:-konbi}                    # who has a backup of their own: the team
+      BACKUP_MEMBER_GROUP: mail                                   # who has a backup of their own: every mail account
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       BACKUP_MAIL_PASSWORD: ${BACKUP_MAIL_PASSWORD}               # reads mail as each person (backup-reader)
       IMMICH_BACKUP_API_KEY: ${IMMICH_BACKUP_API_KEY:-}           # lists accounts only (setup-immich.py)

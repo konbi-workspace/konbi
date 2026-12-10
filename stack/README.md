@@ -447,7 +447,7 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 Zerobyte (`zerobyte`, Restic) keeps encrypted copies on servers elsewhere, and the **Backups** app
 of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
 
-- **Everyone** (the team) backs up their own mail, contacts, calendars, Drive and photos to a
+- **Everyone** with a mail account backs up their own mail, contacts, calendars, Drive and photos to a
   destination they choose, and sees only that. Mail, contacts and calendars are first written as
   files (`.eml`, `.vcf`, `.ics`) in the `backup-people` volume, read from Stalwart as the person by
   the `backup-reader` account (`impersonate`): mail takes its size twice on the server. Not

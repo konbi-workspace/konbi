@@ -1,6 +1,6 @@
 """backup-service: between Bulwark's plugin proxy and Zerobyte (README, "Backups").
 
-Port 8000, internal network only: the Backups app's requests. Each member of the team has
+Port 8000, internal network only: the Backups app's requests. Each person with a mail account has
 their own backup (mail, Drive, Photos, contacts, calendars) to their own destination, with
 their own password and SSH key, and sees only that. Members of the administrators' group
 also have the whole server's.
@@ -374,7 +374,7 @@ class Backups:
                 person = name[2:]
                 folder = os.path.join(self.people, person)
                 if not (self.directory.member(person) or self.directory.admin(person)):
-                    shutil.rmtree(folder, ignore_errors=True)       # gone from the team: no more copies
+                    shutil.rmtree(folder, ignore_errors=True)       # no mail account any more: no more copies
                     return
                 self.busy[name] = "reading"
                 address = self.directory.mail(person)
@@ -557,7 +557,7 @@ class Directory:
         self.base = os.environ["LDAP_BASE_DN"]
         self.bind = (os.environ["LDAP_BIND_DN"], os.environ["LDAP_BIND_PASSWORD"])
         self.admins = self._group(os.environ.get("BACKUP_ADMIN_GROUP", "lldap_admin"))
-        self.members = self._group(os.environ.get("BACKUP_MEMBER_GROUP", "konbi"))
+        self.members = self._group(os.environ.get("BACKUP_MEMBER_GROUP", "mail"))
         self.server = Server(os.environ.get("LDAP_URL", "ldap://lldap:3890"))
 
     def _group(self, name): return f"cn={name},ou=groups,{self.base}".lower()
