@@ -122,10 +122,11 @@ def add_tag(name):
 
 
 def remove_tag(name):
-    if name not in themes() or len(themes()) < 2: return
+    if name not in themes() or len(themes()) < 2: return False
     for f in miniflux("GET", "/v1/feeds"):
         if f["feed_url"] == search_feed(name): miniflux("DELETE", f"/v1/feeds/{f['id']}")
     update(lambda s: s["tags"].remove(name) if name in s["tags"] else s["untagged"].append(name))
+    return True
 
 
 def ensure_feeds():
@@ -386,6 +387,17 @@ def refresh():
 
 
 wake = threading.Event()
+pending = []                                      # one entry per re-sort still running after a click
+
+
+def sort_behind():
+    pending.append(1)
+    def run():
+        try: sort_articles()
+        finally:
+            pending.pop()
+            wake.set()
+    threading.Thread(target=run, daemon=True).start()
 
 
 def loop():
@@ -485,7 +497,11 @@ def row(a, extra=""):
             f'<small>{E_(a["feed"])} · {datetime.fromtimestamp(a["at"]).strftime("%d/%m %Hh")}{why}{extra}</small></div></li>')
 
 
-def page(view, theme=None):
+SAID = {"added": "Tag « {} » ajouté", "known": "Le tag « {} » existe déjà", "removed": "Tag « {} » retiré",
+        "refused": "Ce nom ne peut pas servir de tag", "last": "Il faut garder au moins un tag"}
+
+
+def page(view, theme=None, said="", about=""):
     with lock:
         articles, t = list(data["articles"]), dict(data["timings"])
     stories = defaultdict(list)
@@ -528,7 +544,7 @@ def page(view, theme=None):
                          f'<form method=post action=/ignore>{hidden}<button>Ignorer</button></form></span></li>')
     else:
         view = "actu"
-        names = data["themes"]
+        names = list(themes())
         if theme not in names: theme = None
         rank = lambda a: a["score"] - 0.12 * (now - a["at"]) / 86400
         mine = [s for s in stories.values() if theme is None or any(a["theme"] == theme for a in s)]
@@ -564,8 +580,14 @@ def page(view, theme=None):
                         f'<form method=post action=/untag><input type=hidden name=t value="{E_(t)}"><button title="Retirer ce tag">×</button></form></li>' for t in names)
         aside = (f'<aside><ul><li><a class="{"" if theme else "on"}" href="/">Tout</a></li>{links}</ul>'
                  '<form method=post action=/tag class=add><input name=name required maxlength=40 placeholder="Nouveau tag"><button>+</button></form></aside>')
+    flash = refresh_tag = ""
+    if said in SAID:
+        busy = bool(pending)
+        text = SAID[said].format(about or theme or "")
+        flash = f'<p class="flash{" busy" if busy else ""}">{"⏳" if busy else "✓"} {E_(text)}{" · mise à jour des articles…" if busy else ""}</p>'
+        if busy: refresh_tag = "<meta http-equiv=refresh content=3>"
     tabs = "".join(f'<a class="{"on" if v == view else ""}" href="/?v={v}">{n}</a>' for v, n in (("actu", "Actualités"), ("sources", "Sources")))
-    return f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>NEWS (essai)</title><style>
+    return f"""<!doctype html><meta charset=utf-8>{refresh_tag}<meta name=viewport content="width=device-width"><title>NEWS (essai)</title><style>
 body{{font:15px system-ui;max-width:1040px;margin:24px auto;padding:0 16px;color:#111}}nav a{{margin-right:16px;text-decoration:none;color:#555}}nav a.on{{color:#111;font-weight:600}}
 ul{{list-style:none;padding:0}}li{{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #eee}}small{{display:block;color:#777}}a{{color:#0b4bb3;text-decoration:none}}
 li.chips{{flex-wrap:wrap;justify-content:flex-start;gap:6px}}li.chips a{{border:1px solid #ddd;border-radius:99px;padding:2px 10px;font-size:13px}}li.chips a.on{{background:#0b4bb3;color:#fff;border-color:#0b4bb3}}
@@ -575,9 +597,11 @@ li.new{{background:#f5f8ff;padding-left:8px;padding-right:8px}}em{{font-size:12p
 aside{{width:220px}}aside ul{{margin:8px 0}}aside li{{padding:0;border:0;align-items:center;gap:4px}}aside li a{{flex:1;padding:4px 10px;border-radius:8px;color:#333}}aside li a.on{{background:#0b4bb3;color:#fff}}
 aside small{{display:inline;color:inherit;opacity:.6}}aside button{{border:0;background:none;color:#aaa}}aside form.add input{{min-width:0}}
 li.head{{font-weight:600;border-bottom:2px solid #ddd;margin-top:10px}}ul.more small{{display:inline}}
+.flash{{background:#e8f6ea;color:#1b6b30;border-radius:8px;padding:6px 12px}}.flash.busy{{background:#fff4dc;color:#7a5500}}
+button:active{{transform:scale(.85);background:#0b4bb3;color:#fff}}
 li.group{{margin-top:14px;border-bottom:2px solid #ddd}}
 ul.more{{margin:0 0 0 16px;font-size:13px}}ul.more li{{padding:2px 0;border:0}}span{{display:flex;gap:4px}}button{{cursor:pointer}}</style>
-<h2>NEWS — essai</h2><nav>{tabs}</nav><small>{E_(data["status"])} · {E_(json.dumps(t))}</small><div class=cols>{aside}<ul>{body or "<li>Rien pour l'instant.</li>"}</ul></div>"""
+<h2>NEWS — essai</h2><nav>{tabs}</nav><small>{E_(data["status"])} · {E_(json.dumps(t))}</small>{flash}<div class=cols>{aside}<ul>{body or "<li>Rien pour l'instant.</li>"}</ul></div>"""
 
 
 class Page(BaseHTTPRequestHandler):
@@ -600,18 +624,21 @@ class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.ours(): return self.reply(403)
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-        self.reply(200, page(q.get("v", ["actu"])[0], q.get("t", [None])[0]))
+        self.reply(200, page(q.get("v", ["actu"])[0], q.get("t", [None])[0], q.get("m", [""])[0], q.get("n", [""])[0][:40]))
 
     def do_POST(self):
         if not self.ours(): return self.reply(403)
         form = dict(urllib.parse.parse_qsl(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)).decode()))
         if self.path in ("/tag", "/untag"):
-            name = ""
-            if self.path == "/tag": name = add_tag(form.get("name", ""))
-            else: remove_tag(form.get("t", ""))
-            sort_articles()
-            wake.set()
-            return self.reply(303, location="/?t=" + urllib.parse.quote(name) if name else "/")
+            if self.path == "/tag":
+                before = set(themes())
+                name = add_tag(form.get("name", ""))
+                said = {"t": name, "m": "known" if name in before else "added"} if name else {"m": "refused"}
+            else:
+                name = form.get("t", "")
+                said = {"m": "removed", "n": name} if remove_tag(name) else {"m": "last"}
+            sort_behind()
+            return self.reply(303, location="/?" + urllib.parse.urlencode(said))
         if self.path == "/ignore":
             p = state()["proposals"].get(form.get("feed"))
             if p: update(lambda s: s["ignored"].append(p["host"]))
