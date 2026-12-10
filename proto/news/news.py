@@ -49,7 +49,7 @@ def state():
         with open(STATE) as f: s = json.load(f)
     except (OSError, ValueError):
         s = {}
-    for name, empty in (("liked", {}), ("disliked", {}), ("pages", []), ("removed", []), ("shares", {}), ("paid", {}), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", []), ("tags", []), ("untagged", [])): s.setdefault(name, empty)
+    for name, empty in (("pages", []), ("removed", []), ("shares", {}), ("paid", {}), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", []), ("tags", []), ("untagged", [])): s.setdefault(name, empty)
     return s
 
 
@@ -223,9 +223,6 @@ def sort_now():
     wished = themes()
     names = list(wished)
     theme_vectors = embed([t["text"] for t in wished.values()])
-    s = state()
-    liked = embed(list(s["liked"].values())) if s["liked"] else None
-    disliked = embed(list(s["disliked"].values())) if s["disliked"] else None
     out, stories = [], []
     for e in entries:
         v = vectors[e["id"]]
@@ -239,12 +236,6 @@ def sort_now():
         elif sims[best] >= ON_THEME: why, score = names[best], float(sims[best])
         else: why, score = None, float(sims[best])
         theme = why
-        if liked is not None:
-            near = float(np.max(liked @ v))
-            if near > 0.5: score += 0.4 * (near - 0.5); why = why or "proche de ce que vous aimez"
-        if disliked is not None:
-            near = float(np.max(disliked @ v))
-            if near > 0.5: score -= 0.8 * (near - 0.5)
         a = {"id": e["id"], "title": e["title"], "url": e["url"], "feed": e["feed"]["title"], "at": when(e), "why": why, "theme": theme, "score": score,
              "links": e.get("links") or pages[e["id"]].hrefs, "search": e.get("search")}
         # the same story: close enough to the first article of an earlier group, within three days
@@ -489,11 +480,9 @@ def remove_source(form):
 
 def row(a, extra=""):
     link = a["url"] if a["url"].startswith(("http://", "https://")) else "#"
-    buttons = "".join(f'<form method=post action=/feedback><input type=hidden name=id value={a["id"]}><input type=hidden name=v value={v}><button title="{t}">{l}</button></form>'
-                      for v, l, t in (("1", "+", "Plus comme ça"), ("-1", "−", "Moins comme ça")))
     why = f" · parce que : {E_(a['why'])}" if a["why"] else ""
     return (f'<li><div><a href="{E_(link)}" rel="noreferrer noopener" target=_blank>{E_(a["title"])}</a>'
-            f'<small>{E_(a["feed"])} · {datetime.fromtimestamp(a["at"]).strftime("%d/%m %Hh")}{why}{extra}</small></div><span>{buttons}</span></li>')
+            f'<small>{E_(a["feed"])} · {datetime.fromtimestamp(a["at"]).strftime("%d/%m %Hh")}{why}{extra}</small></div></li>')
 
 
 def page(view, theme=None):
@@ -616,14 +605,6 @@ class Page(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.ours(): return self.reply(403)
         form = dict(urllib.parse.parse_qsl(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 4096)).decode()))
-        if self.path == "/feedback":
-            with lock: a = next((a for a in data["articles"] if str(a["id"]) == form.get("id")), None)
-            if a:
-                kind = "liked" if form.get("v") == "1" else "disliked"
-                update(lambda s: s[kind].update({str(a["id"]): a["title"]}))
-                sort_articles()
-            came = urllib.parse.urlsplit(self.headers.get("Referer") or "").query
-            return self.reply(303, location="/?" + came if came else "/")
         if self.path in ("/tag", "/untag"):
             name = ""
             if self.path == "/tag": name = add_tag(form.get("name", ""))
