@@ -103,6 +103,56 @@ def blocks(content, base, whole_page=False):
     return p.out
 
 
+# How sites name the element that holds an article's text and nothing else: schema.org's mark,
+# or the usual class names (also behind a build's prefix: "M8tKAW_articleBody").
+DECLARED = re2.compile(r"(^|[ _-])(article|entry|post|story)[_-]?(body|content|text)($| |__)")
+VOID = ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr")
+
+
+class Declared(HTMLParser):
+    """Where such elements begin and end in the page (the outermost ones)."""
+    def __init__(self, page):
+        super().__init__()
+        self.lines = [0]
+        for line in page.split("\n"): self.lines.append(self.lines[-1] + len(line) + 1)
+        self.open, self.found, self.at = [], [], None      # at: (depth, start, name) of the one being read
+
+    def where(self):                                  # `offset` is the parser's own
+        line, column = self.getpos()
+        return self.lines[line - 1] + column
+
+    def handle_starttag(self, tag, attrs):
+        if tag in VOID: return
+        a = {k: v or "" for k, v in attrs}
+        name = " ".join((a.get("class", ""), a.get("id", ""))).strip().lower()
+        if self.at is None and tag not in ("html", "body") and ("articlebody" in a.get("itemprop", "").lower() or DECLARED.search(name)):
+            self.at = (len(self.open), self.where(), a.get("class", ""))
+        self.open.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag not in self.open: return
+        while self.open.pop() != tag: pass
+        if self.at and len(self.open) <= self.at[0]:
+            self.found.append((self.at[2], self.at[1], self.where()))
+            self.at = None
+
+
+def declared(page):
+    """The page's own article body as HTML, or "" when it declares none worth reading. Of several,
+    the one with the most text, with those of the same class (a body cut in two by a banner)."""
+    p = Declared(page or "")
+    try:
+        p.feed(page or "")
+        p.close()
+    except Exception:
+        return ""
+    parts = [(name, page[a:b], length(blocks(page[a:b], "https://x.invalid/", whole_page=True))) for name, a, b in p.found]
+    if not parts: return ""
+    best = max(parts, key=lambda x: x[2])
+    if best[2] < 200: return ""
+    return "".join(html for name, html, _ in parts if html is best[1] or (best[0] and name == best[0]))
+
+
 def length(found):
     return sum(len(r["t"]) for b in found for r in b.get("runs", []))
 

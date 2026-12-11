@@ -3,6 +3,9 @@
 # such line near the top goes. end: that line and everything after it goes.
 drop ne plus voir cette pub(licité)?
 drop publicité
+drop advertisement
+drop 広告
+drop 前へ次へ
 drop à lire( aussi)?
 drop l.essentiel [\pL\pN ]{1,30}
 drop \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}
