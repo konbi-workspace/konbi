@@ -21,3 +21,9 @@ end .{0,30} sur les r[ée]seaux sociaux
 end ça vous a intéressé ?\?.*
 end vidéo du moment
 end vous êtes en mode hors connection\.
+drop [ée]coutez aussi ?:.*
+drop voir cette publication sur instagram
+drop une publication partagée par .*\(@\S+\)
+end [aà] lire aussi ?:?
+end partager ?:
+end laisser un commentaire( annuler la réponse)?

@@ -846,7 +846,7 @@ def mixed(offers, most):
 
 def framing(block):
     """Whether a block may be a site's own line: pictures, code and headings stay."""
-    return block["type"] in ("p", "li", "quote")
+    return block["type"] in ("p", "li", "quote", "caption")
 
 
 def line_key(block):

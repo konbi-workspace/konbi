@@ -149,6 +149,9 @@ def edges(found):
     if not words(found[last]).rstrip().endswith(":") and length([b for b in tail if loose(b, False)]) <= length(found[first:last + 1]):
         tail = [b for b in tail if not loose(b, False)]
         while tail and tail[-1]["type"] in ("h", "img"): tail.pop()
+    # a label with nothing after it ("Address:"): the page fills it in by script, if at all
+    while tail and tail[-1]["type"] in ("p", "li", "h") and len(words(tail[-1]).strip()) < 40 and words(tail[-1]).rstrip().endswith(":"):
+        tail.pop()
     return head + found[first:last + 1] + tail
 
 
@@ -192,6 +195,19 @@ def noise():
 NOISE = noise()
 
 
+# A page's own source code shown as words: an "embed this article" box, mostly.
+SOURCE = re2.compile(r"^<(blockquote|iframe|script|div|a|p|span|figure)\b[^>]*>.*</\w+>|^/\*! This file is auto-generated")
+
+
+# A site's lists of choices read as one line: names stuck together ("BronCaluireEcully"), no sentences.
+GLUED = re2.compile(r"\p{Ll}\p{Lu}")
+
+
+def choices(text):
+    stuck = len(GLUED.findall(text))
+    return stuck >= 8 and len(SENTENCE.findall(text)) * 5 < stuck
+
+
 def clean(found, extra=None):
     """Without the lines the rules name. `extra`: a person's own expression for lines to drop."""
     line = lambda b: " ".join(words(b).split())
@@ -209,6 +225,7 @@ def clean(found, extra=None):
     for b in found:
         text = line(b)
         if b["type"] != "img":
+            if b["type"] != "pre" and (SOURCE.search(text) or choices(text)): continue
             if own and len(text) <= 300 and own.fullmatch(text): continue
             if b["type"] not in ("h", "pre") and matches("drop", b): continue
             if out and out[-1]["type"] != "img" and line(out[-1]) == text: continue          # said twice in a row

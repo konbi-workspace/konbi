@@ -98,6 +98,17 @@ class Article(unittest.TestCase):
         self.assertIsNone(article.expression("("))
         self.assertTrue(all(e for rules in article.NOISE.values() for e in rules))
 
+    def test_source_code_shown_as_words_goes_but_not_from_code(self):
+        embed = '<blockquote class="wp-embedded-content"><a href="https://a.test/">Title</a></blockquote><iframe sandbox="allow-scripts"></iframe>'
+        found = [{"type": kind, "runs": [{"t": t}]} for kind, t in (("p", embed), ("pre", embed), ("p", "The <p> tag opens a paragraph."))]
+        self.assertEqual([b["type"] for b in article.clean(found)], ["pre", "p"])
+
+    def test_lists_of_choices_stuck_together_go(self):
+        menu = "- Filtrer par ville -Albigny-sur-SaôneAnseBronCharlyChassieuCorbasCraponneDardillyEcullyFeyzinGenayGivorsGrigny"
+        prose = "The PlayStation and the iPhone. McDonald sells on eBay. " * 4
+        found = [{"type": "p", "runs": [{"t": t}]} for t in (menu, prose)]
+        self.assertEqual([article.words(b) for b in article.clean(found)], [prose])
+
     def test_the_site_around_the_article_goes(self):
         text = "A sentence of the article. " * 30
         menu = "".join(f'<ul><li><a href="/{i}">Menu {i}</a></li></ul>' for i in range(3))
@@ -117,6 +128,11 @@ class Edges(unittest.TestCase):
         found = [b("Support us and read everything without ads"), b("Trending"), b("Menu"), b("Search", "li"), b("Home", "li"),
                  b("BioShock: a remake for 2028 and a new episode", "li"), b(self.text), b(self.text), b("Subscribers"), b("More news", "h")]
         self.assertEqual(self.left(found, "BioShock : a remake for 2028 and a new episode"), [self.text, self.text])
+
+    def test_empty_labels_at_the_end_go(self):
+        b = self.block
+        found = [b(self.text), b(self.text), b("Places:"), b("Address :"), b("Phone :")]
+        self.assertEqual(self.left(found), [self.text, self.text])
 
     def test_what_belongs_to_the_article_stays(self):
         b = self.block
