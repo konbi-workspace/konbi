@@ -240,7 +240,7 @@ export function ChatPage({ path }) {
         open && !open.invited && open.kind !== 'dm' ? h(NoticeBanner, { key: `notice ${open.id}`, server, services, roomId: open.id, onOpen: () => show(panelPath(open, 'notice')) }) : null,
         invited ? middle(h(Invitation, { server, services, room: invited, onJoined: screen.onOpen, onDeclined: () => { services.last.set(''); show(''); } }))
           : open && !open.invited
-            ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id), onPerson: (id) => show(panelPath(open, 'who', id)) })
+            ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, about: open.kind === 'dm' ? undefined : open.description, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id), onPerson: (id) => show(panelPath(open, 'who', id)) })
             : middle(opening || open ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)));
 
   const member = open && !open.invited ? open : null;

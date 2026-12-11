@@ -16,7 +16,7 @@ import { useReactive, useSubscription, useVisible } from './hooks.js';
 import { useSuggest } from './message-box.js';
 import { Message } from './message.js';
 import { usePlaces } from './places.js';
-import { Rule, gutter, muted, plainButton } from './parts.js';
+import { Rule, Welcome, gutter, muted, plainButton } from './parts.js';
 import { EmojiPicker } from './pickers.js';
 import { Menu } from './popover.js';
 import { useRoom, useWho } from './room.js';
@@ -60,7 +60,7 @@ function useTimeline(server, roomId, threadId) {
  *   onOpenThread   (id of the first message); rooms only
  *   at             a message to show, from the address
  */
-export function Messages({ server, services, roomId, threadId, unread, narrow, at, onReply, onOpenThread, onPerson, empty }) {
+export function Messages({ server, services, roomId, name, about, threadId, unread, narrow, at, onReply, onOpenThread, onPerson, empty }) {
   const direct = server.projection.rooms.get(roomId)?.room?.kind === DM;
   const { store, data } = useTimeline(server, roomId, threadId);
   const room = useRoom(server, roomId);
@@ -275,7 +275,8 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     body = data.error
       ? middle(h(EmptyState, { icon: 'alert-triangle', title: 'The messages couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: present }, 'Retry') }))
       : data.loading ? middle(h(Loading, { label: 'Reading messages' }))
-        : middle(h(EmptyState, empty ?? { icon: 'messages', title: 'No messages yet', description: 'Write the first one below.' }));
+        : name && !threadId ? h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, h(Welcome, { title: name, about, direct }))
+          : middle(h(EmptyState, empty ?? { icon: 'messages', title: 'No messages yet', description: 'Write the first one below.' }));
   } else {
     const last = items.at(-1);
     body = h(Scroller, {
@@ -283,7 +284,8 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       hasOlder: !data.reachedStart && !data.error, loadingOlder: data.loadingOlder, onOlder: () => store.loadMore().catch(() => {}),
       historical, onPresent: present, target, onBottom: setBottom, fromTop: !!threadId,
       // A thread opens with its first message: its time says the day.
-    }, items.filter((row, i) => !(threadId && i === 0 && row.type === 'day')).map(draw));
+    }, data.reachedStart && name && !threadId ? h(Welcome, { key: 'welcome', title: name, about, direct }) : null,
+    items.filter((row, i) => !(threadId && i === 0 && row.type === 'day')).map(draw));
   }
 
   const viewed = viewing ? find(viewing.event) : null;

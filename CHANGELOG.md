@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## 0.6.1
+
+- A room opens on a welcome (its name and what it is for) instead of the lines saying it
+  was created and changed.
+
+## 0.6.0
 
 - Back in the stack, on the rail's TALK side. Calls are left to meetings (Jitsi).
 

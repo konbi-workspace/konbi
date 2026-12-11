@@ -56,6 +56,8 @@ const SYSTEM = {
   callEnded: () => 'The call ended',
 };
 const MEMBERSHIP = new Set(['userJoinedRoom', 'userLeftRoom']);
+// A room's making and setting up say nothing to its readers: the welcome at its top does.
+const SILENT = new Set(['roomCreated', 'roomUpdated']);
 
 export const systemText = (kind, who) => SYSTEM[kind]?.(who) ?? null;
 
@@ -88,7 +90,7 @@ export function rows(events, { viewerId, login, newAfter = null, thread = null, 
     const posted = kind === 'messagePosted';
     // A thread's replies stay in the thread, unless one was also sent to the room.
     if (posted && !thread && payload.threadRootEventId && !payload.echoOfEventId) continue;
-    if (!posted && (!SYSTEM[kind] || (!membership && MEMBERSHIP.has(kind)))) continue;
+    if (!posted && (!SYSTEM[kind] || SILENT.has(kind) || (!membership && MEMBERSHIP.has(kind)))) continue;
     const at = new Date(event.createdAt);
     if (dayKey(at) !== day) {
       day = dayKey(at);

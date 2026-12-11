@@ -63,6 +63,16 @@ export function Group({ label, children, action }) {
     open ? children : null);
 }
 
+/** What a room opens with: its sign, its name and what it is for. */
+export function Welcome({ title, about, direct }) {
+  return h('div', { 'data-testid': 'welcome', style: { padding: '40px 16px 16px' } },
+    h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 16, background: mix('--color-primary', 12), color: 'var(--color-primary)' } },
+      h(Icon, { name: direct ? 'message-circle' : 'hash', size: 'lg' })),
+    h('h2', { style: { margin: '12px 0 4px', fontSize: 22, fontWeight: 700 } }, direct ? title : `Welcome to #${title}`),
+    about ? h('p', { style: { margin: 0, color: muted } }, about) : null,
+    h('p', { style: { margin: '4px 0 0', color: muted, fontSize: 13 } }, direct ? 'This is the start of your conversation.' : 'This is the start of the room.'));
+}
+
 /** A thin labelled rule: a day, or where the unread messages start. */
 export function Rule({ children, tone }) {
   const color = tone === 'new' ? 'var(--color-primary)' : 'var(--color-border)';
