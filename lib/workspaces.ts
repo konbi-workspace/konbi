@@ -1,11 +1,11 @@
 // konbi: the rail's sides. CORE is the webmail as it is; SECU holds the apps of the security
-// extension (the vault); NEWS holds the News app. A plugin page says which side it belongs to with
-// `workspace: 'secu'` or `'news'`; anything else is CORE. With CORE alone there is no list to choose from.
+// extension (the vault); NEWS holds the News app; TALK holds chat, meetings and notes. A plugin page says which side it belongs to with
+// `workspace: 'secu'`, `'news'` or `'talk'`; anything else is CORE. With CORE alone there is no list to choose from.
 
-export const SIDES = ['core', 'secu', 'news'] as const;
+export const SIDES = ['core', 'secu', 'news', 'talk'] as const;
 export type Workspace = (typeof SIDES)[number];
 
-export const SIDE_NAMES: Record<Workspace, string> = { core: 'CORE', secu: 'SECU', news: 'NEWS' };
+export const SIDE_NAMES: Record<Workspace, string> = { core: 'CORE', secu: 'SECU', news: 'NEWS', talk: 'TALK' };
 
 export function isSide(value: unknown): value is Workspace {
   return typeof value === 'string' && (SIDES as readonly string[]).includes(value);

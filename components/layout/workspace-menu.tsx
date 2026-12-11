@@ -1,14 +1,14 @@
 "use client";
 
-// konbi: the list of the rail's sides (CORE, SECU, NEWS), with Settings at its end. It takes the
+// konbi: the list of the rail's sides (CORE, SECU, NEWS, TALK), with Settings at its end. It takes the
 // place of the Settings entry when there is more than one side.
-import { Check, Layers, Mail, Rss, Settings, Shield } from "@/components/icons";
+import { Check, Layers, Mail, MessagesSquare, Rss, Settings, Shield } from "@/components/icons";
 import { ContextMenu, ContextMenuCheckItem, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { SIDE_NAMES, type Workspace } from "@/lib/workspaces";
 import { cn } from "@/lib/utils";
 
-const ICONS = { core: Mail, secu: Shield, news: Rss } as const;
+const ICONS = { core: Mail, secu: Shield, news: Rss, talk: MessagesSquare } as const;
 
 export function WorkspaceMenu({ sides, side, onSwitch, onSettings, label, settingsLabel, active, className, iconClassName, caption }: {
   sides: Workspace[];
