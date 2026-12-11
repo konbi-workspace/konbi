@@ -54,7 +54,7 @@ export function MeetingWindow() {
         src={meeting.url}
         title={meeting.title}
         className="min-h-0 w-full flex-1 border-0"
-        allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write"
+        allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write; screen-wake-lock"
         referrerPolicy="no-referrer"
       />
     </div>
