@@ -383,7 +383,7 @@ export function NavigationRail({
     if (screenSide) useWorkspaceStore.getState().show(screenSide);
   }, [screenSide, pathname]);
 
-  // A side opens on its first screen: Mail for CORE, its first app for SECU.
+  // A side opens on its first screen: Mail for CORE, its first app for the others.
   const switchSide = (next: Workspace) => {
     const page = allPluginPages.find((p) => workspaceOf(p) === next);
     const href = next === 'core' ? "/" : page ? pluginPageHref(page) : null;

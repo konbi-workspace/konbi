@@ -15,6 +15,27 @@ vi.mock('@/lib/keyboard-shortcuts/files', () => ({ FILES_SECTIONS: [] }));
 
 const { KeyboardShortcutsModal } = await import('../keyboard-shortcuts-modal');
 const { useSettingsStore } = await import('@/stores/settings-store');
+const { checkPages, setPluginPages, resetPages } = await import('@/lib/plugin-sandbox/pages');
+
+describe("a plugin page's keys", () => {
+  it('get a tab of their own, open on that page', () => {
+    nav.pathname = '/en/apps/news';
+    setPluginPages('news', 'News', checkPages([{ id: 'news', title: 'News', shortcuts: [{ keys: 'j / ↓', label: 'Next article' }] }]));
+    try {
+      render(<KeyboardShortcutsModal isOpen onClose={() => {}} />);
+      expect(screen.getByRole('tab', { name: 'News' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByText('Next article')).toBeInTheDocument();
+      expect(screen.getByText('shortcuts.global.help')).toBeInTheDocument();
+    } finally {
+      resetPages();
+    }
+  });
+
+  it('are refused when badly written', () => {
+    expect(() => checkPages([{ id: 'a', title: 'A', shortcuts: [{ keys: '', label: 'x' }] }])).toThrow();
+    expect(() => checkPages([{ id: 'a', title: 'A', shortcuts: 'j' }])).toThrow();
+  });
+});
 
 describe('keyboard shortcuts help per app', () => {
   it("opens on the current app's tab and lists the general keys there too", () => {

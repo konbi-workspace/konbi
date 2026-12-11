@@ -49,6 +49,11 @@ describe('sides', () => {
     expect(workspaceOnScreen('/settings', undefined)).toBeNull();
     expect(() => pages.checkPages([{ id: 'a', title: 'A', workspace: 'x' }])).toThrow(/workspace/);
   });
+
+  it('has a NEWS side, after SECU', () => {
+    expect(sidesPresent([{ workspace: 'news' }, { workspace: 'secu' }])).toEqual(['core', 'secu', 'news']);
+    expect(workspaceOnScreen('/apps/news', { workspace: 'news' })).toBe('news');
+  });
 });
 
 describe.each(['vertical', 'horizontal'] as const)('side list (%s)', (orientation) => {

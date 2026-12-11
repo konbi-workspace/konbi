@@ -1014,7 +1014,7 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Removes one of this plugin's print styles; printouts that used it go back to Standard. */
       unregisterPrintTheme: (id: string) => callApi('ui.unregisterPrintTheme', [id]) as Promise<void>,
       /** Full pages with a button in the navigation bar; the `app-page` slot renders them. */
-      setPages: (pages: Array<{ id: string; title: string; icon?: string }>) =>
+      setPages: (pages: Array<{ id: string; title: string; icon?: string; shortcuts?: Array<{ keys: string; label: string }> }>) =>
         callApi('ui.setPages', [pages]) as Promise<void>,
       /**
        * Moves this tab to one of this plugin's own pages (set with setPages),
