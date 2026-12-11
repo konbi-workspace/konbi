@@ -2,7 +2,7 @@
 // lives. The preview takes it into itself while a song is on screen and gives it back after,
 // so the music goes on through folders and, the page being kept loaded, in the webmail's
 // other apps. This module goes on to the next song, tells the lock screen, the webmail's app
-// bar (a small oscilloscope) and, with the person's say-so, their status (F40).
+// bar (five small bars) and, with the person's say-so, their status (F40).
 
 import { CACHE_EACH } from './cache.js';
 import { coverBlob } from './cover.js';
@@ -12,7 +12,8 @@ import { parentPath } from './paths.js';
 import { pagePath, PAGE_ID } from './routes.js';
 import { forgetSongs, hold as holdUrl, keepSong, peekSong } from './song-urls.js';
 
-const POINTS = 24;                                      // of the oscilloscope
+// The app bar's bars: five bands of the sound's spectrum, low to high (of 64 bins).
+const BANDS = [[1, 3], [3, 7], [7, 13], [13, 22], [22, 36]];
 const WAVE_MS = 100;
 const BEAT_MS = 2000;                                   // paused: the bar is told it is still there
 const QUIET = 1500;                                     // a pause this short (between two songs) says nothing
@@ -105,10 +106,9 @@ export function setBytes(path, bytes) {
 // The webmail's app bar. A webmail from before konbi51 has no setPlayer: nothing is told.
 function wave() {
   if (!audio || !el || el.paused) return [];
-  const data = new Uint8Array(audio.analyser.fftSize);
-  audio.analyser.getByteTimeDomainData(data);
-  const step = data.length / POINTS;
-  return Array.from({ length: POINTS }, (_, i) => Math.round(((data[Math.floor(i * step)] - 128) / 128) * 100) / 100);
+  const bins = new Uint8Array(audio.analyser.frequencyBinCount);
+  audio.analyser.getByteFrequencyData(bins);
+  return BANDS.map(([from, to]) => Math.round((Math.max(0, ...bins.slice(from, to)) / 255) * 100) / 100);
 }
 
 function tell() {

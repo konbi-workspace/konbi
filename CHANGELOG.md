@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.0 (2026-12-11)
+
+- The app bar shows what plays as five small bars, from low to high sounds (lip), in place of the line.
+
 ## 0.68.0 (2026-12-11)
 
 - **A player of its own** (lip): the music goes on while you browse folders and while you use the webmail's other apps. With konbi51, a small oscilloscope in the app bar takes the notification bell's place; a click goes back to the song. A song ending no longer brings you back to Drive from another app.
