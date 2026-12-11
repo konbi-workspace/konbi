@@ -98,10 +98,10 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision"}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision"}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
@@ -644,7 +644,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.4.0
+    image: konbi-chat-service:0.5.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -653,6 +653,7 @@ services:
       CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
       PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      MEMOS_ADMIN_PASSWORD: ${MEMOS_ADMIN_PASSWORD}           # the service's account in Memos
       CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
       MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}                 # meetings: their address and the key of their tokens
       MEET_JWT_SECRET: ${MEET_JWT_SECRET}
@@ -666,6 +667,7 @@ services:
     depends_on:
       lldap: {condition: service_started}
       chatto: {condition: service_healthy}
+      memos: {condition: service_started}
     mem_limit: 256m
 
   # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
@@ -680,6 +682,15 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
       interval: 30s
     depends_on: [chatto, chat-service]
+    mem_limit: 256m
+
+  # TALK's memos (README, "TALK"): no public address, the webmail's Memos page is the way in.
+  memos:
+    logging: *logs
+    image: neosmemo/memos:26.11.3
+    restart: unless-stopped
+    volumes:
+      - memos-data:/var/opt/memos
     mem_limit: 256m
 
   # TALK's meetings (README, "TALK"): Jitsi. Members get a token from chat-service; a guest has
@@ -820,6 +831,7 @@ volumes:
   chat-operator:
   chat-service-state:
   chat-search:
+  memos-data:
   meet-web-config:
   meet-web-storage:
   meet-prosody-config:

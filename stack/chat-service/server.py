@@ -4,6 +4,7 @@
       {pluginId, credentialId, username, ts} signed with PROVISION_SECRET -> {secret, origin}
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
+        chat/memos     a Memos token of the person (memos.py)
 8005  POST /ticket     Authorization: Bearer <chat/tickets key>       -> {ticket}
       POST /meet       the same key, {room?, name?}                   -> {url, invite, room} (meet.py)
       POST /people     the same key                                   -> {people: {uid: mail}, web}
@@ -11,7 +12,7 @@
 """
 import hashlib, hmac, json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import accounts, chatto, directory, meet
+import accounts, chatto, directory, meet, memos
 
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
@@ -60,7 +61,8 @@ class Provision(Handler):
         except (KeyError, TypeError, ValueError): return self.send(400, {"error": "bad json"})
         if age > MAX_AGE: return self.send(401, {"error": "stale"})
         kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
-        issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN)}.get(kind)
+        issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN),
+                 "chat/memos": (memos.issue, memos.URL)}.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
         uid = directory.signed_in(req.get("username"))
         if not uid: return self.send(403, {"error": "no access"})
@@ -88,8 +90,9 @@ class Tickets(Handler):
 def sync_loop():
     time.sleep(10)
     while True:
-        try: accounts.sync_once()
-        except Exception as e: accounts.log(f"chat sync: {e}")
+        for sync in (accounts.sync_once, memos.sync_once):
+            try: sync()
+            except Exception as e: accounts.log(f"chat sync: {e}")
         time.sleep(SECONDS)
 
 def main():

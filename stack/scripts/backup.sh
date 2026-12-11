@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -61,7 +61,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -72,6 +72,7 @@ for v in $SMALL; do
     vpn-data) extra="--exclude=/sqlite.db*";;                  # the VPN's devices, saved below
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
+    memos-data) extra="--exclude=/memos_prod.db*";;           # the memos, saved below; attached files are copied
     syncthing-config) extra="--exclude=/config/index-v2";;      # Syncthing's index: rebuilt by a rescan; its key, certificate and config.xml are what a restore needs
   esac
   # shellcheck disable=SC2086
@@ -83,7 +84,9 @@ VPN_DB=
 [ -f "$VOL/${PROJECT}_vpn-data/_data/sqlite.db" ] && VPN_DB=vpn-data/sqlite.db
 ZB_DB=
 [ -f "$VOL/${PROJECT}_backup-zerobyte-data/_data/data/zerobyte.db" ] && ZB_DB=backup-zerobyte-data/data/zerobyte.db
-for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB; do
+MEMOS_DB=
+[ -f "$VOL/${PROJECT}_memos-data/_data/memos_prod.db" ] && MEMOS_DB=memos-data/memos_prod.db
+for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB; do
   src="$VOL/${PROJECT}_${db%%/*}/_data/${db#*/}"
   [ -f "$src" ] || fail "no database $db"
   python3 -I - "$src" "$RAM/volumes/$db.tmp" <<'PY' || fail "sqlite backup $db"

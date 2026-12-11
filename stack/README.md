@@ -487,6 +487,11 @@ Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`,
   pause-café. Set once: renaming or archiving one is kept.
 - Secrets: `scripts/gen-chat-secrets.sh` (run by `up.sh`).
 
+Memos are Memos (`memos`), with no public address: the webmail's Memos page is the way in.
+`chat-service` makes each member's account on first use (`memos.py`), the webmail's proxy
+holds a token of theirs, and the account of someone who leaves is archived. A memo is the
+person's own or the team's.
+
 Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
 
 - Address: `MEET_URL` in `.env`, `https://mail.<domain>:8443` unless set. For a name of their
