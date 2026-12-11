@@ -22,8 +22,9 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
   translated behind (the title's tooltip has the original), articles when opened, with "See the
   original". A translated block loses its inline links and bold; code is left as is; past 30,000
   characters an article stays as written. Other languages and category names are not translated.
-- A category that is a country, a region or a town (OpenStreetMap says so) also gets blogs about
-  it, found in the directories of Feedly and WordPress.com: only the place's name leaves.
+- A category the person added, and one that is a country, a region or a town (OpenStreetMap says
+  so), also gets blogs about it, found in the directories of Feedly and WordPress.com: only its
+  name leaves.
 - A small drawn flag shows the language of each article and source, of each suggestion and of the
   language read in (fr, en, de, es, it, pt, nl, ja). Suggestions come from sites in these
   languages, taken in turn, so that one language does not fill the list.

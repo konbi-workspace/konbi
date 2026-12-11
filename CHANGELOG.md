@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1 (2026-12-11)
+
+- Blogs are looked up for every category you add, not only for places; the search for sources
+  starts as soon as the news are there.
+
 ## 1.12.0 (2026-12-11)
 
 - Every category is in Sources, the ones added first, each with its removal button.
