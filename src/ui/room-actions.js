@@ -6,6 +6,7 @@ import { adminPath, panelPath, pathFor } from '../lib/route.js';
 import { PinsButton } from './pins.js';
 import { Menu as Popup } from './popover.js';
 import { useRoom } from './room.js';
+import { tr } from '../lib/i18n.js';
 
 /** `row`: the conversation in the menu; `onLeave` when it can be left; `onCall` when a call can be joined. */
 export function RoomActions({ server, services, row, route, show, onLeave, onCall }) {
@@ -15,19 +16,19 @@ export function RoomActions({ server, services, row, route, show, onLeave, onCal
   const toggle = (panel, who) => show(route.panel === panel ? pathFor(row) : panelPath(row, panel, who));
   const other = !channel && row.members.length === 1 ? row.members[0].id : null;
   const items = [
-    channel ? { icon: 'speakerphone', label: 'Room notice', onClick: () => show(panelPath(row, 'notice')) } : null,
-    channel && rules?.invite ? { icon: 'user-plus', label: 'Invite people', onClick: () => show(panelPath(row, 'invite')) } : null,
-    { icon: 'bell', label: 'Notification rules', onClick: () => show(`notifications/settings/room/${encodeURIComponent(row.id)}`) },
-    channel && rules?.configure ? { icon: 'settings', label: 'Room settings', onClick: () => show(adminPath('room', row.id)) } : null,
-    onLeave ? { icon: 'logout', label: 'Leave room', danger: true, onClick: onLeave } : null,
+    channel ? { icon: 'speakerphone', label: tr('Room notice'), onClick: () => show(panelPath(row, 'notice')) } : null,
+    channel && rules?.invite ? { icon: 'user-plus', label: tr('Invite people'), onClick: () => show(panelPath(row, 'invite')) } : null,
+    { icon: 'bell', label: tr('Notification rules'), onClick: () => show(`notifications/settings/room/${encodeURIComponent(row.id)}`) },
+    channel && rules?.configure ? { icon: 'settings', label: tr('Room settings'), onClick: () => show(adminPath('room', row.id)) } : null,
+    onLeave ? { icon: 'logout', label: tr('Leave room'), danger: true, onClick: onLeave } : null,
   ].filter(Boolean);
   return [
     onCall ? h(ToolbarButton, { key: 'call', icon: 'phone', label: 'Call', compact: true, onClick: onCall }) : null,
-    h(ToolbarButton, { key: 'search', icon: 'search', label: 'Search here', compact: true, onClick: () => show(`search/in/${encodeURIComponent(row.id)}`) }),
+    h(ToolbarButton, { key: 'search', icon: 'search', label: tr('Search here'), compact: true, onClick: () => show(`search/in/${encodeURIComponent(row.id)}`) }),
     channel ? h(PinsButton, { key: `pins ${row.id}`, server, services, roomId: row.id, active: route.panel === 'pins', onClick: () => toggle('pins') }) : null,
-    other ? h(ToolbarButton, { key: 'who', icon: 'user-circle', label: 'Profile', compact: true, active: route.panel === 'who', onClick: () => toggle('who', other) })
-      : h(ToolbarButton, { key: 'members', icon: 'users', label: 'Members', compact: true, active: route.panel === 'members' || route.panel === 'who', onClick: () => toggle('members') }),
-    h(ToolbarButton, { key: 'more', icon: 'dots', label: 'Room', compact: true, onClick: (e) => setMore(e.currentTarget) }),
-    more ? h(Popup, { key: 'menu', anchor: more, label: 'Room', onClose: () => setMore(null), items }) : null,
+    other ? h(ToolbarButton, { key: 'who', icon: 'user-circle', label: tr('Profile'), compact: true, active: route.panel === 'who', onClick: () => toggle('who', other) })
+      : h(ToolbarButton, { key: 'members', icon: 'users', label: tr('Members'), compact: true, active: route.panel === 'members' || route.panel === 'who', onClick: () => toggle('members') }),
+    h(ToolbarButton, { key: 'more', icon: 'dots', label: tr('Room'), compact: true, onClick: (e) => setMore(e.currentTarget) }),
+    more ? h(Popup, { key: 'menu', anchor: more, label: tr('Room'), onClose: () => setMore(null), items }) : null,
   ];
 }

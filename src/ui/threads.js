@@ -9,10 +9,11 @@ import { changesThreads, threadQuery, threadRow } from '../lib/threads.js';
 import { useWho } from './room.js';
 import { Face, muted } from './parts.js';
 import { Day, Screen, Toolbar } from './screen.js';
+import { tr } from '../lib/i18n.js';
 
-const TABS = [{ id: 'followed', label: 'Followed' }, { id: 'mine', label: 'Mine' }];
-const STATUS = [{ value: 'all', label: 'All' }, { value: 'unread', label: 'Unread' }];
-const ORDER = [{ value: 'activity', label: 'Latest activity' }, { value: 'age', label: 'Newest thread' }];
+const TABS = [{ id: 'followed', label: tr('Followed') }, { id: 'mine', label: tr('Mine') }];
+const STATUS = [{ value: 'all', label: 'All' }, { value: 'unread', label: tr('Unread') }];
+const ORDER = [{ value: 'activity', label: tr('Latest activity') }, { value: 'age', label: tr('Newest thread') }];
 const SEARCH_MS = 300;
 
 // What stays while one goes to a thread and comes back.
@@ -75,11 +76,11 @@ export function Threads({ server, services, route, narrow, onMenu, show }) {
   const read = (row) => {
     services.readState.markThreadAsRead({ roomId: row.roomId, threadRootEventId: row.rootId, ...(row.latestId ? { upToEventId: row.latestId } : {}) })
       .then(() => list.drop(row.id, route.status === 'unread' ? null : { hasUnreadReplies: false }))
-      .catch(failed('The thread couldn’t be marked as read.'));
+      .catch(failed(tr('The thread couldn’t be marked as read.')));
   };
   const unfollow = (row) => {
     services.threads.unfollowThread({ roomId: row.roomId, threadRootEventId: row.rootId })
-      .then(() => list.drop(row.id)).catch(failed('That couldn’t be saved.'));
+      .then(() => list.drop(row.id)).catch(failed(tr('That couldn’t be saved.')));
   };
 
   const rows = (list.threads ?? []).map((t) => threadRow(t, { order, viewerId: server.viewerId }));
@@ -90,33 +91,33 @@ export function Threads({ server, services, route, narrow, onMenu, show }) {
     return h('div', { key: row.id, 'data-thread': row.unread ? 'unread' : 'read' }, h(ListRow, {
       icon: h(People, { author, second }),
       title: h('span', { style: { fontWeight: row.unread ? 600 : 400, color: row.unread ? 'var(--color-foreground)' : muted } },
-        row.unread ? h('span', { role: 'img', 'aria-label': 'Unread', style: { display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: 'var(--color-primary)', marginInlineEnd: 8 } }) : null, row.text),
+        row.unread ? h('span', { role: 'img', 'aria-label': tr('Unread'), style: { display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: 'var(--color-primary)', marginInlineEnd: 8 } }) : null, row.text),
       subtitle: narrow ? [row.room, when].filter(Boolean).join(' · ') : undefined,
       meta: narrow ? undefined : [row.room, when],
       onClick: () => show(`r/${encodeURIComponent(row.roomId)}/t/${encodeURIComponent(row.rootId)}`),
       // A read row keeps the place of the button it doesn't need, so the columns line up.
-      actions: [row.unread ? h(RowAction, { key: 'read', icon: 'check', label: 'Mark as read', onClick: () => read(row) }) : h('span', { key: 'none', style: { width: 28 } }),
-        h(RowAction, { key: 'stop', icon: 'bell-off', label: 'Stop following', onClick: () => unfollow(row) })],
+      actions: [row.unread ? h(RowAction, { key: 'read', icon: 'check', label: tr('Mark as read'), onClick: () => read(row) }) : h('span', { key: 'none', style: { width: 28 } }),
+        h(RowAction, { key: 'stop', icon: 'bell-off', label: tr('Stop following'), onClick: () => unfollow(row) })],
     }));
   };
 
-  const loadMore = list.hasMore ? h('div', { key: 'more', style: { display: 'flex', justifyContent: 'center', padding: 12 } }, h(Button, { variant: 'ghost', size: 'sm', busy: list.busy, disabled: list.busy, onClick: list.more }, 'Load more')) : null;
+  const loadMore = list.hasMore ? h('div', { key: 'more', style: { display: 'flex', justifyContent: 'center', padding: 12 } }, h(Button, { variant: 'ghost', size: 'sm', busy: list.busy, disabled: list.busy, onClick: list.more }, tr('Load more'))) : null;
   let body;
-  if (list.error && !rows.length) body = h(EmptyState, { icon: 'alert-triangle', title: 'The threads couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: list.retry }, 'Retry') });
-  else if (list.threads === null || (list.busy && !rows.length)) body = h(Loading, { label: 'Reading threads' });
+  if (list.error && !rows.length) body = h(EmptyState, { icon: 'alert-triangle', title: tr('The threads couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: list.retry }, tr('Retry')) });
+  else if (list.threads === null || (list.busy && !rows.length)) body = h(Loading, { label: tr('Reading threads') });
   else if (!rows.length) {
-    const none = filter.query ? { title: 'No thread matches' } : route.status === 'unread' ? { title: 'No unread thread' }
-      : { title: route.tab === 'mine' ? 'You follow no thread you started' : 'You follow no thread yet', description: 'You follow a thread once you write in it, or with the bell above it.' };
+    const none = filter.query ? { title: tr('No thread matches') } : route.status === 'unread' ? { title: tr('No unread thread') }
+      : { title: route.tab === 'mine' ? tr('You follow no thread you started') : tr('You follow no thread yet'), description: tr('You follow a thread once you write in it, or with the bell above it.') };
     body = [h(EmptyState, { key: 'none', icon: 'messages', ...none }), loadMore];
   } else body = [byDay(rows, (r) => r.at).map((day) => h('section', { key: day.label, 'aria-label': day.label }, h(Day, null, day.label), h(List, { label: day.label }, day.items.map(draw)))), loadMore];
 
-  return h(Screen, { title: 'Threads', narrow, onMenu,
+  return h(Screen, { title: tr('Threads'), narrow, onMenu,
     toolbar: [
-      h('div', { key: 'tabs', style: { flex: 'none' } }, h(Tabs, { label: 'Which threads', value: route.tab, tabs: TABS, onChange: (tab) => set({ tab }) })),
+      h('div', { key: 'tabs', style: { flex: 'none' } }, h(Tabs, { label: tr('Which threads'), value: route.tab, tabs: TABS, onChange: (tab) => set({ tab }) })),
       h(Toolbar, { key: 'bar' },
-        searchable ? h('div', { key: 'search', style: { flex: '1 1 200px', minWidth: 0 } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Search your threads…', label: 'Search your threads', className: 'w-full' })) : null,
-        h(Segmented, { label: 'Read or unread', value: route.status, options: STATUS, onChange: (status) => set({ status }) }),
-        h(Select, { 'aria-label': 'Order', value: order, options: ORDER, onChange: setOrder })),
+        searchable ? h('div', { key: 'search', style: { flex: '1 1 200px', minWidth: 0 } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: tr('Search your threads…'), label: tr('Search your threads'), className: 'w-full' })) : null,
+        h(Segmented, { label: tr('Read or unread'), value: route.status, options: STATUS, onChange: (status) => set({ status }) }),
+        h(Select, { 'aria-label': tr('Order'), value: order, options: ORDER, onChange: setOrder })),
     ],
   }, body);
 }

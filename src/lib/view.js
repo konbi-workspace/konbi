@@ -4,13 +4,14 @@ import { resolveEmoji } from '@chatto/client/messaging/emojiShortcodes';
 import { presenceName } from './rooms.js';
 import { customStatus } from './status.js';
 import { clockLabel, dateLabel, dateTimeLabel, timeLabel } from './timeline.js';
+import { tr } from './i18n.js';
 
 /** A person to draw. `user` is any of the library's user views; `addresses` { login: mail }. */
 export function person(id, user, { addresses = {}, presence, picture } = {}) {
   const login = user?.login ?? '';
   if (user?.deleted) return { id, name: 'Deleted user', email: id, login: '' };
   const status = customStatus(user);
-  return { id, login, name: user?.displayName || login || 'Someone', email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus), ...(status ? { status } : {}), ...(picture ? { src: picture } : {}) };
+  return { id, login, name: user?.displayName || login || tr('Someone'), email: addresses[login] || login || id, presence: presenceName(presence ?? user?.presenceStatus), ...(status ? { status } : {}), ...(picture ? { src: picture } : {}) };
 }
 
 export function reaction(r) {
@@ -18,7 +19,7 @@ export function reaction(r) {
   const names = (r.users ?? []).map((u) => u.displayName).filter(Boolean);
   const others = r.count - names.length;
   return { name: r.emoji, emoji: found.kind === 'unicode' ? found.emoji : `:${r.emoji}:`, count: r.count, mine: r.hasReacted,
-    title: names.length ? `${names.join(', ')}${others > 0 ? ` and ${others} more` : ''}` : undefined };
+    title: names.length ? `${names.join(', ')}${others > 0 ? tr(' and {0} more', others) : ''}` : undefined };
 }
 
 const excerpt = (text) => String(text ?? '').replace(/\s+/g, ' ').slice(0, 140);
@@ -42,9 +43,9 @@ export function message(row, { who, find = () => null }) {
     deleted: row.deleted,
     edited: !row.deleted && !!payload.updatedAt,
     mention: row.mention,
-    note: payload.echoOfEventId ? 'replied in a thread' : null,
+    note: payload.echoOfEventId ? tr('replied in a thread') : null,
     reply: payload.inReplyTo && !payload.echoOfEventId
-      ? (answered ? { name: who(answered.actorId, answered.actor).name, text: excerpt(answered.event?.body) || 'a file' } : { name: '', text: 'an earlier message' }) : null,
+      ? (answered ? { name: who(answered.actorId, answered.actor).name, text: excerpt(answered.event?.body) || tr('a file') } : { name: '', text: tr('an earlier message') }) : null,
     files: row.deleted ? [] : payload.attachments ?? [],
     preview: row.deleted ? null : payload.linkPreview ?? null,
     reactions: (payload.reactions ?? []).filter((r) => r.count > 0).map(reaction),

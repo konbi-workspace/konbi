@@ -10,6 +10,7 @@ import { sends } from '../lib/preferences.js';
 import { useSubscription } from './hooks.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { EmojiPicker, TimePicker } from './pickers.js';
+import { tr } from '../lib/i18n.js';
 
 const MAX_ROWS = 8;
 const NO_PREFERENCES = { subscribe: () => () => {} };
@@ -117,18 +118,18 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
     const files = [...(e.clipboardData?.files ?? [])];
     if (files.length && onFiles) { e.preventDefault(); onFiles(files); }
   };
-  const attach = onFiles ? [{ icon: 'paperclip', label: 'Attach a file', onClick: () => chooser.current?.click() }] : [];
+  const attach = onFiles ? [{ icon: 'paperclip', label: tr('Attach a file'), onClick: () => chooser.current?.click() }] : [];
   const own = pickers ? [
-    { icon: 'mood-smile', label: 'Emoji', onClick: (e) => setPicker({ kind: 'emoji', anchor: e.currentTarget }) },
-    { icon: 'at', label: 'Mention someone', onClick: () => { setDismissed(null); insertWord('@'); } },
-    { icon: 'clock', label: 'Insert a time', onClick: (e) => setPicker({ kind: 'time', anchor: e.currentTarget }) },
+    { icon: 'mood-smile', label: tr('Emoji'), onClick: (e) => setPicker({ kind: 'emoji', anchor: e.currentTarget }) },
+    { icon: 'at', label: tr('Mention someone'), onClick: () => { setDismissed(null); insertWord('@'); } },
+    { icon: 'clock', label: tr('Insert a time'), onClick: (e) => setPicker({ kind: 'time', anchor: e.currentTarget }) },
   ] : [];
 
   return h('div', { 'data-testid': 'composer', style: { position: 'relative', flex: 'none', margin: flush ? '6px 0 2px' : narrow ? '0 8px 8px' : '0 16px 16px', border: `1px solid ${focus ? 'var(--color-primary)' : 'var(--color-border)'}`, boxShadow: focus ? `0 0 0 2px ${mix('--color-primary', 20)}` : 'none', borderRadius: 8, background: 'var(--color-background)' } },
     offered.length ? h(Suggestions, { items: offered, chosen, onPick: pick }) : null,
     children,
     link.preview ? h('div', { style: { padding: '8px 4px 2px 12px' } }, h(LinkCard, { preview: link.preview, services, onRemove: link.dismiss, flush: true })) : null,
-    onFiles ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, 'aria-label': 'Choose files',
+    onFiles ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, 'aria-label': tr('Choose files'),
       onChange: (e) => { onFiles([...e.target.files]); e.target.value = ''; field.current?.focus({ preventScroll: true }); } }) : null,
     h('textarea', { onPaste: paste, ref: field, value: text, rows: Math.min(MAX_ROWS, Math.max(1, text.split('\n').length)), placeholder, 'aria-label': placeholder, onFocus: () => setFocus(true), onBlur: () => setFocus(false),
       onChange: (e) => { setDismissed(null); change(e.target.value, e.target.selectionStart); }, onSelect: track, onKeyDown: keys,
@@ -138,15 +139,15 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
       [...attach, ...tools, ...own].map((t) => h(ToolbarButton, { key: t.label, icon: t.icon, label: t.label, compact: true, onClick: t.onClick })),
       h(ToolbarSpacer),
       blocked ? h('span', { role: 'status', style: { fontSize: 12, color: muted, marginInlineEnd: 8 } }, blocked) : null,
-      onCancel && submit ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, 'Cancel') : null,
-      h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: (!text.trim() && !ready) || !!blocked, onClick: send }, submit?.label ?? 'Send')),
+      onCancel && submit ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, tr('Cancel')) : null,
+      h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: (!text.trim() && !ready) || !!blocked, onClick: send }, submit?.label ?? tr('Send'))),
     picker?.kind === 'emoji' ? h(EmojiPicker, { anchor: picker.anchor, narrow, onClose: () => setPicker(null), onPick: (item) => insert(item.emoji) }) : null,
     picker?.kind === 'time' ? h(TimePicker, { anchor: picker.anchor, onClose: () => setPicker(null), onPick: (token) => insertWord(`${token} `) }) : null);
 }
 
 /** What the box offers, above it. Pressing keeps the text field's focus. */
 function Suggestions({ items, chosen, onPick }) {
-  return h('div', { role: 'listbox', 'aria-label': 'Suggestions', onMouseDown: (e) => e.preventDefault(),
+  return h('div', { role: 'listbox', 'aria-label': tr('Suggestions'), onMouseDown: (e) => e.preventDefault(),
     style: { position: 'absolute', bottom: '100%', insetInlineStart: 0, marginBottom: 4, width: 320, maxWidth: '100%', maxHeight: 260, overflowY: 'auto', zIndex: 10, padding: '4px 0',
       background: 'var(--color-background)', border: line, borderRadius: 8, boxShadow: '0 8px 24px rgb(0 0 0 / 0.18)' } },
   items.map((item, i) => h('button', { key: item.key, type: 'button', role: 'option', 'aria-selected': i === chosen, onClick: () => onPick(item),

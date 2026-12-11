@@ -4,6 +4,7 @@ import { NOTIFICATION_RECONCILIATION_INTERVAL_MS } from '@chatto/client/server/n
 import { setRealtimeSocketFactoryForTests } from '@chatto/client/server/realtimeTransport';
 import { emptyServerSession } from '@chatto/client/server/sessions';
 import { API, SERVICE, RelaySocket, people, placeholderSession, proxyFetch, relayUrl, renewal, ticket } from './transport.js';
+import { tr } from './i18n.js';
 
 export const SERVER_ID = 'konbi';
 let session = null;
@@ -50,7 +51,7 @@ export async function openSession(api, log = () => {}) {
   });
   const client = createClient();
   const server = register(client, chat);
-  server.onSessionEnded(() => log('signed out: Chat is no longer available for this account'));
+  server.onSessionEnded(() => log(tr('signed out: Chat is no longer available for this account')));
   client.start();
   client.setActiveServer(SERVER_ID);
   // A change whose live notice was lost is read again.
@@ -58,7 +59,7 @@ export async function openSession(api, log = () => {}) {
   // Chat's files, as bytes: the frame has no address of its own for them.
   const read = async (url) => {
     const res = await api.proxy.fetch(API, url, { responseType: 'arraybuffer' });
-    if (!res || res.proxyError) throw Object.assign(new Error(res?.proxyError || 'Chat is unreachable'), { status: 0 });
+    if (!res || res.proxyError) throw Object.assign(new Error(res?.proxyError || tr('Chat is unreachable')), { status: 0 });
     return res;
   };
   session = { client, server, loadPeople: () => people(api, service), origin: chat, read };

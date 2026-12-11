@@ -3,6 +3,7 @@
 // konbi's relay on the mail host, opened with a one-time ticket.
 
 import { connectEndpoint } from '@chatto/client/api/connect';
+import { tr } from './i18n.js';
 
 export const API = 'api';
 export const SERVICE = 'tickets';
@@ -23,7 +24,7 @@ export function proxyFetch(api, origin, direct, renew) {
     const options = { method: request.method, headers, responseType: 'arraybuffer', signal: init.signal ?? undefined };
     if (!['GET', 'HEAD'].includes(request.method)) options.body = new Uint8Array(await request.arrayBuffer());
     const res = await api.proxy.fetch(API, request.url, options);
-    if (!res || res.proxyError) throw new TypeError(res?.proxyError || 'Chat is unreachable');
+    if (!res || res.proxyError) throw new TypeError(res?.proxyError || tr('Chat is unreachable'));
     return new Response(NO_BODY.has(res.status) ? null : res.body, { status: res.status, headers: res.headers });
   };
 }

@@ -2,13 +2,14 @@
 import { createPresenceTracker } from '@chatto/client/server/presenceTracking';
 import { PresencePreferences } from '@chatto/client/server/presencePreference';
 import { getCustomStatusTemplate } from '@chatto/client/util/customStatusTemplates';
+import { tr } from './i18n.js';
 
 /** Chatto's presence choices. Only choosing one changes it. */
 export const PRESENCE = [
-  { status: 1, dot: 'online', label: 'Online' },
-  { status: 2, dot: 'away', label: 'Away' },
-  { status: 3, dot: 'busy', label: 'Do not disturb' },
-  { status: 4, dot: 'offline', label: 'Look offline' },
+  { status: 1, dot: 'online', label: tr('Online') },
+  { status: 2, dot: 'away', label: tr('Away') },
+  { status: 3, dot: 'busy', label: tr('Do not disturb') },
+  { status: 4, dot: 'offline', label: tr('Look offline') },
 ];
 export const DO_NOT_DISTURB = 3;
 export const presenceOf = (status) => PRESENCE.find((p) => p.status === status);
@@ -31,7 +32,7 @@ export function trackPresence(api, userId = 'me', serverId = 'konbi') {
   };
 }
 
-export const TEMPLATE_NAMES = { out_for_lunch: 'Out for lunch', vacation: 'On vacation', sick: 'Out sick' };
+export const TEMPLATE_NAMES = { out_for_lunch: tr('Out for lunch'), vacation: tr('On vacation'), sick: tr('Out sick') };
 
 /** A user's custom status as shown: { emoji, text, expiresAt: Date|null }, or null. */
 export function customStatus(user, now = Date.now()) {
@@ -45,9 +46,9 @@ export function customStatus(user, now = Date.now()) {
 }
 
 export const CLEAR_AFTER = [
-  { value: 'never', label: 'Don’t clear' }, { value: '30m', label: 'In 30 minutes' }, { value: '1h', label: 'In 1 hour' },
-  { value: '4h', label: 'In 4 hours' }, { value: 'today', label: 'Tonight' }, { value: 'week', label: 'At the end of the week' },
-  { value: 'custom', label: 'At a time I choose' },
+  { value: 'never', label: tr('Don’t clear') }, { value: '30m', label: tr('In 30 minutes') }, { value: '1h', label: tr('In 1 hour') },
+  { value: '4h', label: tr('In 4 hours') }, { value: 'today', label: tr('Tonight') }, { value: 'week', label: tr('At the end of the week') },
+  { value: 'custom', label: tr('At a time I choose') },
 ];
 const MINUTES = { '30m': 30, '1h': 60, '4h': 240 };
 

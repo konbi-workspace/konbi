@@ -9,6 +9,7 @@ import { useReactive } from './hooks.js';
 import { Panel } from './panel.js';
 import { useWho } from './room.js';
 import { Face, line, muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 const SEARCH_MS = 250;
 
@@ -35,29 +36,29 @@ export function InvitePanel({ server, services, roomId, name, narrow, onClose, o
     const { sent, failed } = await inviteAll(chosen, (id) => services.invitations.createInvitation(roomId, id));
     setBusy(false);
     setChosen(failed);
-    if (sent) getApi().toast.success(sent === 1 ? 'Invitation sent.' : `${sent} invitations sent.`);
-    if (failed.length) getApi().toast.error(failed.length === 1 ? `${failed[0].displayName || failed[0].login} couldn’t be invited.` : `${failed.length} people couldn’t be invited.`);
+    if (sent) getApi().toast.success(sent === 1 ? tr('Invitation sent.') : tr('{0} invitations sent.', sent));
+    if (failed.length) getApi().toast.error(failed.length === 1 ? tr('{0} couldn’t be invited.', failed[0].displayName || failed[0].login) : tr('{0} people couldn’t be invited.', failed.length));
     else onClose();
   };
   const row = (member) => {
     const person = who(member.id, member);
     const here = !!inside?.has(member.id);
     const on = chosen.some((m) => m.id === member.id);
-    return h(ListRow, { key: member.id, icon: h(Face, { person, size: 'sm' }), title: person.name, subtitle: here ? 'Already in the room' : `@${member.login}`,
-      selected: on, ...(here ? {} : { checked: on, onCheck: () => toggle(member), checkLabel: `Choose ${person.name}`, onClick: () => toggle(member) }) });
+    return h(ListRow, { key: member.id, icon: h(Face, { person, size: 'sm' }), title: person.name, subtitle: here ? tr('Already in the room') : `@${member.login}`,
+      selected: on, ...(here ? {} : { checked: on, onCheck: () => toggle(member), checkLabel: tr('Choose {0}', person.name), onClick: () => toggle(member) }) });
   };
 
-  return h(Panel, { title: `Invite to #${name}`, narrow, onClose, onBack,
+  return h(Panel, { title: tr('Invite to #{0}', name), narrow, onClose, onBack,
     toolbar: h('div', { style: { flex: 'none', display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 14px', borderBottom: line } },
-      h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Search people…', label: 'Search people to invite', className: 'w-full' }),
-      chosen.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, chosen.map((m) => h(Chip, { key: m.id, label: who(m.id, m).name, onRemove: () => toggle(m), removeLabel: `Leave out ${who(m.id, m).name}` }))) : null,
+      h(SearchInput, { value: query, onChange: setQuery, placeholder: tr('Search people…'), label: tr('Search people to invite'), className: 'w-full' }),
+      chosen.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, chosen.map((m) => h(Chip, { key: m.id, label: who(m.id, m).name, onRemove: () => toggle(m), removeLabel: tr('Leave out {0}', who(m.id, m).name) }))) : null,
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-        h('span', { style: { flex: 1, fontSize: 12, color: muted } }, 'An invitation lasts 7 days.'),
-        h(Button, { size: 'sm', icon: 'send', busy, disabled: busy || !chosen.length, onClick: send }, 'Invite'))) },
-  found === null ? h(Loading, { label: 'Looking for people' })
-    : found === false ? h(EmptyState, { icon: 'alert-triangle', title: 'People couldn’t be looked up' })
-      : !found.length ? h(EmptyState, { icon: 'users', title: query ? 'Nobody by that name' : 'Nobody else is here yet' })
-        : h(List, { label: 'People' }, found.map(row)));
+        h('span', { style: { flex: 1, fontSize: 12, color: muted } }, tr('An invitation lasts 7 days.')),
+        h(Button, { size: 'sm', icon: 'send', busy, disabled: busy || !chosen.length, onClick: send }, tr('Invite')))) },
+  found === null ? h(Loading, { label: tr('Looking for people') })
+    : found === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('People couldn’t be looked up') })
+      : !found.length ? h(EmptyState, { icon: 'users', title: query ? tr('Nobody by that name') : tr('Nobody else is here yet') })
+        : h(List, { label: tr('People') }, found.map(row)));
 }
 
 /** `room`: the library's room with the viewer's invitation. */
@@ -69,19 +70,19 @@ export function Invitation({ server, services, room, onJoined, onDeclined }) {
   const accept = () => {
     setBusy('accept');
     services.invitations.acceptInvitation(invitation.id).then(() => onJoined(room.id))
-      .catch(() => { setBusy(null); getApi().toast.error('The invitation couldn’t be accepted. It may have ended.'); });
+      .catch(() => { setBusy(null); getApi().toast.error(tr('The invitation couldn’t be accepted. It may have ended.')); });
   };
   const decline = async () => {
-    const sure = await getApi().ui.confirm({ title: `Decline the invitation to #${room.name}?`,
-      message: room.viewerCanJoinRoom ? 'You can still join the room from “Browse rooms”.' : 'To join later you’ll need a new invitation.', confirmLabel: 'Decline' });
+    const sure = await getApi().ui.confirm({ title: tr('Decline the invitation to #{0}?', room.name),
+      message: room.viewerCanJoinRoom ? tr('You can still join the room from “Browse rooms”.') : tr('To join later you’ll need a new invitation.'), confirmLabel: tr('Decline') });
     if (!sure) return;
     setBusy('decline');
     services.invitations.declineInvitation(invitation.id).then(onDeclined)
-      .catch(() => { setBusy(null); getApi().toast.error('The invitation couldn’t be declined.'); });
+      .catch(() => { setBusy(null); getApi().toast.error(tr('The invitation couldn’t be declined.')); });
   };
-  return h(EmptyState, { icon: 'user-plus', title: `${sender.name} invited you to #${room.name}`,
-    description: [room.description, `The invitation holds ${untilLabel(invitation.expiresAt)}.`].filter(Boolean).join(' · '),
+  return h(EmptyState, { icon: 'user-plus', title: tr('{0} invited you to #{1}', sender.name, room.name),
+    description: [room.description, tr('The invitation holds {0}.', untilLabel(invitation.expiresAt))].filter(Boolean).join(' · '),
     actions: h('div', { style: { display: 'flex', gap: 8 } },
-      h(Button, { icon: 'check', busy: busy === 'accept', disabled: !!busy || !invitation.viewerCanAccept, onClick: accept }, 'Accept invitation'),
-      h(Button, { variant: 'secondary', busy: busy === 'decline', disabled: !!busy, onClick: decline }, 'Decline')) });
+      h(Button, { icon: 'check', busy: busy === 'accept', disabled: !!busy || !invitation.viewerCanAccept, onClick: accept }, tr('Accept invitation')),
+      h(Button, { variant: 'secondary', busy: busy === 'decline', disabled: !!busy, onClick: decline }, tr('Decline'))) });
 }

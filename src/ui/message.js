@@ -4,6 +4,7 @@ import { createElement as h, useMemo, useState } from 'react';
 import { FileIcon, Icon, LinkButton, ToolbarButton } from '@plugin-host/ui';
 import { renderMessage } from '../lib/markdown.js';
 import { Face, gutter, line, mix, muted, plainButton, StatusMark } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 // A mouse shows a message's actions by pointing at it; a finger by tapping it.
 const canHover = () => window.matchMedia?.('(hover: hover)').matches ?? true;
@@ -15,7 +16,7 @@ function Reactions({ reactions, onToggle, onAdd }) {
   return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 } },
     reactions.map((r) => h(onToggle ? 'button' : 'span', { key: r.emoji, ...(onToggle ? { type: 'button', 'aria-pressed': !!r.mine, onClick: () => onToggle(r) } : {}), title: r.title, style: pill(r.mine) },
       r.emoji, h('span', null, r.count))),
-    onAdd ? h('button', { type: 'button', 'aria-label': 'Add a reaction', onClick: onAdd, style: pill(false) }, h(Icon, { name: 'mood-plus', size: 'sm' })) : null);
+    onAdd ? h('button', { type: 'button', 'aria-label': tr('Add a reaction'), onClick: onAdd, style: pill(false) }, h(Icon, { name: 'mood-plus', size: 'sm' })) : null);
 }
 
 function Attachment({ file }) {
@@ -59,21 +60,21 @@ export function Message({ message, grouped = false, actions, onToggleReaction, o
     grouped ? null : h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 } },
       onPerson ? h('button', { type: 'button', onClick: onPerson, style: { ...plainButton, ...clip, fontWeight: 600 } }, message.person.name) : h('span', { style: { ...clip, fontWeight: 600 } }, message.person.name), h(StatusMark, { status: message.person.status }), h('time', { title: message.fullTime, style: { fontSize: 12, color: muted, flex: 'none' } }, message.time),
       message.note ? h('span', { style: { ...clip, fontSize: 12, color: muted } }, message.note) : null),
-    editor ? editor : message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, 'Message deleted')
+    editor ? editor : message.deleted ? h('div', { style: { lineHeight: 1.5, color: muted, fontStyle: 'italic' } }, tr('Message deleted'))
       : h('div', { className: message.edited ? 'chat-body is-edited' : 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere', opacity: pending?.state === 'sending' ? 0.6 : 1 } },
         formatted,
-        message.edited ? h('span', { style: { fontSize: 11, color: muted, marginInlineStart: 4 } }, '(edited)') : null),
+        message.edited ? h('span', { style: { fontSize: 11, color: muted, marginInlineStart: 4 } }, tr('(edited)')) : null),
     (message.attachments ?? []).map((file) => h(Attachment, { key: file.id ?? file.name, file })),
     message.media ?? null,
     pending ? h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12, color: pending.state === 'failed' ? 'var(--color-destructive)' : muted } },
-      pending.state === 'failed' ? pending.error : 'Sending…',
-      pending.onRetry ? h(LinkButton, { icon: 'refresh', onClick: pending.onRetry }, 'Retry') : null,
-      pending.onDiscard ? h(LinkButton, { icon: 'trash', onClick: pending.onDiscard }, 'Discard') : null) : null,
+      pending.state === 'failed' ? pending.error : tr('Sending…'),
+      pending.onRetry ? h(LinkButton, { icon: 'refresh', onClick: pending.onRetry }, tr('Retry')) : null,
+      pending.onDiscard ? h(LinkButton, { icon: 'trash', onClick: pending.onDiscard }, tr('Discard')) : null) : null,
     message.reactions?.length ? h(Reactions, { reactions: message.reactions, onToggle: onToggleReaction, onAdd: onAddReaction }) : null,
     thread ? h(thread.onOpen ? 'button' : 'div', { ...(thread.onOpen ? { type: 'button', onClick: thread.onOpen } : {}), style: { ...plainButton, cursor: thread.onOpen ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13 } },
       h('span', { style: { display: 'flex', gap: 2 } }, thread.people.map((p, i) => h(Face, { key: i, person: p, size: 'xs' }))),
-      h('span', { style: { color: 'var(--color-primary)', fontWeight: 500 } }, thread.count === 1 ? '1 reply' : `${thread.count} replies`),
-      thread.last ? h('span', { style: { color: muted } }, `Last ${thread.last}`) : null) : null),
-  tools ? h('div', { role: 'toolbar', 'aria-label': 'Message actions', style: { position: 'absolute', top: -14, insetInlineEnd: 16, display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
+      h('span', { style: { color: 'var(--color-primary)', fontWeight: 500 } }, thread.count === 1 ? tr('1 reply') : tr('{0} replies', thread.count)),
+      thread.last ? h('span', { style: { color: muted } }, tr('Last {0}', thread.last)) : null) : null),
+  tools ? h('div', { role: 'toolbar', 'aria-label': tr('Message actions'), style: { position: 'absolute', top: -14, insetInlineEnd: 16, display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
     tools.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick }))) : null);
 }

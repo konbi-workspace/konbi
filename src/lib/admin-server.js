@@ -9,20 +9,21 @@ import { AdminInvitationCodeService } from '../../node_modules/@chatto/client/ap
 import { AdminJobService } from '../../node_modules/@chatto/client/api-types/src/chatto/admin/v1/jobs_connect.js';
 import { AdminOAuthClientService } from '../../node_modules/@chatto/client/api-types/src/chatto/admin/v1/oauth_clients_connect.js';
 import { AdminServerService } from '../../node_modules/@chatto/client/api-types/src/chatto/admin/v1/server_connect.js';
+import { tr } from './i18n.js';
 
 const time = (stamp) => stamp?.toDate?.().toISOString() ?? null;
 // Chatto's counts are 64 bits; these stay far below where a number stops being exact.
 const number = (value) => Number(value ?? 0);
 
 // ---- Chatto's choices (its numbers) ----
-export const ADMISSION = [{ value: '1', label: 'Anyone may sign up' }, { value: '2', label: 'An invite code is needed' }];
-export const APP_POLICIES = [{ value: '1', label: 'Ask each person' }, { value: '2', label: 'Trusted' }, { value: '3', label: 'Blocked' }];
+export const ADMISSION = [{ value: '1', label: tr('Anyone may sign up') }, { value: '2', label: tr('An invite code is needed') }];
+export const APP_POLICIES = [{ value: '1', label: tr('Ask each person') }, { value: '2', label: tr('Trusted') }, { value: '3', label: tr('Blocked') }];
 const CODE_STATUS = { 1: 'active', 2: 'expired', 3: 'used', 4: 'revoked' };
 const JOB_STATUS = { 1: 'queued', 2: 'running', 3: 'succeeded', 4: 'failed' };
-export const JOB_FILTERS = [{ value: '0', label: 'All jobs' }, { value: '4', label: 'Failed' }, { value: '1', label: 'Queued' }];
+export const JOB_FILTERS = [{ value: '0', label: tr('All jobs') }, { value: '4', label: tr('Failed') }, { value: '1', label: tr('Queued') }];
 const WORKER = { 1: 'inactive', 2: 'healthy', 3: 'working', 4: 'unconfirmed', 5: 'stalled', 6: 'unavailable' };
 const CLEANUP = { 1: 'inactive', 2: 'starting', 3: 'healthy', 4: 'retrying', 5: 'stalled', 6: 'unavailable' };
-const CALLS = { 1: 'not set up', 2: 'connected', 3: 'unreachable', 4: 'refused', 5: 'failing' };
+const CALLS = { 1: tr('not set up'), 2: 'connected', 3: 'unreachable', 4: 'refused', 5: 'failing' };
 
 const toConfig = (res) => ({
   name: res.config?.serverName ?? '', description: res.config?.description ?? '', motd: res.config?.motd ?? '', welcome: res.config?.welcomeMessage ?? '',
@@ -110,10 +111,10 @@ function toSystem(res) {
     users: info.stats?.userCount ?? 0, rooms: info.stats?.channelRoomCount ?? 0, directs: info.stats?.dmRoomCount ?? 0,
     events: number(nats.totalMessages), bytes: number(nats.totalBytes), waiting: number(nats.totalConsumerPending),
     limits: [
-      { label: 'Storage', used: number(account.storageUsed), most: number(account.storage), bytes: true },
-      { label: 'Memory', used: number(account.memoryUsed), most: number(account.memory), bytes: true },
-      { label: 'Streams', used: number(account.streamsUsed), most: number(account.streams) },
-      { label: 'Consumers', used: number(account.consumersUsed), most: number(account.consumers) },
+      { label: tr('Storage'), used: number(account.storageUsed), most: number(account.storage), bytes: true },
+      { label: tr('Memory'), used: number(account.memoryUsed), most: number(account.memory), bytes: true },
+      { label: tr('Streams'), used: number(account.streamsUsed), most: number(account.streams) },
+      { label: tr('Consumers'), used: number(account.consumersUsed), most: number(account.consumers) },
     ],
     streams: (nats.streams ?? []).map((s) => ({ name: s.name, messages: number(s.messages), bytes: number(s.bytes), storage: s.storage })),
     projections: res.projectionsAvailable === false ? null
@@ -142,12 +143,12 @@ export function health(system) {
   // A limit of nothing or less is no limit.
   const full = system.limits.filter((l) => l.most > 0 && l.used / l.most >= 0.9);
   const checks = [
-    { id: 'connection', label: 'Message store', ok: system.connected, text: system.connected ? 'Connected' : 'Not connected' },
-    system.projections ? { id: 'projections', label: 'Views of the data', ok: !failed.length, text: failed.length ? `Behind or broken: ${failed.map((p) => words(p.name)).join(', ')}` : 'Up to date' } : null,
-    { id: 'workers', label: 'Background work', ok: !stuck.length, text: stuck.length ? `Stuck: ${stuck.map((w) => words(w.key)).join(', ')}` : 'Running' },
-    system.cleanup ? { id: 'cleanup', label: 'Removing deleted files', ok: !BAD_WORKER.includes(system.cleanup.health), text: `${system.cleanup.pending} waiting` } : null,
-    { id: 'limits', label: 'Limits', ok: !full.length, text: full.length ? `Nearly full: ${full.map((l) => l.label.toLowerCase()).join(', ')}` : 'Room to spare' },
-    system.calls ? { id: 'calls', label: 'Call server', ok: system.calls.state === 'connected', text: [system.calls.state[0].toUpperCase() + system.calls.state.slice(1), system.calls.error].filter(Boolean).join(': ') } : null,
+    { id: 'connection', label: tr('Message store'), ok: system.connected, text: system.connected ? tr('Connected') : tr('Not connected') },
+    system.projections ? { id: 'projections', label: tr('Views of the data'), ok: !failed.length, text: failed.length ? tr('Behind or broken: {0}', failed.map((p) => words(p.name)).join(', ')) : tr('Up to date') } : null,
+    { id: 'workers', label: tr('Background work'), ok: !stuck.length, text: stuck.length ? tr('Stuck: {0}', stuck.map((w) => words(w.key)).join(', ')) : tr('Running') },
+    system.cleanup ? { id: 'cleanup', label: tr('Removing deleted files'), ok: !BAD_WORKER.includes(system.cleanup.health), text: tr('{0} waiting', system.cleanup.pending) } : null,
+    { id: 'limits', label: tr('Limits'), ok: !full.length, text: full.length ? tr('Nearly full: {0}', full.map((l) => l.label.toLowerCase()).join(', ')) : tr('Room to spare') },
+    system.calls ? { id: 'calls', label: tr('Call server'), ok: system.calls.state === 'connected', text: [system.calls.state[0].toUpperCase() + system.calls.state.slice(1), system.calls.error].filter(Boolean).join(': ') } : null,
   ].filter(Boolean);
   return checks.sort((a, b) => Number(a.ok) - Number(b.ok));
 }
@@ -160,8 +161,8 @@ export const MAX_CODE_NOTE = 250;                          // code points
 
 export function configProblem({ name, description, motd, welcome }) {
   // Every text may be empty: Chatto then shows its own default.
-  const long = [['name', name, 80], ['description', description, 500], ['message of the day', motd, 1000], ['welcome message', welcome, 10000]].find(([, text, most]) => [...text.trim()].length > most);
-  return long ? `The ${long[0]} is at most ${long[2]} characters.` : null;
+  const long = [['name', name, 80], ['description', description, 500], [tr('message of the day'), motd, 1000], [tr('welcome message'), welcome, 10000]].find(([, text, most]) => [...text.trim()].length > most);
+  return long ? tr('The {0} is at most {1} characters.', long[0], long[2]) : null;
 }
 
 /** A neighbour's address as typed: a host, or a web address. */

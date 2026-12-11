@@ -12,6 +12,7 @@ import { useReactive, useSubscription } from './hooks.js';
 import { Panel } from './panel.js';
 import { useWho } from './room.js';
 import { Face, StatusMark, line, mix, muted, plainButton } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 
@@ -39,20 +40,20 @@ export function MembersPanel({ server, services, roomId, narrow, onClose, onPers
   }, [store, query]);
 
   let body;
-  if (!data || (data.loading && !data.groups.length)) body = h(Loading, { label: 'Reading members' });
-  else if (data.error && !data.groups.length) body = h(EmptyState, { icon: 'alert-triangle', title: 'The members couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => store.loadInitial() }, 'Retry') });
-  else if (!data.groups.length) body = h(EmptyState, { icon: 'users', title: query ? 'Nobody by that name' : 'Nobody here' });
+  if (!data || (data.loading && !data.groups.length)) body = h(Loading, { label: tr('Reading members') });
+  else if (data.error && !data.groups.length) body = h(EmptyState, { icon: 'alert-triangle', title: tr('The members couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: () => store.loadInitial() }, tr('Retry')) });
+  else if (!data.groups.length) body = h(EmptyState, { icon: 'users', title: query ? tr('Nobody by that name') : tr('Nobody here') });
   else {
     body = [data.groups.map((group) => h('section', { key: group.id, 'aria-label': group.label },
       h('h2', { style: { margin: 0, padding: '12px 14px 4px', fontSize: 12, fontWeight: 600, color: muted } }, `${group.label} (${group.members.length})`),
       group.members.slice(0, all[group.id] ? undefined : MOST_SHOWN).map((m) => h(Member, { key: m.id, person: who(m.id, m), status: data.statuses.get(m.id), onClick: () => onPerson(m.id) })),
-      !all[group.id] && group.members.length > MOST_SHOWN ? h('div', { style: { display: 'flex', justifyContent: 'center', padding: 8 } }, h(Button, { variant: 'ghost', size: 'sm', onClick: () => setAll({ ...all, [group.id]: true }) }, `Show all ${group.members.length}`)) : null)),
-    data.more ? h(Loading, { key: 'more', label: 'Reading more' }) : null];
+      !all[group.id] && group.members.length > MOST_SHOWN ? h('div', { style: { display: 'flex', justifyContent: 'center', padding: 8 } }, h(Button, { variant: 'ghost', size: 'sm', onClick: () => setAll({ ...all, [group.id]: true }) }, tr('Show all {0}', group.members.length))) : null)),
+    data.more ? h(Loading, { key: 'more', label: tr('Reading more') }) : null];
   }
-  return h(Panel, { title: data?.count ? `Members (${data.count})` : 'Members', narrow, onClose,
+  return h(Panel, { title: data?.count ? tr('Members ({0})', data.count) : tr('Members'), narrow, onClose,
     toolbar: h('div', { style: { flex: 'none', display: 'flex', gap: 8, padding: '10px 14px', borderBottom: line } },
-      h('div', { style: { flex: 1, minWidth: 0 } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: 'Search members…', label: 'Search members', className: 'w-full' })),
-      onInvite ? h(Button, { size: 'sm', variant: 'secondary', icon: 'user-plus', onClick: onInvite }, 'Invite') : null) }, body);
+      h('div', { style: { flex: 1, minWidth: 0 } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: tr('Search members…'), label: tr('Search members'), className: 'w-full' })),
+      onInvite ? h(Button, { size: 'sm', variant: 'secondary', icon: 'user-plus', onClick: onInvite }, tr('Invite')) : null) }, body);
 }
 
 /** One person: who they are, what they say about themselves, and writing to them. */
@@ -81,10 +82,10 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
     return { user, presence: server.presence.get(userId) };
   }, [server, userId]);
 
-  const panel = (body) => h(Panel, { title: 'Profile', narrow, onClose, onBack }, body);
-  if (read.id !== userId) return panel(h(Loading, { label: 'Reading the profile' }));
-  if (read.error) return panel(h(EmptyState, { icon: 'alert-triangle', title: 'The profile couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => { setRead({ id: null }); setAttempt((n) => n + 1); } }, 'Retry') }));
-  if (!read.member || read.member.deleted) return panel(h(EmptyState, { icon: 'user-off', title: 'This account isn’t there any more' }));
+  const panel = (body) => h(Panel, { title: tr('Profile'), narrow, onClose, onBack }, body);
+  if (read.id !== userId) return panel(h(Loading, { label: tr('Reading the profile') }));
+  if (read.error) return panel(h(EmptyState, { icon: 'alert-triangle', title: tr('The profile couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: () => { setRead({ id: null }); setAttempt((n) => n + 1); } }, tr('Retry')) }));
+  if (!read.member || read.member.deleted) return panel(h(EmptyState, { icon: 'user-off', title: tr('This account isn’t there any more') }));
 
   // The time zone from the read alone: it is the one that says when it is withdrawn.
   const member = { ...read.member, ...live?.user, timezone: read.member.timezone };
@@ -94,26 +95,26 @@ export function ProfilePanel({ server, services, userId, narrow, onClose, onBack
   const self = userId === server.viewerId;
   const write = () => {
     setBusy(true);
-    services.rooms.startDM([userId]).then((room) => onOpen(room.id)).catch(() => getApi().toast.error('The direct message couldn’t be started.')).finally(() => setBusy(false));
+    services.rooms.startDM([userId]).then((room) => onOpen(room.id)).catch(() => getApi().toast.error(tr('The direct message couldn’t be started.'))).finally(() => setBusy(false));
   };
   const copy = () => Promise.resolve(window.navigator.clipboard?.writeText(userId) ?? Promise.reject(new Error('no clipboard')))
-    .then(() => getApi().toast.success('User ID copied.')).catch(() => getApi().toast.error('The ID couldn’t be copied.'));
-  const presence = { online: 'Online', away: 'Away', busy: 'Do not disturb', offline: 'Offline' }[person.presence ?? presenceName(live?.presence)];
+    .then(() => getApi().toast.success(tr('User ID copied.'))).catch(() => getApi().toast.error(tr('The ID couldn’t be copied.')));
+  const presence = { online: tr('Online'), away: tr('Away'), busy: tr('Do not disturb'), offline: tr('Offline') }[person.presence ?? presenceName(live?.presence)];
 
   return panel(h('div', { 'data-profile': member.login, style: { padding: '20px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 } },
     h(Face, { person, size: 'lg', presence: true }),
     h('h2', { style: { margin: '8px 0 0', fontSize: 17, fontWeight: 600, textAlign: 'center', overflowWrap: 'anywhere' } }, person.name),
-    h('div', { style: { fontSize: 13, color: muted } }, [`@${member.login}`, member.bot || member.isBot ? 'Bot' : null, presence].filter(Boolean).join(' · ')),
+    h('div', { style: { fontSize: 13, color: muted } }, [`@${member.login}`, member.bot || member.isBot ? tr('Bot') : null, presence].filter(Boolean).join(' · ')),
     status ? h('div', { style: { fontSize: 14, textAlign: 'center' } }, `${status.emoji} ${status.text}`) : null,
     h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, margin: '12px 0' } },
-      maySend || self ? h(Button, { icon: 'message', busy, disabled: busy, onClick: write }, self ? 'Notes to self' : 'Message') : null,
-      onRemove && !self ? h(Button, { variant: 'secondary', icon: 'user-minus', onClick: onRemove }, 'Remove from room') : null,
-      h(Button, { variant: 'ghost', icon: 'copy', onClick: copy }, 'Copy user ID')),
+      maySend || self ? h(Button, { icon: 'message', busy, disabled: busy, onClick: write }, self ? tr('Notes to self') : tr('Message')) : null,
+      onRemove && !self ? h(Button, { variant: 'secondary', icon: 'user-minus', onClick: onRemove }, tr('Remove from room')) : null,
+      h(Button, { variant: 'ghost', icon: 'copy', onClick: copy }, tr('Copy user ID'))),
     h('div', { style: { alignSelf: 'stretch' } },
       time || member.createdAt ? h(DetailList, null,
-        time ? h(DetailRow, { label: 'Local time' }, `${time} (${member.timezone})`) : null,
-        member.createdAt ? h(DetailRow, { label: 'Joined' }, dateLabel(new Date(member.createdAt), { day: 'numeric', month: 'long', year: 'numeric' })) : null) : null,
-      member.bio ? h('section', { 'aria-label': 'About', style: { marginTop: 16, borderTop: line, paddingTop: 12 } },
-        h('h3', { style: { margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: muted } }, 'About'),
+        time ? h(DetailRow, { label: tr('Local time') }, `${time} (${member.timezone})`) : null,
+        member.createdAt ? h(DetailRow, { label: tr('Joined') }, dateLabel(new Date(member.createdAt), { day: 'numeric', month: 'long', year: 'numeric' })) : null) : null,
+      member.bio ? h('section', { 'aria-label': tr('About'), style: { marginTop: 16, borderTop: line, paddingTop: 12 } },
+        h('h3', { style: { margin: '0 0 6px', fontSize: 12, fontWeight: 600, color: muted } }, tr('About')),
         h('div', { className: 'chat-body', style: { lineHeight: 1.5, overflowWrap: 'anywhere' } }, renderMessage(member.bio, { openLink: (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch(() => {}) }))) : null)));
 }

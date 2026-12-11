@@ -3,6 +3,7 @@
 // plugin's storage for the page to take.
 
 import { settingsPath } from './route.js';
+import { tr } from './i18n.js';
 
 const KEY = 'settings:open';
 const FIRST = settingsPath();
@@ -12,7 +13,7 @@ const FRESH = 30_000;                                     // older: a visit of i
 export async function openSettings(api, path = FIRST, now = Date.now()) {
   await Promise.resolve(api.storage?.set(KEY, { path, at: now })).catch(() => {});
   const went = api.ui.openSettings ? await api.ui.openSettings().catch(() => false) : false;
-  if (!went) api.toast.info('Chat’s settings are in Settings, under Add-ons.');
+  if (!went) api.toast.info(tr('Chat’s settings are in Settings, under Add-ons.'));
   return went;
 }
 

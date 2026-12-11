@@ -11,6 +11,7 @@ import { useSubscription } from './hooks.js';
 import { Panel } from './panel.js';
 import { useWho } from './room.js';
 import { Face } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 export function SuspensionList({ server, services, narrow, show }) {
   const store = services.adminSuspensions;
@@ -19,38 +20,38 @@ export function SuspensionList({ server, services, narrow, show }) {
   useEffect(() => { void store.refresh(); }, [store]);
   const lift = async (s, name) => {
     const answer = await getApi().ui.prompt({
-      title: `Let ${name} back into #${s.room?.name ?? 'the room'}?`, confirmLabel: 'Lift suspension', cancelLabel: 'Cancel',
-      fields: [{ name: 'reason', label: 'Reason', placeholder: 'Why it is lifted', required: true }],
+      title: tr('Let {0} back into #{1}?', name, s.room?.name ?? tr('the room')), confirmLabel: tr('Lift suspension'), cancelLabel: tr('Cancel'),
+      fields: [{ name: 'reason', label: tr('Reason'), placeholder: tr('Why it is lifted'), required: true }],
     });
     const reason = String(answer?.reason ?? '').trim();
     if (!reason) return;
     await store.run((api) => api.liftSuspension({ roomId: s.roomId, userId: s.userId, reason: [...reason].slice(0, MAX_REASON).join('') }))
-      .catch((err) => failed('The suspension couldn’t be lifted.', err));
+      .catch((err) => failed(tr('The suspension couldn’t be lifted.'), err));
   };
-  const top = bar(barText('People kept out of a room.'),
-    h(Button, { key: 'new', size: 'sm', variant: 'secondary', icon: 'user-minus', onClick: () => show(adminPath('removal')) }, 'Remove from a room'));
+  const top = bar(barText(tr('People kept out of a room.')),
+    h(Button, { key: 'new', size: 'sm', variant: 'secondary', icon: 'user-minus', onClick: () => show(adminPath('removal')) }, tr('Remove from a room')));
   const list = () => {
     if (!found) {
-      return error ? h(EmptyState, { icon: 'alert-triangle', title: 'The suspensions couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => store.refresh() }, 'Retry') })
-        : h(Loading, { label: 'Reading suspensions' });
+      return error ? h(EmptyState, { icon: 'alert-triangle', title: tr('The suspensions couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: () => store.refresh() }, tr('Retry')) })
+        : h(Loading, { label: tr('Reading suspensions') });
     }
-    if (!found.suspensions.length) return h(EmptyState, { icon: 'circle-check', title: 'Nobody is suspended' });
-    return h(List, { label: 'Suspensions' }, found.suspensions.map((s) => {
+    if (!found.suspensions.length) return h(EmptyState, { icon: 'circle-check', title: tr('Nobody is suspended') });
+    return h(List, { label: tr('Suspensions') }, found.suspensions.map((s) => {
       const person = who(s.userId, s.user);
       const name = person.name;
-      const until = s.expiresAt ? `Until ${when(s.expiresAt)}` : 'Until lifted';
+      const until = s.expiresAt ? tr('Until {0}', when(s.expiresAt)) : tr('Until lifted');
       return h(ListRow, {
         key: s.id, icon: h(Face, { person, size: 'sm' }), title: `${name} · #${s.room?.name ?? '?'}`,
-        subtitle: [narrow ? until : null, s.reason, s.moderator ? `by ${s.moderator.displayName}` : null].filter(Boolean).join(' · '),
+        subtitle: [narrow ? until : null, s.reason, s.moderator ? tr('by {0}', s.moderator.displayName) : null].filter(Boolean).join(' · '),
         actions: [
           narrow ? null : h(Badge, { key: 'until', tone: 'warning' }, until),
-          h(RowAction, { key: 'lift', icon: 'lock-open', label: `Lift the suspension of ${name} from #${s.room?.name ?? '?'}`, onClick: () => lift(s, name) }),
+          h(RowAction, { key: 'lift', icon: 'lock-open', label: tr('Lift the suspension of {0} from #{1}', name, s.room?.name ?? '?'), onClick: () => lift(s, name) }),
         ].filter(Boolean),
       });
     }));
   };
   return h('div', { style: { paddingBottom: 24 } }, top, list(),
-    found?.hasMore ? h('p', { style: { margin: 0, padding: '10px 16px' } }, note(`The first ${found.suspensions.length} of ${found.totalCount} are shown.`)) : null);
+    found?.hasMore ? h('p', { style: { margin: 0, padding: '10px 16px' } }, note(tr('The first {0} of {1} are shown.', found.suspensions.length, found.totalCount))) : null);
 }
 
 function Removal({ server, services, rooms, userId, roomId, done }) {
@@ -66,25 +67,25 @@ function Removal({ server, services, rooms, userId, roomId, done }) {
     e.preventDefault();
     if (problem || busy) return;
     const name = who(person.id, person).name;
-    const sure = await getApi().ui.confirm({ title: `Remove ${name} from #${room.name}?`,
-      message: draft.length === 'none' ? 'They can join again if the room lets them.' : 'They can’t come back until the suspension ends or is lifted.', confirmLabel: 'Remove', danger: true });
+    const sure = await getApi().ui.confirm({ title: tr('Remove {0} from #{1}?', name, room.name),
+      message: draft.length === 'none' ? tr('They can join again if the room lets them.') : tr('They can’t come back until the suspension ends or is lifted.'), confirmLabel: tr('Remove'), danger: true });
     if (!sure) return;
     run(async () => {
       await services.rooms.removeUser({ roomId: room.id, userId: person.id, reason: draft.reason.trim(), suspension: suspension(draft.length) });
-      getApi().toast.success(`${name} was removed from #${room.name}.`);
+      getApi().toast.success(tr('{0} was removed from #{1}.', name, room.name));
       void services.adminSuspensions.refresh();
       done();
-    }, `${name} couldn’t be removed.`);
+    }, tr('{0} couldn’t be removed.', name));
   };
   return body(h('form', { key: 'form', onSubmit: remove, style: fields },
-    person ? h(Person, { person: who(person.id, person) }, userId ? null : h(Button, { size: 'sm', variant: 'ghost', onClick: () => setPicked(null) }, 'Change'))
-      : userId ? (known.error ? problemLine('The person couldn’t be read.') : h(Loading, { label: 'Reading the person' }))
-        : h(Finder, { server, services, label: 'Who', button: 'Choose', bots: true, except: new Set([server.viewerId]), onPick: setPicked }),
-    h(Field, { label: 'Room' }, h(Select, { block: true, 'aria-label': 'Room', value: draft.room, options: [{ value: '', label: 'Choose a room…' }, ...channels.map((r) => ({ value: r.id, label: `#${r.name}` }))], onChange: set('room') })),
-    h(Field, { label: 'Reason', hint: 'Kept with the suspension, for moderators.' }, h(Textarea, { value: draft.reason, onChange: set('reason'), rows: 3, maxLength: MAX_REASON, 'aria-label': 'Reason' })),
-    h(Field, { label: 'Keep them out' }, h(Select, { block: true, 'aria-label': 'Keep them out', value: draft.length, options: SUSPENSIONS, onChange: set('length') })),
+    person ? h(Person, { person: who(person.id, person) }, userId ? null : h(Button, { size: 'sm', variant: 'ghost', onClick: () => setPicked(null) }, tr('Change')))
+      : userId ? (known.error ? problemLine(tr('The person couldn’t be read.')) : h(Loading, { label: tr('Reading the person') }))
+        : h(Finder, { server, services, label: tr('Who'), button: tr('Choose'), bots: true, except: new Set([server.viewerId]), onPick: setPicked }),
+    h(Field, { label: tr('Room') }, h(Select, { block: true, 'aria-label': tr('Room'), value: draft.room, options: [{ value: '', label: tr('Choose a room…') }, ...channels.map((r) => ({ value: r.id, label: `#${r.name}` }))], onChange: set('room') })),
+    h(Field, { label: tr('Reason'), hint: tr('Kept with the suspension, for moderators.') }, h(Textarea, { value: draft.reason, onChange: set('reason'), rows: 3, maxLength: MAX_REASON, 'aria-label': tr('Reason') })),
+    h(Field, { label: tr('Keep them out') }, h(Select, { block: true, 'aria-label': tr('Keep them out'), value: draft.length, options: SUSPENSIONS, onChange: set('length') })),
     person && room && draft.reason.trim() ? problemLine(problem) : null,
-    h('div', null, h(Button, { type: 'submit', variant: 'destructive', busy, disabled: busy || !!problem }, 'Remove'))));
+    h('div', null, h(Button, { type: 'submit', variant: 'destructive', busy, disabled: busy || !!problem }, tr('Remove')))));
 }
 
 /** Also opened from a room, by whoever may remove people from that room alone. */
@@ -93,7 +94,7 @@ export function ModerationPanel({ server, services, route, access, rooms, narrow
   // Opened from a room, it closes onto that room.
   const close = () => show(room ? `r/${encodeURIComponent(room)}` : adminPath('moderation'));
   const may = access.moderation || !!room;
-  return h(Panel, { title: 'Remove from a room', narrow, onClose: close },
+  return h(Panel, { title: tr('Remove from a room'), narrow, onClose: close },
     may ? h(Removal, { key: `${id} ${room ?? ''}`, server, services, rooms, userId: id || null, roomId: room, done: close })
-      : h(EmptyState, { icon: 'lock', title: 'Administrator powers are needed' }));
+      : h(EmptyState, { icon: 'lock', title: tr('Administrator powers are needed') }));
 }

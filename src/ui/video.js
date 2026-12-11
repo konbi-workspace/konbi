@@ -4,6 +4,7 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js/light';
 import { LinkButton, Loading } from '@plugin-host/ui';
 import { proxyLoader } from '../lib/hls-loader.js';
+import { tr } from '../lib/i18n.js';
 
 /** `onDownload` is offered when the video can't be played here. */
 export function Video({ file, services, roomId, style, onDownload }) {
@@ -47,7 +48,7 @@ export function Video({ file, services, roomId, style, onDownload }) {
 
   return h('div', { 'data-testid': 'player', 'data-way': way, 'data-state': state, style: { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000', borderRadius: 8, overflow: 'hidden', ...style } },
     h('video', { ref: element, controls: true, playsInline: true, 'aria-label': file.description || file.filename, style: { width: '100%', height: '100%', display: state === 'failed' ? 'none' : 'block' } }),
-    state === 'loading' ? h('div', { style: { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', color: '#fff' } }, h(Loading, { label: 'Loading the video' })) : null,
-    state === 'failed' ? h('div', { role: 'alert', style: { padding: 16, textAlign: 'center', fontSize: 13, color: '#fff' } }, 'This video can’t be played here. ',
-      onDownload ? h(LinkButton, { icon: 'download', onClick: onDownload }, 'Download it') : null) : null);
+    state === 'loading' ? h('div', { style: { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', color: '#fff' } }, h(Loading, { label: tr('Loading the video') })) : null,
+    state === 'failed' ? h('div', { role: 'alert', style: { padding: 16, textAlign: 'center', fontSize: 13, color: '#fff' } }, tr('This video can’t be played here. '),
+      onDownload ? h(LinkButton, { icon: 'download', onClick: onDownload }, tr('Download it')) : null) : null);
 }

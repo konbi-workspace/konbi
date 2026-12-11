@@ -7,6 +7,7 @@ import { chatLink } from '../lib/links.js';
 import { DM, direct } from '../lib/rooms.js';
 import { useReactive, useSubscription } from './hooks.js';
 import { Face } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 /**
  * entity(address) for renderMessage. `jump(id)` shows a message of the timeline on screen,
@@ -45,7 +46,7 @@ export function usePlaces({ server, services, who, roomId, threadId, jump, find 
         if (room) return open(`r/${room.id}`);
         // Starts the direct message, or gives the one there is.
         return services.rooms.startDM([to.userId]).then((started) => open(`r/${started.id}`))
-          .catch(() => getApi().toast.error('The direct message couldn’t be opened.'));
+          .catch(() => getApi().toast.error(tr('The direct message couldn’t be opened.')));
       });
     }
     const name = !room ? null : room.type === DM ? direct(room, server.viewerId).name : `#${room.name}`;
@@ -56,7 +57,7 @@ export function usePlaces({ server, services, who, roomId, threadId, jump, find 
     if (!room) return null;
     const event = room.id === roomId ? here.current.find(to.messageId) : null;
     const author = event?.actorId ? who(event.actorId, event.actor).name : null;
-    return place(symbol('message'), author ? `Message from ${author}` : `Message in ${name}`, () => {
+    return place(symbol('message'), author ? tr('Message from {0}', author) : tr('Message in {0}', name), () => {
       if (room.id === roomId && (to.threadId ?? null) === (threadId ?? null)) return here.current.jump(to.messageId);
       return open(`r/${room.id}${to.threadId ? `/t/${to.threadId}` : ''}/m/${to.messageId}`);
     });

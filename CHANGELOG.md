@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- French and German, following the webmail's language; English otherwise. Texts are
+  wrapped in `tr()` (src/lib/i18n.js) with their English as the key.
+
 ## 0.6.1
 
 - A room opens on a welcome (its name and what it is for) instead of the lines saying it

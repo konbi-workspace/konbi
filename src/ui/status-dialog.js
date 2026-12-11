@@ -11,6 +11,7 @@ import { CLEAR_AFTER, TEMPLATE_NAMES, customStatus, expiryFor } from '../lib/sta
 import { connectChat } from '../lib/transport.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { EmojiGrid, local } from './pickers.js';
+import { tr } from '../lib/i18n.js';
 
 const TEXT_MAX = 100;
 const box = { border: line, borderRadius: 6, overflow: 'hidden' };
@@ -49,20 +50,20 @@ function Editor({ current, onSave, onCancel }) {
   if (choosing) {
     return h('div', null,
       h('div', { style: box }, h(EmojiGrid, { onPick: (item) => { setEmoji(item.emoji); if (template) setText(''); setChoosing(false); } })),
-      h(DialogButtons, { buttons: [{ id: 'back', label: 'Back', variant: 'secondary' }], onClick: () => setChoosing(false) }));
+      h(DialogButtons, { buttons: [{ id: 'back', label: tr('Back'), variant: 'secondary' }], onClick: () => setChoosing(false) }));
   }
   return h('form', { onSubmit: (e) => { e.preventDefault(); save(); }, style: { display: 'flex', flexDirection: 'column', gap: 10 } },
     h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-      h('button', { type: 'button', 'aria-label': `Emoji: ${emoji}`, title: 'Choose an emoji', onClick: () => setChoosing(true),
+      h('button', { type: 'button', 'aria-label': tr('Emoji: {0}', emoji), title: tr('Choose an emoji'), onClick: () => setChoosing(true),
         style: { ...plainButton, width: 38, height: 36, flex: 'none', textAlign: 'center', fontSize: 18, border: line, borderRadius: 6 } }, emoji),
-      h('div', { style: { flex: 1, minWidth: 0 } }, h(Input, { value: template ? TEMPLATE_NAMES[template.id] : text, maxLength: TEXT_MAX, placeholder: 'What are you up to?', 'aria-label': 'Status', onChange: (e) => setText(e.target.value) }))),
-    h('div', { role: 'group', 'aria-label': 'Ready-made statuses', style: box },
+      h('div', { style: { flex: 1, minWidth: 0 } }, h(Input, { value: template ? TEMPLATE_NAMES[template.id] : text, maxLength: TEXT_MAX, placeholder: tr('What are you up to?'), 'aria-label': tr('Status'), onChange: (e) => setText(e.target.value) }))),
+    h('div', { role: 'group', 'aria-label': tr('Ready-made statuses'), style: box },
       CUSTOM_STATUS_TEMPLATES.map((t) => h(Template, { key: t.id, template: t, chosen: template?.id === t.id, onClick: () => pickTemplate(t) }))),
-    h('label', { style: { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: muted } }, 'Clear it',
-      h(Select, { block: true, value: clear, options: CLEAR_AFTER, 'aria-label': 'Clear it', onChange: setClear })),
-    clear === 'custom' ? h(Input, { type: 'datetime-local', value: custom, 'aria-label': 'Clear it at', onChange: (e) => setCustom(e.target.value) }) : null,
-    late ? h('div', { role: 'alert', style: { fontSize: 12, color: 'var(--color-destructive)' } }, 'Choose a time to come.') : null,
-    h(DialogButtons, { buttons: [{ id: 'cancel', label: 'Cancel', variant: 'secondary' }, { id: 'save', label: 'Save', busy, disabled: !ready }], onClick: (id) => (id === 'save' ? save() : onCancel()) }));
+    h('label', { style: { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, color: muted } }, tr('Clear it'),
+      h(Select, { block: true, value: clear, options: CLEAR_AFTER, 'aria-label': tr('Clear it'), onChange: setClear })),
+    clear === 'custom' ? h(Input, { type: 'datetime-local', value: custom, 'aria-label': tr('Clear it at'), onChange: (e) => setCustom(e.target.value) }) : null,
+    late ? h('div', { role: 'alert', style: { fontSize: 12, color: 'var(--color-destructive)' } }, tr('Choose a time to come.')) : null,
+    h(DialogButtons, { buttons: [{ id: 'cancel', label: tr('Cancel'), variant: 'secondary' }, { id: 'save', label: tr('Save'), busy, disabled: !ready }], onClick: (id) => (id === 'save' ? save() : onCancel()) }));
 }
 
 /** The slot "plugin-dialog". onResult(true) after saving, onResult(null) otherwise. */
@@ -79,9 +80,9 @@ export function StatusDialog({ onResult }) {
     }).catch(() => { if (live) setState({ failed: true }); });
     return () => { live = false; restore?.(); };
   }, []);
-  const close = h(DialogButtons, { buttons: [{ id: 'cancel', label: 'Cancel', variant: 'secondary' }], onClick: () => onResult(null) });
-  if (!state) return h('div', null, h(Loading, { label: 'Reading your status' }), close);
-  if (state.failed) return h('div', null, h(EmptyState, { icon: 'plug-connected-x', title: 'Chat is unreachable', description: 'Please try again in a moment.' }), close);
-  const onSave = (status) => setCustomStatus(state.config, status).then(() => onResult(true), (error) => { getApi().toast.error('Your status couldn’t be saved.'); throw error; });
+  const close = h(DialogButtons, { buttons: [{ id: 'cancel', label: tr('Cancel'), variant: 'secondary' }], onClick: () => onResult(null) });
+  if (!state) return h('div', null, h(Loading, { label: tr('Reading your status') }), close);
+  if (state.failed) return h('div', null, h(EmptyState, { icon: 'plug-connected-x', title: tr('Chat is unreachable'), description: tr('Please try again in a moment.') }), close);
+  const onSave = (status) => setCustomStatus(state.config, status).then(() => onResult(true), (error) => { getApi().toast.error(tr('Your status couldn’t be saved.')); throw error; });
   return h(Editor, { current: state.current, onSave, onCancel: () => onResult(null) });
 }

@@ -1,4 +1,5 @@
 // The quick switcher (Chatto's feature record 015): what it offers and in which order.
+import { tr } from './i18n.js';
 export const MOST_RECENT = 15;
 const MOST = 30;                                          // of one section, while typing
 
@@ -22,9 +23,9 @@ export function score(text, wanted) {
  */
 export function catalogue({ rows = [], people = [] }) {
   return [
-    { id: 'page notifications', kind: 'page', label: 'Notifications', detail: '', path: 'notifications' },
-    { id: 'page threads', kind: 'page', label: 'Threads', detail: '', path: 'threads' },
-    { id: 'page settings', kind: 'page', label: 'Settings', detail: '', path: 'settings' },
+    { id: 'page notifications', kind: 'page', label: tr('Notifications'), detail: '', path: 'notifications' },
+    { id: 'page threads', kind: 'page', label: tr('Threads'), detail: '', path: 'threads' },
+    { id: 'page settings', kind: 'page', label: tr('Settings'), detail: '', path: 'settings' },
     ...rows.map((r) => ({
       id: `room ${r.id}`, kind: r.kind === 'dm' ? 'dm' : 'room', label: r.name, row: r,
       detail: r.kind === 'dm' ? r.members.map((m) => m.login).join(' ') : r.description ?? '',
@@ -33,7 +34,7 @@ export function catalogue({ rows = [], people = [] }) {
   ];
 }
 
-const KINDS = [['page', 'Pages'], ['room', 'Rooms'], ['dm', 'Direct messages']];
+const KINDS = [['page', tr('Pages')], ['room', tr('Rooms')], ['dm', tr('Direct messages')]];
 const byName = (a, b) => a.label.localeCompare(b.label);
 
 /**
@@ -48,7 +49,7 @@ export function ranked(items, query, recent = []) {
   if (!wanted) {
     const lately = recent.map((id) => pool.find((i) => i.id === id)).filter(Boolean);
     const used = new Set(lately.map((i) => i.id));
-    return [{ label: 'Recent', items: lately }, ...KINDS.map(([kind, label]) => ({ label, items: pool.filter((i) => i.kind === kind && !used.has(i.id)).sort(byName) }))]
+    return [{ label: tr('Recent'), items: lately }, ...KINDS.map(([kind, label]) => ({ label, items: pool.filter((i) => i.kind === kind && !used.has(i.id)).sort(byName) }))]
       .filter((s) => s.items.length);
   }
   const found = pool.map((item) => {
@@ -58,7 +59,7 @@ export function ranked(items, query, recent = []) {
     return { item, points: points && points + (recent.includes(item.id) ? 15 : 0) };
   }).filter((f) => f.points).sort((a, b) => b.points - a.points || byName(a.item, b.item));
   const part = (people) => found.filter((f) => (f.item.kind === 'person') === people).slice(0, MOST).map((f) => f.item);
-  return [{ label: 'Places', items: part(false) }, { label: 'People', items: part(true) }].filter((s) => s.items.length);
+  return [{ label: tr('Places'), items: part(false) }, { label: tr('People'), items: part(true) }].filter((s) => s.items.length);
 }
 
 /** The places open lately, newest first, kept in this browser. */

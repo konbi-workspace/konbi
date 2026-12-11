@@ -43,3 +43,8 @@ The stack side (Chatto, NATS, LiveKit, account service, live-update relay, backu
 in `infra`: `stack/compose.yaml` and "Chat" in `stack/README.md`.
 
 License: AGPL-3.0-only.
+
+## Languages
+
+English, French and German, following the webmail. A new text is written in English inside
+`tr()` and added to `src/lib/i18n/fr.js` and `de.js` (`test/i18n.test.js` checks them).

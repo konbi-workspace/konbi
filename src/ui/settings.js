@@ -11,8 +11,9 @@ import { VoiceSettings } from './calls.js';
 import { useReactive, useSubscription } from './hooks.js';
 import { Rules } from './rules.js';
 import { muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
-const LABELS = { notifications: 'Notifications', composer: 'Writing', time: 'Time', voice: 'Voice and video' };
+const LABELS = { notifications: tr('Notifications'), composer: tr('Writing'), time: tr('Time'), voice: tr('Voice and video') };
 
 const failed = (text, error) => getApi().toast.error(error?.rawMessage ? `${text} ${error.rawMessage}` : text);
 const note = (text) => h('p', { style: { margin: '6px 0 0', fontSize: 12, color: muted } }, text);
@@ -22,11 +23,11 @@ const keep = (server, change) => server.currentUser.update(server.viewerId, () =
 
 function Writing({ services }) {
   const value = useSubscription(services.composer, () => services.composer.get());
-  const set = (send) => services.composer.set({ send }).catch(() => getApi().toast.error('That couldn’t be saved.'));
-  return h(Section, { title: 'Writing', description: 'Kept in this browser.' },
-    h(SettingRow, { label: 'Send a message with', htmlFor: 'send-with', description: value.send === 'enter' ? 'Shift + Enter starts a new line.' : 'Enter starts a new line.' },
+  const set = (send) => services.composer.set({ send }).catch(() => getApi().toast.error(tr('That couldn’t be saved.')));
+  return h(Section, { title: tr('Writing'), description: tr('Kept in this browser.') },
+    h(SettingRow, { label: tr('Send a message with'), htmlFor: 'send-with', description: value.send === 'enter' ? tr('Shift + Enter starts a new line.') : tr('Enter starts a new line.') },
       h(Select, { id: 'send-with', value: value.send, options: SEND_MODES, onChange: set })),
-    note('On a phone, Enter starts a new line either way.'));
+    note(tr('On a phone, Enter starts a new line either way.')));
 }
 
 const deviceZone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -43,18 +44,18 @@ function Time({ server, services, me }) {
     setBusy(true);
     services.account.updateSettings(change)
       .then((next) => { setTimePreference(timePreference(next)); keep(server, { settings: next }); })
-      .catch((error) => failed('That couldn’t be saved.', error))
+      .catch((error) => failed(tr('That couldn’t be saved.'), error))
       .finally(() => setBusy(false));
   };
-  return h(Section, { title: 'Time', description: 'These choices follow you to every device.' },
-    h(SettingRow, { label: 'Time zone', htmlFor: 'zone', description: `Now: ${dateTimeLabel(new Date())}` },
+  return h(Section, { title: tr('Time'), description: tr('These choices follow you to every device.') },
+    h(SettingRow, { label: tr('Time zone'), htmlFor: 'zone', description: tr('Now: {0}', dateTimeLabel(new Date())) },
       h(Select, { id: 'zone', value: settings.timezone ?? '', disabled: busy, onChange: (zone) => save({ timezone: zone || null }),
-        options: [{ value: '', label: `This device’s (${deviceZone()})` }, ...all.map((zone) => ({ value: zone, label: zone }))] })),
-    h(SettingRow, { label: 'Time format', htmlFor: 'format' },
+        options: [{ value: '', label: tr('This device’s ({0})', deviceZone()) }, ...all.map((zone) => ({ value: zone, label: zone }))] })),
+    h(SettingRow, { label: tr('Time format'), htmlFor: 'format' },
       h(Select, { id: 'format', value: String(settings.timeFormat > 1 ? settings.timeFormat : 1), disabled: busy, options: TIME_FORMATS, onChange: (format) => save({ timeFormat: Number(format) }) })),
     settings.shareTimezone === undefined ? null
-      : h(SettingRow, { label: 'Show your local time', htmlFor: 'share', description: settings.timezone ? 'Others see it, and your time zone, on your profile.' : 'Choose a time zone first.' },
-        h(Switch, { id: 'share', label: 'Show your local time', checked: !!settings.shareTimezone, disabled: busy || (!settings.timezone && !settings.shareTimezone), onChange: (on) => save({ shareTimezone: on }) })));
+      : h(SettingRow, { label: tr('Show your local time'), htmlFor: 'share', description: settings.timezone ? tr('Others see it, and your time zone, on your profile.') : tr('Choose a time zone first.') },
+        h(Switch, { id: 'share', label: tr('Show your local time'), checked: !!settings.shareTimezone, disabled: busy || (!settings.timezone && !settings.shareTimezone), onChange: (on) => save({ shareTimezone: on }) })));
 }
 
 /**
@@ -68,7 +69,7 @@ export function Settings({ server, services, route, all, show, onDevices }) {
   }, [server]);
   const offered = SETTINGS.filter((id) => id !== 'voice' || onDevices);
   const tab = offered.includes(route.tab) ? route.tab : offered[0];
-  const tabs = h(Tabs, { label: 'Settings', value: tab, tabs: offered.map((id) => ({ id, label: LABELS[id] })), onChange: (to) => show(settingsPath(to)) });
+  const tabs = h(Tabs, { label: tr('Settings'), value: tab, tabs: offered.map((id) => ({ id, label: LABELS[id] })), onChange: (to) => show(settingsPath(to)) });
   const pages = {
     notifications: () => h(Rules, { server, route, all, show }),
     composer: () => h(Writing, { services }),
@@ -77,5 +78,5 @@ export function Settings({ server, services, route, all, show, onDevices }) {
   };
   return h('div', null, tabs,
     h('div', { 'data-settings': tab, style: { padding: '20px 0 8px', display: 'flex', flexDirection: 'column', gap: 28 } },
-      me ? pages[tab]() : h(Loading, { label: 'Reading your settings' })));
+      me ? pages[tab]() : h(Loading, { label: tr('Reading your settings') })));
 }

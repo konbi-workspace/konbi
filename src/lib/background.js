@@ -12,6 +12,7 @@ import { important, summary, targetPath } from './notify.js';
 import { createStatusMenu } from './status-menu.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
 import { connectChat } from './transport.js';
+import { tr } from './i18n.js';
 
 export const POLL_MS = 15_000;
 export const SETTLE_MS = 3000;                            // time for an open conversation to read it
@@ -56,7 +57,7 @@ export function createWatcher({ list, badge, show, quiet, pause = () => new Prom
       const id = `chat-${target.id}`;
       await show({ title: summary(group.occurrences), body: target.room?.name ? `#${target.room.name}` : '', tag: TAG.test(id) ? id : `chat-n${made}`, path: targetPath(target) });
     }
-    if (groups.length > MAX_POPUPS) await show({ title: `${groups.length - MAX_POPUPS} more in Chat`, body: '', tag: 'chat-more', path: 'notifications' });
+    if (groups.length > MAX_POPUPS) await show({ title: tr('{0} more in Chat', groups.length - MAX_POPUPS), body: '', tag: 'chat-more', path: 'notifications' });
   };
 }
 
@@ -110,7 +111,7 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       clear: () => deleteCustomStatus(config),
       // A webmail without the account menu's entries (before konbi18) shows none.
       show: (menu) => api.ui.setAccountMenu?.(menu),
-      edit: () => api.ui.openDialog({ title: 'Your status', slot: 'plugin-dialog', width: 420 }),
+      edit: () => api.ui.openDialog({ title: tr('Your status'), slot: 'plugin-dialog', width: 420 }),
       failed: (text) => api.toast.error(text),
     });
     statusMenu = status;

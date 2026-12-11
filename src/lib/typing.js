@@ -1,5 +1,6 @@
 // Who is typing, from the live events. Chatto's own client shows it for six seconds
 // after the last sign, and sends one at most every two.
+import { tr } from './i18n.js';
 export const SHOWN_MS = 6000;
 export const SEND_EVERY_MS = 2000;
 
@@ -32,9 +33,9 @@ export function createTyping({ viewerId, now = () => Date.now() }) {
 
 export function typingText(names) {
   if (!names.length) return '';
-  if (names.length === 1) return `${names[0]} is typing…`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
-  return 'Several people are typing…';
+  if (names.length === 1) return tr('{0} is typing…', names[0]);
+  if (names.length === 2) return tr('{0} and {1} are typing…', names[0], names[1]);
+  return tr('Several people are typing…');
 }
 
 /** Calls `send` for a key press, at most every two seconds. */

@@ -9,6 +9,7 @@ import { callActions, useHostCall } from './calls.js';
 import { useReactive, useSubscription } from './hooks.js';
 import { Problem, useServer } from './server.js';
 import { Settings } from './settings.js';
+import { tr } from '../lib/i18n.js';
 
 const NOBODY = { subscribe: () => () => {} };
 
@@ -28,7 +29,7 @@ export function SettingsSection() {
   const { host, refresh } = useHostCall('');
 
   if (problem) return h(Problem, { problem, retry });
-  if (!route || !data || data.loading) return h(Loading, { label: 'Reading your settings' });
+  if (!route || !data || data.loading) return h(Loading, { label: tr('Reading your settings') });
   return h(Settings, { server, services, route, all: data.all, show: (to) => setRoute(parsePath(to)),
     onDevices: host.available ? callActions(services, refresh).settings : undefined });
 }

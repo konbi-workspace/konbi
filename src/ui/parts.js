@@ -2,6 +2,7 @@
 // like Drive's menu, with the theme's tokens only.
 import { createElement as h, useState } from 'react';
 import { Avatar, Icon } from '@plugin-host/ui';
+import { tr } from '../lib/i18n.js';
 
 export const mix = (token, percent) => `color-mix(in srgb, var(${token}) ${percent}%, transparent)`;
 export const muted = 'var(--color-muted-foreground)';
@@ -17,7 +18,7 @@ export function Face({ person, size = 'md', presence = false, ring }) {
     presence: presence ? person.presence : undefined, presenceLabel: presence ? PRESENCE[person.presence] : undefined });
 }
 
-const PRESENCE = { online: 'Online', away: 'Away', busy: 'Do not disturb', offline: 'Offline' };
+const PRESENCE = { online: tr('Online'), away: tr('Away'), busy: tr('Do not disturb'), offline: tr('Offline') };
 const DOT = { online: 'var(--color-success)', away: 'var(--color-warning)', busy: 'var(--color-destructive)', offline: 'var(--color-muted-foreground)' };
 
 /** A presence choice's dot, in the colours of the faces' dots. */
@@ -48,8 +49,8 @@ export function NavRow({ icon, lead, label, mark, active, unread, count, others,
   },
   lead ?? h('span', { style: { display: 'flex', width: 20, justifyContent: 'center', color: active ? 'var(--color-primary)' : muted } }, h(Icon, { name: icon })),
   h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 } }, h('span', { style: ellipsis }, label), mark),
-  call ? h('span', { role: 'img', 'aria-label': 'call in progress', style: { display: 'flex', color: 'var(--color-success)' } }, h(Icon, { name: 'phone-call', size: 'sm' })) : null,
-  count ? h(Count, { value: count, label: 'need attention' }) : null,
+  call ? h('span', { role: 'img', 'aria-label': tr('call in progress'), style: { display: 'flex', color: 'var(--color-success)' } }, h(Icon, { name: 'phone-call', size: 'sm' })) : null,
+  count ? h(Count, { value: count, label: tr('need attention') }) : null,
   others ? h(Count, { value: others, label: 'unread', quiet: true }) : null);
 }
 
@@ -68,9 +69,9 @@ export function Welcome({ title, about, direct }) {
   return h('div', { 'data-testid': 'welcome', style: { padding: '40px 16px 16px' } },
     h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 16, background: mix('--color-primary', 12), color: 'var(--color-primary)' } },
       h(Icon, { name: direct ? 'message-circle' : 'hash', size: 'lg' })),
-    h('h2', { style: { margin: '12px 0 4px', fontSize: 22, fontWeight: 700 } }, direct ? title : `Welcome to #${title}`),
+    h('h2', { style: { margin: '12px 0 4px', fontSize: 22, fontWeight: 700 } }, direct ? title : tr('Welcome to #{0}', title)),
     about ? h('p', { style: { margin: 0, color: muted } }, about) : null,
-    h('p', { style: { margin: '4px 0 0', color: muted, fontSize: 13 } }, direct ? 'This is the start of your conversation.' : 'This is the start of the room.'));
+    h('p', { style: { margin: '4px 0 0', color: muted, fontSize: 13 } }, direct ? tr('This is the start of your conversation.') : tr('This is the start of the room.')));
 }
 
 /** A thin labelled rule: a day, or where the unread messages start. */

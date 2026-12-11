@@ -40,6 +40,7 @@ import { NoticeBanner, NoticePanel } from './notice.js';
 import { PinsPanel } from './pins.js';
 import { RoomActions } from './room-actions.js';
 import { MessageStyles } from './styles.js';
+import { tr } from '../lib/i18n.js';
 
 const NOBODY = { subscribe: () => () => {} };
 
@@ -132,7 +133,7 @@ export function ChatPage({ path }) {
   useEffect(() => { if (openId) services.recents.add(`room ${openId}`); }, [openId]);
 
   if (problem) return h(Problem, { problem, retry });
-  if (!data || data.loading) return h('div', { style: { display: 'flex', height: '100%' } }, middle(h(Loading, { label: 'Opening Chat' })));
+  if (!data || data.loading) return h('div', { style: { display: 'flex', height: '100%' } }, middle(h(Loading, { label: tr('Opening Chat') })));
 
   const open = rowFor(route, allRows(data.all));
   // Chat's settings are in the webmail's Settings; everything else is a place of this page.
@@ -143,10 +144,10 @@ export function ChatPage({ path }) {
   };
   const go = (row, thread) => show(pathFor(row, thread));
   const leave = async (row) => {
-    const sure = await getApi().ui.confirm({ title: `Leave #${row.name}?`, message: 'You can join it again from “Browse rooms”.', confirmLabel: 'Leave' });
+    const sure = await getApi().ui.confirm({ title: tr('Leave #{0}?', row.name), message: tr('You can join it again from “Browse rooms”.'), confirmLabel: tr('Leave') });
     if (!sure) return;
     services.rooms.leaveRoom(row.id).then(() => { services.last.set(''); show(''); })
-      .catch(() => getApi().toast.error(`#${row.name} couldn’t be left.`));
+      .catch(() => getApi().toast.error(tr('#{0} couldn’t be left.', row.name)));
   };
   const face = (row, size, ring) => {
     const first = data.faces.get(row.members[0]?.id) ?? { name: row.name, email: row.id };
@@ -162,32 +163,32 @@ export function ChatPage({ path }) {
   const toLink = (link) => ({ key: link.id, label: link.name, icon: 'external-link', onClick: () => {
     const to = sidebarTarget(link.url, web);
     if (to?.app) show(to.app);
-    else if (to) Promise.resolve(getApi().ui.openExternalUrl(to.external)).catch(() => getApi().toast.error('The link couldn’t be opened.'));
-    else getApi().toast.error('The link couldn’t be opened.');
+    else if (to) Promise.resolve(getApi().ui.openExternalUrl(to.external)).catch(() => getApi().toast.error(tr('The link couldn’t be opened.')));
+    else getApi().toast.error(tr('The link couldn’t be opened.'));
   } });
   const makes = new Set(data.makes.map((g) => g.id));
-  const make = (g) => (makes.has(g.id) && !query ? h(ToolbarButton, { icon: 'plus', label: `New room in ${g.name}`, compact: true, onClick: () => show(newRoomPath(g.id)) }) : null);
+  const make = (g) => (makes.has(g.id) && !query ? h(ToolbarButton, { icon: 'plus', label: tr('New room in {0}', g.name), compact: true, onClick: () => show(newRoomPath(g.id)) }) : null);
   const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, action: make(g), rows: g.entries.map((e) => (e.kind === 'link' ? toLink(e) : toRow(e))) }));
   // An open direct message is listed before anything is written in it.
   const fresh = !query && open && data.all.hidden.some((r) => r.id === open.id) ? [open] : [];
   const directs = [...fresh, ...data.found.direct];
-  const write = data.maySend ? h(ToolbarButton, { icon: 'plus', label: 'New direct message', compact: true, onClick: () => show('new') }) : null;
-  if (directs.length || (write && !query)) sections.push({ id: 'direct', label: 'Direct messages', action: write, rows: directs.map(toRow) });
+  const write = data.maySend ? h(ToolbarButton, { icon: 'plus', label: tr('New direct message'), compact: true, onClick: () => show('new') }) : null;
+  if (directs.length || (write && !query)) sections.push({ id: 'direct', label: tr('Direct messages'), action: write, rows: directs.map(toRow) });
   const menuColumn = h(Menu, {
     narrow, query, onQuery: setQuery, sections, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
     actions: [
-      h(ToolbarButton, { key: 'browse', icon: 'list-search', label: 'Browse rooms', compact: true, active: route.view === 'browse', onClick: () => show('browse') }),
-      data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: 'New message', compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
+      h(ToolbarButton, { key: 'browse', icon: 'list-search', label: tr('Browse rooms'), compact: true, active: route.view === 'browse', onClick: () => show('browse') }),
+      data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: tr('New message'), compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
     ],
-    empty: sections.length ? null : query ? 'Nothing by that name.' : 'You aren’t in any room yet.',
+    empty: sections.length ? null : query ? tr('Nothing by that name.') : tr('You aren’t in any room yet.'),
     top: query ? [] : [
-      { key: 'notifications', icon: 'bell', label: 'Notifications', active: route.view === 'notifications', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
-      { key: 'search', icon: 'search', label: 'Search', active: route.view === 'search', onClick: () => show('search') },
-      { key: 'threads', icon: 'messages', label: 'Threads', active: route.view === 'threads', onClick: () => show(threadsPath()) },
+      { key: 'notifications', icon: 'bell', label: tr('Notifications'), active: route.view === 'notifications', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
+      { key: 'search', icon: 'search', label: tr('Search'), active: route.view === 'search', onClick: () => show('search') },
+      { key: 'threads', icon: 'messages', label: tr('Threads'), active: route.view === 'threads', onClick: () => show(threadsPath()) },
     ],
     // One's status is in the webmail's account menu (lib/status-menu.js), one's settings
     // in its Settings (ui/settings-section.js).
-    foot: data.access.offered ? [{ key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: 'Administration', active: route.view === 'admin', onClick: () => show(adminPath()) }] : [],
+    foot: data.access.offered ? [{ key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: tr('Administration'), active: route.view === 'admin', onClick: () => show(adminPath()) }] : [],
   });
 
   const calls = services ? callActions(services, refresh) : null;
@@ -199,13 +200,13 @@ export function ChatPage({ path }) {
   const opening = !open && !!coming && route.id === coming;  // the list hasn't caught up yet
   const invited = open?.invited ? data.rooms.find((r) => r.id === open.id) : null;
   const empty = outside && !opening
-    ? { icon: 'hash', title: `You aren’t in #${outside.name}`, description: outside.description || undefined, actions: h(Button, { onClick: () => services.rooms.joinRoom(outside.id).catch(() => getApi().toast.error(`#${outside.name} couldn’t be joined.`)) }, 'Join') }
-    : { icon: 'messages', title: route.id ? 'This conversation isn’t in your list' : 'Choose a room', description: route.id ? 'You may have left it, or the address is wrong.' : 'Your rooms and direct messages are in the menu.' };
+    ? { icon: 'hash', title: tr('You aren’t in #{0}', outside.name), description: outside.description || undefined, actions: h(Button, { onClick: () => services.rooms.joinRoom(outside.id).catch(() => getApi().toast.error(tr('#{0} couldn’t be joined.', outside.name))) }, tr('Join')) }
+    : { icon: 'messages', title: route.id ? tr('This conversation isn’t in your list') : tr('Choose a room'), description: route.id ? tr('You may have left it, or the address is wrong.') : tr('Your rooms and direct messages are in the menu.') };
   const list = { ...screen, route, show };
   const conversations = [...data.all.groups.flatMap((g) => g.rows), ...data.all.direct];
   const next = () => {
     const to = nextUnread(server.notifications.occurrences, conversations, { current: open?.id });
-    if (!to) { getApi().toast.info('No unread notifications.'); return; }
+    if (!to) { getApi().toast.info(tr('No unread notifications.')); return; }
     services.seen.expect(to.eventId, to.ids);
     show(to.path);
   };
@@ -219,7 +220,7 @@ export function ChatPage({ path }) {
       onChoose: (item) => {
         if (item.path) show(item.path);
         else if (item.row) go(item.row);
-        else services.rooms.startDM([item.person.id]).then((room) => screen.onOpen(room.id)).catch(() => getApi().toast.error('The direct message couldn’t be started.'));
+        else services.rooms.startDM([item.person.id]).then((room) => screen.onOpen(room.id)).catch(() => getApi().toast.error(tr('The direct message couldn’t be started.')));
       } });
   };
   const main = route.view === 'browse' ? h(BrowseRooms, { ...screen, rooms: data.rooms, onNew: data.makes.length ? () => show(newRoomPath()) : undefined })
@@ -228,7 +229,7 @@ export function ChatPage({ path }) {
     : route.view === 'notifications' ? h(Notifications, list)
     : route.view === 'threads' ? h(Threads, list)
     // An address from before the settings moved. No redirect: the way back would lead here again.
-    : route.view === 'settings' ? middle(h(EmptyState, { icon: 'settings', title: 'Chat’s settings are in Settings', actions: h(Button, { icon: 'settings', onClick: () => void openSettings(getApi(), path) }, 'Open settings') }))
+    : route.view === 'settings' ? middle(h(EmptyState, { icon: 'settings', title: tr('Chat’s settings are in Settings'), actions: h(Button, { icon: 'settings', onClick: () => void openSettings(getApi(), path) }, tr('Open settings')) }))
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
     : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout, rooms: data.rooms })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
@@ -241,7 +242,7 @@ export function ChatPage({ path }) {
         invited ? middle(h(Invitation, { server, services, room: invited, onJoined: screen.onOpen, onDeclined: () => { services.last.set(''); show(''); } }))
           : open && !open.invited
             ? h(Conversation, { key: open.id, server, services, roomId: open.id, name: open.name, about: open.kind === 'dm' ? undefined : open.description, direct: open.kind === 'dm', unread: open.unread, narrow, at: route.thread ? undefined : route.message, onOpenThread: (id) => go(open, id), onPerson: (id) => show(panelPath(open, 'who', id)) })
-            : middle(opening || open ? h(Loading, { label: 'Opening the conversation' }) : h(EmptyState, empty)));
+            : middle(opening || open ? h(Loading, { label: tr('Opening the conversation') }) : h(EmptyState, empty)));
 
   const member = open && !open.invited ? open : null;
   const thread = member && route.thread
@@ -276,8 +277,8 @@ export function ChatPage({ path }) {
   const keep = (e) => { if ([...(e.dataTransfer?.types ?? [])].includes('Files')) e.preventDefault(); };
   return h('div', { 'data-testid': 'chat', onDragOver: keep, onDrop: keep, style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     h(MessageStyles),
-    away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: 'Reconnecting to Chat…' }) : null,
-    data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: `The Chat server is version ${data.version}; this app is built for ${SERVER_RELEASE}. Update them together.` }) : null,
+    away ? h(InfoBar, { tone: 'warning', icon: 'plug-connected-x', compact: true, title: tr('Reconnecting to Chat…') }) : null,
+    data.admin && otherRelease(data.version) ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: tr('The Chat server is version {0}; this app is built for {1}. Update them together.', data.version, SERVER_RELEASE) }) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } },
       narrow ? (menu || (!open && !route.view && !outside && !opening) ? menuColumn : aside ?? main)
         : [h('div', { key: 'menu', style: { display: 'flex' } }, menuColumn), h('div', { key: 'main', style: { display: 'flex', flex: 1, minWidth: 0 } }, main), aside]),

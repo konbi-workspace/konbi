@@ -1,5 +1,6 @@
 // What a conversation shows, from the library's timeline events: day rules, the "New"
 // rule, system lines and messages (grouped by person). No React, no server.
+import { appLocale, tr } from './i18n.js';
 
 export const GROUP_MINUTES = 5;
 
@@ -19,8 +20,8 @@ export const timeOptions = (options = {}) => ({ ...options, ...(zone ? { timeZon
 /** Only one's hours: for a time in someone else's zone. */
 export const hourOptions = () => (cycle ? { hourCycle: cycle } : {});
 
-export const dateLabel = (date, options, locale = undefined) => date.toLocaleDateString(locale, timeOptions(options));
-export const dateTimeLabel = (date, options = { dateStyle: 'medium', timeStyle: 'short' }, locale = undefined) => date.toLocaleString(locale, timeOptions(options));
+export const dateLabel = (date, options, locale = appLocale()) => date.toLocaleDateString(locale, timeOptions(options));
+export const dateTimeLabel = (date, options = { dateStyle: 'medium', timeStyle: 'short' }, locale = appLocale()) => date.toLocaleString(locale, timeOptions(options));
 
 const pad = (n) => String(n).padStart(2, '0');
 export function dayKey(date) {
@@ -29,31 +30,31 @@ export function dayKey(date) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export function dayLabel(date, now = new Date(), locale = undefined) {
+export function dayLabel(date, now = new Date(), locale = appLocale()) {
   const key = dayKey(date);
   const today = dayKey(now);
-  if (key === today) return 'Today';
+  if (key === today) return tr('Today');
   const [y, m, d] = today.split('-').map(Number);
-  if (key === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return 'Yesterday';
+  if (key === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return tr('Yesterday');
   return dateLabel(date, { weekday: 'long', day: 'numeric', month: 'long', ...(key.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) }, locale);
 }
 
-export const timeLabel = (date, locale = undefined) => date.toLocaleTimeString(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }));
+export const timeLabel = (date, locale = appLocale()) => date.toLocaleTimeString(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }));
 /** Whether `after` lies before everything in the window: the first new message may be older. */
 export const beforeWindow = (after, events) => !!after && events.length > 0 && new Date(events[0].createdAt) > new Date(after);
 /** The time without AM or PM, for the narrow column beside grouped messages. */
-export const clockLabel = (date, locale = undefined) => new Intl.DateTimeFormat(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }))
+export const clockLabel = (date, locale = appLocale()) => new Intl.DateTimeFormat(locale, timeOptions({ hour: '2-digit', minute: '2-digit' }))
   .formatToParts(date).filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
 
 const SYSTEM = {
-  userJoinedRoom: (who) => `${who} joined`,
-  userLeftRoom: (who) => `${who} left`,
-  roomCreated: (who) => `${who} created the room`,
-  roomUpdated: (who) => `${who} changed the room`,
-  roomArchived: (who) => `${who} archived the room`,
-  roomUnarchived: (who) => `${who} brought the room back`,
-  callStarted: (who) => `${who} started a call`,
-  callEnded: () => 'The call ended',
+  userJoinedRoom: (who) => tr('{0} joined', who),
+  userLeftRoom: (who) => tr('{0} left', who),
+  roomCreated: (who) => tr('{0} created the room', who),
+  roomUpdated: (who) => tr('{0} changed the room', who),
+  roomArchived: (who) => tr('{0} archived the room', who),
+  roomUnarchived: (who) => tr('{0} brought the room back', who),
+  callStarted: (who) => tr('{0} started a call', who),
+  callEnded: () => tr('The call ended'),
 };
 const MEMBERSHIP = new Set(['userJoinedRoom', 'userLeftRoom']);
 // A room's making and setting up say nothing to its readers: the welcome at its top does.

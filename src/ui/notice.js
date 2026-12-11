@@ -10,6 +10,7 @@ import { useReactive, useSubscription } from './hooks.js';
 import { Panel } from './panel.js';
 import { useRoom } from './room.js';
 import { line, mix, muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 function useNotice(server, roomId) {
   const store = useMemo(() => server.rooms.notice(roomId), [server, roomId]);
@@ -28,10 +29,10 @@ export function NoticeBanner({ server, services, roomId, onOpen }) {
   useEffect(() => { services.notices.read(roomId); }, [roomId]);
   const notice = data?.notice;
   if (!notice || dismissed === undefined || dismissed === notice.publication) return null;
-  return h('div', { 'data-testid': 'notice', role: 'note', 'aria-label': 'Room notice', style: { flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px 6px 16px', borderBottom: line, background: mix('--color-primary', 8) } },
+  return h('div', { 'data-testid': 'notice', role: 'note', 'aria-label': tr('Room notice'), style: { flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px 6px 16px', borderBottom: line, background: mix('--color-primary', 8) } },
     h('div', { style: { flex: 1, minWidth: 0, maxHeight: 96, overflowY: 'auto' } }, h(Text, { body: notice.body })),
-    h(ToolbarButton, { icon: 'arrows-diagonal', label: 'Open the notice', compact: true, onClick: onOpen }),
-    h(ToolbarButton, { icon: 'x', label: 'Dismiss the notice', compact: true, onClick: () => services.notices.dismiss(roomId, notice.publication) }));
+    h(ToolbarButton, { icon: 'arrows-diagonal', label: tr('Open the notice'), compact: true, onClick: onOpen }),
+    h(ToolbarButton, { icon: 'x', label: tr('Dismiss the notice'), compact: true, onClick: () => services.notices.dismiss(roomId, notice.publication) }));
 }
 
 function Editor({ store, current, onDone }) {
@@ -44,25 +45,25 @@ function Editor({ store, current, onDone }) {
   const may = noticeActions(draft, base);
   const run = (what, work) => {
     setBusy(what); setProblem(null);
-    work().then(onDone).catch(() => { setBusy(null); setProblem('That couldn’t be saved. Someone may have changed the notice meanwhile.'); store.refresh().catch(() => {}); });
+    work().then(onDone).catch(() => { setBusy(null); setProblem(tr('That couldn’t be saved. Someone may have changed the notice meanwhile.')); store.refresh().catch(() => {}); });
   };
   const publish = (republish) => run(republish ? 'announce' : 'update', () => store.publish(draft, base?.version ?? store.notice?.version ?? '', republish));
   const clear = async () => {
-    const sure = await getApi().ui.confirm({ title: 'Clear the notice?', message: 'It disappears for everyone in the room. What you typed here isn’t published.', confirmLabel: 'Clear', danger: true });
+    const sure = await getApi().ui.confirm({ title: tr('Clear the notice?'), message: tr('It disappears for everyone in the room. What you typed here isn’t published.'), confirmLabel: tr('Clear'), danger: true });
     if (sure) run('clear', () => store.clear(base.version));
   };
   const count = length(draft);
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, padding: 14 } },
-    stale || problem ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: problem ?? 'The notice changed while you were writing.' },
-      h(LinkButton, { icon: 'refresh', onClick: () => { setBase(current); setDraft(current?.body ?? ''); setProblem(null); } }, 'Load the current one')) : null,
-    h(Textarea, { 'aria-label': 'Notice', rows: 8, value: draft, onChange: (e) => setDraft(e.target.value), placeholder: 'What should everyone in this room know? Formatting as in messages.' }),
+    stale || problem ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: problem ?? tr('The notice changed while you were writing.') },
+      h(LinkButton, { icon: 'refresh', onClick: () => { setBase(current); setDraft(current?.body ?? ''); setProblem(null); } }, tr('Load the current one'))) : null,
+    h(Textarea, { 'aria-label': tr('Notice'), rows: 8, value: draft, onChange: (e) => setDraft(e.target.value), placeholder: tr('What should everyone in this room know? Formatting as in messages.') }),
     h('div', { style: { fontSize: 12, color: count > MAX_NOTICE ? 'var(--color-destructive)' : muted } }, `${count} / ${MAX_NOTICE}`),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-      h(Button, { size: 'sm', icon: 'speakerphone', busy: busy === 'announce', disabled: !!busy || !may.announce || stale, onClick: () => publish(true) }, 'Announce'),
-      base ? h(Button, { size: 'sm', variant: 'secondary', busy: busy === 'update', disabled: !!busy || !may.update || stale, onClick: () => publish(false) }, 'Update') : null,
-      h(Button, { size: 'sm', variant: 'ghost', disabled: !!busy, onClick: onDone }, 'Cancel'),
-      may.clear ? h(Button, { size: 'sm', variant: 'ghost', icon: 'trash', busy: busy === 'clear', disabled: !!busy || stale, onClick: clear }, 'Clear') : null),
-    base ? h('p', { style: { margin: 0, fontSize: 12, color: muted } }, '“Announce” shows it again to those who dismissed it; “Update” corrects it quietly.') : null);
+      h(Button, { size: 'sm', icon: 'speakerphone', busy: busy === 'announce', disabled: !!busy || !may.announce || stale, onClick: () => publish(true) }, tr('Announce')),
+      base ? h(Button, { size: 'sm', variant: 'secondary', busy: busy === 'update', disabled: !!busy || !may.update || stale, onClick: () => publish(false) }, tr('Update')) : null,
+      h(Button, { size: 'sm', variant: 'ghost', disabled: !!busy, onClick: onDone }, tr('Cancel')),
+      may.clear ? h(Button, { size: 'sm', variant: 'ghost', icon: 'trash', busy: busy === 'clear', disabled: !!busy || stale, onClick: clear }, tr('Clear')) : null),
+    base ? h('p', { style: { margin: 0, fontSize: 12, color: muted } }, tr('“Announce” shows it again to those who dismissed it; “Update” corrects it quietly.')) : null);
 }
 
 export function NoticePanel({ server, services, roomId, narrow, onClose }) {
@@ -71,15 +72,15 @@ export function NoticePanel({ server, services, roomId, narrow, onClose }) {
   const [editing, setEditing] = useState(false);
   const notice = data?.notice;
   let body;
-  if (!data || (!data.read && !data.error)) body = h(Loading, { label: 'Reading the notice' });
-  else if (data.error && !data.read) body = h(EmptyState, { icon: 'alert-triangle', title: 'The notice couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: () => store.refresh() }, 'Retry') });
+  if (!data || (!data.read && !data.error)) body = h(Loading, { label: tr('Reading the notice') });
+  else if (data.error && !data.read) body = h(EmptyState, { icon: 'alert-triangle', title: tr('The notice couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: () => store.refresh() }, tr('Retry')) });
   else if (editing && may?.editNotice) body = h(Editor, { store, current: notice, onDone: () => setEditing(false) });
-  else if (!notice) body = h(EmptyState, { icon: 'speakerphone', title: 'This room has no notice', actions: may?.editNotice ? h(Button, { icon: 'edit', onClick: () => setEditing(true) }, 'Write one') : undefined });
+  else if (!notice) body = h(EmptyState, { icon: 'speakerphone', title: tr('This room has no notice'), actions: may?.editNotice ? h(Button, { icon: 'edit', onClick: () => setEditing(true) }, tr('Write one')) : undefined });
   else {
     body = h('article', { style: { padding: 14, display: 'flex', flexDirection: 'column', gap: 10 } },
-      notice.at ? h('div', { style: { fontSize: 12, color: muted } }, `Published ${dateTimeLabel(notice.at)}`) : null,
+      notice.at ? h('div', { style: { fontSize: 12, color: muted } }, tr('Published {0}', dateTimeLabel(notice.at))) : null,
       h(Text, { body: notice.body }),
-      may?.editNotice ? h('div', null, h(Button, { size: 'sm', variant: 'secondary', icon: 'edit', onClick: () => setEditing(true) }, 'Edit notice')) : null);
+      may?.editNotice ? h('div', null, h(Button, { size: 'sm', variant: 'secondary', icon: 'edit', onClick: () => setEditing(true) }, tr('Edit notice'))) : null);
   }
-  return h(Panel, { title: 'Room notice', narrow, onClose }, body);
+  return h(Panel, { title: tr('Room notice'), narrow, onClose }, body);
 }

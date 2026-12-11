@@ -1,5 +1,6 @@
 // What the message box offers while typing: people after "@", emoji after ":". No React.
 import { emojiShortcodeQuery } from '@chatto/client/messaging/emojiShortcodes';
+import { tr } from './i18n.js';
 
 const MENTION = /(^|[^\p{L}\p{N}_.@-])@([\p{L}\p{N}_.-]*)$/u;
 
@@ -28,8 +29,8 @@ export const SERVICE_LOGIN = 'konbi-service';
 export const isPerson = (m) => !m.deleted && !!m.login && m.login !== SERVICE_LOGIN;
 
 const EVERYONE = [
-  { login: 'all', hint: 'Everyone in this room' },
-  { login: 'here', hint: 'Everyone here now' },
+  { login: 'all', hint: tr('Everyone in this room') },
+  { login: 'here', hint: tr('Everyone here now') },
 ];
 
 /** The people to offer: the room's matching members, then @all and @here. */

@@ -3,10 +3,11 @@
 import { NotificationAttentionLevel, NotificationSignalKind as Kind, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { resolveEmoji } from '@chatto/client/messaging/emojiShortcodes';
 import { dayLabel, timeLabel } from './timeline.js';
+import { appLocale, tr } from './i18n.js';
 
 export const TYPES = [
-  { value: 'all', label: 'All types' }, { value: 'reactions', label: 'Reactions' },
-  { value: 'replies', label: 'Replies' }, { value: 'mentions', label: 'Mentions' },
+  { value: 'all', label: tr('All types') }, { value: 'reactions', label: tr('Reactions') },
+  { value: 'replies', label: tr('Replies') }, { value: 'mentions', label: tr('Mentions') },
 ];
 const OF = {
   reactions: [Kind.REACTION],
@@ -30,11 +31,11 @@ const emojiOf = (name) => {
 };
 
 const listed = (names) => {
-  if (names.length < 3) return names.join(' and ') || 'Someone';
-  return `${names[0]} and ${names.length - 1} others`;
+  if (names.length < 3) return names.join(tr(' and ')) || tr('Someone');
+  return tr('{0} and {1} others', names[0], names.length - 1);
 };
 
-const actorName = (o) => o.actor?.displayName || o.actor?.login || 'Someone';
+const actorName = (o) => o.actor?.displayName || o.actor?.login || tr('Someone');
 
 /** One sentence for one row, which may stand for several of the same kind. No previews. */
 export function summary(occurrences) {
@@ -42,18 +43,18 @@ export function summary(occurrences) {
   const names = listed([...new Map(occurrences.map((o) => [o.actor?.id ?? '', actorName(o)])).values()]);
   const n = occurrences.length;
   switch (first.signalKind) {
-    case Kind.DIRECT_MESSAGE: return n > 1 ? `${names} sent you ${n} messages` : `${names} sent you a message`;
+    case Kind.DIRECT_MESSAGE: return n > 1 ? tr('{0} sent you {1} messages', names, n) : tr('{0} sent you a message', names);
     case Kind.ROOM_MESSAGE:
-    case Kind.FOLLOWED_ROOM: return n > 1 ? `${names} posted ${n} messages` : `${names} posted a message`;
-    case Kind.DIRECT_MENTION: return `${names} mentioned you`;
-    case Kind.ROLE_MENTION: return `${names} mentioned your role`;
-    case Kind.HERE: return `${names} mentioned @here`;
-    case Kind.ALL: return `${names} mentioned @all`;
-    case Kind.REPLY: return `${names} replied to you`;
-    case Kind.FOLLOWED_THREAD: return `${names} replied in a thread you follow`;
-    case Kind.REACTION: return `${names} reacted ${[...new Set(occurrences.map((o) => emojiOf(o.reactionEmoji)))].join(' ')}`;
-    case Kind.ROOM_INVITATION: return `${names} invited you to a room`;
-    default: return 'Something new for you';
+    case Kind.FOLLOWED_ROOM: return n > 1 ? tr('{0} posted {1} messages', names, n) : tr('{0} posted a message', names);
+    case Kind.DIRECT_MENTION: return tr('{0} mentioned you', names);
+    case Kind.ROLE_MENTION: return tr('{0} mentioned your role', names);
+    case Kind.HERE: return tr('{0} mentioned @here', names);
+    case Kind.ALL: return tr('{0} mentioned @all', names);
+    case Kind.REPLY: return tr('{0} replied to you', names);
+    case Kind.FOLLOWED_THREAD: return tr('{0} replied in a thread you follow', names);
+    case Kind.REACTION: return tr('{0} reacted {1}', names, [...new Set(occurrences.map((o) => emojiOf(o.reactionEmoji)))].join(' '));
+    case Kind.ROOM_INVITATION: return tr('{0} invited you to a room', names);
+    default: return tr('Something new for you');
   }
 }
 
@@ -70,19 +71,19 @@ export function targetPath(o) {
 }
 
 /** Today: how long ago. Before: the time of day. */
-export function whenLabel(date, now = new Date(), locale = undefined) {
-  if (dayLabel(date, now, locale) !== 'Today') return timeLabel(date, locale);
+export function whenLabel(date, now = new Date(), locale = appLocale()) {
+  if (dayLabel(date, now, locale) !== tr('Today')) return timeLabel(date, locale);
   const minutes = Math.max(0, Math.floor((now - date) / 60_000));
   if (minutes < 1) return 'now';
-  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+  return minutes < 60 ? tr('{0} min ago', minutes) : tr('{0} h ago', Math.floor(minutes / 60));
 }
 
 /** Rows under day headings, in the order given: [{ label, items }]. */
-export function byDay(items, dateOf, now = new Date(), locale = undefined) {
+export function byDay(items, dateOf, now = new Date(), locale = appLocale()) {
   const days = [];
   for (const item of items) {
     const date = dateOf(item);
-    const label = date && !Number.isNaN(date.getTime()) ? dayLabel(date, now, locale) : 'Earlier';
+    const label = date && !Number.isNaN(date.getTime()) ? dayLabel(date, now, locale) : tr('Earlier');
     if (days.at(-1)?.label !== label) days.push({ label, items: [] });
     days.at(-1).items.push(item);
   }
