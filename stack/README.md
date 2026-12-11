@@ -507,9 +507,9 @@ Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
   link only, and waits until a member is there. Nothing is recorded.
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
 
-## News (NEWS)
+## Feed (once News)
 
-The webmail's third side: each person's own sources, sorted by tags (`bulwark-news`,
+Called Feed since bulwark-news 2.0.0 (ids, services and paths keep the name `news`, so that upgrades go on working). The webmail's third side: each person's own sources, sorted by tags (`bulwark-news`,
 `news-service`). Everyone with a mail account has one; it starts from `news-service/feeds.txt` and
 `themes.json`, and is worked on only while the person uses it (seen in the last week).
 
@@ -526,10 +526,20 @@ The webmail's third side: each person's own sources, sorted by tags (`bulwark-ne
   FuguMT (S. Takahashi, CC BY-SA 4.0) for Japanese; French and German go through English to and
   from Japanese. Nothing leaves the
   server for it.
+- **Podcasts** (`news-service/podcasts.py`): a person's shows are Miniflux feeds of their own, in a category
+  that the news leave out (`reader.PODCASTS`); Miniflux fetches them and keeps the episodes and which are read.
+  How far one was heard is kept in `podcasts/<person>.json`. The episode's sound and the show's picture come
+  through the service (by pieces of 8 MB, ranges passed on), so no browser calls another site. The page keeps
+  playing in the webmail's other apps, with five small bars in the app bar. A show is found by its feed's
+  address or by name in the fyyd directory (a German, free directory without a key): only the typed words leave.
+- **Explore** (`news-service/explore.py`): a directory in categories and sub-categories (`directory.txt`, then
+  the lists `catalog.txt` and `feeds.txt`), filtered by language, kind (sites, podcasts) and "readable here" (free
+  and not only excerpts). Each site is looked at once in the background (language, feed, paywall) and kept for
+  everyone. "Follow" adds a source, or a podcast.
 - Kept two weeks: articles (Miniflux) and what was read. Saved with the nightly backup (BACKUP.md).
 - Memory: `news-service` takes about 900 MB with its sorting model and up to 300 MB more with two
   translation models. Count it before putting it on a 4 GB server.
-- Check: `tests/test_news_service.py` (in the service's image).
+- Check: `tests/test_news_service.py` and `tests/test_podcasts_explore.py` (in the service's image).
 
 ## Photos without a public address
 

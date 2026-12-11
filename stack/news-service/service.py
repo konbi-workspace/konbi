@@ -10,10 +10,13 @@ import hashlib, hmac, json, os, re, secrets, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pictures
+import explore
+import podcasts
 from reader import Miniflux, Reader, Shared
 from store import Store
 
 MAX_BODY, MAX_AGE = 16 * 1024, 300
+PIECE = 16 * 1024 * 1024    # of an episode's sound, in one answer
 MAX_OPML = 512 * 1024          # a list of sources to import
 EVERY, IDLE = 15 * 60, 7 * 86400
 PERSON = re.compile(r"[a-z0-9][a-z0-9._-]{1,63}")
@@ -58,6 +61,7 @@ class News:
         self.keys = Store(os.path.join(folder, "keys.json"), (("keys", {}),))
         self.shared = Shared(folder)
         self.readers, self.lock = {}, threading.Lock()
+        self.explorer = explore.Explorer(folder)
 
     def check(self, person):
         if not self.directory.member(person): raise Refused(403, "no access")
@@ -154,6 +158,38 @@ class Base(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers(); self.wfile.write(raw)
 
+    def sound(self, url, wanted):
+        """A piece of an episode's sound, from its own server: at most PIECE bytes, as a range answer."""
+        start, end = 0, None
+        found = re.fullmatch(r"bytes=(\d+)-(\d*)", wanted or "")
+        if found: start, end = int(found[1]), int(found[2]) if found[2] else None
+        end = start + PIECE - 1 if end is None else min(end, start + PIECE - 1)
+        try: up = podcasts.open_sound(url, f"bytes={start}-{end}")
+        except Exception as e: raise Refused(502, "unavailable") from e
+        with up:
+            total, skip = None, 0
+            got = up.headers.get("Content-Range", "")
+            if up.status == 206 and re.search(r"/(\d+)$", got): total = int(re.search(r"/(\d+)$", got)[1])
+            elif up.status == 200:                      # no ranges there: read up to the piece and cut
+                total, skip = int(up.headers.get("Content-Length") or 0) or None, start
+            if total is not None: end = min(end, total - 1)
+            if total is not None and start > end: raise Refused(416, "bad range")
+            size = end - start + 1
+            self.send_response(206 if found else 200)
+            self.send_header("Content-Type", up.headers.get_content_type() or "audio/mpeg")
+            if total is not None: self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+            self.send_header("Accept-Ranges", "bytes"); self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(size)); self.end_headers()
+            while skip > 0:
+                chunk = up.read(min(65536, skip))
+                if not chunk: return
+                skip -= len(chunk)
+            left = size
+            while left > 0:
+                chunk = up.read(min(65536, left))
+                if not chunk: break
+                self.wfile.write(chunk); left -= len(chunk)
+
     def body(self):
         if self.headers.get("Transfer-Encoding"): raise Refused(411, "length required")
         try: n = int(self.headers.get("Content-Length") or 0)
@@ -201,6 +237,52 @@ def provision_handler(news, secret, origin):
 
 def api_handler(news):
     class Api(Base):
+        def podcast(self, casts, route, path, args, data):
+            text = lambda name: str(data.get(name) or "")[:1000]
+            if route == ("GET", "/podcasts"): return self.send(200, casts.shows())
+            if route == ("GET", "/podcasts/search"):
+                try: return self.send(200, {"found": podcasts.search(args.get("q", ""))})
+                except Exception as e: raise Refused(502, "unavailable") from e
+            if route == ("POST", "/podcasts"):
+                said = casts.add(text("url"))
+                return self.send(200, said)
+            if route == ("DELETE", "/podcasts"):
+                if not casts.remove(args.get("id", "")): raise Refused(404, "not found")
+                return self.send(200, {"ok": True})
+            if route == ("GET", "/podcast"):
+                said = casts.show(args.get("id", ""))
+                if not said: raise Refused(404, "not found")
+                return self.send(200, said)
+            if route == ("GET", "/podcast/cover"):
+                found = casts.cover(args.get("id", ""))
+                if not found: raise Refused(404, "not found")
+                return self.send(200, found, "image/jpeg")
+            if route == ("POST", "/podcast/state"):
+                try: position = float(data.get("pos") or 0)
+                except (TypeError, ValueError) as e: raise Refused(400, "bad request") from e
+                if not casts.progress(text("episode"), position, data.get("done") is True): raise Refused(404, "not found")
+                return self.send(200, {"ok": True})
+            if route == ("GET", "/podcast/audio"):
+                url = casts.sound_url(args.get("episode", ""))
+                if not url: raise Refused(404, "not found")
+                return self.sound(url, self.headers.get("Range"))
+            raise Refused(404, "not found")
+
+        def explore(self, r, route, args, data):
+            casts = podcasts.Podcasts(r, os.path.join(news.folder, "podcasts"))
+            if route == ("GET", "/explore"):
+                kind = "podcast" if args.get("kind") == "podcast" else "site"
+                shows = {f["feed_url"] for f in casts.mine()} if kind == "podcast" else ()
+                followed = {explore.host_of(f.get("site_url") or f["feed_url"]) for f in r.feeds()} | {explore.host_of(x["url"]) for x in r.s["pages"]} if kind == "site" else ()
+                return self.send(200, news.explorer.view(kind, args.get("cat", ""), args.get("sub", ""), args.get("lang", ""), args.get("readable") == "1", args.get("q", ""), followed, shows))
+            if route == ("POST", "/explore/follow"):
+                url, cat = str(data.get("url") or "")[:500], str(data.get("cat") or "")[:100]
+                if data.get("kind") == "podcast": return self.send(200, casts.add(url))
+                said = r.add_source(url, cat if cat in r.themes() else "", "")
+                if said["result"] == "added": r.prepare_behind()
+                return self.send(200, said)
+            raise Refused(404, "not found")
+
         def handle_any(self):
             def work():
                 self.person = None
@@ -221,7 +303,11 @@ def api_handler(news):
                     found = pictures.get(image[1])
                     if not found: raise Refused(404, "not found")
                     return self.send(200, found, "image/jpeg")
+                if path.startswith("/podcast"):
+                    return self.podcast(podcasts.Podcasts(news.reader(self.person), os.path.join(news.folder, "podcasts")), route, path, args, data)
                 r = news.use(self.person)
+                if path.startswith("/explore"):
+                    return self.explore(r, route, args, data)
                 text = lambda name: str(data.get(name) or "")[:500]
                 if route == ("GET", "/news"):
                     try: since = float(args.get("since") or 0)
@@ -294,7 +380,7 @@ def main():
     if len(secret) < 32 or len(password) < 32: raise SystemExit("NEWS_PROVISION_SECRET and NEWS_MINIFLUX_PASSWORD (32 characters or more) are required")
     news = News(os.environ.get("STATE_DIR", "/state"), Directory(), os.environ.get("MINIFLUX_URL", "http://news-miniflux:8080"), password, secret)
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(news, secret, os.environ.get("NEWS_ORIGIN", "http://news-service:8000")))
-    for target in (provision.serve_forever, news.sorter, news.seeker):
+    for target in (provision.serve_forever, news.sorter, news.seeker, news.explorer.run):
         threading.Thread(target=target, daemon=True).start()
     print("news-service: API on 8000, provisioning on 8001", flush=True)
     ThreadingHTTPServer(("0.0.0.0", 8000), api_handler(news)).serve_forever()

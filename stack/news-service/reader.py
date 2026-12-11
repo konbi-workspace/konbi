@@ -21,6 +21,7 @@ SAME_STORY = 0.74        # cosine above which two articles tell the same story
 SAME_TITLE = 0.55        # and their titles must be close too: long texts on one broad subject look alike
 ON_THEME = 0.42          # cosine above which an article is about a theme
 MAX_TAGS, MAX_SOURCES = 40, 150
+PODCASTS = "Podcasts"     # the Miniflux category of a person's podcasts: kept out of the news
 WHOLE = 800              # characters from which an article is taken as whole, not an excerpt
 SAMPLE = 6               # articles of a source looked at to tell whether it can be read here
 FRAME = 2                # a line also found in this many other articles of its site is the site's
@@ -219,6 +220,10 @@ class Reader:
         built.update({n: {"text": f"actualité sur {n}", "words": [n.lower()]} for n in self.s["tags"]})
         return {n: t for n, t in built.items() if n not in self.s["untagged"]}
 
+    def feeds(self):
+        """The sources followed for the news: the podcasts (their own category, podcasts.py) are not among them."""
+        return [f for f in self.miniflux("GET", "/v1/feeds") if (f.get("category") or {}).get("title") != PODCASTS]
+
     def category(self, theme):
         categories = {c["title"]: c["id"] for c in self.miniflux("GET", "/v1/categories")}
         if not theme: return min(categories.values())
@@ -227,7 +232,7 @@ class Reader:
     def add_tag(self, name):
         """(the tag's name, "added" / "known" / "refused")."""
         name = " ".join(str(name).split())[:40]
-        if not name or name.lower() in ("all", "tout") or len(self.themes()) >= MAX_TAGS: return name, "refused"
+        if not name or name.lower() in ("all", "tout", PODCASTS.lower()) or len(self.themes()) >= MAX_TAGS: return name, "refused"
         for old in self.themes():
             if old.lower() == name.lower(): return old, "known"
         try: self.miniflux("POST", "/v1/feeds", {"feed_url": search_feed(name), "category_id": self.category(name)})
@@ -241,7 +246,7 @@ class Reader:
 
     def remove_tag(self, name):
         if name not in self.themes() or len(self.themes()) < 2: return False
-        for f in self.miniflux("GET", "/v1/feeds"):
+        for f in self.feeds():
             if f["feed_url"] == search_feed(name): self.miniflux("DELETE", f"/v1/feeds/{f['id']}")
         self.store.update(lambda s: s["tags"].remove(name) if name in s["tags"] else s["untagged"].append(name))
         return True
@@ -251,7 +256,7 @@ class Reader:
     def start(self):
         """A new person gets the starting sources; one about a single thing sits in its theme's category."""
         if self.s["started"]: return
-        have = {f["feed_url"] for f in self.miniflux("GET", "/v1/feeds")}
+        have = {f["feed_url"] for f in self.feeds()}
         with open(os.path.join(HERE, "feeds.txt")) as f: lines = f.read().splitlines()
         for line in lines:
             url, _, theme = line.strip().partition(" ")
@@ -282,7 +287,7 @@ class Reader:
         if theme not in self.themes(): theme = ""
         if len(url) > 500 or not sources.public(url): return {"result": "private"}
         if sources.known_paid(url): return {"result": "paid"}
-        if len(self.miniflux("GET", "/v1/feeds")) + len(self.s["pages"]) >= MAX_SOURCES: return {"result": "full"}
+        if len(self.feeds()) + len(self.s["pages"]) >= MAX_SOURCES: return {"result": "full"}
         if selector:
             url = self.landed(url)
             try:
@@ -324,7 +329,7 @@ class Reader:
         if page:
             self.store.update(lambda s: (s.__setitem__("pages", [x for x in s["pages"] if x["url"] != page]), s["read"].pop(page, None)))
             return True
-        found = next((f for f in self.miniflux("GET", "/v1/feeds") if str(f["id"]) == str(feed)), None)
+        found = next((f for f in self.feeds() if str(f["id"]) == str(feed)), None)
         if not found: return False
         self.miniflux("DELETE", f"/v1/feeds/{found['id']}")
         self.store.update(lambda s: s["removed"].append(found["feed_url"]))
@@ -333,7 +338,7 @@ class Reader:
     # --- the settings Miniflux keeps for a source ---
 
     def own_feed(self, feed):
-        return next((f for f in self.miniflux("GET", "/v1/feeds") if str(f["id"]) == str(feed) and not f["feed_url"].startswith(SEARCH)), None)
+        return next((f for f in self.feeds() if str(f["id"]) == str(feed) and not f["feed_url"].startswith(SEARCH)), None)
 
     def feed_settings(self, feed):
         f = self.own_feed(feed)
@@ -373,7 +378,7 @@ class Reader:
         """Follow the feeds of an OPML file, behind the answer. None when it is not one; else how many."""
         try: root = ET.fromstring(opml)
         except Exception: return None
-        have = {f["feed_url"] for f in self.miniflux("GET", "/v1/feeds")}
+        have = {f["feed_url"] for f in self.feeds()}
         wanted = {}
         def walk(node, folder):
             url = (node.get("xmlUrl") or "").strip()
@@ -405,7 +410,7 @@ class Reader:
     def vet(self):
         """A source that is mostly paid goes, and one whose articles can't be read here. How many."""
         gone = 0
-        for f in self.miniflux("GET", "/v1/feeds"):
+        for f in self.feeds():
             url = f["feed_url"]
             if url.startswith(SEARCH) or f.get("disabled"): continue
             entries = self.miniflux("GET", f"/v1/feeds/{f['id']}/entries?limit=10&order=published_at&direction=desc")["entries"]
@@ -468,6 +473,7 @@ class Reader:
         with self.sorting:
             self.forget()
             entries = self.miniflux("GET", "/v1/entries?limit=1000&order=published_at&direction=desc")["entries"]
+            entries = [e for e in entries if ((e.get("feed") or {}).get("category") or {}).get("title") != PODCASTS]
             entries = [self.unwrap(e) for e in entries + self.page_entries() if time.time() - when(e) < DAYS * 86400]
             entries = [e for e in entries if not (e.get("search") and sources.known_paid(e["url"])) and not self.shared.is_paid(e["url"])]
             entries = sorted({e["url"]: e for e in entries}.values(), key=when, reverse=True)
@@ -562,7 +568,7 @@ class Reader:
         except Exception: return False
 
     def followed_hosts(self):
-        feeds = self.miniflux("GET", "/v1/feeds")
+        feeds = self.feeds()
         hosts = {host_of(f["site_url"]) for f in feeds} | {host_of(f["feed_url"]) for f in feeds if not bridge.ours(f["feed_url"])}
         return hosts | {host_of(x["url"]) for x in self.s["pages"]} | {host_of(u) for u in self.s["removed"]} | set(self.s["ignored"])
 
@@ -841,7 +847,7 @@ class Reader:
         for a in articles:
             count[a["feed"]] += 1
             if a.get("lang"): written[a["feed"]][a["lang"]] += 1
-        feeds = self.miniflux("GET", "/v1/feeds")
+        feeds = self.feeds()
         names = list(self.themes())
         followed = [{"theme": f["category"]["title"], "feed": f["id"], "name": f["title"], "site": f["site_url"],
                      "count": count[f["title"]], "bridge": bridge.ours(f["feed_url"]), "error": bool(f["parsing_error_count"])}
