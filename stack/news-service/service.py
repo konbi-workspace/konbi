@@ -14,6 +14,7 @@ from reader import Miniflux, Reader, Shared
 from store import Store
 
 MAX_BODY, MAX_AGE = 16 * 1024, 300
+MAX_OPML = 512 * 1024          # a list of sources to import
 EVERY, IDLE = 15 * 60, 7 * 86400
 PERSON = re.compile(r"[a-z0-9][a-z0-9._-]{1,63}")
 
@@ -151,7 +152,7 @@ class Base(BaseHTTPRequestHandler):
         if self.headers.get("Transfer-Encoding"): raise Refused(411, "length required")
         try: n = int(self.headers.get("Content-Length") or 0)
         except ValueError as e: raise Refused(400, "bad length") from e
-        if n < 0 or n > MAX_BODY: raise Refused(413, "too large")
+        if n < 0 or n > (MAX_OPML if self.path == "/opml" else MAX_BODY): raise Refused(413, "too large")
         return self.rfile.read(n)
 
     def answer(self, work):
@@ -211,13 +212,47 @@ def api_handler(news):
                 route = (self.command, path)
                 image = re.fullmatch(r"/image/([0-9a-f]{24})", path)
                 if self.command == "GET" and image:
-                    found = pictures.small.get(image[1])
+                    found = pictures.get(image[1])
                     if not found: raise Refused(404, "not found")
                     return self.send(200, found, "image/jpeg")
                 r = news.use(self.person)
                 text = lambda name: str(data.get(name) or "")[:500]
-                if route == ("GET", "/news"): return self.send(200, r.news(args.get("tag")))
+                if route == ("GET", "/news"):
+                    try: since = float(args.get("since") or 0)
+                    except ValueError as e: raise Refused(400, "bad request") from e
+                    r.set_language(ui=args.get("ui"))
+                    return self.send(200, r.news(args.get("tag"), args.get("unread") == "1", since))
+                if route == ("POST", "/read"):
+                    urls = data.get("urls")
+                    if data.get("all"): return self.send(200, {"count": r.mark_all(data.get("tag") if isinstance(data.get("tag"), str) else None)})
+                    if not isinstance(urls, list) or len(urls) > 500 or not all(isinstance(u, str) for u in urls): raise Refused(400, "bad request")
+                    return self.send(200, {"count": r.mark(urls, data.get("read") is not False)})
+                if route == ("GET", "/feed"):
+                    said = r.feed_settings(args.get("id", ""))
+                    if not said: raise Refused(404, "not found")
+                    return self.send(200, said)
+                if route == ("POST", "/feed"):
+                    said = r.set_feed(data.get("id"), data)
+                    if said is None: raise Refused(404, "not found")
+                    if not said: raise Refused(400, "refused value")
+                    r.prepare_behind()
+                    return self.send(200, {"ok": True})
+                if route == ("POST", "/refresh"):
+                    r.refresh()
+                    return self.send(200, {"ok": True})
+                if route == ("GET", "/opml"): return self.send(200, {"opml": r.export_sources()})
+                if route == ("POST", "/opml"):
+                    count = r.import_sources(str(data.get("opml") or ""))
+                    if count is None: raise Refused(400, "not opml")
+                    return self.send(200, {"count": count})
                 if route == ("GET", "/sources"): return self.send(200, r.sources_view())
+                if route == ("GET", "/article"):
+                    said = r.translated(args.get("url", ""), args.get("original") == "1")
+                    if not said: raise Refused(404, "not found")
+                    return self.send(200, said)
+                if route == ("POST", "/language"):
+                    if not r.set_language(text("choice"), text("ui")): raise Refused(400, "bad request")
+                    return self.send(200, {"ok": True})
                 if route == ("POST", "/tags"):
                     name, state = r.add_tag(text("name"))
                     if state == "added": r.prepare_behind()

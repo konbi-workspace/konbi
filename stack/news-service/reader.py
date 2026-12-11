@@ -1,6 +1,6 @@
 """One person's news: their sources (in their own Miniflux account), tags, sorting and suggestions."""
 import base64, html, json, math, os, re, threading, time, urllib.error, urllib.parse, urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -8,9 +8,11 @@ from email.utils import parsedate_to_datetime
 import numpy as np
 from defusedxml import ElementTree as ET
 
+import article
 import bridge
 import pictures
 import sources
+import translation
 from model import embed
 from store import Store
 
@@ -19,6 +21,10 @@ SAME_STORY = 0.74        # cosine above which two articles tell the same story
 SAME_TITLE = 0.55        # and their titles must be close too: long texts on one broad subject look alike
 ON_THEME = 0.42          # cosine above which an article is about a theme
 MAX_TAGS, MAX_SOURCES = 40, 150
+MAX_DONE = 20000         # articles remembered as read
+MAX_TRANSLATED = 30000   # characters of an article that are translated: the answer must come in time
+# What of a source's settings in Miniflux a person may change, with the longest value taken.
+FEED_FIELDS = {"title": 200, "scraper_rules": 500, "rewrite_rules": 500, "blocklist_rules": 500, "keeplist_rules": 500, "user_agent": 200}
 DAYS = 14
 # Places that are linked everywhere and are not publications to follow.
 IGNORED = ("youtube.com youtu.be twitter.com x.com facebook.com instagram.com linkedin.com reddit.com github.com gitlab.com google.com "
@@ -34,6 +40,7 @@ class Shared:
     def __init__(self, folder):
         self.paid = Store(os.path.join(folder, "paid.json"), (("paid", {}),))
         self.vectors, self.title_vectors, self.links = {}, {}, {}      # by article address
+        self.translator = translation.Translator(translation.Models(os.environ.get("MT_DIR", "/mt")))
 
     def trim(self):
         for cache, most in ((self.vectors, 20000), (self.title_vectors, 20000), (self.links, 4000)):
@@ -138,23 +145,26 @@ class Miniflux:
     def __init__(self, url, user, password):
         self.url, self.auth = url, "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
 
-    def __call__(self, method, path, body=None):
+    def __call__(self, method, path, body=None, raw_answer=False):
         req = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
                                      headers={"Authorization": self.auth, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=100) as r:
             raw = r.read()
+            if raw_answer: return raw.decode(errors="replace")
             return json.loads(raw) if raw else None
 
 
 class Reader:
     DEFAULTS = (("started", False), ("pages", []), ("removed", []), ("read", {}), ("proposals", {}), ("tested", {}), ("ignored", []),
-                ("tags", []), ("untagged", []), ("seen", 0.0))
+                ("tags", []), ("untagged", []), ("seen", 0.0), ("done", {}), ("drop", {}),
+                ("lang", "auto"), ("ui", "en"))
 
     def __init__(self, person, folder, miniflux, shared):
         self.person, self.miniflux, self.shared = person, miniflux, shared
         self.store = Store(os.path.join(folder, f"{person}.json"), self.DEFAULTS)
         self.articles, self.ready, self.pending, self.refreshed = [], False, 0, 0.0
         self.lock, self.sorting, self.preparing = threading.Lock(), threading.Lock(), threading.Lock()
+        self.opened = {}             # the articles read lately, by address
 
     @property
     def s(self): return self.store.data
@@ -274,6 +284,78 @@ class Reader:
         self.store.update(lambda s: s["removed"].append(found["feed_url"]))
         return True
 
+    # --- the settings Miniflux keeps for a source ---
+
+    def own_feed(self, feed):
+        return next((f for f in self.miniflux("GET", "/v1/feeds") if str(f["id"]) == str(feed) and not f["feed_url"].startswith(SEARCH)), None)
+
+    def feed_settings(self, feed):
+        f = self.own_feed(feed)
+        if not f: return None
+        return {"feed": f["id"], "address": f["feed_url"] if not bridge.ours(f["feed_url"]) else "", "theme": f["category"]["title"],
+                "disabled": f["disabled"], "error": f.get("parsing_error_message") or "",
+                **{k: f.get(k) or "" for k in FEED_FIELDS}, "hide_lines": self.s["drop"].get(str(f["id"]), "")}
+
+    def set_feed(self, feed, data):
+        """None for a feed that is not one's own; False when Miniflux refuses a value."""
+        f = self.own_feed(feed)
+        if not f: return None
+        change = {k: str(data[k]).strip()[:n] for k, n in FEED_FIELDS.items() if k in data}
+        if not change.get("title", True): del change["title"]
+        if "disabled" in data: change["disabled"] = bool(data["disabled"])
+        if "theme" in data: change["category_id"] = self.category(data["theme"] if data["theme"] in self.themes() else "")
+        lines = str(data["hide_lines"]).strip()[:500] if "hide_lines" in data else None
+        if lines and not article.expression(lines): return False
+        try: self.miniflux("PUT", f"/v1/feeds/{f['id']}", change)
+        except urllib.error.HTTPError as e:
+            if e.code == 400: return False
+            raise
+        if lines is not None:
+            self.store.update(lambda s: s["drop"].update({str(f["id"]): lines}) if lines else s["drop"].pop(str(f["id"]), None))
+        self.opened.clear()
+        return True
+
+    def refresh(self):
+        """Miniflux fetches every source now; the news are sorted again once it had the time."""
+        self.miniflux("PUT", "/v1/feeds/refresh")
+        self.prepare_behind(45)
+
+    def export_sources(self):
+        return self.miniflux("GET", "/v1/export", raw_answer=True)
+
+    def import_sources(self, opml):
+        """Follow the feeds of an OPML file, behind the answer. None when it is not one; else how many."""
+        try: root = ET.fromstring(opml)
+        except Exception: return None
+        have = {f["feed_url"] for f in self.miniflux("GET", "/v1/feeds")}
+        wanted = {}
+        def walk(node, folder):
+            url = (node.get("xmlUrl") or "").strip()
+            if url.startswith(("http://", "https://")) and not url.startswith(SEARCH) and not bridge.ours(url) and url not in have:
+                wanted.setdefault(url, folder)
+            for child in node: walk(child, folder if url else node.get("title") or node.get("text") or folder)
+        walk(root, "")
+        wanted = list(wanted.items())[:max(0, MAX_SOURCES - len(have) - len(self.s["pages"]))]
+        if wanted:
+            self.pending += 1
+            threading.Thread(target=self.follow_all, args=(wanted,), daemon=True).start()
+        return len(wanted)
+
+    def follow_all(self, wanted):
+        try:
+            themes = self.themes()
+            for url, folder in wanted:
+                if sources.known_paid(url): continue
+                try:
+                    final = sources.fetch(url)[1]          # public addresses only, redirects included
+                    self.miniflux("POST", "/v1/feeds", {"feed_url": final, "category_id": self.category(folder if folder in themes else "")})
+                    self.store.update(lambda s: url in s["removed"] and s["removed"].remove(url))
+                except Exception as e:
+                    print("feed not imported", type(e).__name__, flush=True)
+            self.prepare()
+        finally:
+            self.pending -= 1
+
     def vet(self):
         """A source that is mostly paid goes."""
         for f in self.miniflux("GET", "/v1/feeds"):
@@ -334,7 +416,9 @@ class Reader:
                 v, tv = shared.vectors[e["url"]], shared.title_vectors[e["url"]]
                 sims = theme_vectors @ v
                 a = {"title": e["title"], "url": e["url"], "feed": e["feed"]["title"], "at": when(e), "search": e.get("search"),
-                     "links": e.get("links") or parsed[e["url"]][1], "img": picture_of(e)}
+                     "links": e.get("links") or parsed[e["url"]][1], "img": picture_of(e),
+                     "id": e.get("id"), "feed_id": e["feed"].get("id"), "lead": " ".join(parsed[e["url"]][0].split())[:600]}
+                a["lang"] = translation.detect(f"{a['title']} {a['lead']}")
                 a["theme"], a["score"] = choose(e["feed"]["category"]["title"], e["title"].lower(), sims, names, wished, narrow, broad)
                 # the same story: close enough to the first article of an earlier group, within three days
                 for story, first_v, first_tv in stories:
@@ -357,18 +441,25 @@ class Reader:
             with self.preparing:
                 self.start()
                 out, _ = self.sort()
-                for tag in (None, *self.themes()): self.news(tag)       # asks for the pictures shown
+                for tag in (None, *self.themes()): self.news(tag, True)  # asks for the pictures shown
                 if self.shared.mark_paid([a["url"] for a in out]):
                     self.vet()
                     self.sort()
-                    for tag in (None, *self.themes()): self.news(tag)
+                    for tag in (None, *self.themes()): self.news(tag, True)
         except Exception as e:
             print("not sorted", self.person, type(e).__name__, str(e)[:200], flush=True)
         finally:
             self.pending -= 1
 
-    def prepare_behind(self):
-        threading.Thread(target=self.prepare, daemon=True).start()
+    def prepare_behind(self, delay=0):
+        """Busy from this very call on: the page that asked looks again until it is done."""
+        def run():
+            try: self.prepare()
+            finally: self.pending -= 1
+        self.pending += 1
+        later = threading.Timer(delay, run)
+        later.daemon = True
+        later.start()
 
     # --- suggestions ---
 
@@ -384,7 +475,7 @@ class Reader:
         on = np.array([[sims[k][i] >= ON_THEME or named(wished[n]["words"], items[k][0].lower()) for i, n in enumerate(names)]
                        for k in range(len(items))])
         if sources.paid_share([i[3] for i in items if i[3]][:6])[0] >= sources.PAID: return None
-        return {"feed": feed, "share": float(on.any(axis=1).mean()),
+        return {"feed": feed, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
                 "theme": names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))], "titles": [t for t, _, _, _ in items[:3]]}
 
     def followed_hosts(self):
@@ -415,7 +506,8 @@ class Reader:
                 h = host_of(urllib.parse.urljoin(a["url"], link))
                 if h and h != own and h not in known and not any(h == i or h.endswith("." + i) for i in IGNORED):
                     cited[h][a["url"]] = a["feed"]; about[h][a["theme"]] += 1
-        due = lambda key: time.time() - self.s["tested"].get(key, 0) > 7 * 86400
+        old = {p["host"] for p in list(self.s["proposals"].values()) if "lang" not in p}     # judged before languages
+        due = lambda key: key in old or time.time() - self.s["tested"].get(key, 0) > 7 * 86400
         # The most cited candidates of every theme: the talkative themes do not take all the places.
         queues = defaultdict(list)
         for host, by in sorted(cited.items(), key=lambda c: (-len(set(c[1].values())), -len(c[1]))):
@@ -451,10 +543,49 @@ class Reader:
         if said["result"] in ("added", "paid"): self.store.update(lambda s: s["proposals"].pop(p["feed"], None))
         return said
 
+    # --- the language read in ---
+
+    def language(self):
+        """The language news are translated into, or None to leave them as written."""
+        choice = self.s["lang"]
+        to = self.s["ui"] if choice == "auto" else choice
+        return to if to in translation.LANGUAGES else None
+
+    def set_language(self, choice=None, ui=None):
+        """`choice`: what the person picked; `ui`: the webmail's language, which "auto" follows."""
+        if choice is not None and choice not in translation.CHOICES: return False
+        change = {}
+        if choice is not None: change["lang"] = choice
+        if ui: change["ui"] = str(ui).split("-")[0].lower()[:8]
+        if any(self.s[k] != v for k, v in change.items()): self.store.update(lambda s: s.update(change))
+        return True
+
     # --- what the app shows ---
 
-    def news(self, tag=None):
-        """The stories told by several sources first, then the rest, one tag after the other."""
+    def mark(self, urls, read):
+        """Articles of one's news as read, or unread again, with the other tellings of their
+        stories: a story is read once."""
+        with self.lock: articles = list(self.articles)
+        stories = {a["story"] for a in articles if a["url"] in set(urls)}
+        urls = [a["url"] for a in articles if a["story"] in stories]
+        def change(s):
+            for u in urls:
+                if read: s["done"][u] = time.time()
+                else: s["done"].pop(u, None)
+            while len(s["done"]) > MAX_DONE: s["done"].pop(next(iter(s["done"])))
+        if urls: self.store.update(change)
+        return len(urls)
+
+    def mark_all(self, tag=None):
+        """Everything under a tag, or everything, as read: the other tellings of its stories too."""
+        with self.lock: articles = list(self.articles)
+        stories = {a["story"] for a in articles if tag is None or a["theme"] == tag}
+        return self.mark([a["url"] for a in articles if a["story"] in stories], True)
+
+    def news(self, tag=None, unread=False, since=None):
+        """The stories told by several sources first, then the rest, one tag after the other.
+        `unread`: without what was read before `since` (a page's arrival), so that what is read
+        there stays in its list until the next visit."""
         with self.lock: articles, ready = list(self.articles), self.ready
         names = list(self.themes())
         if tag not in names: tag = None
@@ -462,60 +593,154 @@ class Reader:
         stories = defaultdict(list)
         for a in articles: stories[a["story"]].append(a)
         rank = lambda a: a["score"] - 0.12 * (now - a["at"]) / 86400
-        mine = [s for s in stories.values() if tag is None or any(a["theme"] == tag for a in s)]
+        done = self.s["done"]
+        read_at = lambda s: min((done[a["url"]] for a in s if a["url"] in done), default=None)
+        themes = lambda s: {a["theme"] for a in s if a["theme"] in names}
+        since = since or now
+        mine = [s for s in stories.values() if tag is None or tag in themes(s)]
+        to, translator, wanted = self.language(), self.shared.translator, []
+        if unread: mine = [s for s in mine if (read_at(s) or since) >= since]
         outlets = lambda s: {a["feed"] for a in s}
 
         def shown(s):
             first = max(s, key=rank)
             others = [a for a in s if a is not first][:3]
             pictures.want(first, others)
-            brief = lambda a: {"title": a["title"], "url": a["url"], "source": a["feed"], "site": site_of(a["url"])}
-            return {**brief(first), "at": int(first["at"]), "theme": first["theme"], "count": len(outlets(s)),
+            def brief(a):
+                line = {"title": a["title"], "url": a["url"], "source": a["feed"], "lang": a.get("lang"), "site": site_of(a["url"]), "read": read_at(s) is not None}
+                if translator.can(a.get("lang"), to):
+                    wanted.append((a["title"], a["lang"], to))
+                    said = translator.get(a["title"], a["lang"], to)
+                    if said: line.update(title=said, original=a["title"])
+                return line
+            return {**brief(first), "at": int(first["at"]), "theme": first["theme"], "themes": sorted(themes(s)), "count": len(outlets(s)),
                     "image": pictures.have(first["url"]), "others": [brief(a) for a in others]}
 
         top = sorted((s for s in mine if len(outlets(s)) > 1 and now - max(a["at"] for a in s) < 2 * 86400),
                      key=lambda s: (-len(outlets(s)), -max(a["at"] for a in s)))[:5]
-        queues, per_feed, picks = defaultdict(list), defaultdict(int), []
+        headlines = []
+        for s in top:                    # first, so that their pictures are the first fetched
+            line = shown(s)
+            headlines.append({**line, "image": pictures.have_large(line["url"])})
+        # then every other story, one category after the other
+        queues = defaultdict(list)
         for s in sorted(mine, key=lambda s: -max(map(rank, s))):
-            first = max(s, key=rank)
-            theme = tag or first["theme"]
-            if s not in top and theme and now - first["at"] < 7 * 86400: queues[theme].append(s)
-        wanted = [t for t in names if t in queues]
-        while len(picks) < 40 and any(queues[t] for t in wanted):
-            for t in wanted:
-                while queues[t]:
-                    s = queues[t].pop(0)
-                    feed = max(s, key=rank)["feed"]
-                    if per_feed[feed] >= 5: continue
-                    per_feed[feed] += 1
-                    picks.append(shown(s))
-                    break
-                if len(picks) >= 40: break
+            if s in top: continue
+            theme = tag or max(s, key=rank)["theme"]
+            queues[theme if theme in names else ""].append(s)
+        picks, turn = [], 0
+        while any(turn < len(q) for q in queues.values()):
+            picks += [shown(queues[t][turn]) for t in (*names, "") if turn < len(queues.get(t, ()))]
+            turn += 1
+        # the counts are of the lines left to read, in each category and in all
+        left = [s for s in stories.values() if read_at(s) is None]
         count = defaultdict(int)
-        for a in articles: count[a["theme"]] += 1
-        return {"ready": ready, "busy": self.pending > 0, "tag": tag, "tags": [{"name": n, "count": count[n]} for n in names],
-                "top": [shown(s) for s in top], "items": picks}
+        for s in left:
+            for theme in themes(s): count[theme] += 1
+        return {"ready": ready, "since": since, "busy": self.pending > 0, "tag": tag, "total": len(left),
+                "language": {"choice": self.s["lang"], "to": to}, "translating": translator.want(wanted),
+                "tags": [{"name": n, "count": count[n]} for n in names], "top": headlines, "items": picks}
+
+    def translated(self, url, original=False):
+        """The article in the language read in, when it is written in another."""
+        said = self.read(url)
+        if not said: return None
+        with self.lock: a = next((a for a in self.articles if a["url"] == url), None)
+        source, to, translator = (a or {}).get("lang"), self.language(), self.shared.translator
+        if not translator.can(source, to): return said
+        if original: return {**said, "from": source, "original": True}
+        # A block is translated whole, so that its sentences hold: inside it, links and bold are
+        # lost (the original has them). A block that is one link keeps it. Code stays as it is.
+        picked, size = [], 0
+        for i, b in enumerate(said["blocks"]):
+            if b["type"] in ("img", "pre") or size >= MAX_TRANSLATED: continue
+            text = "".join(r["t"] for r in b["runs"])
+            size += len(text)
+            picked.append((i, text))
+        try: title, *texts = translator.now([said["title"], *(t for _, t in picked)], source, to)
+        except Exception as e:
+            print("not translated", type(e).__name__, str(e)[:200], flush=True)
+            return said
+        blocks = list(said["blocks"])
+        for (i, _), text in zip(picked, texts):
+            runs = blocks[i]["runs"]
+            blocks[i] = {**blocks[i], "runs": [{**runs[0], "t": text} if len(runs) == 1 else {"t": text}]}
+        return {**said, "title": title, "blocks": blocks, "from": source, "original": False}
+
+    def read(self, url):
+        """One article of one's news, whole: from its page (Miniflux's scraper), else what the
+        feed gave. None for an address that is not in the news."""
+        with self.lock: a = next((a for a in self.articles if a["url"] == url), None)
+        if not a: return None
+        if url in self.opened: return self.opened[url]
+        found = []
+        own_lines = self.s["drop"].get(str(a.get("feed_id")))
+        strip = lambda blocks: article.clean(article.tidy(blocks, a["title"]), own_lines)
+        if a["id"]:
+            # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
+            if sources.public(url):
+                try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{a['id']}/fetch-content?update_content=false")["content"], url))
+                except Exception as e: print("not scraped", type(e).__name__, flush=True)
+            try:
+                own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{a['id']}")["content"], url))
+                if article.length(own) > article.length(found): found = own
+            except Exception: pass
+        else:                                    # a source without a feed: Miniflux has no such article
+            try:
+                page, final = sources.text_of(url)
+                found = strip(article.blocks(page, final, whole_page=True))
+            except Exception as e: print("not read", type(e).__name__, flush=True)
+        if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
+        whole = article.length(found) >= 800
+        found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
+        said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
+                "blocks": found, "whole": whole}
+        if whole:          # a page that failed is asked for again next time
+            self.opened[url] = said
+            while len(self.opened) > 100: self.opened.pop(next(iter(self.opened)), None)
+        return said
 
     def sources_view(self):
         """For each theme: what is followed, then what is suggested."""
         with self.lock: articles = list(self.articles)
-        count = defaultdict(int)
-        for a in articles: count[a["feed"]] += 1
+        count, written = defaultdict(int), defaultdict(Counter)
+        for a in articles:
+            count[a["feed"]] += 1
+            if a.get("lang"): written[a["feed"]][a["lang"]] += 1
         feeds = self.miniflux("GET", "/v1/feeds")
         names = list(self.themes())
         followed = [{"theme": f["category"]["title"], "feed": f["id"], "name": f["title"], "site": f["site_url"],
                      "count": count[f["title"]], "bridge": bridge.ours(f["feed_url"]), "error": bool(f["parsing_error_count"])}
                     for f in feeds if not f["feed_url"].startswith(SEARCH)]
         followed += [{"theme": x["theme"], "page": x["url"], "name": x["name"], "site": x["url"], "count": count[x["name"]]} for x in self.s["pages"]]
-        offers = self.suggestions(feeds)
+        for f in followed: f["lang"] = written[f["name"]].most_common(1)[0][0] if written[f["name"]] else None
+        # those judged before languages were told get theirs from the titles kept, until judged again
+        offers = [{**p, "lang": p.get("lang") or language_of(p["titles"])} for p in self.suggestions(feeds)]
         groups = []
         for name in [*names, ""]:
             mine = [{k: v for k, v in f.items() if k != "theme"} for f in followed if (f["theme"] if f["theme"] in names else "") == name]
-            proposed = [{"feed": p["feed"], "host": p["host"], "share": round(100 * p["share"]), "by": p["by"], "titles": p["titles"]}
-                        for p in offers if p["theme"] == name][:5]
+            proposed = [{"feed": p["feed"], "host": p["host"], "lang": p["lang"], "share": round(100 * p["share"]), "by": p["by"], "titles": p["titles"]}
+                        for p in mixed([p for p in offers if p["theme"] == name], 8)]
             if mine or proposed:
                 groups.append({"theme": name, "followed": sorted(mine, key=lambda f: f["name"].lower()), "offers": proposed})
         return {"busy": self.pending > 0, "themes": names, "groups": groups}
+
+
+def language_of(texts):
+    """The language most of these texts are in, or None."""
+    found = Counter(x for x in map(translation.detect, texts) if x)
+    return found.most_common(1)[0][0] if found else None
+
+
+def mixed(offers, most):
+    """The best offers of each language in turn: one language does not take all the places."""
+    queues = defaultdict(list)
+    for p in offers: queues[p.get("lang")].append(p)       # in the order of their rank
+    out, turn = [], 0
+    while any(turn < len(q) for q in queues.values()):
+        out += [q[turn] for q in queues.values() if turn < len(q)]
+        turn += 1
+    return out[:most]
 
 
 def choose(own, title, sims, names, wished, narrow, broad):

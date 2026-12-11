@@ -29,10 +29,10 @@ class Checked(urllib.request.HTTPRedirectHandler):
 web = urllib.request.build_opener(Checked)
 
 
-def fetch(url):
+def fetch(url, most=2_000_000):
     if not public(url): raise ValueError("not public")
     with web.open(urllib.request.Request(url, headers={"User-Agent": AGENT}), timeout=8) as r:
-        return r.read(2_000_000), r.geturl()
+        return r.read(most), r.geturl()
 
 
 def text_of(url):

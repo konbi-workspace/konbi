@@ -33,20 +33,25 @@ with sync_playwright() as p:
     page.screenshot(path="/out/news-2-news.png")
     if f:
         ok["pictures are shown"] = f.locator("img").count() > 0
-        f.get_by_role("radio", name="Sources").click()
+        f.get_by_test_id("story").nth(0).locator("button").first.click()
+        ok["an article opens beside the list"] = frame_with(page, lambda f: len(f.get_by_test_id("article").inner_text(timeout=500)) > 300, 120) is not None
+        page.wait_for_timeout(8000)
+        page.screenshot(path="/out/news-5-article.png")
+        f.get_by_test_id("nav-sources").click()
         g = frame_with(page, lambda f: f.get_by_text("Ajouter une source").count() > 0, 60)
         ok["the sources view"] = g is not None
         page.wait_for_timeout(2000)
         page.screenshot(path="/out/news-3-sources.png")
-        f.get_by_role("radio", name="Actualités").click()
-        f.get_by_placeholder("Nouveau tag").fill("Astronomie")
-        f.get_by_placeholder("Nouveau tag").press("Enter")
+        f.get_by_test_id("nav-all").click()
+        f.get_by_role("button", name="Ajouter la catégorie").click()
+        f.get_by_placeholder("Nouvelle catégorie").fill("Astronomie")
+        f.get_by_placeholder("Nouvelle catégorie").press("Enter")
         ok["a tag is added and said so"] = frame_with(page, lambda f: "Astronomie" in f.get_by_test_id("notice").inner_text(), 60) is not None
         page.wait_for_timeout(8000)
         page.screenshot(path="/out/news-4-tag.png")
-        f.get_by_role("radio", name="Sources").click()
+        f.get_by_test_id("nav-sources").click()
         page.wait_for_timeout(3000)
-        f.get_by_role("button", name="Retirer le tag Astronomie").click()
-        ok["and removed"] = frame_with(page, lambda f: "retiré" in f.get_by_test_id("notice").inner_text(), 60) is not None
+        f.get_by_role("button", name="Retirer la catégorie Astronomie").click()
+        ok["and removed"] = frame_with(page, lambda f: "retirée" in f.get_by_test_id("notice").inner_text(), 60) is not None
 for name, good in ok.items(): print("ok  " if good else "FAIL", name)
 print("news:", all(ok.values())); sys.exit(0 if all(ok.values()) else 1)

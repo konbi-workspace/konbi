@@ -4,7 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import sources
 
-KEEP = 1500
+KEEP, KEEP_LARGE = 1500, 200
+asked, large = {}, {}      # the pictures shown large: key → address, key → JPEG
+came_from = {}             # key of an article's picture → the address it was made from
 small, announced, queued, pool = {}, {}, set(), ThreadPoolExecutor(3)      # key → JPEG, or None
 lock = threading.Lock()
 
@@ -13,11 +15,11 @@ def key(url):
     return hashlib.sha256(url.encode()).hexdigest()[:24]
 
 
-def shrink(url):
+def shrink(url, side=360, wide=120, high=80, most=2_000_000):
     try:
-        image = Image.open(io.BytesIO(sources.fetch(url)[0]))
-        if image.width < 120 or image.height < 80: return None
-        image.thumbnail((360, 360))
+        image = Image.open(io.BytesIO(sources.fetch(url, most)[0]))
+        if image.width < wide or image.height < high: return None
+        image.thumbnail((side, side))
         out = io.BytesIO()
         image.convert("RGB").save(out, "JPEG", quality=78)
         return out.getvalue()
@@ -49,17 +51,50 @@ def want(article, others):
         found = None
         try:
             for a in (article, *others[:2]):
-                found = (a["img"] and shrink(a["img"])) or None
+                address = a["img"]
+                found = (address and shrink(address)) or None
                 if not found:
                     address = page_picture(a["url"])
                     found = shrink(address) if address else None
-                if found: break
+                if found:
+                    came_from[k] = address
+                    break
         finally:
             with lock:
                 small[k] = found
-                while len(small) > KEEP: small.pop(next(iter(small)))
+                while len(small) > KEEP:
+                    old = next(iter(small))
+                    small.pop(old)
+                    came_from.pop(old, None)
                 queued.discard(k)
     pool.submit(run)
+
+
+def later(url):
+    """The key of a picture inside an article: fetched when the reader asks for it."""
+    k = key("large " + url)
+    with lock:
+        asked[k] = url
+        while len(asked) > 4000: asked.pop(next(iter(asked)))
+    return k
+
+
+def get(k):
+    with lock:
+        found, url = small.get(k) or large.get(k), asked.get(k)
+    if found or not url: return found
+    found = shrink(url, 900, 60, 40, 8_000_000)
+    if found:
+        with lock:
+            large[k] = found
+            while len(large) > KEEP_LARGE: large.pop(next(iter(large)))
+    return found
+
+
+def have_large(url):
+    """The key of the large version of an article's picture, once the small one is there."""
+    address = came_from.get(key(url))
+    return later(address) if address else have(url)
 
 
 def have(url):

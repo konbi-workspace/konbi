@@ -62,3 +62,31 @@ https://zataz.com Sécurité informatique
 https://undernews.fr Sécurité informatique
 https://bleepingcomputer.com Sécurité informatique
 https://cyberveille.ch Sécurité informatique
+# Other languages (German, English, Spanish, Italian, Portuguese, Dutch, Japanese).
+https://4players.de Jeux vidéo
+https://rockpapershotgun.com Jeux vidéo
+https://anaitgames.com Jeux vidéo
+https://automaton-media.com Jeux vidéo
+https://redeszone.net Auto-hébergement
+https://sumikai.com Japon
+https://japonismo.com Japon
+https://nomadicmatt.com Voyage
+https://diariodelviajero.com Voyage
+https://siviaggia.it Voyage
+https://thelocal.fr Paris
+https://linuxnews.de Logiciel libre
+https://gnulinux.ch Logiciel libre
+https://gihyo.jp Logiciel libre
+https://netzpolitik.org Vie privée et souveraineté
+https://kuketz-blog.de Vie privée et souveraineté
+https://eff.org/deeplinks Vie privée et souveraineté
+https://the-decoder.de IA locale
+https://wwwhatsnew.com IA locale
+https://heise.de/security Sécurité informatique
+https://unaaldia.hispasec.com Sécurité informatique
+https://scan.netsecurity.ne.jp Sécurité informatique
+https://golem.de Tech et numérique
+https://theverge.com Tech et numérique
+https://xataka.com Tech et numérique
+https://tecnoblog.net Tech et numérique
+https://gigazine.net Tech et numérique

@@ -483,8 +483,11 @@ The webmail's third side: each person's own sources, sorted by tags (`bulwark-ne
   stack but `news-service`.
 - Leaves the server: the pages of the sources and of the sites they link to, and, for a tag a
   person adds, its word to Bing News. Pictures are fetched by the server, not by the browser.
-- Memory: `news-service` takes about 900 MB with its model. Count it before putting it on a
-  4 GB server.
+- Translation (English, French, German): titles and opened articles, into the reading language
+  chosen in the app (by default the webmail's), by OPUS-MT models in the image. Nothing leaves the
+  server for it.
+- Memory: `news-service` takes about 900 MB with its sorting model and up to 300 MB more with two
+  translation models. Count it before putting it on a 4 GB server.
 - Check: `tests/test_news_service.py` (in the service's image).
 
 ## Photos without a public address

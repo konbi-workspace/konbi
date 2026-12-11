@@ -75,7 +75,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi42}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi43}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -519,7 +519,7 @@ services:
     volumes: [news-state:/state]
     networks: [default, news]
     depends_on: [lldap, news-miniflux, news-rss-bridge]
-    mem_limit: 1536m                                              # the model: about 900 MB
+    mem_limit: 2g                                                 # sorting: about 900 MB; two translation models: 300 MB
     cpus: 2
 
   news-miniflux:
