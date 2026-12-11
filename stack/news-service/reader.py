@@ -204,6 +204,7 @@ class Reader:
         self.person, self.miniflux, self.shared = person, miniflux, shared
         self.store = Store(os.path.join(folder, f"{person}.json"), self.DEFAULTS)
         self.articles, self.ready, self.pending, self.refreshed = [], False, 0, 0.0
+        self.sought = 0.0            # when new sources were last looked for
         self.lock, self.sorting, self.preparing = threading.Lock(), threading.Lock(), threading.Lock()
         self.opened = {}             # the articles read lately, by address
 
@@ -532,7 +533,7 @@ class Reader:
 
     # --- suggestions ---
 
-    def judge(self, url, theme_vectors, names, wished, about=()):
+    def judge(self, url, theme_vectors, names, wished, about=(), own=None):
         """The feed of a site if it is alive and free, with how much of it is on one's themes; else None."""
         feed, _ = sources.find_feed(url)
         if not feed: return None
@@ -548,8 +549,13 @@ class Reader:
         if excerpts([self.page_whole(i[3], i[0]) for i in items[:3] if i[3].startswith("http")]): return None
         # how much of a blog found for a place speaks of it, under one of its names
         there = sum(named([n.lower() for n in about], f"{t} {d}".lower()) for t, d, _, _ in items) / len(items) if about else None
-        return {"feed": feed, "there": there, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
-                "theme": names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))], "titles": [t for t, _, _, _ in items[:3]]}
+        theme = names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))]
+        # a site found through a category of one's own stays there if it speaks of it at all often: a
+        # retrogaming site is also about video games
+        part = float(on[:, names.index(own)].mean()) if own in names else 0.0
+        if part >= 0.2: theme = own
+        return {"feed": feed, "own": part, "there": there, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
+                "theme": theme, "titles": [t for t, _, _, _ in items[:3]]}
 
     def page_whole(self, url, title):
         try: return article.length(article.clean(article.tidy(page_blocks(url), title))) >= WHOLE
@@ -588,27 +594,35 @@ class Reader:
         # The most cited candidates of every theme: the talkative themes do not take all the places.
         queues = defaultdict(list)
         for host, by in sorted(cited.items(), key=lambda c: (-len(set(c[1].values())), -len(c[1]))):
-            if due(host): queues[max(about[host], key=about[host].get)].append(host)
+            mine = [t for t in about[host] if t in self.s["tags"]]
+            if due(host): queues[max(mine or about[host], key=about[host].get)].append(host)
         wanted = [(path_key(u), u, t) for u, t in catalog() if t in names and due(path_key(u)) and host_of(u) not in known]
         wanted += [(h, f"https://{h}/", None) for hosts in queues.values() for h in hosts[:10]]
-        # a category that is a place gets the blogs about it too, looked for first
-        places = {t: names_of for t in names if (names_of := self.shared.place(t))}
+        # a category one added, and one that is a place, get the blogs about it too, looked for first;
+        # a place goes by its names in a few languages
+        subjects = {t: self.shared.place(t) or ([t] if t in self.s["tags"] else None) for t in names}
+        subjects = {t: names_of for t, names_of in sorted(subjects.items(), key=lambda x: x[0] not in self.s["tags"]) if names_of}
         found_blogs = []
-        for theme, names_of in places.items():
+        for theme, names_of in subjects.items():
             fresh = [u for u in sources.blogs(names_of) if host_of(u) not in known and due(path_key(u))
                      and not any(host_of(u) == i or host_of(u).endswith("." + i) for i in IGNORED)]
             found_blogs += [(path_key(u), u, theme) for u in fresh[:20]]
-        about_place = {key: places[theme] for key, _, theme in found_blogs}
+        about_subject = {key: subjects[theme] for key, _, theme in found_blogs}
+        # the person's own categories first: they are the ones with nothing yet
+        added = [t for t in self.s["tags"] if t in names]
+        sought_for = {h: max((t for t in about[h] if t in added), key=about[h].get) for h in about if any(t in added for t in about[h])}
+        wanted.sort(key=lambda w: w[0] not in sought_for)
         for key, url, theme in found_blogs + wanted:
             if sources.known_paid(url): continue
-            place = about_place.get(key, ())
-            try: found = self.judge(url, theme_vectors, names, wished, place)
+            subject = about_subject.get(key, ())
+            own = sought_for.get(key)
+            try: found = self.judge(url, theme_vectors, names, wished, subject, own)
             except Exception: found = None
             # a site picked by hand need not speak of its theme in every title; a cited one must
-            # a blog must speak of its place; a site picked by hand need not name its theme in every
+            # a blog must speak of its subject; a site picked by hand need not name its theme in every
             # title; a cited one must be on one's themes
-            if found and ((found["there"] >= 0.25) if place else (theme or found["share"] >= 0.3)):
-                if place: found.update(blog=True, share=found["there"])
+            if found and ((found["there"] >= 0.25) if subject else (theme or found["share"] >= 0.3 or found["own"] >= 0.2)):
+                if subject: found.update(blog=True, share=found["there"])
                 by = cited.get(host_of(url), {})
                 found.update(host=key, theme=theme or found["theme"], cited=len(by), by=sorted(set(by.values())),
                              rank=found["share"] + math.log(1 + len(by) + 2 * len(set(by.values()))))

@@ -122,11 +122,17 @@ class News:
     def seeker(self):
         """Looking for new sources is slow: it has its own turn, so that sorting never waits for it."""
         while True:
-            for r in self.active():
-                if not r.ready: continue
-                try: r.discover()
-                except Exception as e: print("not searched", r.person, type(e).__name__, str(e)[:200], flush=True)
-            time.sleep(EVERY)
+            self.seek()
+            time.sleep(20)
+
+    def seek(self):
+        """Search for whoever is due: a first visit, a category just added, or a quarter of an hour
+        since the last time. Not before their news are sorted: the search starts from them."""
+        for r in self.active():
+            if not r.ready or r.pending or time.time() - r.sought < EVERY: continue
+            r.sought = time.time()
+            try: r.discover()
+            except Exception as e: print("not searched", r.person, type(e).__name__, str(e)[:200], flush=True)
 
 
 class Base(BaseHTTPRequestHandler):
@@ -255,7 +261,9 @@ def api_handler(news):
                     return self.send(200, {"ok": True})
                 if route == ("POST", "/tags"):
                     name, state = r.add_tag(text("name"))
-                    if state == "added": r.prepare_behind()
+                    if state == "added":
+                        r.sought = 0.0           # suggestions for it as soon as its news are there
+                        r.prepare_behind()
                     return self.send(200, {"name": name, "state": state})
                 if route == ("DELETE", "/tags"):
                     if not r.remove_tag(args.get("name", "")): raise Refused(409, "last tag")

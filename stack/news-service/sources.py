@@ -207,7 +207,7 @@ def place(word):
 
 
 def blogs(names):
-    """Addresses of feeds and sites that two directories give for blogs about a place."""
+    """Addresses of feeds and sites that two directories give for blogs about a subject."""
     english = names[1] if len(names) > 1 else names[0]
     queries = list(dict.fromkeys([f"blog {names[0]}", f"{english} blog"]))
     found = []

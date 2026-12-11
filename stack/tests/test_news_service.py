@@ -211,6 +211,22 @@ class Places(unittest.TestCase):
         self.assertEqual([p["n"] for p in reader.shared_out(offers, 3)], [3, 1, 2])
 
 
+class Search(unittest.TestCase):
+    def test_it_starts_once_the_news_are_there_and_again_for_a_new_category(self):
+        runs = []
+        class Person:
+            person, ready, pending, sought = "ana", False, 0, 0.0
+            def discover(self): runs.append(1)
+        news, r = service.News.__new__(service.News), Person()
+        news.active = lambda: [r]
+        news.seek(); r.ready, r.pending = True, 1; news.seek()
+        self.assertEqual(runs, [])
+        r.pending = 0; news.seek(); news.seek()
+        self.assertEqual(len(runs), 1)
+        r.sought = 0.0; news.seek()
+        self.assertEqual(len(runs), 2)
+
+
 class Mine(unittest.TestCase):
     """What a person does to their own news, with Miniflux stood in for."""
     def setUp(self):
