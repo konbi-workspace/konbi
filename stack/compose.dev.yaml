@@ -30,6 +30,10 @@ services:
     build: ./vpn-service
   backup-service:
     build: ./backup-service
+  chat-service:
+    build: ./chat-service
+  chat-relay:
+    build: ./chat-relay
   news-service:
     build: ./news-service
   sftpgo-hooks:

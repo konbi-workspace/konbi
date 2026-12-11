@@ -48,6 +48,10 @@ auth.{$BASE_DOMAIN} {
 }
 
 mail.{$BASE_DOMAIN} {
+	# TALK's live updates (chat-relay): only with a ticket chat-service gave.
+	handle /chat-relay {
+		reverse_proxy chat-relay:8080
+	}
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /branding/Bulwark_Favicon.svg favicon.svg

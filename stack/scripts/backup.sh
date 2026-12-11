@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -44,11 +44,22 @@ if docker inspect "${PROJECT}-news-db-1" >/dev/null 2>&1; then
   mv "$RAM/db/news.sql.tmp" "$RAM/db/news.sql"
 fi
 
+# Chat (TALK): messages, files, accounts and message keys, by Chatto's own backup, encrypted with
+# CHAT_BACKUP_PASSPHRASE (.env, also in ram/stack: keep a copy of it elsewhere). To memory.
+if docker inspect "${PROJECT}-chatto-1" >/dev/null 2>&1; then
+  rm -rf "$RAM/db/chat"; mkdir -p "$RAM/db/chat"
+  sed -n 's/^CHAT_BACKUP_PASSPHRASE=//p' "$STACK/.env" |
+    (cd "$STACK" && docker compose run --rm --no-deps -T --user 0:0 -v "$RAM/db/chat:/backup" chatto \
+       backup --include-keys --encrypt --passphrase-stdin --output /backup/chat.tar.gz.age) >/dev/null 2>"$RAM/db/chat.log" \
+    || fail "chatto backup (or memory full): $(tail -n 1 "$RAM/db/chat.log")"
+  rm -f "$RAM/db/chat.log"
+fi
+
 # The small volumes. SQLite databases are saved below with SQLite's backup (a copy of a database in
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups or News has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=

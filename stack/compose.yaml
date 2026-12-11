@@ -75,7 +75,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi43}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi44}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -97,10 +97,10 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision"}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
@@ -563,6 +563,121 @@ services:
     healthcheck: { test: [CMD, pg_isready, -U, miniflux], interval: 5s, retries: 30 }
     mem_limit: 256m
 
+  # TALK (README, "TALK"): team chat is Chatto, its people from LLDAP through chat-service; the
+  # webmail's plugin reaches it through Bulwark's proxy and chat-relay. Calls are Jitsi's.
+  # Chat (bulwark-chatto SPEC): Chatto and what it needs. People and groups come from LLDAP
+  # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
+  chat-nats:
+    logging: *logs
+    image: nats:2.14.10-alpine
+    restart: unless-stopped
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    environment:
+      CHAT_NATS_TOKEN: ${CHAT_NATS_TOKEN}
+    volumes:
+      - ./chat/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - chat-nats-data:/data
+    mem_limit: 512m
+
+  # The operator socket is root over Chatto's accounts: its directory must belong to the
+  # user Chatto runs as and be closed to everyone else. 65534 is also chat-service's user.
+  chat-init:
+    logging: *logs
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+
+  chatto:
+    logging: *logs
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    restart: unless-stopped
+    environment:
+      PUID: "65534"
+      PGID: "65534"
+      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}
+      CHATTO_WEBSERVER_PORT: "4000"
+      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
+      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
+      CHATTO_CORE_SECRET_KEY: ${CHAT_SECRET_KEY}
+      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${CHAT_ASSETS_SECRET}
+      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
+      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
+      CHATTO_AUTH_DIRECT_LOGIN: "true"          # for chat-service only; Caddy refuses it from outside
+      # Browser push, with Chat's own key. The subject is a contact the push services can see.
+      CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
+      CHATTO_ASSET_PROCESSING_ENABLED: "true"
+      CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS: "1"
+      CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE: "25MiB"            # the most Bulwark's plugin proxy passes back in one piece
+      CHATTO_PUSH_ENABLED: "true"
+      CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
+      CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
+      CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
+      # Message search (bulwark-chatto SPEC 4). The index holds message text in the clear:
+      # it is rebuilt from the messages when empty, and is not backed up.
+      CHATTO_SEARCH_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_DIRECTORY: /var/chat-search
+      CHATTO_SEARCH_PROVIDER_LANGUAGES: ${CHAT_SEARCH_LANGUAGES:-en,fr,de}
+      CHATTO_NATS_EMBEDDED_ENABLED: "false"
+      CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
+      CHATTO_NATS_CLIENT_AUTH_METHOD: token
+      CHATTO_NATS_CLIENT_TOKEN: ${CHAT_NATS_TOKEN}
+      CHATTO_OPERATOR_API_ENABLED: "true"
+      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      retries: 12
+    depends_on:
+      chat-nats: {condition: service_started}
+      chat-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+
+  # Chat's accounts, tokens and live-update tickets (chat-service/). Holds only Chat's
+  # secrets; its state (account passwords) is in the chat backup.
+  chat-service:
+    logging: *logs
+    image: konbi-chat-service:0.1.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-chat,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_CHAT_BIND_PASSWORD}
+      CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
+      PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
+      CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}   # as CHATTO_WEBSERVER_URL
+    volumes:
+      - chat-service-state:/state
+      - chat-operator:/run/chat-op
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/healthz', timeout=5)"]
+      interval: 30s
+    depends_on:
+      lldap: {condition: service_started}
+      chatto: {condition: service_healthy}
+    mem_limit: 256m
+
+  # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
+  chat-relay:
+    logging: *logs
+    image: konbi-chat-relay:0.1.0
+    restart: unless-stopped
+    environment:
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SERVICE_URL: http://chat-service:8005
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+      interval: 30s
+    depends_on: [chatto, chat-service]
+    mem_limit: 256m
+
 networks:
   news:                            # news-service, news-miniflux and news-rss-bridge
   news-db:
@@ -600,3 +715,7 @@ volumes:
   backup-people:
   news-db:
   news-state:
+  chat-nats-data:
+  chat-operator:
+  chat-service-state:
+  chat-search:

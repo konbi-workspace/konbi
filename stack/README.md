@@ -471,6 +471,21 @@ of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
   server, keep a second copy it can't write to: a backup server that fetches the export
   (BACKUP.md), or a destination with append-only or object-lock storage.
 
+## TALK
+
+The rail's TALK side: team chat now (Chatto), meetings (Jitsi) and notes (Memos) to come.
+
+Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`, `chatto`,
+`chat-service`, `chat-relay`).
+
+- Who has it: the team group (`TEAM_NAME`). `chat-service` reads LLDAP (account `konbi-chat`,
+  read-only), makes each member's Chatto account and deactivates it when they leave.
+- Sign-in: the webmail's (Authelia). The plugin gets a token through Bulwark's proxy; the
+  browser never sees it. Chatto's own web and mobile apps are not published.
+- Calls: left to meetings (Jitsi); no LiveKit.
+- Secrets: `scripts/gen-chat-secrets.sh` (run by `up.sh`).
+- Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
+
 ## News (NEWS)
 
 The webmail's third side: each person's own sources, sorted by tags (`bulwark-news`,
@@ -625,7 +640,8 @@ open, and the menu returns to the same place.
 Some parts of the stack were optional in earlier releases. They are no longer in this
 repository; the tag `CORE-1.0RC` has their compose files, services, scripts and tests. Their
 code stays there, and a part is brought back only when a customer asks for it (wiki decision
-141): its files from the tag, and in the webmail what it needs (removed in konbi25).
+141): its files from the tag, and in the webmail what it needs (removed in konbi25). Team chat
+is back, without its calls ("TALK" above).
 
 A stack that ran one of them keeps what it made, unused. Nothing here deletes it:
 
