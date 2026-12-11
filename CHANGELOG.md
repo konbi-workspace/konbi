@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Meetings: a button in each conversation, “New meeting” in the list, and meeting links
+  that open in the webmail's own window. Needs chat-service 0.2.0 and the fork's
+  `ui.openMeeting`; without them nothing changes.
+
 ## 0.7.0
 
 - French and German, following the webmail's language; English otherwise. Texts are

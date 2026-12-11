@@ -41,6 +41,7 @@ import { PinsPanel } from './pins.js';
 import { RoomActions } from './room-actions.js';
 import { MessageStyles } from './styles.js';
 import { tr } from '../lib/i18n.js';
+import { announced, meetingServer, openMeeting } from '../lib/meetings.js';
 
 const NOBODY = { subscribe: () => () => {} };
 
@@ -99,6 +100,8 @@ export function ChatPage({ path }) {
   }, [server, query, addresses, pictures, route.panel, route.id, route.view]);
 
   const away = useLasting(!!data && data.status !== 'connected', 1500);
+  const [meets, setMeets] = useState('');
+  useEffect(() => { meetingServer(getApi()).then(setMeets); }, []);
   const { host, refresh } = useHostCall(data ? [...data.calls].map(([id, c]) => `${id}:${c.people.length}`).join(' ') : '');
   // The app bar's count follows what is read here at once.
   useEffect(() => { if (data?.attention != null) setBadge(getApi(), data.attention).catch(() => {}); }, [data?.attention]);
@@ -185,6 +188,7 @@ export function ChatPage({ path }) {
       { key: 'notifications', icon: 'bell', label: tr('Notifications'), active: route.view === 'notifications', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
       { key: 'search', icon: 'search', label: tr('Search'), active: route.view === 'search', onClick: () => show('search') },
       { key: 'threads', icon: 'messages', label: tr('Threads'), active: route.view === 'threads', onClick: () => show(threadsPath()) },
+      ...(meets ? [{ key: 'meet', icon: 'video', label: tr('New meeting'), onClick: () => openMeeting(getApi(), {}).catch(() => getApi().toast.error(tr('The meeting couldn’t be opened.'))) }] : []),
     ],
     // One's status is in the webmail's account menu (lib/status-menu.js), one's settings
     // in its Settings (ui/settings-section.js).
@@ -196,6 +200,16 @@ export function ChatPage({ path }) {
   const rights = open ? data.callRights[open.id] ?? '' : '';
   const call = open && !open.invited ? roomCall({ roomId: open.id, may: { callJoin: rights.includes('j'), callStart: rights.includes('s') }, active: data.calls.get(open.id), host }) : null;
   const join = () => calls.join(open.id, open.kind === 'dm' ? open.name : `#${open.name}`);
+  const noMeeting = () => getApi().toast.error(tr('The meeting couldn’t be opened.'));
+  // The room's own meeting; the room is told, unless it was within the hour.
+  const meetHere = async () => {
+    const name = open.kind === 'dm' ? open.name : `#${open.name}`;
+    try {
+      const invite = await openMeeting(getApi(), { room: open.id, name: open.kind === 'dm' ? 'direct' : open.name }, name);
+      const events = server.rooms.messages(open.id).events;
+      if (!announced(events, invite)) void services.outbox.send({ roomId: open.id, body: `📹 ${tr('Meeting')}: ${invite}` });
+    } catch { noMeeting(); }
+  };
   const screen = { server, services, narrow, onMenu: () => setMenu(true), onOpen: (roomId) => { setComing(roomId); show(`r/${roomId}`); } };
   const opening = !open && !!coming && route.id === coming;  // the list hasn't caught up yet
   const invited = open?.invited ? data.rooms.find((r) => r.id === open.id) : null;
@@ -234,7 +248,7 @@ export function ChatPage({ path }) {
     : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout, rooms: data.rooms })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
         open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
-          open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onCall: call?.join ? join : undefined }))
+          open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onMeet: meets ? meetHere : undefined }))
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,
         call ? h(CallBanner, { call, viewerId: server.viewerId, onJoin: join, onShow: calls.show, onLeave: calls.leave }) : null,

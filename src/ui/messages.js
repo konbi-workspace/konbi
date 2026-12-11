@@ -23,6 +23,7 @@ import { useRoom, useWho } from './room.js';
 import { Scroller } from './scroller.js';
 import { Viewer } from './viewer.js';
 import { tr } from '../lib/i18n.js';
+import { followLink } from '../lib/meetings.js';
 
 const NEW_PAGES = 4;                                      // read back this far for the first unread
 const FLASH_MS = 2000;
@@ -129,7 +130,7 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const openLink = useMemo(() => (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch(() => {}), []);
+  const openLink = useMemo(() => (url) => followLink(getApi(), url).catch(() => {}), []);
   const isName = useMemo(() => { const names = new Set((data?.names ?? '').split(' ')); return (name) => names.has(name.toLowerCase()); }, [data?.names]);
 
   const find = (id) => data?.events.find((e) => e.id === id);

@@ -1,5 +1,12 @@
 // German. The key is the English text (lib/i18n.js); {0} is where a value goes.
 export default {
+  'Meeting': 'Besprechung',
+  'New meeting': 'Neue Besprechung',
+  'The meeting couldn’t be opened.': 'Die Besprechung konnte nicht geöffnet werden.',
+  'Copy link': 'Link kopieren',
+  'Copied': 'Kopiert',
+  'Minimize': 'Verkleinern',
+  'Expand': 'Vergrößern',
   '{0} attempt': '{0} Versuch',
   ' and ': ' und ',
   'Bots act through keys and webhooks.': 'Bots handeln über Schlüssel und Webhooks.',

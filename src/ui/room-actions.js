@@ -8,8 +8,8 @@ import { Menu as Popup } from './popover.js';
 import { useRoom } from './room.js';
 import { tr } from '../lib/i18n.js';
 
-/** `row`: the conversation in the menu; `onLeave` when it can be left; `onCall` when a call can be joined. */
-export function RoomActions({ server, services, row, route, show, onLeave, onCall }) {
+/** `row`: the conversation in the menu; `onLeave` when it can be left; `onMeet` when it can hold a meeting. */
+export function RoomActions({ server, services, row, route, show, onLeave, onMeet }) {
   const [more, setMore] = useState(null);
   const rules = useRoom(server, row.id);
   const channel = row.kind !== 'dm';
@@ -23,7 +23,7 @@ export function RoomActions({ server, services, row, route, show, onLeave, onCal
     onLeave ? { icon: 'logout', label: tr('Leave room'), danger: true, onClick: onLeave } : null,
   ].filter(Boolean);
   return [
-    onCall ? h(ToolbarButton, { key: 'call', icon: 'phone', label: 'Call', compact: true, onClick: onCall }) : null,
+    onMeet ? h(ToolbarButton, { key: 'meet', icon: 'video', label: tr('Meeting'), compact: true, onClick: onMeet }) : null,
     h(ToolbarButton, { key: 'search', icon: 'search', label: tr('Search here'), compact: true, onClick: () => show(`search/in/${encodeURIComponent(row.id)}`) }),
     channel ? h(PinsButton, { key: `pins ${row.id}`, server, services, roomId: row.id, active: route.panel === 'pins', onClick: () => toggle('pins') }) : null,
     other ? h(ToolbarButton, { key: 'who', icon: 'user-circle', label: tr('Profile'), compact: true, active: route.panel === 'who', onClick: () => toggle('who', other) })
