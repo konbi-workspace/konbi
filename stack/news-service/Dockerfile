@@ -1,10 +1,14 @@
-# The translation models (OPUS-MT, University of Helsinki), converted once for CTranslate2:
+# The translation models (OPUS-MT, University of Helsinki; FuguMT for Japanese, by S. Takahashi,
+# CC BY-SA 4.0), converted once for CTranslate2:
 # what converts them (torch) stays out of the service's image.
 FROM python:3.12-slim AS translation
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 \
  && pip install --no-cache-dir ctranslate2==4.6.0 transformers==4.49.0 sentencepiece==0.2.0
 RUN for p in en-fr fr-en en-de de-en fr-de de-fr; do \
       ct2-transformers-converter --model Helsinki-NLP/opus-mt-$p --output_dir /mt/$p --quantization int8 --copy_files source.spm target.spm || exit 1; \
+      rm -rf /root/.cache/huggingface; done
+RUN for p in en-ja:fbb91252110cf97d90291eb808629ab0b10f7928 ja-en:f7ce11286e1fb7a8e1f1692ff3ab68c0f9c3aecb; do \
+      ct2-transformers-converter --model staka/fugumt-${p%:*} --revision ${p#*:} --output_dir /mt/${p%:*} --quantization int8 --copy_files source.spm target.spm || exit 1; \
       rm -rf /root/.cache/huggingface; done
 
 FROM python:3.12-slim

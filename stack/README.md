@@ -485,8 +485,10 @@ The webmail's third side: each person's own sources, sorted by tags (`bulwark-ne
   person adds, its word to Bing News. For a category, its word to OpenStreetMap (is it a place?);
   for a category a person added, and for a place, its names to the feed searches of Feedly and
   WordPress.com. Pictures are fetched by the server, not by the browser.
-- Translation (English, French, German): titles and opened articles, into the reading language
-  chosen in the app (by default the webmail's), by OPUS-MT models in the image. Nothing leaves the
+- Translation (English, French, German, Japanese): titles and opened articles, into the reading language
+  chosen in the app (by default the webmail's), by OPUS-MT models in the image, and
+  FuguMT (S. Takahashi, CC BY-SA 4.0) for Japanese; French and German go through English to and
+  from Japanese. Nothing leaves the
   server for it.
 - Kept two weeks: articles (Miniflux) and what was read. Saved with the nightly backup (BACKUP.md).
 - Memory: `news-service` takes about 900 MB with its sorting model and up to 300 MB more with two

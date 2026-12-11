@@ -1,16 +1,17 @@
-"""Translation between English, French and German by small local models (OPUS-MT through
-CTranslate2): nothing of what is read leaves the server."""
+"""Translation between English, French, German and Japanese by small local models (OPUS-MT, and
+FuguMT for Japanese, through CTranslate2): nothing of what is read leaves the server. A pair
+without a model of its own goes through English."""
 import os, re, threading
 from collections import OrderedDict, deque
 
-LANGUAGES = ("en", "fr", "de")
+LANGUAGES = ("en", "fr", "de", "ja")
 CHOICES = ("auto", *LANGUAGES, "original")
-LOADED = 2               # models kept in memory, about 150 MB each
+LOADED = 3               # models kept in memory, about 150 MB each (through English takes two)
 BATCH = 16
 MOST = 20000             # translations remembered
 
-# Words frequent in one language and rare in the others. Only the three above are translated:
-# the others are told apart to show their flag, and so that they are not taken for one of them.
+# Words frequent in one language and rare in the others (Japanese is told by its kana). Only those
+# above are translated: the others are told apart to show their flag, and so that they are not taken for one of them.
 STOPWORDS = {
     "en": set("the of and to is for with that this from are has was will its you your how why new it be by an or".split()),
     "fr": set("le la les des du est une un et pour dans sur avec qui que pas au aux ce cette sont plus son ses vous".split()),
@@ -35,7 +36,8 @@ def detect(text):
 def sentences(text):
     """A text cut where its sentences end: the models take one at a time."""
     out = []
-    for part in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ0-9«\"“„(])", text):
+    # Japanese ends its sentences with no space after
+    for part in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ0-9«\"“„(])|(?<=[。！？])(?![」』）])", text):
         while len(part) > 600:           # no end in sight: cut at a space
             at = part.rfind(" ", 0, 600)
             at = at if at > 0 else 600
@@ -49,10 +51,14 @@ class Models:
     def __init__(self, folder):
         self.folder, self.loaded = folder, OrderedDict()
 
-    def has(self, source, target):
+    def direct(self, source, target):
         return os.path.isfile(os.path.join(self.folder, f"{source}-{target}", "model.bin"))
 
+    def has(self, source, target):
+        return self.direct(source, target) or (self.direct(source, "en") and self.direct("en", target))
+
     def __call__(self, texts, source, target):
+        if not self.direct(source, target): return self(self(texts, source, "en"), "en", target)
         pair = f"{source}-{target}"
         if pair not in self.loaded:
             import ctranslate2, sentencepiece
@@ -122,7 +128,7 @@ class Translator:
             flat = [s for p in parts for s in p]
             said = iter(self.engine(flat, source, target) if flat else [])
             for text, p in zip(missing, parts):
-                self.keep((text, source, target), " ".join(next(said) for _ in p) or text)
+                self.keep((text, source, target), ("" if target == "ja" else " ").join(next(said) for _ in p) or text)
 
     def now(self, texts, source, target):
         self.translate(texts, source, target)

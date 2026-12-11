@@ -55,6 +55,12 @@ class Translation(unittest.TestCase):
         self.assertEqual(translation.detect("La marca presenta un nuevo modelo del que se habla en la red, con la cámara de los grandes"), "es")
         self.assertEqual(translation.detect("La marque présente un nouveau modèle dont on parle, avec la caméra des plus grands et le prix que l'on sait"), "fr")
         self.assertEqual(translation.detect("新しいバージョンがリリースされました"), "ja")
+        self.assertEqual(translation.sentences("新版が出ました。詳細は後日。"), ["新版が出ました。", "詳細は後日。"])
+        asked = []
+        class Pivot(translation.Models):
+            def direct(self, source, target): return (source, target) in {("ja", "en"), ("en", "fr")}
+        self.assertTrue(Pivot("").has("ja", "fr"))
+        self.assertFalse(Pivot("").has("fr", "ja"))
         self.assertIsNone(translation.detect("Nvidia Reflex 2"))
 
     def test_what_is_missing_comes_behind_and_sentences_go_one_by_one(self):
