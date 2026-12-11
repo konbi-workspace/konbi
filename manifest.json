@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "News",
-  "version": "1.12.1",
+  "version": "1.13.2",
   "author": "konbi",
   "description": "News: your own sources, sorted on your server by a small model, inside Bulwark.",
   "type": "ui-extension",

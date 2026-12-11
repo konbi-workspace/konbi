@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2 (2026-12-11)
+
+- Same as 1.12.1: the trial of a directory of sites was dropped.
+
 ## 1.12.1 (2026-12-11)
 
 - Blogs are looked up for every category you add, not only for places; the search for sources
