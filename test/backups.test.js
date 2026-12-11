@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { backupsClient } from '../src/lib/backups.js';
 import { localTime, utcTime } from '../src/lib/format.js';
 import { setApi } from '../src/lib/host.js';
-import { activate } from '../src/index.js';
+import { activate, slots } from '../src/index.js';
 import { BackupsPage } from '../src/ui/backups-page.js';
 
 const account = { credentialId: 'service', connected: true, origin: 'http://backup-service:8000/' };
@@ -17,13 +17,11 @@ const host = (answer, accounts = [account]) => ({
 });
 
 describe('the Backups app', () => {
-  it('is added for who is given a key', async () => {
-    const other = host(() => ({}), []);
-    await activate(other);
-    expect(other.ui.setPages).not.toHaveBeenCalled();
-    const admin = host(() => ({}));
-    await activate(admin);
-    expect(admin.ui.setPages.mock.calls[0][0][0]).toMatchObject({ id: 'backups', workspace: 'secu' });
+  it('is a panel of Settings, with no page in the app bar', async () => {
+    const api = host(() => ({}));
+    await activate(api);
+    expect(api.ui.setPages).not.toHaveBeenCalled();
+    expect(Object.keys(slots)).toEqual(['settings-page']);
   });
 
   it('keeps paths and ids in the address', async () => {

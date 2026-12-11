@@ -1,7 +1,7 @@
 {
   "id": "backup",
   "name": "Backups",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "konbi",
   "description": "Your data (mail, files, photos, contacts, calendars) backed up to a server of your choice, kept by Zerobyte, inside Bulwark.",
   "type": "ui-extension",
