@@ -13,6 +13,7 @@ import { isMedia } from './lib/upload.js';
 import { PAGE_ID, openRoute } from './lib/routes.js';
 import { PhotosPage } from './ui/photos-page.js';
 import { PluginDialog } from './ui/dialog.js';
+import { withCredits } from './ui/credits.js';
 
 export async function activate(api) {
   setApi(api);
@@ -102,6 +103,7 @@ export const hooks = {
 };
 
 export const slots = {
+  'settings-page': { component: withCredits(null) },
   'app-page': { component: PhotosPage, fill: true },
   'plugin-dialog': { component: PluginDialog },
 };
