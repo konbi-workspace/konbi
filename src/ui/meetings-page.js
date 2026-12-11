@@ -4,7 +4,7 @@ import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Button, EmptyState, Icon, Input, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { copy } from './admin-form.js';
-import { meetingServer, newMeetingLink, openMeeting, recentMeetings, requestFor } from '../lib/meetings.js';
+import { forgetMeeting, meetingServer, newMeetingLink, openMeeting, recentMeetings, requestFor } from '../lib/meetings.js';
 import { listTime, timeLabel } from '../lib/timeline.js';
 import { useWidth, NARROW } from './hooks.js';
 import { RoomFace } from './chat-list.js';
@@ -61,7 +61,8 @@ export function MeetingsPage() {
             h(RoomFace, { id: m.room, icon: 'video' }),
             h('span', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { ...clip, fontWeight: 500, fontSize: 15 } }, m.title), h('div', { style: { fontSize: 12.5, color: muted } }, when(m.at))),
             h(ToolbarButton, { icon: 'copy', label: tr('Copy link'), compact: true, onClick: () => copy(m.invite) }),
-            h(ToolbarButton, { icon: 'video', label: tr('Join {0}', m.title), compact: true, onClick: () => again(m) })))));
+            h(ToolbarButton, { icon: 'video', label: tr('Join {0}', m.title), compact: true, onClick: () => again(m) }),
+            h(ToolbarButton, { icon: 'trash', label: tr('Remove from the list'), compact: true, onClick: () => forgetMeeting(getApi(), m.room).then(setList).catch(() => getApi().toast.error(tr('It couldn’t be removed.'))) })))));
 
   return h('div', { 'data-testid': 'meetings', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     column,

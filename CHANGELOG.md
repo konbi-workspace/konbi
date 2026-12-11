@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0
+
+- A meeting can be taken off the recent ones (needs chat-service 0.4.0).
+
 ## 0.9.0
 
 - TALK laid out as a messenger: one list of conversations with faces, last messages, times

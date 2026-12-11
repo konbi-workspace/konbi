@@ -47,6 +47,9 @@ export const newMeetingLink = async (api, title = tr('Meeting')) => (await ask(a
 /** The person's last meetings, newest first: [{ room, title, at (seconds), invite }]. */
 export const recentMeetings = async (api) => (await ask(api, { history: true })).meetings ?? [];
 
+/** Takes one off that list; its link goes on working. Answers the list. */
+export const forgetMeeting = async (api, room) => (await ask(api, { forget: room })).meetings ?? [];
+
 /** What is typed to join: a meeting's address, or a name for one. Null for nothing usable. */
 export function requestFor(typed, base) {
   const text = String(typed ?? '').trim();

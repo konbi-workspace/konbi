@@ -1,5 +1,7 @@
 // German. The key is the English text (lib/i18n.js); {0} is where a value goes.
 export default {
+  'Remove from the list': 'Aus der Liste entfernen',
+  'It couldn’t be removed.': 'Konnte nicht entfernt werden.',
   'Recent meetings': 'Letzte Besprechungen',
   'Chats': 'Chats',
   'Meetings': 'Besprechungen',
