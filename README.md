@@ -1,6 +1,6 @@
 # bulwark-news
 
-A **News** app for [Bulwark](https://github.com/bulwarkmail/webmail): your own sources, sorted by
+A **Feed** app for [Bulwark](https://github.com/bulwarkmail/webmail): your own sources, sorted by
 tags on your own server, stories told by several sources first, translated there into English,
 French or German. It sits on the **NEWS** side of
 konbi's webmail (konbi-bulwark).

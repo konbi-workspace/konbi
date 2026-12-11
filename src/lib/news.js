@@ -27,14 +27,14 @@ export function newsClient(api) {
   };
   const inTurn = (work) => new Promise((done, failed) => { waiting.push({ work, done, failed }); next(); });
 
-  async function call(method, path, body, binary = false) {
+  async function call(method, path, body, binary = false, headers = {}, whole = false) {
     if (!origin) {
       const list = await api.proxy.accounts();
       const found = (Array.isArray(list) ? list : []).find((a) => a.credentialId === CREDENTIAL);
       if (!found?.connected || !found.origin) throw new NewsError(403, 'unavailable');
       origin = String(found.origin).replace(/\/+$/, '');
     }
-    const init = { method, headers: { accept: binary ? 'image/jpeg' : 'application/json' }, responseType: binary ? 'arraybuffer' : 'text' };
+    const init = { method, headers: { accept: binary ? '*/*' : 'application/json', ...headers }, responseType: binary ? 'arraybuffer' : 'text' };
     if (body !== undefined) {
       init.headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
@@ -42,7 +42,7 @@ export function newsClient(api) {
     const res = await api.proxy.fetch(CREDENTIAL, origin + path, init);
     if (!res || res.proxyError) throw new NewsError(0, res?.proxyError ?? 'unreachable');
     const ok = res.status >= 200 && res.status < 300;
-    if (ok && binary) return res.body;
+    if ((ok || res.status === 206) && binary) return whole ? res : res.body;
     let data = null;
     try { data = JSON.parse(typeof res.body === 'string' ? res.body : new TextDecoder().decode(res.body)); } catch { data = null; }
     if (!ok || !data) throw new NewsError(res.status, data?.error ?? 'unreachable');
@@ -69,9 +69,27 @@ export function newsClient(api) {
     addSource: (url, theme, selector) => call('POST', '/sources', { url, theme, selector }),
     removeSource: (source) => call('DELETE', `/sources?${query({ feed: source.feed, page: source.page })}`),
     offer: (feed, action) => call('POST', '/offers', { feed, action }),
+    // Feed's podcasts (the shows are followed in Miniflux, the sound comes through the service).
+    podcasts: () => call('GET', '/podcasts'),
+    podcast: (id) => call('GET', `/podcast?${query({ id })}`),
+    addPodcast: (url) => call('POST', '/podcasts', { url }),
+    removePodcast: (id) => call('DELETE', `/podcasts?${query({ id })}`),
+    heard: (episode, pos, done) => call('POST', '/podcast/state', { episode, pos, done }),
+    /** A piece of an episode's sound: { bytes, total, type }. */
+    async audio(episode, from, to) {
+      const res = await call('GET', `/podcast/audio?${query({ episode })}`, undefined, true, { Range: `bytes=${from}-${to}` }, true);
+      const header = (name) => Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
+      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
+      return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || bytes.byteLength, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
+    },
+    cover(id) { return this.picture(`cover:${id}`); },
+    // Explore: the directory of sites and podcasts to follow.
+    explore: (params) => call('GET', `/explore?${query(params)}`),
+    follow: (url, kind, cat) => call('POST', '/explore/follow', { url, kind, cat }),
     picture(key) {
       if (!pictures.has(key)) {
-        pictures.set(key, inTurn(() => call('GET', `/image/${key}`, undefined, true))
+        const where = key.startsWith('cover:') ? `/podcast/cover?${query({ id: key.slice(6) })}` : `/image/${key}`;
+        pictures.set(key, inTurn(() => call('GET', where, undefined, true))
           .then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })))
           .catch(() => { pictures.delete(key); return null; }));
       }

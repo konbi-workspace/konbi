@@ -1,4 +1,4 @@
-// Settings → News: the sources as a whole (OPML, fetching now), the keys, the credits.
+// Settings → Feed: the sources as a whole (OPML, fetching now), the keys, the credits.
 import { createElement as h, useRef, useState } from 'react';
 import { Button, Section, SettingRow } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';

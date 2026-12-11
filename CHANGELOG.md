@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 (2026-12-11)
+
+- **Renamed Feed** (names shown; id, service and credential stay `news`).
+- **Podcasts**: follow shows, hear their episodes, resume where you stopped. The sound goes on in the other apps, with five small bars in the app bar (webmail konbi51). Needs news-service 1.1.0.
+- **Explore**: the directory of sites and podcasts to follow, by category, language and "readable here".
+
 ## 1.15.0 (2026-12-11)
 
 - With "no translation", an article in another language than the webmail's has a Translate button.
