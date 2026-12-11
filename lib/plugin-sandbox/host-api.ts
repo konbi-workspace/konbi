@@ -2438,7 +2438,10 @@ export async function dispatchApiCall(
       if (!isMeetingUrl(o.url, origin) || !isMeetingUrl(o.invite, origin)) throw new Error('ui.openMeeting: not a meeting address');
       const words = (o.labels ?? {}) as Record<string, unknown>;
       const word = (key: string, fallback: string) => (typeof words[key] === 'string' ? (words[key] as string).slice(0, 60) : fallback);
+      const beside = o.beside as { page?: unknown; width?: unknown } | undefined;
+      const width = Number(beside?.width);
       useMeetingStore.getState().open({
+        ...(typeof beside?.page === 'string' && width > 0 && width <= 800 ? { beside: { frame: `${plugin.id}/${beside.page.slice(0, 60)}`, width } } : {}),
         url: o.url,
         invite: o.invite,
         title: typeof o.title === 'string' ? o.title.slice(0, 120) : (plugin.name ?? 'Meeting'),

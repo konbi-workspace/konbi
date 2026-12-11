@@ -1,5 +1,6 @@
 "use client";
 
+import { workspaceOf } from "@/lib/workspaces";
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Mail, CalendarEvent, ListTodo, Users, Folder, Settings, Keyboard, Plus, Shield, LogOut, Check, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
@@ -34,9 +35,6 @@ import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
-import { WorkspaceMenu } from "@/components/layout/workspace-menu";
-import { sidesPresent, workspaceOf, workspaceOnScreen, type Workspace } from "@/lib/workspaces";
-import { useWorkspaceStore } from "@/stores/workspace-store";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
@@ -315,13 +313,11 @@ export function NavigationRail({
   const resolvedSidebarApps = useResolvedSidebarApps();
   // Pages plugins added (api.ui.setPages); listed after the built-in apps.
   const allPluginPages = usePluginPages();
-  // konbi: CORE and SECU (lib/workspaces.ts). With nothing on SECU the rail is as before.
-  const sides = sidesPresent(allPluginPages);
-  const hasSides = sides.length > 1;
-  const storedSide = useWorkspaceStore((s) => s.side);
-  const side: Workspace = hasSides && sides.includes(storedSide) ? storedSide : 'core';
-  const pluginPages = allPluginPages.filter((p) => workspaceOf(p) === side);
-  const visibleSidebarApps = side === 'core' ? resolvedSidebarApps : [];
+  // konbi: one bar for every app. Vault (a page on SECU) sits at the bottom, by Settings.
+  const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu');
+  // A phone's bar has no bottom of its own: everything scrolls together there.
+  const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu');
+  const visibleSidebarApps = resolvedSidebarApps;
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
@@ -380,45 +376,7 @@ export function NavigationRail({
     ? activeItemId === 'settings'
     : !activeAppId && pathname.startsWith("/settings");
 
-  const visibleItems = side === 'core' ? navItems.filter((item) => !item.hidden) : [];
-
-  // konbi: the side follows the screen; Settings and Admin keep the one left.
-  const screenSide = workspaceOnScreen(pathname, allPluginPages.find((p) => isPluginPageActive(pathname, p)));
-  useEffect(() => {
-    if (screenSide) useWorkspaceStore.getState().show(screenSide);
-  }, [screenSide, pathname]);
-
-  // A side opens on its first screen: Mail for CORE, its first app for the others.
-  const switchSide = (next: Workspace) => {
-    const page = allPluginPages.find((p) => workspaceOf(p) === next);
-    const href = next === 'core' ? "/" : page ? pluginPageHref(page) : null;
-    if (!href) return;
-    useWorkspaceStore.getState().show(next);
-    if (activeAppId) onCloseInlineApp?.();
-    router.push(href as never);
-  };
-
-  // Through the Settings entry's own handling: a leave guard, the host's panel, an open app.
-  const openSettings = () => {
-    let handled = false;
-    handleNavClick('settings')({ preventDefault: () => { handled = true; } } as React.MouseEvent);
-    if (!handled) router.push("/settings" as never);
-  };
-
-  const sideMenu = (className: string, iconClassName: string, caption?: boolean) => (
-    <WorkspaceMenu
-      sides={sides}
-      side={side}
-      onSwitch={switchSide}
-      onSettings={openSettings}
-      label={t("sides")}
-      settingsLabel={t("settings")}
-      active={isSettingsActive}
-      className={className}
-      iconClassName={iconClassName}
-      caption={caption}
-    />
-  );
+  const visibleItems = navItems.filter((item) => !item.hidden);
 
   // Leave the next page load's skeleton a note of what this rail shows
   // (lib/boot-skeleton/hints.ts). Only once a session is up: before that the
@@ -476,6 +434,7 @@ export function NavigationRail({
       <nav
         ref={tabBarRef}
         data-mobile-navigation=""
+        data-app-rail="horizontal"
         className={cn(
           "flex items-center bg-background border-t border-border shrink-0 pb-[calc(env(safe-area-inset-bottom)/2)]",
           mountainView && "min-h-16 border-t-0 bg-secondary shadow-[0_-1px_3px_rgb(0_0_0/0.08)]",
@@ -655,8 +614,7 @@ export function NavigationRail({
 
         </div>
 
-        {/* Settings, or the list of sides with Settings in it (konbi) */}
-        {hasSides ? sideMenu("flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]", "w-5 h-5", true) : (
+        {/* Settings */}
         <Link
           prefetch={prefetchLinks}
           href="/settings"
@@ -679,7 +637,6 @@ export function NavigationRail({
           </div>
           <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("settings")}</span>
         </Link>
-        )}
       </nav>
     );
   }
@@ -713,6 +670,7 @@ export function NavigationRail({
       })()}
 
       <nav
+        data-app-rail="vertical"
         className={cn(
           "flex flex-col flex-1 min-h-0 overflow-y-auto scroll-hidden [@media(max-height:32rem)]:flex-none [@media(max-height:32rem)]:overflow-visible",
           collapsed ? "items-center gap-1 py-3 px-1" : "gap-0.5 py-2 px-2",
@@ -720,7 +678,7 @@ export function NavigationRail({
         role="navigation"
         aria-label={t("nav_label")}
       >
-        {composeOnRail && side === 'core' && (
+        {composeOnRail && (
           <>
             <button
               type="button"
@@ -906,7 +864,7 @@ export function NavigationRail({
         })}
 
         {/* Manage apps button */}
-        {sidebarAppsEnabled && onManageApps && side === 'core' && (
+        {sidebarAppsEnabled && onManageApps && (
           <button
             onClick={onManageApps}
             className={cn(
@@ -929,7 +887,7 @@ export function NavigationRail({
       <PluginSlot name="navigation-rail-bottom" />
 
       {/* Footer: Admin + Settings + Help + Storage Quota + Sign Out + Push Status */}
-      <div className="mt-auto flex flex-col items-center gap-2 pb-3 px-1">
+      <div className="mt-auto flex flex-col items-center gap-1 pb-3 px-1">
         {(isStalwartAdmin || adminActive) && (
           <a
             href={`${getPathPrefix()}/admin`}
@@ -970,7 +928,30 @@ export function NavigationRail({
           </button>
         )}
 
-        {hasSides ? sideMenu("flex items-center justify-center w-10 h-10 rounded-md transition-colors hover:bg-muted", "w-[18px] h-[18px]") : (
+        {bottomPages.map((page) => {
+          const isActive = !activeAppId && isPluginPageActive(pathname, page);
+          const PageIcon = iconForName(page.icon) ?? Puzzle;
+          return (
+            <Link
+              prefetch={prefetchLinks}
+              key={`plugin-page:${page.pluginId}:${page.id}`}
+              href={pluginPageHref(page)}
+              onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
+              data-plugin-page-link={`${page.pluginId}/${page.id}`}
+              data-rail-bottom-page=""
+              className={cn(
+                "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
+                isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-muted",
+              )}
+              title={page.title}
+              aria-label={page.title}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <PageIcon className="w-[18px] h-[18px]" />
+            </Link>
+          );
+        })}
+
         <Link
           prefetch={prefetchLinks}
           href="/settings"
@@ -987,9 +968,6 @@ export function NavigationRail({
         >
           <Settings className="w-[18px] h-[18px]" />
         </Link>
-        )}
-
-        <div className="w-8 border-t" style={{ borderColor: 'rgba(128, 128, 128, 0.3)' }} />
 
         {onShowShortcuts && (
           <button

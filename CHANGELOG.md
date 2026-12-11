@@ -1,5 +1,16 @@
 # Changelog
 
+## konbi49
+
+- One bar for every app: the CORE / SECU / NEWS / TALK switch is gone and Settings is back.
+  Vault sits at the bottom, by Settings and the keyboard shortcuts, evenly spaced.
+- A meeting opened from a chat covers the conversation only: the list stays.
+
+## konbi48
+
+- TALK's meetings fill the app's content area, with the rail and top bar still in reach,
+  instead of covering the whole app. Going to another page moves the meeting to a corner.
+
 ## konbi47
 
 - TALK's meetings: a window over the app for the meeting server named in `MEET_URL`

@@ -947,7 +947,7 @@ function buildCoreApi(manifest: PluginManifest) {
       openExternalUrl: (url: string, target?: string) =>
         callApi('ui.openExternalUrl', [url, target]) as Promise<void>,
       /** konbi: opens a meeting of the operator's meeting server in the webmail's window. */
-      openMeeting: (meeting: { url: string; invite: string; title?: string; labels?: Record<string, string> }) =>
+      openMeeting: (meeting: { url: string; invite: string; title?: string; labels?: Record<string, string>; beside?: { page: string; width: number } }) =>
         callApi('ui.openMeeting', [meeting]) as Promise<void>,
       /**
        * Print a page the plugin made, such as a document drawn from data:

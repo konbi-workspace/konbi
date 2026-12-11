@@ -7,6 +7,8 @@ export interface Meeting {
   /** The address to give others. */
   invite: string;
   title: string;
+  /** A plugin page with a list of this width: the meeting leaves it in sight. */
+  beside?: { frame: string; width: number };
   /** The words of the window's buttons, from the plugin that opened it. */
   labels: { copy: string; copied: string; minimize: string; expand: string; leave: string };
 }
