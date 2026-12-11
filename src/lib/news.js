@@ -63,7 +63,7 @@ export function newsClient(api) {
     exportSources: () => call('GET', '/opml'),
     importSources: (opml) => call('POST', '/opml', { opml }),
     sources: () => call('GET', '/sources'),
-    article: (url, original) => call('GET', `/article?${query({ url, original: original ? '1' : null })}`),
+    article: (url, original, translate) => call('GET', `/article?${query({ url, original: original ? '1' : null, translate: translate ? '1' : null })}`),
     addTag: (name) => call('POST', '/tags', { name }),
     removeTag: (name) => call('DELETE', `/tags?${query({ name })}`),
     addSource: (url, theme, selector) => call('POST', '/sources', { url, theme, selector }),

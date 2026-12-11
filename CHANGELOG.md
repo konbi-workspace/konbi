@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0 (2026-12-11)
+
+- With "no translation", an article in another language than the webmail's has a Translate button.
+
 ## 1.14.0 (2026-12-11)
 
 - Japanese among the reading languages, with translation (server).

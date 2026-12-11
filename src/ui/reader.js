@@ -45,11 +45,13 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
   const [found, setFound] = useState({});
   const [original, setOriginal] = useState(null);     // the article asked as written
   const asWritten = original === url;
-  const key = `${url} ${language} ${asWritten}`;
+  const [wanted, setWanted] = useState(null);         // the article asked translated, when none is by itself
+  const translate = wanted === url;
+  const key = `${url} ${language} ${asWritten} ${translate}`;
   useEffect(() => {
     if (!url) return undefined;
     let live = true;
-    void client.article(url, asWritten).then((article) => { if (live) setFound({ key, article }); }, () => { if (live) setFound({ key, failed: true }); });
+    void client.article(url, asWritten, translate).then((article) => { if (live) setFound({ key, article }); }, () => { if (live) setFound({ key, failed: true }); });
     return () => { live = false; };
   }, [client, key]);
   if (!url) return h(EmptyState, { icon: 'rss', title: t('pane.nothing'), description: t('pane.hint') });
@@ -74,7 +76,7 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
               ` · ${when(article.at, locale)}`, article.theme ? ` · ${article.theme}` : ''),
             article.from ? h('div', { 'data-testid': 'translated', style: { ...muted, display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 } },
               h('span', null, t(article.original ? `language.in.${article.from}` : `language.from.${article.from}`)),
-              h(Button, { variant: 'secondary', size: 'sm', onClick: () => setOriginal(article.original ? null : url) }, t(article.original ? 'language.translate' : 'language.seeOriginal'))) : null,
+              h(Button, { variant: 'secondary', size: 'sm', onClick: () => { setOriginal(article.original ? null : url); setWanted(article.original ? url : null); } }, t(article.original ? 'language.translate' : 'language.seeOriginal'))) : null,
             article.whole ? null : h(Alert, { tone: 'info' }, t('pane.summary')),
             h(Body, { api, client, blocks: article.blocks }),
             article.whole ? null : h('div', null, site))),
