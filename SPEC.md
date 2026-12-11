@@ -1111,3 +1111,16 @@ Asked by lip: "fais défiler seulement les images, et plus fluide? cache?". Refi
 - Checked by `test/browse.test.mjs`, `test/image-urls.test.mjs` and `test/drive-app.test.mjs`;
   **the speed is not measured in a browser** (jsdom decodes nothing).
 
+### F38 A song's info (0.67.0)
+
+Under an MP3's player, **Edit info** opens a form: title, artist, album, album artist, year, track number, genre, cover (JPEG or PNG, 5 MB at most; add, replace, remove).
+
+- The file is read again when the form opens, and saved only if it hasn't changed since. The next song doesn't start while the form is open.
+- Only what was changed is rewritten (ID3v2.2, 2.3, 2.4; a file without a tag gets 2.3). Other frames are copied byte for byte; the sound is not touched. An ID3v1 tag at the end follows the new values.
+- A tag that can't be read whole is refused, never rewritten with something missing.
+- Limits: MP3 only, one file at a time, files up to the upload limit (100 MB).
+
+### F39 Continuous playback (0.67.0)
+
+While a song plays, the next two songs of the folder and the one before are fetched, one after the other (files up to 32 MB; a few are kept in memory). At the end of a song the next one starts at once. The same player goes from song to song, in the pane and in the full view. This is not gapless playback: a very short silence between two tracks can remain.
+

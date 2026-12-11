@@ -6,14 +6,18 @@
 // Going through files with the arrow keys does not start each one (F36). Under a song: its cover when the file
 // holds one, and bars that follow the sound (Web Audio, no library; SPEC F35).
 
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
-import { FileIcon } from '@plugin-host/ui';
+import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, FileIcon } from '@plugin-host/ui';
+import { CACHE_EACH } from '../lib/cache.js';
 import { coverBlob } from '../lib/cover.js';
+import { imageKey as songKey } from '../lib/image-urls.js';
+import { keepSong, peekSong } from '../lib/song-urls.js';
 import { parentPath } from '../lib/paths.js';
 import { previewKind } from '../lib/preview.js';
 import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { sortList } from '../lib/sort.js';
 import { useSort } from './use-sort.js';
+import { canEditTags, TagEditor } from './tag-editor.js';
 
 // Arrow keys go through the files; the one that comes up is not started (a click, Enter or a
 // chosen song starts it). The last arrow key's moment is kept to tell the two apart.
@@ -65,14 +69,14 @@ function useLockScreen({ name, folder, cover, media, previous, next }) {
 let toPlay = null;                                      // the song chosen to play once it is open
 
 /** `inPane`: beside the list, where another song is selected rather than opened full size. */
-export function MediaView({ api, client, path, kind, url, name, bytes = null, inPane = false, onFail }) {
+export function MediaView({ api, client, path, kind, url, name, bytes = null, inPane = false, onFail, onChanged }) {
   // The frame can't download by itself (the file's actions can), and offers full screen
   // only where the webmail lets it.
   const controlsList = typeof document !== 'undefined' && document.fullscreenEnabled ? 'nodownload' : 'nodownload nofullscreen';
   const [auto] = useState(() => !afterArrow());              // not when the arrow keys brought it up
   const player = { src: url, controls: true, controlsList, preload: 'metadata', autoPlay: auto, 'aria-label': name, 'data-testid': `drive-${kind}`, onError: onFail };
   if (kind === 'video') return h(VideoView, { name, folder: parentPath(path), player });
-  return h(SongView, { api, client, path, name, player, bytes, inPane });
+  return h(SongView, { api, client, path, name, url, player: { ...player, src: undefined, autoPlay: undefined }, bytes, inPane, onChanged });
 }
 
 function VideoView({ name, folder, player }) {
@@ -176,24 +180,53 @@ function Bars({ audio }) {
   return h('canvas', { ref: canvas, 'data-testid': 'drive-bars', 'aria-hidden': 'true', style: { width: '100%', maxWidth: 520, height: 56, color: 'var(--color-primary)' } });
 }
 
-function SongView({ api, client, path, name, player, bytes, inPane }) {
+/** The next two songs and the one before are fetched, one after the other, while this one plays (F39). */
+function useSongsAhead(client, songs, at) {
+  useEffect(() => {
+    if (at < 0) return undefined;
+    let live = true;
+    (async () => {
+      for (const song of [songs[at + 1], songs[at + 2], songs[at - 1]]) {
+        if (!live || !song || song.size > CACHE_EACH || peekSong(songKey(song))) continue;
+        try { const got = await client.read(song); if (live) keepSong(songKey(song), song, got); } catch { /* it is fetched when its turn comes */ }
+      }
+    })();
+    return () => { live = false; };
+  }, [client, songs, at]);
+}
+
+// One player from song to song: only its address changes, so nothing is rebuilt between two
+// songs and a phone keeps letting it play.
+function SongView({ api, client, path, name, url, player, bytes, inPane, onChanged }) {
   const songs = useSongs(api, client, path);
   const audio = useRef(null);
   const current = useRef(null);
-  const cover = useCover(bytes);
-  useEffect(() => {
+  const [edited, setEdited] = useState(null);           // {path, bytes}: the file as saved from the form
+  const cover = useCover(edited?.path === path ? edited.bytes : bytes);
+  const [editingPath, setEditing] = useState(null);     // the song whose info is being edited (F38)
+  const editing = editingPath === path;
+  useLayoutEffect(() => {
+    const el = audio.current;
+    if (!el) return;
     const wanted = toPlay === path;
     toPlay = null;
+    // Already there when it was started from the song before.
+    if (el.getAttribute('src') !== url) { el.autoplay = wanted || !afterArrow(); el.src = url; }
     // A browser may still refuse: the player's own button is there.
-    if (wanted) audio.current?.play()?.catch?.(() => {});
-  }, []);
-  useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }); }, [songs]);
+    if (wanted && el.paused) el.play()?.catch?.(() => {});
+  }, [url]);
+  useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }); }, [songs, path]);
+  const at = songs.findIndex((e) => e.path === path);
+  useSongsAhead(client, songs, at);
   const play = (song) => {
     if (song.path === path) { audio.current?.play()?.catch?.(() => {}); return; }
     toPlay = song.path;
+    // Fetched ahead: it starts at once, and the page follows.
+    const ready = peekSong(songKey(song));
+    const el = audio.current;
+    if (ready && el) { el.autoplay = true; el.src = ready.url; el.setAttribute('aria-label', song.name); el.play()?.catch?.(() => {}); }
     void openRoute(api, (inPane ? pagePath : viewPath)(song.path));
   };
-  const at = songs.findIndex((e) => e.path === path);
   const next = () => { const song = songs[at + 1]; if (song) play(song); };
   const previous = () => { const song = at > 0 ? songs[at - 1] : null; if (song) play(song); };
   useSpaceKey(audio);
@@ -201,14 +234,16 @@ function SongView({ api, client, path, name, player, bytes, inPane }) {
     previous: at > 0 ? previous : null, next: at >= 0 && at < songs.length - 1 ? next : null });
 
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h('div', { style: { flex: songs.length > 1 ? 'none' : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20, textAlign: 'center' } },
+    h('div', { style: { flex: songs.length > 1 || editing ? 'none' : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20, textAlign: 'center' } },
       cover
         ? h('img', { src: cover, alt: '', 'data-testid': 'drive-cover', style: { width: 'min(220px, 50vw)', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.28)' } })
         : h(FileIcon, { name, size: 'lg' }),
       h('div', { style: { overflowWrap: 'anywhere', maxWidth: 520 } }, name),
       h(Bars, { audio }),
-      h('audio', { ...player, ref: audio, onEnded: next, style: { width: '100%', maxWidth: 520 } })),
-    songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
+      h('audio', { ...player, ref: audio, onEnded: editing ? undefined : next, style: { width: '100%', maxWidth: 520 } }),   // the next song waits for the form
+      !editing && canEditTags(name) ? h(Button, { variant: 'secondary', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null),
+    editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); setEditing(null); onChanged?.(); } })
+    : songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
       songs.map((song) => {
         const on = song.path === path;
         return h('li', { key: song.path, ref: on ? current : null },

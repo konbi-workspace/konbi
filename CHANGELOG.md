@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.67.0 (2026-12-11)
+
+- **Continuous playback** (lip): while a song plays, the next two and the one before are fetched. The next one starts at once, in the same player, which is no longer rebuilt between songs.
+- **Edit a song's info** (lip): "Edit info" under an MP3 changes its title, artist, album, album artist, year, track number, genre and cover. What isn't changed is kept byte for byte, and the sound isn't touched.
+
 ## 0.65.0 (2026-12-08)
 
 - **Going through pictures** (lip): in the full view, previous / next and the ← → keys move between the folder's pictures only (no more stopping on a PDF or a zip). **Smoother:** the next two pictures and the one before are fetched and decoded ahead, and their addresses are kept, so a warmed picture shows at once with no "loading" flash.
