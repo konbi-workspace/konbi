@@ -17,8 +17,8 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
   followed and suggested sources per category, remove categories.
 - Read: opening an article marks it; "m" and "mark all". Remembered by the server. Only unread articles are listed unless read ones
   are asked for; those read during a visit stay until the next (another category, Sources, "r").
-- Reading language (foot of the left menu): automatic (the webmail's), English, Français, Deutsch,
-  or no translation; kept per person on the server. Titles written in another of the three are
+- Reading language (foot of the left menu): automatic (the webmail's), English, Français, Deutsch, 日本語,
+  or no translation; kept per person on the server. Titles written in another of the four are
   translated behind (the title's tooltip has the original), articles when opened, with "See the
   original". A translated block loses its inline links and bold; code is left as is; past 30,000
   characters an article stays as written. Other languages and category names are not translated.

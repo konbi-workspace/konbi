@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "News",
-  "version": "1.13.2",
+  "version": "1.14.0",
   "author": "konbi",
   "description": "News: your own sources, sorted on your server by a small model, inside Bulwark.",
   "type": "ui-extension",
@@ -154,9 +154,11 @@
       "language.from.en": "Translated from English",
       "language.from.fr": "Translated from French",
       "language.from.de": "Translated from German",
+      "language.from.ja": "Translated from Japanese",
       "language.in.en": "Original, in English",
       "language.in.fr": "Original, in French",
-      "language.in.de": "Original, in German"
+      "language.in.de": "Original, in German",
+      "language.in.ja": "Original, in Japanese"
     },
     "fr": {
       "page.title": "News",
@@ -287,9 +289,11 @@
       "language.from.en": "Traduit de l'anglais",
       "language.from.fr": "Traduit du français",
       "language.from.de": "Traduit de l'allemand",
+      "language.from.ja": "Traduit du japonais",
       "language.in.en": "Original, en anglais",
       "language.in.fr": "Original, en français",
-      "language.in.de": "Original, en allemand"
+      "language.in.de": "Original, en allemand",
+      "language.in.ja": "Original, en japonais"
     },
     "de": {
       "page.title": "News",
@@ -420,9 +424,11 @@
       "language.from.en": "Aus dem Englischen übersetzt",
       "language.from.fr": "Aus dem Französischen übersetzt",
       "language.from.de": "Aus dem Deutschen übersetzt",
+      "language.from.ja": "Aus dem Japanischen übersetzt",
       "language.in.en": "Original auf Englisch",
       "language.in.fr": "Original auf Französisch",
-      "language.in.de": "Original auf Deutsch"
+      "language.in.de": "Original auf Deutsch",
+      "language.in.ja": "Original auf Japanisch"
     }
   }
 }

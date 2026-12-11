@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 (2026-12-11)
+
+- Japanese among the reading languages, with translation (server).
+
 ## 1.13.2 (2026-12-11)
 
 - Same as 1.12.1: the trial of a directory of sites was dropped.

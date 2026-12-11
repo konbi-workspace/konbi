@@ -103,7 +103,7 @@ describe('the page', () => {
     await show(api);
     const box = holder.querySelector('[data-testid=language]');
     await act(async () => { box.querySelector('[aria-haspopup=listbox]').click(); });
-    expect([...box.querySelectorAll('[role=option]')].map((o) => o.querySelector('svg')?.getAttribute('data-lang') ?? null)).toEqual(['fr', 'en', 'fr', 'de', null]);
+    expect([...box.querySelectorAll('[role=option]')].map((o) => o.querySelector('svg')?.getAttribute('data-lang') ?? null)).toEqual(['fr', 'en', 'fr', 'de', 'ja', null]);
     await act(async () => { box.querySelector('[data-value=de]').click(); });
     expect(box.querySelector('[role=listbox]')).toBeNull();
     expect(calls.find((c) => c[0] === 'POST')).toEqual(['POST', '/language', { choice: 'de', ui: 'fr' }]);

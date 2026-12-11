@@ -6,7 +6,7 @@ import { Flag } from './flags.js';
 import { line, plain } from './common.js';
 
 // Languages are named in themselves.
-const NAMES = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch']];
+const NAMES = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['ja', '日本語']];
 
 const row = { ...plain, display: 'flex', alignItems: 'center', gap: 4, width: '100%', boxSizing: 'border-box', fontSize: 14, color: 'var(--color-foreground)' };
 
