@@ -1,11 +1,11 @@
 #!/bin/sh
 # Order of the plugin pages in Bulwark's app bar (lip, 2026-11-27): after the built-in apps,
-# Drive, Photos (Vault is alone on SECU's side). Bulwark lists pages in its plugin registry's order;
+# Drive, Photos, News, Chat; Vault sits at the bottom of the bar. Bulwark lists pages in its plugin registry's order;
 # an update keeps a plugin's place, so run this once after installing a new plugin.
-# Usage: scripts/order-plugins.sh [ids...]   (default: drive photos)
+# Usage: scripts/order-plugins.sh [ids...]   (default: drive photos news chat vault)
 set -e
 cd "$(dirname "$0")/.."
-ORDER="${*:-drive photos vault vpn backup news chat}"
+ORDER="${*:-drive photos news chat vault vpn backup}"
 docker compose exec -T -e ORDER="$ORDER" bulwark node -e '
 const fs = require("fs"); const f = "/app/data/admin/plugins/registry.json";
 const r = JSON.parse(fs.readFileSync(f, "utf8")); const want = process.env.ORDER.split(/\s+/);
