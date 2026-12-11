@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (2026-12-11)
+
+- Vault's settings show what to type in a Bitwarden app (server address, email), where the server lets those apps in.
+
+## 1.2.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 1.1.0 (2026-12-10)
 
 - Vault is the first screen of the webmail's SECU side (konbi-bulwark's CORE / SECU list). On a
