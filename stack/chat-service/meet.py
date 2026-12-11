@@ -44,6 +44,9 @@ def join(person, request):
     if not isinstance(request, dict): raise Error("bad request", 400)
     if request.get("about"): return {"url": URL}
     if request.get("history"): return {"meetings": history(person.uid)}
+    if request.get("forget"):
+        forget(person.uid, str(request["forget"]))
+        return {"meetings": history(person.uid)}
     room = room_of(request)
     keep(person.uid, room, str(request.get("title") or "")[:120])
     answer = {"room": room, "invite": f"{URL}/{room}"}
@@ -52,6 +55,12 @@ def join(person, request):
 
 def history(uid):
     return [{**m, "invite": f"{URL}/{m['room']}"} for m in accounts.read().get("meetings", {}).get(uid, [])]
+
+def forget(uid, room):
+    """Off the person's list only: the link goes on working."""
+    with accounts.change() as state:
+        mine = state.setdefault("meetings", {}).get(uid, [])
+        state["meetings"][uid] = [m for m in mine if m["room"] != room]
 
 def keep(uid, room, title, now=None):
     """Newest first, each meeting once, under the title it was first given."""

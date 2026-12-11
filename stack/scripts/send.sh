@@ -9,7 +9,7 @@ set -eu
 host=$1
 cd "$(dirname "$0")/.."
 # What a server runs: no tests, no sources of images, nothing of the dev server.
-FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat"
+FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet"
 
 plugins=
 for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto; do
@@ -56,7 +56,7 @@ PRUNE
 
 echo "sending the configuration ($(git rev-parse --short HEAD)) and the plugins"
 # These folders hold nothing of the server's own: emptied, so that removed files go too.
-ssh "$host" 'mkdir -p konbi/stack/plugins konbi/stack/extra && cd konbi/stack && rm -rf authelia caddy edentext icons scripts signin stalwart plugins/*.zip'
+ssh "$host" 'mkdir -p konbi/stack/plugins konbi/stack/extra && cd konbi/stack && rm -rf authelia caddy edentext icons meet scripts signin stalwart plugins/*.zip'
 git archive HEAD -- $FILES | ssh "$host" 'tar -x -C konbi/stack'
 scp -q $plugins "$host:konbi/stack/plugins/"
 echo "sent. On the server: cd konbi/stack && ./scripts/up.sh"

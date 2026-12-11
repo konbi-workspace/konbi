@@ -644,7 +644,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.3.0
+    image: konbi-chat-service:0.4.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -706,6 +706,7 @@ services:
       XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
     volumes:
       - meet-web-config:/config
+      - ./meet/custom-interface_config.js:/config/custom-interface_config.js:ro
       - meet-web-storage:/storage
     depends_on: [meet-prosody]
     mem_limit: 256m
