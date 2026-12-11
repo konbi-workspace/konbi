@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 0.8.0 (2026-12-04)
 
 - **The invitation is sent by itself** to the person's outside address (and again with "Resend the invitation"); replies come to you. The mail is in your webmail's language (English, French, German); the page behind the link, and the "forgot my password" mail, follow the reader's browser. The link is only shown when the mail couldn't be sent, to send it yourself. Needs konbi's stack with its `no-reply` account.
