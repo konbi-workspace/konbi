@@ -555,6 +555,13 @@ export function NavigationRail({
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
                 <PageIcon className="w-5 h-5" />
+                {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (unreadCountStyle === 'dot' ? (
+                  <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
+                ) : (
+                  <span aria-hidden="true" data-testid="rail-plugin-badge" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
+                    {page.badge! > 99 ? "99+" : page.badge}
+                  </span>
+                ))}
                 {isActive && !mountainView && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
@@ -825,6 +832,9 @@ export function NavigationRail({
             >
               <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
               {!collapsed && <span className="truncate">{page.title}</span>}
+              {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (collapsed
+                ? <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute top-1 end-1 w-2 h-2 rounded-full bg-red-500" />
+                : <span data-testid="rail-plugin-badge" className="ms-auto text-xs font-semibold text-primary">{page.badge! > 99 ? "99+" : page.badge}</span>)}
             </Link>
           );
         })}
