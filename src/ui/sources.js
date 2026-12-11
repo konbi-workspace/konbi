@@ -43,7 +43,7 @@ export function Sources({ api, client, data, busy, onAdd, onRemove, onOffer, onR
   const offer = (o) => h('div', { key: o.feed, style: { ...row, background: 'var(--color-muted)', paddingInline: 8 } },
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', null, h(Flag, { lang: o.lang, locale }), h('strong', null, o.host), h('span', { style: muted }, ` ${t('offer.tag')}`)),
-      h('div', { style: muted }, `${t('offer.share', { share: o.share })} · ${o.by.length ? t('offer.cited', { by: o.by.join(', ') }) : t('offer.picked')}`),
+      h('div', { style: muted }, `${t('offer.share', { share: o.share })} · ${o.blog ? t('offer.blog') : o.by.length ? t('offer.cited', { by: o.by.join(', ') }) : t('offer.picked')}`),
       h('div', { style: muted }, o.titles.join(' | '))),
     h(Button, { variant: 'secondary', size: 'sm', onClick: () => onOffer(o, 'add') }, t('offer.add')),
     h(Button, { variant: 'ghost', size: 'sm', onClick: () => onOffer(o, 'ignore') }, t('offer.ignore')));

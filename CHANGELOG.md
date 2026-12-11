@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.11.1 (2026-12-11)
+
+- For a category that is a country, a region or a town, blogs about it are suggested too.
+
+## 1.10.1 (2026-12-11)
+
+- The front page tried in 1.10.0 is gone: the pane is as in 1.9.0.
+
+## 1.9.0 (2026-12-11)
+
+- A source whose articles can only be read as excerpts is refused when added, and removed if
+  already followed. Menus and banners before an article and after it go, on any site.
+
 ## 1.8.2 (2026-12-11)
 
 - The reading language's list shows the flags.

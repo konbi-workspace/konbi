@@ -22,9 +22,15 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
   translated behind (the title's tooltip has the original), articles when opened, with "See the
   original". A translated block loses its inline links and bold; code is left as is; past 30,000
   characters an article stays as written. Other languages and category names are not translated.
+- A category that is a country, a region or a town (OpenStreetMap says so) also gets blogs about
+  it, found in the directories of Feedly and WordPress.com: only the place's name leaves.
 - A small drawn flag shows the language of each article and source, of each suggestion and of the
   language read in (fr, en, de, es, it, pt, nl, ja). Suggestions come from sites in these
   languages, taken in turn, so that one language does not fill the list.
+- A source whose articles can mostly (more than half of the last six) not be read whole here
+  (under 800 characters) is refused when added, suggested no more, and removed if followed.
+- What frames an article goes, on any site: short lines that are no sentence before the first
+  paragraph and after the last, and lines that other articles of the same site have too.
 - Keys: j/k or arrows, Enter, Esc, Space, v, m, Shift+A, u, r, ?. Never while typing.
   The list goes round, and a row below the view goes to its top, one above to its bottom.
 - A source's Miniflux settings open under it. Settings → News: OPML import and export, fetch now,
