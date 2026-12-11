@@ -349,6 +349,20 @@ def _call(method, body, token):
     if status != 200: raise Error(f"{method.split('/')[-1]}: {status} {d.get('message')}")
     return d
 
+def order_rooms():
+    """The starting rooms at the top of the menu, in ROOMS' order. Once."""
+    if read().get("roomsOrdered") or len(read().get("rooms", [])) < len(ROOMS): return
+    token = _service_token()
+    groups = _call("admin.v1.AdminRoomLayoutService/ListRoomGroups", {}, token).get("groups") or []
+    for group in groups:
+        ids = {i["room"]["name"]: i["room"]["id"] for i in group.get("items") or [] if "room" in i}
+        names = [r[0] for r in ROOMS if r[0] in ids]
+        for name, following in reversed(list(zip(names, names[1:]))):      # each before the next, last first
+            _call("admin.v1.AdminRoomLayoutService/MoveSidebarItem",
+                  {"item": {"roomId": ids[name]}, "groupId": group["id"], "before": {"roomId": ids[following]}}, token)
+    with change() as state: state["roomsOrdered"] = True
+    log("chat: rooms in order")
+
 def set_rooms():
     done = read().get("rooms", [])
     missing = [r for r in ROOMS if r[0] not in done]
@@ -382,7 +396,7 @@ def sync_once():
     if not everyone: return                               # directory trouble: change nothing
     try: set_defaults()
     except Exception as e: log(f"chat defaults: {e}")                              # tried again next time
-    try: set_rooms()
+    try: set_rooms(); order_rooms()
     except Exception as e: log(f"chat rooms: {e}")
     known = {}
     if PROVIDER:
