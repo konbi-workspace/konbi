@@ -1,7 +1,7 @@
 {
   "id": "vpn",
   "name": "VPN",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "konbi",
   "description": "VPN: browse through your konbi server, with ad blocking. Each person's WireGuard devices, inside Bulwark.",
   "type": "ui-extension",
