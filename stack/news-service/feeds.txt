@@ -10,7 +10,6 @@ https://www.lemondeinformatique.fr/rss.xml Tech et numérique
 https://www.clubic.com/feed/rss Tech et numérique
 https://www.gamekult.com/feed.xml Jeux vidéo
 https://www.actugaming.net/feed/ Jeux vidéo
-https://www.jeuxvideo.com/rss/rss.xml Jeux vidéo
 https://nofrag.com/feed/ Jeux vidéo
 https://www.nintendo-town.fr/feed/ Jeux vidéo
 https://selfh.st/rss/ Auto-hébergement

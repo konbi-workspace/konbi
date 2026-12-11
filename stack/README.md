@@ -482,7 +482,8 @@ The webmail's third side: each person's own sources, sorted by tags (`bulwark-ne
   for sites without one. Miniflux and RSS-Bridge sit on a network that holds nothing else of the
   stack but `news-service`.
 - Leaves the server: the pages of the sources and of the sites they link to, and, for a tag a
-  person adds, its word to Bing News. Pictures are fetched by the server, not by the browser.
+  person adds, its word to Bing News. For a category, its word to OpenStreetMap (is it a place?)
+  and, for a place, its names to the feed searches of Feedly and WordPress.com. Pictures are fetched by the server, not by the browser.
 - Translation (English, French, German): titles and opened articles, into the reading language
   chosen in the app (by default the webmail's), by OPUS-MT models in the image. Nothing leaves the
   server for it.

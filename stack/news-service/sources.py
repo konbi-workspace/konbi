@@ -1,5 +1,5 @@
 """Looking at a site: safe fetching, its feed or else its articles, and whether it asks to pay."""
-import hashlib, html, ipaddress, re, socket, time, urllib.parse, urllib.request
+import hashlib, html, ipaddress, json, re, socket, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -179,3 +179,43 @@ def read_site(url, known, limit=20):
 
 def key(url):
     return "p" + hashlib.sha1(url.encode()).hexdigest()[:16]
+
+
+# --- the blogs about a place ---
+
+# What OpenStreetMap calls a country, a region or a town.
+WIDE = "continent country state region province county island archipelago".split()
+PLACES = [*WIDE, "city", "town", "municipality"]
+
+
+def asked(url, **query):
+    return json.loads(fetch(url + "?" + urllib.parse.urlencode(query))[0])
+
+
+def place(word):
+    """The names of a country, a region or a town of some note, in a few languages, or None when
+    the word isn't one. Asked from OpenStreetMap: the word is what leaves the server."""
+    for found in asked("https://nominatim.openstreetmap.org/search", q=word, format="jsonv2", limit=3, namedetails=1, **{"accept-language": "fr"}):
+        names = found.get("namedetails") or {}
+        # a hamlet or a shop often has the name of a thing: only places of some note count
+        if found.get("addresstype") not in PLACES or found.get("importance", 0) < 0.5: continue
+        if word.casefold() not in {str(x).casefold() for x in (found.get("name"), *names.values())}: continue
+        # a town's other names are often common words ("Lion" for Lyon): the word alone then
+        others = ("name", "name:en", "name:de", "name:es") if found["addresstype"] in WIDE else ()
+        return list(dict.fromkeys([word, *(names[k] for k in others if names.get(k))]))
+    return None
+
+
+def blogs(names):
+    """Addresses of feeds and sites that two directories give for blogs about a place."""
+    english = names[1] if len(names) > 1 else names[0]
+    queries = list(dict.fromkeys([f"blog {names[0]}", f"{english} blog"]))
+    found = []
+    for q in queries:
+        try: found.append([r.get("website") or r.get("feedId", "")[5:] for r in asked("https://cloud.feedly.com/v3/search/feeds", query=q, count=20)["results"]])
+        except Exception as e: print("blogs not searched", "feedly", type(e).__name__, flush=True)
+        try: found.append([r.get("URL") for r in asked("https://public-api.wordpress.com/rest/v1.1/read/feed", q=q, number=10)["feeds"]])
+        except Exception as e: print("blogs not searched", "wordpress", type(e).__name__, flush=True)
+    # one of each answer in turn, each address once
+    turns = (a[i] for i in range(max(map(len, found), default=0)) for a in found if i < len(a))
+    return list(dict.fromkeys(u for u in turns if u and u.startswith(("http://", "https://"))))

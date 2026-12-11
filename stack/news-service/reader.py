@@ -1,5 +1,5 @@
 """One person's news: their sources (in their own Miniflux account), tags, sorting and suggestions."""
-import base64, html, json, math, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, html, json, math, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -21,6 +21,10 @@ SAME_STORY = 0.74        # cosine above which two articles tell the same story
 SAME_TITLE = 0.55        # and their titles must be close too: long texts on one broad subject look alike
 ON_THEME = 0.42          # cosine above which an article is about a theme
 MAX_TAGS, MAX_SOURCES = 40, 150
+WHOLE = 800              # characters from which an article is taken as whole, not an excerpt
+SAMPLE = 6               # articles of a source looked at to tell whether it can be read here
+FRAME = 2                # a line also found in this many other articles of its site is the site's
+SEEN = 8                 # articles of a site whose lines are remembered
 MAX_DONE = 20000         # articles remembered as read
 MAX_TRANSLATED = 30000   # characters of an article that are translated: the answer must come in time
 # What of a source's settings in Miniflux a person may change, with the longest value taken.
@@ -39,6 +43,8 @@ class Shared:
     """What is the same for everyone: facts about articles, computed once."""
     def __init__(self, folder):
         self.paid = Store(os.path.join(folder, "paid.json"), (("paid", {}),))
+        self.whole = Store(os.path.join(folder, "whole.json"), (("whole", {}), ("lines", {})))
+        self.places = Store(os.path.join(folder, "places.json"), (("places", {}),))
         self.vectors, self.title_vectors, self.links = {}, {}, {}      # by article address
         self.translator = translation.Translator(translation.Models(os.environ.get("MT_DIR", "/mt")))
 
@@ -56,6 +62,41 @@ class Shared:
                 while len(d["paid"]) > 30000: d["paid"].pop(next(iter(d["paid"])))
             self.paid.update(change)
         return len(found)
+
+    def seen(self, url, blocks):
+        """Remember an article's lines, by site."""
+        host, found = host_of(url), sorted({line_key(b) for b in blocks if framing(b)})
+        def change(d):
+            site = d["lines"].setdefault(host, {})
+            site.pop(url, None); site[url] = found
+            while len(site) > SEEN: site.pop(next(iter(site)))
+        self.whole.update(change)
+
+    def unframe(self, url, blocks):
+        """Without the lines that other articles of the same site have too."""
+        others = [set(v) for u, v in self.whole.data["lines"].get(host_of(url), {}).items() if u != url]
+        return [b for b in blocks if not (framing(b) and sum(line_key(b) in o for o in others) >= FRAME)]
+
+    def knows(self, url):
+        return url in self.whole.data["whole"] and url in self.whole.data["lines"].get(host_of(url), {})
+
+    def place(self, word):
+        """sources.place, asked once; None also when it can't be asked now."""
+        known = self.places.data["places"]
+        if word not in known:
+            try: names = sources.place(word)
+            except Exception as e:
+                print("place not asked", type(e).__name__, flush=True)
+                return None
+            self.places.update(lambda d: d["places"].__setitem__(word, names))
+            time.sleep(1)                    # OpenStreetMap asks for no more than one a second
+        return self.places.data["places"][word]
+
+    def keep_whole(self, url, whole):
+        def change(d):
+            d["whole"][url] = whole
+            while len(d["whole"]) > 30000: d["whole"].pop(next(iter(d["whole"])))
+        self.whole.update(change)
 
     def is_paid(self, url):
         return bool(self.paid.data["paid"].get(url))
@@ -225,8 +266,11 @@ class Reader:
         if bridge.ours(feed) and len(items) < enough: return None
         share, read = sources.paid_share([i[3] for i in items if i[3].startswith("http")])
         if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
-        try: self.miniflux("POST", "/v1/feeds", {"feed_url": feed, "category_id": self.category(theme)})
+        try: made = self.miniflux("POST", "/v1/feeds", {"feed_url": feed, "category_id": self.category(theme)})
         except Exception: return {"result": "refused"}
+        if excerpts(self.readable(self.newest(made["feed_id"]))):
+            self.miniflux("DELETE", f"/v1/feeds/{made['feed_id']}")
+            return {"result": "excerpt"}
         self.store.update(lambda s: feed in s["removed"] and s["removed"].remove(feed))
         return {"result": "added", "share": round(share * 100), "checked": bool(read)}
 
@@ -259,6 +303,7 @@ class Reader:
         if len(found) < 3: return {"result": "nothing"}
         share = sum(a["paid"] for a in found.values()) / len(found)
         if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
+        if excerpts(self.readable([(a["url"], None, a["title"]) for a in list(found.values())[:SAMPLE]])): return {"result": "excerpt"}
         try:
             made = bridge.css(url, pattern=bridge.pattern_of(list(found)), content=bridge.content_of(sources.text_of(next(iter(found)))[0]))
             said = self.follow(made, theme, 3)
@@ -357,18 +402,30 @@ class Reader:
             self.pending -= 1
 
     def vet(self):
-        """A source that is mostly paid goes."""
+        """A source that is mostly paid goes, and one whose articles can't be read here. How many."""
+        gone = 0
         for f in self.miniflux("GET", "/v1/feeds"):
             url = f["feed_url"]
-            if url.startswith(SEARCH): continue
+            if url.startswith(SEARCH) or f.get("disabled"): continue
             entries = self.miniflux("GET", f"/v1/feeds/{f['id']}/entries?limit=10&order=published_at&direction=desc")["entries"]
             read = [self.shared.paid.data["paid"].get(e["url"]) for e in entries]
             read = [r for r in read if r is not None]
-            mostly = len(read) >= 4 and sum(read) / len(read) >= sources.PAID
-            if mostly or sources.known_paid(f["site_url"]) or sources.known_paid(url):
+            why = "paid" if len(read) >= 4 and sum(read) / len(read) >= sources.PAID else None
+            if sources.known_paid(f["site_url"]) or sources.known_paid(url): why = "paid"
+            # one article or two don't tell enough about a source to remove it
+            if not why and len(entries) >= 3 and excerpts(self.readable([(e["url"], e["id"], e["title"]) for e in entries[:SAMPLE]])): why = "excerpt"
+            if why:
                 self.miniflux("DELETE", f"/v1/feeds/{f['id']}")
                 self.store.update(lambda s: s["removed"].append(url))
-                print("paid source removed", f["title"], flush=True)
+                print("source removed", why, f["title"], flush=True)
+                gone += 1
+        for page in list(self.s["pages"]):
+            found = [a for a in self.s["read"].get(page["url"], {}).values() if a and not a["paid"]]
+            if len(found) >= 3 and excerpts(self.readable([(a["url"], None, a["title"]) for a in found[:SAMPLE]])):
+                self.remove_source(page=page["url"])
+                print("source removed excerpt", page["name"], flush=True)
+                gone += 1
+        return gone
 
     # --- articles ---
 
@@ -442,8 +499,8 @@ class Reader:
                 self.start()
                 out, _ = self.sort()
                 for tag in (None, *self.themes()): self.news(tag, True)  # asks for the pictures shown
-                if self.shared.mark_paid([a["url"] for a in out]):
-                    self.vet()
+                paid = self.shared.mark_paid([a["url"] for a in out])
+                if self.vet() or paid:
                     self.sort()
                     for tag in (None, *self.themes()): self.news(tag, True)
         except Exception as e:
@@ -463,20 +520,28 @@ class Reader:
 
     # --- suggestions ---
 
-    def judge(self, url, theme_vectors, names, wished):
+    def judge(self, url, theme_vectors, names, wished, about=()):
         """The feed of a site if it is alive and free, with how much of it is on one's themes; else None."""
         feed, _ = sources.find_feed(url)
         if not feed: return None
         items = feed_items(sources.fetch(feed)[0])
         ages = [x for x in (age_days(i[2]) for i in items) if x is not None]
-        if len(items) < 3 or (ages and min(ages) > 60): return None
+        # a blog is written less often than a news site
+        if len(items) < 3 or (ages and min(ages) > (120 if about else 60)): return None
         sims = embed([f"{t}. {d}" for t, d, _, _ in items]) @ theme_vectors.T
         # an article is on a theme when it is close to it in meaning, or its title holds one of its words
         on = np.array([[sims[k][i] >= ON_THEME or named(wished[n]["words"], items[k][0].lower()) for i, n in enumerate(names)]
                        for k in range(len(items))])
         if sources.paid_share([i[3] for i in items if i[3]][:6])[0] >= sources.PAID: return None
-        return {"feed": feed, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
+        if excerpts([self.page_whole(i[3], i[0]) for i in items[:3] if i[3].startswith("http")]): return None
+        # how much of a blog found for a place speaks of it, under one of its names
+        there = sum(named([n.lower() for n in about], f"{t} {d}".lower()) for t, d, _, _ in items) / len(items) if about else None
+        return {"feed": feed, "there": there, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
                 "theme": names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))], "titles": [t for t, _, _, _ in items[:3]]}
+
+    def page_whole(self, url, title):
+        try: return article.length(article.clean(article.tidy(page_blocks(url), title))) >= WHOLE
+        except Exception: return False
 
     def followed_hosts(self):
         feeds = self.miniflux("GET", "/v1/feeds")
@@ -514,12 +579,24 @@ class Reader:
             if due(host): queues[max(about[host], key=about[host].get)].append(host)
         wanted = [(path_key(u), u, t) for u, t in catalog() if t in names and due(path_key(u)) and host_of(u) not in known]
         wanted += [(h, f"https://{h}/", None) for hosts in queues.values() for h in hosts[:10]]
-        for key, url, theme in wanted:
+        # a category that is a place gets the blogs about it too, looked for first
+        places = {t: names_of for t in names if (names_of := self.shared.place(t))}
+        found_blogs = []
+        for theme, names_of in places.items():
+            fresh = [u for u in sources.blogs(names_of) if host_of(u) not in known and due(path_key(u))
+                     and not any(host_of(u) == i or host_of(u).endswith("." + i) for i in IGNORED)]
+            found_blogs += [(path_key(u), u, theme) for u in fresh[:20]]
+        about_place = {key: places[theme] for key, _, theme in found_blogs}
+        for key, url, theme in found_blogs + wanted:
             if sources.known_paid(url): continue
-            try: found = self.judge(url, theme_vectors, names, wished)
+            place = about_place.get(key, ())
+            try: found = self.judge(url, theme_vectors, names, wished, place)
             except Exception: found = None
             # a site picked by hand need not speak of its theme in every title; a cited one must
-            if found and (theme or found["share"] >= 0.3):
+            # a blog must speak of its place; a site picked by hand need not name its theme in every
+            # title; a cited one must be on one's themes
+            if found and ((found["there"] >= 0.25) if place else (theme or found["share"] >= 0.3)):
+                if place: found.update(blog=True, share=found["there"])
                 by = cited.get(host_of(url), {})
                 found.update(host=key, theme=theme or found["theme"], cited=len(by), by=sorted(set(by.values())),
                              rank=found["share"] + math.log(1 + len(by) + 2 * len(set(by.values()))))
@@ -667,31 +744,55 @@ class Reader:
             blocks[i] = {**blocks[i], "runs": [{**runs[0], "t": text} if len(runs) == 1 else {"t": text}]}
         return {**said, "title": title, "blocks": blocks, "from": source, "original": False}
 
+    def text(self, url, entry, title, own_lines=None):
+        """An article's blocks, from its page or from what its feed gave, the longer of the two.
+        `entry`: its number in Miniflux, None for a source without a feed."""
+        found = []
+        strip = lambda blocks: article.clean(article.tidy(blocks, title), own_lines)
+        if entry:
+            # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
+            if sources.public(url):
+                try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}/fetch-content?update_content=false")["content"], url))
+                except Exception as e: print("not scraped", type(e).__name__, flush=True)
+            try:
+                own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}")["content"], url))
+                if article.length(own) > article.length(found): found = own
+            except Exception: pass
+        else:                                    # a source without a feed: Miniflux has no such article
+            try: found = strip(page_blocks(url))
+            except Exception as e: print("not read", type(e).__name__, flush=True)
+        return found
+
+    def readable(self, articles):
+        """For each of (address, Miniflux number, title): whether it can be read whole here. Kept."""
+        def one(a):
+            url, entry, title = a
+            if self.shared.knows(url): return None
+            blocks = self.text(url, entry, title)
+            self.shared.seen(url, blocks)
+            return blocks
+        with ThreadPoolExecutor(3) as pool: read = list(pool.map(one, articles))
+        # only then judged: what the articles have in common is not their text
+        for (url, _, _), blocks in zip(articles, read):
+            if blocks is not None: self.shared.keep_whole(url, article.length(self.shared.unframe(url, blocks)) >= WHOLE)
+        return [self.shared.whole.data["whole"].get(url, False) for url, _, _ in articles]
+
+    def newest(self, feed):
+        entries = self.miniflux("GET", f"/v1/feeds/{feed}/entries?limit={SAMPLE}&order=published_at&direction=desc")["entries"]
+        return [(e["url"], e["id"], e["title"]) for e in entries]
+
     def read(self, url):
         """One article of one's news, whole: from its page (Miniflux's scraper), else what the
         feed gave. None for an address that is not in the news."""
         with self.lock: a = next((a for a in self.articles if a["url"] == url), None)
         if not a: return None
         if url in self.opened: return self.opened[url]
-        found = []
-        own_lines = self.s["drop"].get(str(a.get("feed_id")))
-        strip = lambda blocks: article.clean(article.tidy(blocks, a["title"]), own_lines)
-        if a["id"]:
-            # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
-            if sources.public(url):
-                try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{a['id']}/fetch-content?update_content=false")["content"], url))
-                except Exception as e: print("not scraped", type(e).__name__, flush=True)
-            try:
-                own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{a['id']}")["content"], url))
-                if article.length(own) > article.length(found): found = own
-            except Exception: pass
-        else:                                    # a source without a feed: Miniflux has no such article
-            try:
-                page, final = sources.text_of(url)
-                found = strip(article.blocks(page, final, whole_page=True))
-            except Exception as e: print("not read", type(e).__name__, flush=True)
+        found = self.text(url, a["id"], a["title"], self.s["drop"].get(str(a.get("feed_id"))))
+        self.shared.seen(url, found)
+        own = self.shared.unframe(url, found)
+        if article.length(own) >= 200: found = own          # not when next to nothing would be left
         if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
-        whole = article.length(found) >= 800
+        whole = article.length(found) >= WHOLE
         found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
         said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
                 "blocks": found, "whole": whole}
@@ -719,8 +820,8 @@ class Reader:
         groups = []
         for name in [*names, ""]:
             mine = [{k: v for k, v in f.items() if k != "theme"} for f in followed if (f["theme"] if f["theme"] in names else "") == name]
-            proposed = [{"feed": p["feed"], "host": p["host"], "lang": p["lang"], "share": round(100 * p["share"]), "by": p["by"], "titles": p["titles"]}
-                        for p in mixed([p for p in offers if p["theme"] == name], 8)]
+            proposed = [{"feed": p["feed"], "host": p["host"], "lang": p["lang"], "share": round(100 * p["share"]), "by": p["by"], "blog": p.get("blog", False), "titles": p["titles"]}
+                        for p in shared_out([p for p in offers if p["theme"] == name], 8)]
             if mine or proposed:
                 groups.append({"theme": name, "followed": sorted(mine, key=lambda f: f["name"].lower()), "offers": proposed})
         return {"busy": self.pending > 0, "themes": names, "groups": groups}
@@ -741,6 +842,31 @@ def mixed(offers, most):
         out += [q[turn] for q in queues.values() if turn < len(q)]
         turn += 1
     return out[:most]
+
+
+def framing(block):
+    """Whether a block may be a site's own line: pictures, code and headings stay."""
+    return block["type"] in ("p", "li", "quote")
+
+
+def line_key(block):
+    return hashlib.sha1(" ".join(article.words(block).split()).lower().encode()).hexdigest()[:12]
+
+
+def excerpts(whole):
+    """Whether most of these articles (True: read whole) are only excerpts."""
+    return bool(whole) and sum(whole) < len(whole) / 2
+
+
+def page_blocks(url):
+    page, final = sources.text_of(url)
+    return article.blocks(page, final, whole_page=True)
+
+
+def shared_out(offers, most):
+    """Blogs and the other sites in turn, each in mixed languages."""
+    kinds = [mixed([p for p in offers if p.get("blog")], most), mixed([p for p in offers if not p.get("blog")], most)]
+    return [kind[i] for i in range(most) for kind in kinds if i < len(kind)][:most]
 
 
 def choose(own, title, sims, names, wished, narrow, broad):

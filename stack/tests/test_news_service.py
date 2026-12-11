@@ -105,6 +105,96 @@ class Article(unittest.TestCase):
         self.assertEqual([b["type"] for b in article.tidy(found, "The title")], ["p", "p"])
 
 
+class Edges(unittest.TestCase):
+    text = "A sentence of the article, long enough to be one. " * 8
+
+    def block(self, text, kind="p"): return {"type": kind, "runs": [{"t": text}]}
+
+    def left(self, found, title="A title"): return [article.words(b) for b in article.tidy(found, title)]
+
+    def test_a_sites_frame_goes_whatever_its_words(self):
+        b = self.block
+        found = [b("Support us and read everything without ads"), b("Trending"), b("Menu"), b("Search", "li"), b("Home", "li"),
+                 b("BioShock: a remake for 2028 and a new episode", "li"), b(self.text), b(self.text), b("Subscribers"), b("More news", "h")]
+        self.assertEqual(self.left(found, "BioShock : a remake for 2028 and a new episode"), [self.text, self.text])
+
+    def test_what_belongs_to_the_article_stays(self):
+        b = self.block
+        found = [b("A subtitle that is the article's own", "h"), b(self.text), b("A part", "h"),
+                 b(self.text + "Here is the list:"), b("one", "li"), b("two", "li")]
+        self.assertEqual(self.left(found), [article.words(x) for x in found])
+        short = [b("Menu"), b("A short note.")]
+        self.assertEqual(self.left(short), ["Menu", "A short note."])
+
+
+class Excerpts(unittest.TestCase):
+    def reader(self, length):
+        self.calls = []
+        feed = {"id": 1, "feed_url": "https://a.test/rss", "site_url": "https://a.test/", "title": "A", "category": {"title": "Lyon"}}
+        entries = [{"id": n, "url": f"https://a.test/{n}", "title": "t"} for n in range(4)]
+        def miniflux(method, path, body=None, raw_answer=False):
+            self.calls.append((method, path))
+            if path == "/v1/categories": return [{"id": 7, "title": "All"}]
+            if path == "/v1/feeds": return [feed] if method == "GET" else {"feed_id": 1}
+            if "/entries?" in path: return {"entries": entries}
+            return {"content": f"<p>{path.split('/')[3] * length}</p>"}
+        r = reader.Reader("ana", tempfile.mkdtemp(), miniflux, reader.Shared(tempfile.mkdtemp()))
+        reader.sources.public = lambda url: True
+        return r
+
+    def setUp(self):
+        was = reader.sources.public, reader.sources.fetch, reader.sources.paid_share
+        self.addCleanup(lambda: (setattr(reader.sources, "public", was[0]), setattr(reader.sources, "fetch", was[1]), setattr(reader.sources, "paid_share", was[2])))
+        reader.sources.fetch = lambda url: (b"<rss/>", url)
+        reader.sources.paid_share = lambda urls: (0.0, 0)
+
+    def test_a_source_of_excerpts_is_refused_when_added(self):
+        self.assertEqual(self.reader(100).follow("https://a.test/rss", "")["result"], "excerpt")
+        self.assertIn(("DELETE", "/v1/feeds/1"), self.calls)
+        self.assertEqual(self.reader(2000).follow("https://a.test/rss", "")["result"], "added")
+        self.assertNotIn(("DELETE", "/v1/feeds/1"), self.calls)
+
+    def test_a_source_of_excerpts_already_followed_goes(self):
+        r = self.reader(100)
+        self.assertEqual((r.vet(), r.s["removed"]), (1, ["https://a.test/rss"]))
+        self.assertEqual(self.reader(2000).vet(), 0)
+
+
+class Frame(unittest.TestCase):
+    def test_a_line_that_other_articles_of_a_site_have_goes(self):
+        shared = reader.Shared(tempfile.mkdtemp())
+        p = lambda t, kind="p": {"type": kind, "runs": [{"t": t}]}
+        for n in range(3):
+            shared.seen(f"https://a.test/{n}", [p(f"Own words {n}"), p("Success !"), p("Part", "h")])
+        shared.seen("https://b.test/1", [p("Own words 0")])
+        left = shared.unframe("https://a.test/0", [p("Own words 0"), p("Success !"), p("Part", "h")])
+        self.assertEqual([article.words(b) for b in left], ["Own words 0", "Part"])
+
+
+class Places(unittest.TestCase):
+    def setUp(self):
+        was = reader.sources.asked
+        self.addCleanup(lambda: setattr(reader.sources, "asked", was))
+
+    def test_a_country_or_a_town_is_a_place_and_a_hamlet_is_not(self):
+        def found(kind, weight): reader.sources.asked = lambda url, **q: [{"addresstype": kind, "importance": weight, "name": "Japon", "namedetails": {"name:en": "Japan"}}]
+        found("country", 0.9)
+        self.assertEqual(reader.sources.place("Japon"), ["Japon", "Japan"])
+        self.assertIsNone(reader.sources.place("Voyage"))          # the answer is about something else
+        for kind, weight in (("hamlet", 0.9), ("village", 0.5), ("city", 0.2)):
+            found(kind, weight)
+            self.assertIsNone(reader.sources.place("Japon"))
+
+    def test_the_blogs_of_two_directories_each_once(self):
+        reader.sources.asked = lambda url, **q: ({"results": [{"website": "https://a.test/"}, {"feedId": "feed/https://b.test/rss"}]}
+                                                 if "feedly" in url else {"feeds": [{"URL": "https://c.test/"}, {"URL": "https://a.test/"}]})
+        self.assertEqual(reader.sources.blogs(["Japon", "Japan"]), ["https://a.test/", "https://c.test/", "https://b.test/rss"])
+
+    def test_blogs_and_other_sites_take_turns(self):
+        offers = [{"n": 1}, {"n": 2}, {"n": 3, "blog": True}, {"n": 4}]
+        self.assertEqual([p["n"] for p in reader.shared_out(offers, 3)], [3, 1, 2])
+
+
 class Mine(unittest.TestCase):
     """What a person does to their own news, with Miniflux stood in for."""
     def setUp(self):

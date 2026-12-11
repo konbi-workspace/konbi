@@ -117,12 +117,48 @@ def links_only(block):
     return total > 0 and sum(len(r["t"].strip()) for r in runs if "href" in r) >= 0.8 * total
 
 
+# A sentence that ends: what an article is made of, and menus and banners are not.
+SENTENCE = re2.compile(r"[.!?…](\s|[»\"”)\]]|$)|[。！？]")
+
+
+def prose(block):
+    text = " ".join(words(block).split())
+    return block["type"] in ("p", "li", "quote") and len(text) >= 60 and not links_only(block) and bool(SENTENCE.search(text))
+
+
+def loose(block, head):
+    """A short line that is no sentence: a menu's word, a section's name, a banner, a button."""
+    if block["type"] not in ("p", "li", "h"): return False
+    if links_only(block): return True
+    text = " ".join(words(block).split())
+    # a longer heading before the first paragraph is the article's own
+    if head and block["type"] == "h" and len(text) >= 25: return False
+    return len(text) < 100 and not text.endswith((".", "!", "?", "…", ":", "。", "！", "？", "»", "”"))
+
+
+def edges(found):
+    """Without the loose lines before the first sentence and after the last one, whatever the
+    site. Pictures, code and quotes stay."""
+    told = [i for i, b in enumerate(found) if prose(b)]
+    if len(told) < 2: return found                    # too little to tell the article from its frame
+    first, last = told[0], told[-1]
+    head = [b for b in found[:first] if not loose(b, True)]
+    tail = found[last + 1:]
+    # a paragraph that announces a list keeps it
+    # as does an article that is mostly a list: more is said there than in its sentences
+    if not words(found[last]).rstrip().endswith(":") and length([b for b in tail if loose(b, False)]) <= length(found[first:last + 1]):
+        tail = [b for b in tail if not loose(b, False)]
+        while tail and tail[-1]["type"] in ("h", "img"): tail.pop()
+    return head + found[first:last + 1] + tail
+
+
 def tidy(found, title):
     """Without what the scraper took of the site around the article."""
     plain = lambda text: "".join(c for c in text.lower() if c.isalnum())
-    # what comes before the article's own title is the site's
+    # what comes before the article's own title is the site's: a heading, or the end of a trail
+    # of links ("Home > News > the title")
     for i in range(len(found) - 1, -1, -1):
-        if found[i]["type"] == "h" and plain(words(found[i])) == plain(title) and length(found[i + 1:]) >= 500:
+        if plain(words(found[i])) == plain(title) and length(found[:i]) < 2000 and length(found[i + 1:]) >= 500:
             found = found[i + 1:]
             break
     # menus and "read also": several blocks in a row, or one long row, of nothing but links
@@ -136,7 +172,7 @@ def tidy(found, title):
         row = []
     found = [b for i, b in enumerate(found) if i not in drop]
     while found and found[-1]["type"] == "h": found.pop()
-    return found
+    return edges(found)
 
 
 def expression(text):
