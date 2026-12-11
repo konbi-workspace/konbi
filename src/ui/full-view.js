@@ -87,7 +87,7 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
     place && place.of > 1 ? arrow('chevron-right', 'view.next', 1) : null,
     entry ? actions.buttons(entry, true, small) : null,
   ];
-  const shared = { key: path, api, client, connection, path, drawUrl: config.drawUrl || '', lead: small ? null : lead, onChanged: () => { setAgain((n) => n + 1); onChanged?.(); }, extra, onBack: back };
+  const shared = { key: previewKind(path) === 'audio' ? 'song' : path, api, client, connection, path, drawUrl: config.drawUrl || '', lead: small ? null : lead, onChanged: () => { setAgain((n) => n + 1); onChanged?.(); }, extra, onBack: back };
   return h('div', { ref, style: { height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column' } },
     // The listing first: it says how large the file is. A new document isn't in it.
     entries === null ? h(Loading, { label: t('editor.loading') })

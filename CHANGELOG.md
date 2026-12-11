@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.67.0 (2026-12-11)
+
+- **Continuous playback** (lip): while a song plays, the next two and the one before are fetched. The next one starts at once, in the same player, which is no longer rebuilt between songs.
+- **Edit a song's info** (lip): "Edit info" under an MP3 changes its title, artist, album, album artist, year, track number, genre and cover. What isn't changed is kept byte for byte, and the sound isn't touched.
+
 ## 0.66.0 (2026-12-10)
 
 - Credits in Settings: the software this app is built on, with licences and sources.
