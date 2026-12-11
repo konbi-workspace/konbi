@@ -12,6 +12,7 @@ const CSS = `.chat-body p{margin:0!important}.chat-body.is-edited>p:last-of-type
 .chat-body a.chat-pill:hover{background:${mix('--color-primary', 20)}}
 .chat-body pre.chat-ansi{background:#000;color:#aaa;line-height:1.25}
 .chat-body .chat-time{padding:0 4px;border-radius:4px;background:${mix('--color-muted', 80)}}
+.chat-wall{background-color:color-mix(in srgb,var(--color-muted) 60%,var(--color-background));background-image:radial-gradient(color-mix(in srgb,var(--color-muted-foreground) 14%,transparent) 1px,transparent 1.5px);background-size:18px 18px}
 .chat-body img{max-width:100%}.chat-body .hljs-keyword,.chat-body .hljs-selector-class{color:var(--color-primary)}
 .chat-body .hljs-number,.chat-body .hljs-string{color:var(--color-success)}.chat-body .hljs-comment{color:var(--color-muted-foreground)}`;
 

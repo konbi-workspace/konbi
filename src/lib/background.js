@@ -2,6 +2,7 @@
 // present in Chat, the app bar counts what needs attention, the account menu holds their
 // status, and a new notification pops up unless they chose "Do not disturb". No live
 // connection: it reads every few seconds.
+import { setBadge } from './pages.js';
 import { createNotificationAPI, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { createPresenceAPI } from '@chatto/client/api/presence';
 import { deleteCustomStatus } from '@chatto/client/api/userStatus';
@@ -18,12 +19,10 @@ export const POLL_MS = 15_000;
 export const SETTLE_MS = 3000;                            // time for an open conversation to read it
 export const MAX_POPUPS = 3;
 const MOST_SKIPPED = 20;                                  // after failures: five minutes at most
+export { setBadge };
+
 const TAG = /^[A-Za-z0-9._:-]{1,64}$/;
 
-export function setBadge(api, count) {
-  const badge = Math.min(99999, count);
-  return api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', workspace: 'talk', ...(badge > 0 ? { badge } : {}) }]);
-}
 
 /**
  * One reading of the notifications after another.

@@ -128,3 +128,12 @@ export function latestMessageId(events) {
   for (let i = events.length - 1; i >= 0; i -= 1) if (events[i].event?.kind === 'messagePosted') return events[i].id;
   return null;
 }
+
+/** A conversation's last time, as its list says it: the time today, else the day. */
+export function listTime(date, now = new Date(), locale = appLocale()) {
+  const key = dayKey(date);
+  if (key === dayKey(now)) return timeLabel(date, locale);
+  const [y, m, d] = dayKey(now).split('-').map(Number);
+  if (key === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return tr('Yesterday');
+  return dateLabel(date, { day: '2-digit', month: '2-digit', year: '2-digit' }, locale);
+}

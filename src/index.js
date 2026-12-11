@@ -1,4 +1,6 @@
 // Chat for Bulwark (konbi). See SPEC.md.
+import { MeetingsPage } from './ui/meetings-page.js';
+import { showPages } from './lib/pages.js';
 import './lib/browser-storage.js';
 import { createElement as h } from 'react';
 import { accountPressed, callEvent, opened, startBackground } from './lib/background.js';
@@ -16,7 +18,7 @@ export async function activate(api) {
   let mine = [];
   try { mine = await api.proxy.accounts(); } catch { mine = []; }
   if (!mine?.some((a) => a.credentialId === 'api' && a.connected)) return;
-  await api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', workspace: 'talk' }]);
+  await showPages(api);
   startBackground(api);
 }
 
@@ -30,7 +32,8 @@ export const hooks = {
 };
 
 /** The app; below it, the design reference (/apps/chat/design) and the M0 test page. */
-function AppPage({ path }) {
+function AppPage({ pageId, path }) {
+  if (pageId === 'meetings') return h(MeetingsPage);
   const { page } = parsePath(path);
   if (page === 'design') return h(ChatDesign);
   return page === 'proof' ? h(ProofPage) : h(ChatPage, { path });

@@ -34,11 +34,27 @@ export function meetingName(href, base) {
  * {name} for one named in a link, {} for a new one. Answers its address for others.
  */
 export async function openMeeting(api, request, title = tr('Meeting')) {
-  const { url, invite } = await ask(api, request);
+  const { url, invite } = await ask(api, { ...request, title });
   // Jitsi takes its language from the address only.
   const lang = appLocale()?.split('-')[0];
   await api.ui.openMeeting({ url: lang ? `${url}${url.includes('?') ? '&' : '?'}lang=${lang}` : url, invite, title, labels: { copy: tr('Copy link'), copied: tr('Copied'), minimize: tr('Minimize'), expand: tr('Expand'), leave: tr('Leave') } });
   return invite;
+}
+
+/** A meeting to send to others, without joining it. Answers its address. */
+export const newMeetingLink = async (api, title = tr('Meeting')) => (await ask(api, { link: true, title })).invite;
+
+/** The person's last meetings, newest first: [{ room, title, at (seconds), invite }]. */
+export const recentMeetings = async (api) => (await ask(api, { history: true })).meetings ?? [];
+
+/** What is typed to join: a meeting's address, or a name for one. Null for nothing usable. */
+export function requestFor(typed, base) {
+  const text = String(typed ?? '').trim();
+  if (/^https?:\/\//i.test(text)) {
+    const name = meetingName(text, base);
+    return name ? { name } : null;
+  }
+  return text ? { name: text } : null;
 }
 
 /** A link in a message: a meeting's opens here, as the person; any other as usual. */

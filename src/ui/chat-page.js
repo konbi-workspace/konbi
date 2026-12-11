@@ -25,7 +25,9 @@ import { NewRoom } from './new-room.js';
 import { Conversation } from './conversation.js';
 import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
-import { Menu, RoomHeader } from './menu.js';
+import { RoomHeader } from './menu.js';
+import { ChatList, RoomFace } from './chat-list.js';
+import { previewsOf } from '../lib/previews.js';
 import { Face, StatusMark } from './parts.js';
 import { Notifications } from './notifications.js';
 import { Threads } from './threads.js';
@@ -80,6 +82,7 @@ export function ChatPage({ path }) {
       all: sidebar(common),
       found: sidebar({ ...common, query }),
       rooms,
+      stamps: Object.fromEntries(rooms.map((r) => [r.id, String(r.lastMessageAt ?? '')])),
       faces,
       statuses,
       attention: server.notifications.hasLoaded ? server.notifications.importantUnreadNotificationCount : null,
@@ -99,6 +102,14 @@ export function ChatPage({ path }) {
     };
   }, [server, query, addresses, pictures, route.panel, route.id, route.view]);
 
+  const previews = server ? previewsOf(server) : null;
+  const [, redraw] = useState(0);
+  useEffect(() => previews?.subscribe(() => redraw((n) => n + 1)), [previews]);
+  // Each conversation's last message, read again when something newer was written there.
+  useEffect(() => {
+    if (!previews || !data) return;
+    for (const [id, stamp] of Object.entries(data.stamps)) previews.want(id, stamp);
+  }, [previews, data?.stamps]);
   const away = useLasting(!!data && data.status !== 'connected', 1500);
   const [meets, setMeets] = useState('');
   useEffect(() => { meetingServer(getApi()).then(setMeets); }, []);
@@ -156,11 +167,6 @@ export function ChatPage({ path }) {
     const first = data.faces.get(row.members[0]?.id) ?? { name: row.name, email: row.id };
     return h(Face, { person: first, size, presence: row.members.length === 1, ring });
   };
-  const toRow = (row) => ({
-    key: row.id, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.important || undefined, others: row.others || undefined, onClick: () => go(row),
-    call: host.available && data.calls.has(row.id),
-    ...(row.kind === 'dm' ? { lead: face(row, 'xs', 'secondary'), mark: row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null } : { icon: row.invited ? 'mail' : 'hash' }),
-  });
   // A room one isn't in, reached by its address: it can be joined there.
   const outside = !open && route.kind === 'r' ? data.rooms.find((r) => r.id === route.id && !r.viewerIsMember && r.viewerCanJoinRoom) : null;
   const toLink = (link) => ({ key: link.id, label: link.name, icon: 'external-link', onClick: () => {
@@ -169,30 +175,48 @@ export function ChatPage({ path }) {
     else if (to) Promise.resolve(getApi().ui.openExternalUrl(to.external)).catch(() => getApi().toast.error(tr('The link couldn’t be opened.')));
     else getApi().toast.error(tr('The link couldn’t be opened.'));
   } });
-  const makes = new Set(data.makes.map((g) => g.id));
-  const make = (g) => (makes.has(g.id) && !query ? h(ToolbarButton, { icon: 'plus', label: tr('New room in {0}', g.name), compact: true, onClick: () => show(newRoomPath(g.id)) }) : null);
-  const sections = data.found.groups.map((g) => ({ id: g.id, label: g.name, action: make(g), rows: g.entries.map((e) => (e.kind === 'link' ? toLink(e) : toRow(e))) }));
+  const previewLine = (row, last) => {
+    if (row.invited) return tr('Invitation');
+    if (!last) return row.description || tr('No messages yet');
+    const text = last.text || (last.file ? `📎 ${last.file}` : '');
+    if (last.actorId === server.viewerId) return `${tr('You')}: ${text}`;
+    const known = data.faces.get(last.actorId)?.name ?? last.actor?.displayName ?? last.actor?.login;
+    // In a direct message with one person, the name above says who.
+    return known && !(row.kind === 'dm' && row.members.length === 1) ? `${known.split(' ')[0]}: ${text}` : text;
+  };
+  const toRow = (row) => {
+    const last = previews.get(row.id);
+    return {
+      id: row.id, kind: row.kind, label: row.name, active: open?.id === row.id, unread: row.unread, count: row.important || row.others || undefined, onClick: () => go(row),
+      lead: row.kind === 'dm' ? face(row, 'lg') : h(RoomFace, { id: row.id, icon: row.invited ? 'mail' : 'hash' }),
+      mark: row.kind === 'dm' && row.members.length === 1 ? h(StatusMark, { status: data.statuses.get(row.members[0].id) }) : null,
+      preview: previewLine(row, last), at: last?.at ?? null,
+    };
+  };
+  const links = query ? [] : data.found.groups.flatMap((g) => g.entries.filter((e) => e.kind === 'link').map(toLink));
   // An open direct message is listed before anything is written in it.
   const fresh = !query && open && data.all.hidden.some((r) => r.id === open.id) ? [open] : [];
-  const directs = [...fresh, ...data.found.direct];
-  const write = data.maySend ? h(ToolbarButton, { icon: 'plus', label: tr('New direct message'), compact: true, onClick: () => show('new') }) : null;
-  if (directs.length || (write && !query)) sections.push({ id: 'direct', label: tr('Direct messages'), action: write, rows: directs.map(toRow) });
-  const menuColumn = h(Menu, {
-    narrow, query, onQuery: setQuery, sections, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
+  const listed = [...fresh, ...data.found.groups.flatMap((g) => g.rows), ...data.found.direct].map(toRow);
+  const latest = (r) => (r.at ? Date.parse(r.at) : 0);
+  // The latest first; the sort keeps the server's order among those never written in.
+  const rows = listed.sort((a, b) => latest(b) - latest(a));
+  const make = data.makes.length ? { icon: 'users-group', label: tr('New room'), onClick: () => show(newRoomPath()) } : null;
+  const menuColumn = h(ChatList, {
+    narrow, query, onQuery: setQuery, rows, links, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
     actions: [
-      h(ToolbarButton, { key: 'browse', icon: 'list-search', label: tr('Browse rooms'), compact: true, active: route.view === 'browse', onClick: () => show('browse') }),
+      h(ToolbarButton, { key: 'notifications', icon: data.attention ? 'bell-ringing' : 'bell', label: data.attention ? tr('Notifications ({0})', data.attention) : tr('Notifications'), compact: true, active: route.view === 'notifications', onClick: () => show(notificationsPath()) }),
       data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: tr('New message'), compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
     ],
-    empty: sections.length ? null : query ? tr('Nothing by that name.') : tr('You aren’t in any room yet.'),
-    top: query ? [] : [
-      { key: 'notifications', icon: 'bell', label: tr('Notifications'), active: route.view === 'notifications', unread: !!data.attention, count: data.attention || undefined, onClick: () => show(notificationsPath()) },
-      { key: 'search', icon: 'search', label: tr('Search'), active: route.view === 'search', onClick: () => show('search') },
-      { key: 'threads', icon: 'messages', label: tr('Threads'), active: route.view === 'threads', onClick: () => show(threadsPath()) },
-      ...(meets ? [{ key: 'meet', icon: 'video', label: tr('New meeting'), onClick: () => openMeeting(getApi(), {}).catch(() => getApi().toast.error(tr('The meeting couldn’t be opened.'))) }] : []),
-    ],
-    // One's status is in the webmail's account menu (lib/status-menu.js), one's settings
-    // in its Settings (ui/settings-section.js).
-    foot: data.access.offered ? [{ key: 'admin', icon: data.mode.active ? 'shield-check' : 'shield', label: tr('Administration'), active: route.view === 'admin', onClick: () => show(adminPath()) }] : [],
+    menu: [
+      make,
+      { icon: 'list-search', label: tr('Browse rooms'), onClick: () => show('browse') },
+      { icon: 'search', label: tr('Search'), onClick: () => show('search') },
+      { icon: 'messages', label: tr('Threads'), onClick: () => show(threadsPath()) },
+      // One's status is in the webmail's account menu (lib/status-menu.js), one's settings
+      // in its Settings (ui/settings-section.js).
+      data.access.offered ? { icon: data.mode.active ? 'shield-check' : 'shield', label: tr('Administration'), onClick: () => show(adminPath()) } : null,
+    ].filter(Boolean),
+    empty: query ? tr('Nothing by that name.') : tr('You aren’t in any room yet.'),
   });
 
   const calls = services ? callActions(services, refresh) : null;
@@ -247,7 +271,7 @@ export function ChatPage({ path }) {
     : route.view === 'search' ? h(Search, { ...list, all: data.all })
     : route.view === 'admin' ? h(Administration, { ...list, access: data.access, mode: data.mode, layout: data.layout, rooms: data.rooms })
       : h('section', { 'aria-label': open?.name ?? 'Chat', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
-        open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'sm') : undefined },
+        open ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: open.name, topic: open.kind === 'dm' && open.members.length === 1 ? statusLine(data.statuses.get(open.members[0].id)) : open.description, icon: 'hash', lead: open.kind === 'dm' ? face(open, 'md') : h(RoomFace, { id: open.id, size: 38 }) },
           open.invited ? null : h(RoomActions, { server, services, row: open, route, show, onLeave: open.leave ? () => leave(open) : undefined, onMeet: meets ? meetHere : undefined }))
           // A phone needs its way back to the menu from a room not yet joined, too.
           : narrow && outside ? h(RoomHeader, { narrow, onMenu: () => setMenu(true), title: outside.name, icon: 'hash' }) : null,

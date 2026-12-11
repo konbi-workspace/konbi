@@ -16,7 +16,8 @@ import { useReactive, useSubscription, useVisible } from './hooks.js';
 import { useSuggest } from './message-box.js';
 import { Message } from './message.js';
 import { usePlaces } from './places.js';
-import { Rule, Welcome, gutter, muted, plainButton } from './parts.js';
+import { Rule, Welcome, muted, plainButton } from './parts.js';
+import { pill } from './parts.js';
 import { EmojiPicker } from './pickers.js';
 import { Menu } from './popover.js';
 import { useRoom, useWho } from './room.js';
@@ -243,9 +244,8 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
     if (row.type === 'new') return h('div', { key: row.key, 'data-new': true }, h(Rule, { tone: 'new' }, tr('New')));
     if (row.type === 'replies') return h(Rule, { key: row.key }, row.count === 1 ? tr('1 reply') : tr('{0} replies', row.count));
     if (row.type === 'system') {
-      return h('div', { key: row.key, 'data-system': row.kind, style: { display: 'flex', gap: 12, padding: '4px 16px', fontSize: 13, color: muted } },
-        h('span', { style: { ...gutter, lineHeight: '20px' } }, clockLabel(row.at)),
-        h('span', null, systemText(row.kind, who(row.actorId, row.event.actor, data.people.get(row.actorId)).name)));
+      return h('div', { key: row.key, 'data-system': row.kind, style: { display: 'flex', justifyContent: 'center', padding: '4px 16px', fontSize: 12.5, color: muted } },
+        h('span', { title: clockLabel(row.at), style: pill }, systemText(row.kind, who(row.actorId, row.event.actor, data.people.get(row.actorId)).name)));
     }
     const message = view.message(row, { who: (id, actor) => who(id, actor, data.people.get(id)), find });
     // In a thread, its first message needs no link back to the thread, and replies none to it.
@@ -255,6 +255,7 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
     if (message.note && onOpenThread) message.note = h('button', { type: 'button', onClick: () => onOpenThread(references(row.event).threadId), style: { ...plainButton, color: 'var(--color-primary)' } }, message.note);
     if (message.reply) { const answered = row.event.event.inReplyTo; message.reply.onClick = () => jump(answered); }
     message.media = media(row, message);
+    message.mine = row.actorId === server.viewerId;
     const state = row.event.pending;
     if (state) {
       message.pending = { ...state, ...(state.state === 'failed' ? {
@@ -263,7 +264,7 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
     }
     const mayReact = !state && !row.deleted && room.may.react;
     return h(Message, {
-      key: row.key, message, grouped: row.grouped, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
+      key: row.key, message, grouped: row.grouped, direct, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
       onToggleReaction: mayReact ? (r) => react(row.event.id, r.name, r.mine) : undefined,
       onAddReaction: mayReact ? (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) : undefined,
       onPerson: onPerson && message.person.login ? () => onPerson(row.actorId) : undefined,

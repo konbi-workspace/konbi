@@ -66,7 +66,7 @@ export function Group({ label, children, action }) {
 
 /** What a room opens with: its sign, its name and what it is for. */
 export function Welcome({ title, about, direct }) {
-  return h('div', { 'data-testid': 'welcome', style: { padding: '40px 16px 16px' } },
+  return h('div', { 'data-testid': 'welcome', style: { ...pill, display: 'block', alignSelf: 'center', maxWidth: 420, margin: '24px auto 8px', padding: '20px 24px', textAlign: 'center' } },
     h('span', { style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 56, height: 56, borderRadius: 16, background: mix('--color-primary', 12), color: 'var(--color-primary)' } },
       h(Icon, { name: direct ? 'message-circle' : 'hash', size: 'lg' })),
     h('h2', { style: { margin: '12px 0 4px', fontSize: 22, fontWeight: 700 } }, direct ? title : tr('Welcome to #{0}', title)),
@@ -74,9 +74,12 @@ export function Welcome({ title, about, direct }) {
     h('p', { style: { margin: '4px 0 0', color: muted, fontSize: 13 } }, direct ? tr('This is the start of your conversation.') : tr('This is the start of the room.')));
 }
 
-/** A thin labelled rule: a day, or where the unread messages start. */
+/** A small label in the middle of the conversation: a day, who joined. */
+export const pill = { display: 'inline-block', padding: '3px 10px', borderRadius: 8, background: 'var(--color-background)', boxShadow: '0 1px 1px rgb(0 0 0 / 0.1)' };
+
+/** A labelled rule: a day, or where the unread messages start. */
 export function Rule({ children, tone }) {
-  const color = tone === 'new' ? 'var(--color-primary)' : 'var(--color-border)';
-  return h('div', { role: 'separator', style: { display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', fontSize: 12, fontWeight: 600, color: tone === 'new' ? color : muted } },
-    h('span', { style: { flex: 1, height: 1, background: color } }), children, h('span', { style: { flex: 1, height: 1, background: color } }));
+  const fresh = tone === 'new';
+  return h('div', { role: 'separator', style: { display: 'flex', justifyContent: 'center', padding: '8px 16px', fontSize: 12, fontWeight: 600, color: fresh ? 'var(--color-primary)' : muted } },
+    h('span', { style: pill }, children));
 }

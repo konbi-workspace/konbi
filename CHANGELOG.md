@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- TALK laid out as a messenger: one list of conversations with faces, last messages, times
+  and what is unread; bubbles on a patterned wall; a rounded message box.
+- A Meetings page of its own in the rail: start one, make a link, join, and the last ones
+  (needs chat-service 0.3.0).
+
 ## 0.8.1
 
 - A meeting opens in the webmail's language.
