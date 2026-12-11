@@ -8,6 +8,7 @@ import { AdminPermissionService } from '../../node_modules/@chatto/client/api-ty
 import { AdminRoleService } from '../../node_modules/@chatto/client/api-types/src/chatto/admin/v1/roles_connect.js';
 import { listStore, roleName } from './admin.js';
 import { permissionLabel } from './permissions.js';
+import { tr } from './i18n.js';
 
 function toMember(member) {
   return {
@@ -20,7 +21,7 @@ function toMember(member) {
 
 const KIND = { ROOM: 3 };                                  // Chatto's PermissionScopeKind
 const DECISION = { 1: 'allow', 2: 'deny' };                // PermissionDecision; else none
-const LEVEL = { 1: 'the whole server', 2: 'the room’s group', 3: 'the room', 4: 'direct messages' };
+const LEVEL = { 1: tr('the whole server'), 2: tr('the room’s group'), 3: tr('the room'), 4: tr('direct messages') };
 
 export function createPeopleAPI(config) {
   const users = createChattoClient(AdminUserService, config);
@@ -68,21 +69,21 @@ export function createPeopleAPI(config) {
 
 // ---- roles ----
 // Chatto's own reasons, which aren't roles.
-const REASONS = { '@privileged-mode': 'Administrator powers are off', '@dm-policy': 'Direct messages don’t allow it', '@bot-allowlist': 'The bot hasn’t been given it', '@bot-owner-ceiling': 'The bot’s owner may not' };
+const REASONS = { '@privileged-mode': tr('Administrator powers are off'), '@dm-policy': tr('Direct messages don’t allow it'), '@bot-allowlist': tr('The bot hasn’t been given it'), '@bot-owner-ceiling': tr('The bot’s owner may not') };
 
 /** Whose a decision is, in words: a role, or the person asked about (`userId`). */
 export function subject(name, roles = [], userId = '') {
-  if (!name || name === userId) return 'Set for this person';
+  if (!name || name === userId) return tr('Set for this person');
   if (Object.hasOwn(REASONS, name)) return REASONS[name];
-  if (name === 'everyone') return 'Everyone';
+  if (name === 'everyone') return tr('Everyone');
   return roles.find((r) => r.name === name)?.displayName || roleName(name);
 }
 
 /** An explanation in one line. */
 export function verdict(row, roles, userId) {
-  if (row.state === 'none') return 'Not given by any role';
-  const from = Object.hasOwn(REASONS, row.by) ? REASONS[row.by] : `${subject(row.by, roles, userId)}, for ${row.level ?? 'the whole server'}`;
-  return row.through ? `${from}, as part of “${permissionLabel(row.through)}”` : from;
+  if (row.state === 'none') return tr('Not given by any role');
+  const from = Object.hasOwn(REASONS, row.by) ? REASONS[row.by] : tr('{0}, for {1}', subject(row.by, roles, userId), row.level ?? tr('the whole server'));
+  return row.through ? tr('{0}, as part of “{1}”', from, permissionLabel(row.through)) : from;
 }
 
 export const MAX_ROLE_NAME = 80;                          // of what is shown, in bytes
@@ -90,10 +91,10 @@ const bytes = (text) => new TextEncoder().encode(text).length;
 
 /** `isNew`: the name (the @handle) is chosen once. */
 export function roleProblem({ name, displayName, description }, isNew) {
-  if (isNew && !/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(name.trim())) return 'A handle is at most 32 small letters, digits or hyphens, from a letter to a letter or digit.';
-  if (!displayName.trim()) return 'Give the role a name.';
-  if (bytes(displayName.trim()) > MAX_ROLE_NAME) return 'The name is too long.';
-  if (bytes(description.trim()) > 500) return 'The description is too long.';
+  if (isNew && !/^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(name.trim())) return tr('A handle is at most 32 small letters, digits or hyphens, from a letter to a letter or digit.');
+  if (!displayName.trim()) return tr('Give the role a name.');
+  if (bytes(displayName.trim()) > MAX_ROLE_NAME) return tr('The name is too long.');
+  if (bytes(description.trim()) > 500) return tr('The description is too long.');
   return null;
 }
 
@@ -115,11 +116,11 @@ export function reorder(roles, name, by) {
 
 // ---- suspensions ----
 export const SUSPENSIONS = [
-  { value: 'none', label: 'No: they may join again' },
-  { value: '1', label: 'For a day' },
-  { value: '7', label: 'For a week' },
-  { value: '30', label: 'For 30 days' },
-  { value: 'indefinite', label: 'Until lifted' },
+  { value: 'none', label: tr('No: they may join again') },
+  { value: '1', label: tr('For a day') },
+  { value: '7', label: tr('For a week') },
+  { value: '30', label: tr('For 30 days') },
+  { value: 'indefinite', label: tr('Until lifted') },
 ];
 
 /** The library's suspension for a choice, from `now`. */
@@ -131,10 +132,10 @@ export function suspension(choice, now = Date.now()) {
 export const MAX_REASON = 1000;
 
 export function removalProblem({ person, room, reason }) {
-  if (!person) return 'Choose a person.';
-  if (!room) return 'Choose a room.';
-  if (!reason.trim()) return 'Say why.';
-  if ([...reason.trim()].length > MAX_REASON) return 'The reason is too long.';
+  if (!person) return tr('Choose a person.');
+  if (!room) return tr('Choose a room.');
+  if (!reason.trim()) return tr('Say why.');
+  if ([...reason.trim()].length > MAX_REASON) return tr('The reason is too long.');
   return null;
 }
 

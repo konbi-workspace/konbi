@@ -3,6 +3,7 @@
 // offers the way back to the present.
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Loading } from '@plugin-host/ui';
+import { tr } from '../lib/i18n.js';
 
 const BOTTOM = 40;                                        // this close counts as "at the newest"
 const OLDER = 300;                                        // this close to the top reads older ones
@@ -113,11 +114,11 @@ export function Scroller({ first, last, mine, hasOlder, loadingOlder, onOlder, h
   };
 
   return h('div', { style: { position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-    h('div', { ref: box, 'data-testid': 'timeline', role: 'log', 'aria-label': 'Messages', onScroll: measure, onWheel: release, onTouchStart: release, onPointerDown: release, style: { flex: 1, overflowY: 'auto', overflowAnchor: 'none', display: 'flex', flexDirection: 'column' } },
+    h('div', { ref: box, 'data-testid': 'timeline', role: 'log', 'aria-label': tr('Messages'), onScroll: measure, onWheel: release, onTouchStart: release, onPointerDown: release, style: { flex: 1, overflowY: 'auto', overflowAnchor: 'none', display: 'flex', flexDirection: 'column' } },
       fromTop ? null : h('div', { style: { flex: '1 0 0' } }),
       h('div', { ref: content, style: { position: 'relative', flex: 'none', padding: '8px 0 4px' } },
-        loadingOlder ? h(Loading, { label: 'Reading older messages' }) : null,
+        loadingOlder ? h(Loading, { label: tr('Reading older messages') }) : null,
         children)),
     away || historical ? h('div', { style: { position: 'absolute', bottom: 8, insetInlineStart: 0, insetInlineEnd: 0, display: 'flex', justifyContent: 'center', pointerEvents: 'none' } },
-      h(Button, { size: 'sm', variant: 'secondary', icon: 'arrow-down', onClick: present, style: { pointerEvents: 'auto', background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.15)' } }, 'Jump to present')) : null);
+      h(Button, { size: 'sm', variant: 'secondary', icon: 'arrow-down', onClick: present, style: { pointerEvents: 'auto', background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.15)' } }, tr('Jump to present'))) : null);
 }

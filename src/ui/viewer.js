@@ -6,14 +6,15 @@ import { kindOf } from '../lib/files.js';
 import { useAsset } from './attachments.js';
 import { line, mix, muted } from './parts.js';
 import { Video } from './video.js';
+import { tr } from '../lib/i18n.js';
 
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 function Large({ file, services, roomId }) {
   const { src, failed } = useAsset(services, roomId, file, 'original');
-  if (failed) return h('p', { role: 'alert', style: { color: '#fff', fontSize: 14 } }, 'The picture couldn’t be read.');
+  if (failed) return h('p', { role: 'alert', style: { color: '#fff', fontSize: 14 } }, tr('The picture couldn’t be read.'));
   return src ? h('img', { src, alt: file.description || file.filename, style: { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } })
-    : h('div', { style: { color: '#fff' } }, h(Loading, { label: 'Loading the picture' }));
+    : h('div', { style: { color: '#fff' } }, h(Loading, { label: tr('Loading the picture') }));
 }
 
 /** `files`: the pictures and videos; `at`: the one shown; `onGo(file)`. */
@@ -47,10 +48,10 @@ export function Viewer({ files, at, services, roomId, onGo, onClose, onDownload,
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('h3', { title: file.filename, style: { ...clip, margin: 0, fontSize: 14, fontWeight: 500 } }, file.filename),
       file.description ? h('div', { title: file.description, style: { ...clip, fontSize: 12, color: muted } }, file.description) : null),
-    files.length > 1 ? [button('chevron-left', 'Previous file', () => previous && onGo(previous), !previous), button('chevron-right', 'Next file', () => next && onGo(next), !next)] : null,
-    button('download', 'Download', () => onDownload(file)),
-    onRemove ? button('trash', 'Remove file', () => onRemove(file)) : null,
-    button('x', 'Close', onClose)),
+    files.length > 1 ? [button('chevron-left', tr('Previous file'), () => previous && onGo(previous), !previous), button('chevron-right', tr('Next file'), () => next && onGo(next), !next)] : null,
+    button('download', tr('Download'), () => onDownload(file)),
+    onRemove ? button('trash', tr('Remove file'), () => onRemove(file)) : null,
+    button('x', tr('Close'), onClose)),
   h('div', { onClick: (e) => { if (e.target === e.currentTarget) onClose(); }, style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 } },
     kindOf(file) === 'video' ? h(Video, { key: file.id, file, services, roomId, onDownload: () => onDownload(file), style: { width: '100%', maxWidth: 960, height: '100%' } })
       : h(Large, { key: file.id, file, services, roomId })));

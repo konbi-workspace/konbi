@@ -1,9 +1,10 @@
 // Invitations to a room (Chatto's feature record 051), as plain values.
 import { dateLabel } from './timeline.js';
+import { appLocale, tr } from './i18n.js';
 
 /** "until 5 December", from the invitation's end. */
-export function untilLabel(date, locale = undefined) {
-  return date && !Number.isNaN(date.getTime()) ? `until ${dateLabel(date, { day: 'numeric', month: 'long' }, locale)}` : '';
+export function untilLabel(date, locale = appLocale()) {
+  return date && !Number.isNaN(date.getTime()) ? tr('until {0}', dateLabel(date, { day: 'numeric', month: 'long' }, locale)) : '';
 }
 
 /** Sends one invitation after the other. What failed stays to be sent again. */

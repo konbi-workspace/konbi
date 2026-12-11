@@ -2,7 +2,9 @@
 // requests through the plugin proxy, which adds the person's token; live updates through
 // konbi's relay on the mail host, opened with a one-time ticket.
 
+import { proxyRequest } from './proxy.js';
 import { connectEndpoint } from '@chatto/client/api/connect';
+import { tr } from './i18n.js';
 
 export const API = 'api';
 export const SERVICE = 'tickets';
@@ -22,8 +24,8 @@ export function proxyFetch(api, origin, direct, renew) {
     request.headers.forEach((value, name) => { if (!DROPPED.has(name)) headers[name] = value; });
     const options = { method: request.method, headers, responseType: 'arraybuffer', signal: init.signal ?? undefined };
     if (!['GET', 'HEAD'].includes(request.method)) options.body = new Uint8Array(await request.arrayBuffer());
-    const res = await api.proxy.fetch(API, request.url, options);
-    if (!res || res.proxyError) throw new TypeError(res?.proxyError || 'Chat is unreachable');
+    const res = await proxyRequest(api, API, request.url, options);
+    if (!res || res.proxyError) throw new TypeError(res?.proxyError || tr('Chat is unreachable'));
     return new Response(NO_BODY.has(res.status) ? null : res.body, { status: res.status, headers: res.headers });
   };
 }
@@ -46,7 +48,7 @@ export async function connectChat(api, scope) {
 
 /** A one-time ticket for the live connection. */
 export async function ticket(api, serviceOrigin) {
-  const res = await api.proxy.fetch(SERVICE, `${serviceOrigin}/ticket`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  const res = await proxyRequest(api, SERVICE, `${serviceOrigin}/ticket`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
   if (!res || res.proxyError || res.status !== 200) {
     throw Object.assign(new Error(res?.proxyError || `ticket: HTTP ${res?.status}`), { status: res?.status });
   }
@@ -56,7 +58,7 @@ export async function ticket(api, serviceOrigin) {
 /** { people: the colleagues' mail addresses by login (their colours are Mail's), web:
  * Chat's public address, which links to places in it start with }. */
 export async function people(api, serviceOrigin) {
-  const res = await api.proxy.fetch(SERVICE, `${serviceOrigin}/people`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  const res = await proxyRequest(api, SERVICE, `${serviceOrigin}/people`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
   if (!res || res.proxyError || res.status !== 200) throw new Error(res?.proxyError || `people: HTTP ${res?.status}`);
   const { people: addresses, web } = JSON.parse(res.body);
   return { people: addresses, web };

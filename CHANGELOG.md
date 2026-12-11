@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.14.0 (2026-12-11)
+
+- The song heard in Drive can be one's status (a button under Drive's player). The status of before comes back when it stops.
+
+## 0.13.0 (2026-12-11)
+
+- Meetings are a tab of Chat, no longer an icon of their own; a meeting opened there covers the conversation only, the list stays.
+
+## 0.12.0 (2026-12-11)
+
+- Memos has a new icon: a sheet with a pencil.
+
+## 0.11.0
+
+- Memos, as a page of TALK: private or the team's, tags, tasks one can tick, files,
+  answers, pin and archive. From a chat message or an e-mail to a memo, and from a memo
+  to a conversation. Needs chat-service 0.5.0 and Memos.
+
+## 0.10.0
+
+- A meeting can be taken off the recent ones (needs chat-service 0.4.0).
+
+## 0.9.0
+
+- TALK laid out as a messenger: one list of conversations with faces, last messages, times
+  and what is unread; bubbles on a patterned wall; a rounded message box.
+- A Meetings page of its own in the rail: start one, make a link, join, and the last ones
+  (needs chat-service 0.3.0).
+
+## 0.8.1
+
+- A meeting opens in the webmail's language.
+
+## 0.8.0
+
+- Meetings: a button in each conversation, “New meeting” in the list, and meeting links
+  that open in the webmail's own window. Needs chat-service 0.2.0 and the fork's
+  `ui.openMeeting`; without them nothing changes.
+
+## 0.7.0
+
+- French and German, following the webmail's language; English otherwise. Texts are
+  wrapped in `tr()` (src/lib/i18n.js) with their English as the key.
+
+## 0.6.1
+
+- A room opens on a welcome (its name and what it is for) instead of the lines saying it
+  was created and changed.
+
+## 0.6.0
+
+- Back in the stack, on the rail's TALK side. Calls are left to meetings (Jitsi).
+
 ## Unreleased
 
 ### 0.5.2

@@ -1,4 +1,5 @@
 // The menu's rows from the library's room list (plain values in, plain values out).
+import { tr } from './i18n.js';
 export const DM = 2;                                      // RoomKind.DM
 const PRESENCE = { 1: 'online', 2: 'away', 3: 'busy', 4: 'offline' };
 export const presenceName = (status) => PRESENCE[status];
@@ -9,7 +10,7 @@ const firstName = (name) => String(name).trim().split(/\s+/)[0];
 export function direct(room, viewerId) {
   const others = (room.members ?? []).filter((m) => m.id !== viewerId);
   const people = others.length ? others : (room.members ?? []);
-  if (!others.length) return { people, name: 'Notes to self' };
+  if (!others.length) return { people, name: tr('Notes to self') };
   const name = others.length === 1 ? others[0].displayName || others[0].login
     : others.map((m) => firstName(m.displayName || m.login)).join(', ');
   return { people, name };
@@ -50,7 +51,7 @@ export function sidebar({ rooms = [], groups = [], viewerId = null, unread = () 
     return { id: g.id, name: g.name, rows: entries.filter((e) => e.kind !== 'link'), entries };
   });
   const loose = [...channels.values()].filter((r) => !placed.has(r.id)).sort((a, b) => a.name.localeCompare(b.name)).map(row).filter(matches);
-  if (loose.length) out.push({ id: 'other', name: 'Rooms', rows: loose, entries: loose });
+  if (loose.length) out.push({ id: 'other', name: tr('Rooms'), rows: loose, entries: loose });
   const dms = mine.filter((r) => r.type === DM)
     .sort((a, b) => String(b.lastMessageAt ?? '').localeCompare(String(a.lastMessageAt ?? '')) || a.id.localeCompare(b.id));
   return { groups: out.filter((g) => g.entries.length), direct: dms.filter((r) => r.hasMessageHistory !== false).map(row).filter(matches),

@@ -1,46 +1,47 @@
 // A permission matrix as the editor lists it (SPEC 8, M5): one place at a time, with the
 // permissions' names. Chatto says which apply where, and decides each of them.
 import { getPermissionCategory } from '@chatto/client/util/permissionCatalog';
+import { tr } from './i18n.js';
 
-const CATEGORIES = { server: 'Server', room: 'Rooms', message: 'Messages', call: 'Calls', user: 'People', role: 'Roles', admin: 'Administration', bot: 'Bots', other: 'Other' };
+const CATEGORIES = { server: tr('Server'), room: tr('Rooms'), message: tr('Messages'), call: 'Calls', user: tr('People'), role: 'Roles', admin: tr('Administration'), bot: tr('Bots'), other: tr('Other') };
 
 const LABELS = {
-  'server.manage': 'Change the server’s settings',
-  'server.manage-neighbors': 'Change the list of neighbour servers',
-  'room.create': 'Create rooms',
-  'room.join': 'Join rooms',
-  'room.invite': 'Invite people to rooms',
-  'room.list': 'See rooms in the list',
-  'room.manage': 'Manage rooms and their members',
-  'room.manage-notice': 'Write room notices',
-  'room.remove-member': 'Remove and suspend members',
-  'message.read': 'Read messages',
-  'message.read-interactions': 'Read own and mentioning threads',
-  'message.post': 'Post messages',
-  'message.post-in-thread': 'Reply in threads',
-  'message.post-in-interactions': 'Reply in own and mentioning threads',
-  'message.attach': 'Attach files',
-  'message.echo': 'Show thread replies in the room',
-  'message.pin': 'Pin messages',
-  'message.manage': 'Edit and delete others’ messages',
-  'message.react': 'React to messages',
-  'call.start': 'Start calls',
-  'call.join': 'Join calls',
-  'call.voice': 'Speak in calls',
-  'call.camera': 'Use the camera in calls',
-  'call.screenshare': 'Share the screen in calls',
-  'role.manage': 'Manage roles and their permissions',
-  'role.assign': 'Give and take roles',
-  'admin.view-users': 'See the member list',
-  'admin.view-audit': 'See the event log',
-  'user.invite': 'Create own invite codes',
-  'user.manage-invites': 'Manage everyone’s invite codes',
-  'user.manage-accounts': 'Manage accounts',
-  'user.manage-permissions': 'Set one person’s permissions',
-  'user.delete-self': 'Delete own account',
-  'user.delete-any': 'Delete any account',
-  'bot.create': 'Create bots',
-  'bot.manage': 'Manage all bots',
+  'server.manage': tr('Change the server’s settings'),
+  'server.manage-neighbors': tr('Change the list of neighbour servers'),
+  'room.create': tr('Create rooms'),
+  'room.join': tr('Join rooms'),
+  'room.invite': tr('Invite people to rooms'),
+  'room.list': tr('See rooms in the list'),
+  'room.manage': tr('Manage rooms and their members'),
+  'room.manage-notice': tr('Write room notices'),
+  'room.remove-member': tr('Remove and suspend members'),
+  'message.read': tr('Read messages'),
+  'message.read-interactions': tr('Read own and mentioning threads'),
+  'message.post': tr('Post messages'),
+  'message.post-in-thread': tr('Reply in threads'),
+  'message.post-in-interactions': tr('Reply in own and mentioning threads'),
+  'message.attach': tr('Attach files'),
+  'message.echo': tr('Show thread replies in the room'),
+  'message.pin': tr('Pin messages'),
+  'message.manage': tr('Edit and delete others’ messages'),
+  'message.react': tr('React to messages'),
+  'call.start': tr('Start calls'),
+  'call.join': tr('Join calls'),
+  'call.voice': tr('Speak in calls'),
+  'call.camera': tr('Use the camera in calls'),
+  'call.screenshare': tr('Share the screen in calls'),
+  'role.manage': tr('Manage roles and their permissions'),
+  'role.assign': tr('Give and take roles'),
+  'admin.view-users': tr('See the member list'),
+  'admin.view-audit': tr('See the event log'),
+  'user.invite': tr('Create own invite codes'),
+  'user.manage-invites': tr('Manage everyone’s invite codes'),
+  'user.manage-accounts': tr('Manage accounts'),
+  'user.manage-permissions': tr('Set one person’s permissions'),
+  'user.delete-self': tr('Delete own account'),
+  'user.delete-any': tr('Delete any account'),
+  'bot.create': tr('Create bots'),
+  'bot.manage': tr('Manage all bots'),
 };
 export const permissionLabel = (id) => LABELS[id] ?? id;
 
@@ -56,7 +57,7 @@ export function target(scope) {
 
 /** The places of a matrix, as choices. */
 export function places(matrix) {
-  return matrix.scopes.map((s) => ({ value: s.id, label: s.kind === 'SERVER' ? 'The whole server' : s.kind === 'DM' ? 'Direct messages' : s.kind === 'GROUP' ? `Group: ${s.label}` : `Room: #${s.label}` }));
+  return matrix.scopes.map((s) => ({ value: s.id, label: s.kind === 'SERVER' ? tr('The whole server') : s.kind === 'DM' ? tr('Direct messages') : s.kind === 'GROUP' ? tr('Group: {0}', s.label) : tr('Room: #{0}', s.label) }));
 }
 
 /**
@@ -86,9 +87,9 @@ export const stateOf = (decision) => STATES[decision] ?? 'neutral';
 /** The choices for a row. "Allow" is left out when one may not grant it. */
 export function choices(row) {
   return [
-    { value: 'neutral', label: 'Not set' },
-    row.mayAllow || row.override === 'ALLOW' ? { value: 'allow', label: 'Allow' } : null,
-    { value: 'deny', label: 'Deny' },
+    { value: 'neutral', label: tr('Not set') },
+    row.mayAllow || row.override === 'ALLOW' ? { value: 'allow', label: tr('Allow') } : null,
+    { value: 'deny', label: tr('Deny') },
   ].filter(Boolean);
 }
 
@@ -98,7 +99,7 @@ export function choices(row) {
  */
 export function inherited(row, who) {
   if (row.override !== 'NONE') return null;
-  if (row.effective === 'ALLOW') return who === 'role' ? 'Allowed from a wider place' : 'Allowed, by a role or a wider place';
-  if (row.effective === 'DENY') return who === 'role' ? 'Denied from a wider place' : 'Denied, by a role or a wider place';
+  if (row.effective === 'ALLOW') return who === 'role' ? tr('Allowed from a wider place') : tr('Allowed, by a role or a wider place');
+  if (row.effective === 'DENY') return who === 'role' ? tr('Denied from a wider place') : tr('Denied, by a role or a wider place');
   return null;
 }

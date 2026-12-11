@@ -5,6 +5,7 @@ import { updateMask } from '@chatto/client/api/updateMask';
 import { normalizeRoomThreadingMode, RoomThreadingMode as Threading } from '@chatto/client/util/roomThreading';
 // The library publishes no path to its generated services.
 import { AdminRoomLayoutService } from '../../node_modules/@chatto/client/api-types/src/chatto/admin/v1/room_layout_connect.js';
+import { tr } from './i18n.js';
 
 const CHANNEL = 1;                                        // Chatto's RoomKind
 
@@ -81,13 +82,13 @@ export function adminAccess(permissions, mode) {
     createBots: may('canCreateBots'), manageBots: may('canManageBots') };
 }
 
-const ROLE_NAMES = { owner: 'Owner', admin: 'Administrator', moderator: 'Moderator' };
+const ROLE_NAMES = { owner: tr('Owner'), admin: tr('Administrator'), moderator: tr('Moderator') };
 export const roleName = (name) => ROLE_NAMES[name] ?? name;
 
 /** The question before administrator powers are turned on. */
 export function privilegedPrompt(roles) {
-  const which = roles.length ? `the permissions of ${roles.map(roleName).join(' and ')}` : 'your administrator permissions';
-  return { title: 'Turn on administrator powers?', message: `For 15 minutes, ${which} work in your webmail. Then they turn off by themselves.` };
+  const which = roles.length ? tr('the permissions of {0}', roles.map(roleName).join(tr(' and '))) : tr('your administrator permissions');
+  return { title: tr('Turn on administrator powers?'), message: tr('For 15 minutes, {0} work in your webmail. Then they turn off by themselves.', which) };
 }
 
 // ---- a list, as one for the page and its panel ----
@@ -170,24 +171,24 @@ const bytes = (text) => new TextEncoder().encode(text).length;
 
 export function roomProblem({ name }) {
   const length = [...name.trim()].length;
-  if (!length) return 'Give the room a name.';
-  if (length > MAX_ROOM_NAME) return `A room’s name has at most ${MAX_ROOM_NAME} characters.`;
+  if (!length) return tr('Give the room a name.');
+  if (length > MAX_ROOM_NAME) return tr('A room’s name has at most {0} characters.', MAX_ROOM_NAME);
   return null;
 }
 
 export function groupProblem({ name, description }) {
-  if (!name.trim()) return 'Give the group a name.';
-  if (bytes(name.trim()) > MAX_GROUP_NAME) return 'The name is too long.';
-  if (bytes(description.trim()) > MAX_GROUP_DESCRIPTION) return 'The description is too long.';
+  if (!name.trim()) return tr('Give the group a name.');
+  if (bytes(name.trim()) > MAX_GROUP_NAME) return tr('The name is too long.');
+  if (bytes(description.trim()) > MAX_GROUP_DESCRIPTION) return tr('The description is too long.');
   return null;
 }
 
 export function linkProblem({ label, url }) {
-  if (!label.trim()) return 'Give the link a name.';
+  if (!label.trim()) return tr('Give the link a name.');
   const to = url.trim();
   if (to.startsWith('/') && !to.startsWith('//')) return null;
   try { if (['http:', 'https:'].includes(new URL(to).protocol)) return null; } catch { /* below */ }
-  return 'An address starts with https://, http:// or /.';
+  return tr('An address starts with https://, http:// or /.');
 }
 
 /** What of `draft` differs from `saved`, texts without the spaces around them. */
@@ -203,7 +204,7 @@ export function changes(saved, draft) {
 const SLOW = [0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600];
 
 export function interval(seconds) {
-  if (!seconds) return 'Off';
+  if (!seconds) return tr('Off');
   const [value, unit] = seconds % 3600 === 0 ? [seconds / 3600, 'hour'] : seconds % 60 === 0 ? [seconds / 60, 'minute'] : [seconds, 'second'];
   return `${value} ${unit}${value === 1 ? '' : 's'}`;
 }
@@ -214,10 +215,10 @@ export function slowOptions(current = 0) {
 }
 
 export const THREADING = [
-  { value: String(Threading.ENABLED), label: 'Replies and threads', description: 'People choose.' },
-  { value: String(Threading.ENCOURAGED), label: 'Threads preferred', description: 'Replying starts a thread unless chosen otherwise.' },
-  { value: String(Threading.REQUIRED), label: 'Threads only', description: 'Every message starts a thread; replies stay in it.' },
-  { value: String(Threading.DISABLED), label: 'No threads', description: 'Replies stay in the room.' },
+  { value: String(Threading.ENABLED), label: tr('Replies and threads'), description: tr('People choose.') },
+  { value: String(Threading.ENCOURAGED), label: tr('Threads preferred'), description: tr('Replying starts a thread unless chosen otherwise.') },
+  { value: String(Threading.REQUIRED), label: tr('Threads only'), description: tr('Every message starts a thread; replies stay in it.') },
+  { value: String(Threading.DISABLED), label: tr('No threads'), description: tr('Replies stay in the room.') },
 ];
 export const DEFAULT_THREADING = Threading.ENABLED;
 

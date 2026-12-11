@@ -7,6 +7,7 @@ import { isPerson } from '../lib/suggest.js';
 import { timeLabel } from '../lib/timeline.js';
 import { useWho } from './room.js';
 import { Face, line, muted } from './parts.js';
+import { appLocale, tr } from '../lib/i18n.js';
 
 const SEARCH_MS = 250;
 const MOST_FOUND = 8;
@@ -19,15 +20,15 @@ export const problemLine = (text) => (text ? h('p', { role: 'alert', style: { ma
 export const fields = { display: 'flex', flexDirection: 'column', gap: 14 };
 export const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
-export const when = (iso) => (iso ? `${new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' })}, ${timeLabel(new Date(iso))}` : '');
+export const when = (iso) => (iso ? `${new Date(iso).toLocaleDateString(appLocale(), { dateStyle: 'medium' })}, ${timeLabel(new Date(iso))}` : '');
 
 export const copy = (text) => Promise.resolve(window.navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard')))
-  .then(() => getApi().toast.success('Copied.')).catch(() => getApi().toast.error('It couldn’t be copied: select and copy it.'));
+  .then(() => getApi().toast.success(tr('Copied.'))).catch(() => getApi().toast.error(tr('It couldn’t be copied: select and copy it.')));
 
 /** A key or address that is shown now and never again. */
 export const Secret = ({ label, value, hint }) => h('div', { 'data-testid': 'secret', style: { display: 'flex', flexDirection: 'column', gap: 8, padding: 12, border: line, borderRadius: 8 } },
   h(Field, { label, hint }, h(Input, { value, readOnly: true, 'aria-label': label, onFocus: (e) => e.target.select() })),
-  h('div', null, h(Button, { size: 'sm', variant: 'secondary', icon: 'copy', onClick: () => copy(value) }, 'Copy')));
+  h('div', null, h(Button, { size: 'sm', variant: 'secondary', icon: 'copy', onClick: () => copy(value) }, tr('Copy'))));
 
 /** A list's row of controls, staying above it. */
 export const bar = (...children) => h('div', { style: { position: 'sticky', top: 0, zIndex: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: line, background: 'var(--color-background)' } }, children);
@@ -90,8 +91,8 @@ export function Finder({ server, services, label, button, except, bots, busy, on
   const others = (found || []).filter((m) => !except?.has(m.id)).slice(0, MOST_FOUND);
   return h('div', null,
     h(SearchInput, { value: query, onChange: setQuery, placeholder: `${label}…`, label, className: 'w-full' }),
-    found === false ? problemLine('People couldn’t be searched.') : null,
+    found === false ? problemLine(tr('People couldn’t be searched.')) : null,
     query.trim() && found ? h('div', { 'data-testid': 'found', style: { borderBottom: line, padding: '4px 0' } },
       others.length ? others.map((m) => h(Person, { key: m.id, person: who(m.id, m) },
-        h(Button, { size: 'sm', variant: 'secondary', busy: busy === m.id, disabled: !!busy, onClick: () => Promise.resolve(onPick(m)).then((done) => { if (done !== false) setQuery(''); }) }, button))) : note('Nobody else by that name.')) : null);
+        h(Button, { size: 'sm', variant: 'secondary', busy: busy === m.id, disabled: !!busy, onClick: () => Promise.resolve(onPick(m)).then((done) => { if (done !== false) setQuery(''); }) }, button))) : note(tr('Nobody else by that name.'))) : null);
 }

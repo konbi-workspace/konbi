@@ -4,6 +4,7 @@ import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { BarButton, Button, InfoBar, Section } from '@plugin-host/ui';
 import { NO_CALLS, callState, callTitle, joinCall } from '../lib/calls.js';
 import { getApi } from '../lib/host.js';
+import { tr } from '../lib/i18n.js';
 
 const CHECK_MS = 3000;
 
@@ -41,9 +42,9 @@ export function callActions(services, refresh) {
       }
       await refresh();
     },
-    leave: () => getApi().calls.leave().then(refresh).catch(failed('The call couldn’t be left.')),
-    show: () => getApi().calls.show().catch(failed('The call couldn’t be shown.')),
-    settings: () => getApi().calls.settings().catch(failed('The settings couldn’t be opened.')),
+    leave: () => getApi().calls.leave().then(refresh).catch(failed(tr('The call couldn’t be left.'))),
+    show: () => getApi().calls.show().catch(failed(tr('The call couldn’t be shown.'))),
+    settings: () => getApi().calls.settings().catch(failed(tr('The settings couldn’t be opened.'))),
   };
 }
 
@@ -53,13 +54,13 @@ export function CallBanner({ call, viewerId, onJoin, onShow, onLeave }) {
   const title = callTitle(call, viewerId);
   return h('div', { 'data-testid': 'call-banner' }, h(InfoBar, { tone: 'success', icon: 'phone-call', compact: true, title },
     call.mine ? [
-      h(BarButton, { key: 'show', icon: 'maximize', onClick: onShow }, 'Show'),
-      h(BarButton, { key: 'leave', icon: 'phone-off', onClick: onLeave }, 'Leave'),
-    ] : call.join ? h(BarButton, { icon: 'phone', onClick: onJoin }, 'Join') : null));
+      h(BarButton, { key: 'show', icon: 'maximize', onClick: onShow }, tr('Show')),
+      h(BarButton, { key: 'leave', icon: 'phone-off', onClick: onLeave }, tr('Leave')),
+    ] : call.join ? h(BarButton, { icon: 'phone', onClick: onJoin }, tr('Join')) : null));
 }
 
 /** Settings → Voice and video: the devices belong to the webmail, which holds them. */
 export function VoiceSettings({ onOpen }) {
-  return h(Section, { title: 'Voice and video', description: 'Your microphone, speaker and camera for calls, with a test, and whether you join with the microphone off. Chosen in this browser.' },
-    h('div', null, h(Button, { variant: 'secondary', icon: 'settings', onClick: onOpen }, 'Choose and test devices')));
+  return h(Section, { title: tr('Voice and video'), description: tr('Your microphone, speaker and camera for calls, with a test, and whether you join with the microphone off. Chosen in this browser.') },
+    h('div', null, h(Button, { variant: 'secondary', icon: 'settings', onClick: onOpen }, tr('Choose and test devices'))));
 }

@@ -1,6 +1,7 @@
 // Calls (SPEC 6.4): Chat asks Chatto, the webmail shows the call. The camera, the
 // microphone and the connection are the webmail's (api.calls, SPEC 10 K2); Chat brings
 // each call's token and end-to-end key, and tells Chatto when one joins and leaves.
+import { tr } from './i18n.js';
 
 /** What `api.calls.state()` says, also where the webmail knows no calls. */
 export const NO_CALLS = { available: false, call: null };
@@ -25,19 +26,19 @@ export function activeCalls(calls) {
 
 /** "Alice, Bob and 3 more": who is in a call, `viewerId` as "you" and last. */
 export function whoIsIn(people, viewerId, most = 3) {
-  const names = people.filter((p) => p.id !== viewerId).map((p) => p.displayName || p.login || 'Someone');
+  const names = people.filter((p) => p.id !== viewerId).map((p) => p.displayName || p.login || tr('Someone'));
   if (people.some((p) => p.id === viewerId)) names.push('you');
   const shown = names.slice(0, most);
   const more = names.length - shown.length;
-  return more ? `${shown.join(', ')} and ${more} more` : shown.join(', ');
+  return more ? tr('{0} and {1} more', shown.join(', '), more) : shown.join(', ');
 }
 
 /** The words of a room's call bar. `call`: as `roomCall` says. */
 export function callTitle({ mine, active }, viewerId) {
   const people = active?.people ?? [];
-  if (!mine) return `Call in progress · ${whoIsIn(people, viewerId)}`;
+  if (!mine) return tr('Call in progress · {0}', whoIsIn(people, viewerId));
   const others = people.filter((p) => p.id !== viewerId);
-  return others.length ? `In a call with ${whoIsIn(others, viewerId)}` : 'You are in this call';
+  return others.length ? tr('In a call with {0}', whoIsIn(others, viewerId)) : tr('You are in this call');
 }
 
 /**
@@ -55,9 +56,9 @@ export function roomCall({ roomId, may, active, host }) {
 /** Why Chatto refused. */
 export function refusal(error) {
   // ConnectError codes.
-  if (error?.code === 7) return 'You may not join calls here.';
-  if (error?.code === 8) return 'This call is full.';
-  return 'The call couldn’t be joined.';
+  if (error?.code === 7) return tr('You may not join calls here.');
+  if (error?.code === 8) return tr('This call is full.');
+  return tr('The call couldn’t be joined.');
 }
 
 /**

@@ -10,6 +10,7 @@ import { draftKey, MessageBox, takeFiles } from './message-box.js';
 import { Messages } from './messages.js';
 import { line } from './parts.js';
 import { useRoom } from './room.js';
+import { tr } from '../lib/i18n.js';
 
 export function Thread({ server, services, roomId, threadId, at, narrow, onClose, onPerson }) {
   const [reply, setReply] = useState(null);
@@ -25,15 +26,15 @@ export function Thread({ server, services, roomId, threadId, at, narrow, onClose
     const next = !following;
     setChosen(next);
     (next ? services.threads.followThread({ roomId, threadRootEventId: threadId }) : services.threads.unfollowThread({ roomId, threadRootEventId: threadId }))
-      .catch(() => { setChosen(!next); getApi().toast.error('That couldn’t be saved.'); });
+      .catch(() => { setChosen(!next); getApi().toast.error(tr('That couldn’t be saved.')); });
   };
-  return h('aside', { 'aria-label': 'Thread', style: { width: narrow ? '100%' : 360, flex: narrow ? 1 : '0 0 360px', display: 'flex', flexDirection: 'column', borderInlineStart: narrow ? 0 : line, minWidth: 0, minHeight: 0 } },
+  return h('aside', { 'aria-label': tr('Thread'), style: { width: narrow ? '100%' : 360, flex: narrow ? 1 : '0 0 360px', display: 'flex', flexDirection: 'column', borderInlineStart: narrow ? 0 : line, minWidth: 0, minHeight: 0 } },
     h('div', { style: header },
-      narrow ? h(ToolbarButton, { icon: 'arrow-left', label: 'Back', compact: true, onClick: onClose }) : null,
-      h('span', { style: { flex: 1, fontWeight: 600, fontSize: 15 } }, 'Thread'),
-      h(ToolbarButton, { icon: following ? 'bell' : 'bell-off', label: following ? 'Stop following' : 'Follow', active: following, compact: true, onClick: follow }),
-      narrow ? null : h(ToolbarButton, { icon: 'x', label: 'Close the thread', compact: true, onClick: onClose })),
+      narrow ? h(ToolbarButton, { icon: 'arrow-left', label: tr('Back'), compact: true, onClick: onClose }) : null,
+      h('span', { style: { flex: 1, fontWeight: 600, fontSize: 15 } }, tr('Thread')),
+      h(ToolbarButton, { icon: following ? 'bell' : 'bell-off', label: following ? tr('Stop following') : tr('Follow'), active: following, compact: true, onClick: follow }),
+      narrow ? null : h(ToolbarButton, { icon: 'x', label: tr('Close the thread'), compact: true, onClick: onClose })),
     h(DropZone, { onFiles: may?.thread && may.attach ? takeFiles(services, draftKey(roomId, threadId)) : undefined, style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
-      h(Messages, { server, services, roomId, threadId, at, unread: root?.unread, narrow, onReply: setReply, onPerson, empty: { icon: 'message-circle', title: 'Nothing here yet' } }),
-      h(MessageBox, { server, services, roomId, threadId, placeholder: 'Reply in the thread', narrow, reply, onCancelReply: () => setReply(null), threadSlow: root?.slow })));
+      h(Messages, { server, services, roomId, threadId, at, unread: root?.unread, narrow, onReply: setReply, onPerson, empty: { icon: 'message-circle', title: tr('Nothing here yet') } }),
+      h(MessageBox, { server, services, roomId, threadId, placeholder: tr('Reply in the thread'), narrow, reply, onCancelReply: () => setReply(null), threadSlow: root?.slow })));
 }

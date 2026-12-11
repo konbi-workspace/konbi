@@ -13,6 +13,7 @@ import { messageTimestampTokenPattern, parseMessageTimestampToken } from '@chatt
 import { ANSI_LIMITS, ansiRows } from './ansi.js';
 import { wordBoundaryEmphasis } from './emphasis.js';
 import { SVG_LIMITS, cleanSvg } from './svg.js';
+import { tr } from './i18n.js';
 
 export const LIMITS = { tableCells: 8192, highlight: 20_000, diagrams: 4, diagramSource: 10_000 };
 
@@ -130,7 +131,7 @@ function AnsiArt({ source }) {
     return () => { live = false; };
   }, [source]);
   if (!rows) return codeBlock(source, 'ansi');
-  return h('pre', { className: 'chat-ansi', 'data-testid': 'ansi', tabIndex: 0, 'aria-label': 'Terminal picture' },
+  return h('pre', { className: 'chat-ansi', 'data-testid': 'ansi', tabIndex: 0, 'aria-label': tr('Terminal picture') },
     h('code', null, rows.map((runs, y) => h(Fragment, { key: y }, y ? '\n' : '', runs.map((run, i) => h('span', { key: i, style: run.style }, run.text))))));
 }
 
@@ -143,7 +144,7 @@ function fence(token, key, ctx) {
     const svg = diagramSvg(token.content);
     if (svg) {
       ctx.diagrams += 1;
-      return picture(key, 'diagram', 'Diagram', svg, { maxWidth: '100%', maxHeight: 480, background: '#fff', borderRadius: 6 });
+      return picture(key, 'diagram', tr('Diagram'), svg, { maxWidth: '100%', maxHeight: 480, background: '#fff', borderRadius: 6 });
     }
   }
   if (language === 'svg' && ctx.drawings < SVG_LIMITS.pictures) {
@@ -151,7 +152,7 @@ function fence(token, key, ctx) {
     if (svg) {
       ctx.drawings += 1;
       // See-through stays see-through.
-      return picture(key, 'drawing', 'Drawing', svg, { display: 'block', width: '100%', maxWidth: 480, maxHeight: 480, objectFit: 'contain', objectPosition: 'left', margin: '6px 0' });
+      return picture(key, 'drawing', tr('Drawing'), svg, { display: 'block', width: '100%', maxWidth: 480, maxHeight: 480, objectFit: 'contain', objectPosition: 'left', margin: '6px 0' });
     }
   }
   if (language === 'ansi' && ctx.screens < ANSI_LIMITS.pictures && token.content.length <= ANSI_LIMITS.source) {

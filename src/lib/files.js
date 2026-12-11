@@ -1,6 +1,7 @@
 // Files in messages (SPEC 6.2): what each one is, those waiting to be sent, links to
 // preview, and reading Chat's files through the plugin proxy. No React.
 import { MAX_MESSAGE_ATTACHMENTS, attachmentUploadRejection } from '@chatto/client/util/attachmentUpload';
+import { tr } from './i18n.js';
 
 export const MAX_FILES = MAX_MESSAGE_ATTACHMENTS;
 const PICTURES = /^image\/(png|jpe?g|gif|webp|avif|bmp)$/i;
@@ -18,8 +19,8 @@ export function sizeLabel(bytes) {
   const n = Number(bytes);
   if (!Number.isFinite(n) || n < 0) return '';
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
-  return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  if (n < 1024 * 1024) return tr('{0} KB', Math.round(n / 1024));
+  return tr('{0} MB', (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0));
 }
 
 /** The place a picture takes, known before it arrives, so that nothing jumps. */
@@ -30,8 +31,8 @@ export function fitBox(width, height, maxWidth = 360, maxHeight = 280) {
 }
 
 const REFUSALS = {
-  too_large: (name, limits) => `${name} is bigger than ${sizeLabel(limits.maxUploadSize)}.`,
-  video_disabled: (name) => `${name}: videos can’t be sent here.`,
+  too_large: (name, limits) => tr('{0} is bigger than {1}.', name, sizeLabel(limits.maxUploadSize)),
+  video_disabled: (name) => tr('{0}: videos can’t be sent here.', name),
 };
 
 /**
@@ -55,11 +56,11 @@ export function createFileDrafts({ limits, url = globalThis.URL }) {
       const problems = new Set();
       const list = [...(lists.get(key) ?? [])];
       for (const file of incoming) {
-        if (list.length >= MAX_FILES) { problems.add(`A message holds at most ${MAX_FILES} files.`); break; }
+        if (list.length >= MAX_FILES) { problems.add(tr('A message holds at most {0} files.', MAX_FILES)); break; }
         const rules = limits();
         const refusal = attachmentUploadRejection(file, rules);
         if (refusal) { problems.add(REFUSALS[refusal](file.name, rules)); continue; }
-        if (!file.size) { problems.add(`${file.name} is empty.`); continue; }
+        if (!file.size) { problems.add(tr('{0} is empty.', file.name)); continue; }
         count += 1;
         list.push({ key: `file-${count}`, file, description: '', preview: kindOf(file) === 'image' ? url.createObjectURL(file) : null });
       }

@@ -1,9 +1,10 @@
 // Message search (Chatto's feature record 033): what is asked, and the rows found.
 import { MessageSearchOrder, MessageSearchState } from '@chatto/client/api/messageSearch';
 import { oneLine } from './threads.js';
+import { tr } from './i18n.js';
 
 export const PAGE = 50;
-export const ORDERS = [{ value: 'relevance', label: 'Best match' }, { value: 'newest', label: 'Newest' }];
+export const ORDERS = [{ value: 'relevance', label: tr('Best match') }, { value: 'newest', label: tr('Newest') }];
 
 /** What the server can do: 'ready', 'off', 'preparing' or 'unavailable'. */
 export function availability(state) {
@@ -26,11 +27,11 @@ function midnight(day, days = 0) {
  */
 export function searchRequest({ text = '', roomId = '', authorId = '', since = '', until = '', files = false, order = 'relevance' } = {}, cursor = null) {
   const words = text.trim();
-  if (words && !/[\p{L}\p{N}]/u.test(words)) return { problem: 'Type some letters or numbers.' };
-  if ((words.match(/"/g)?.length ?? 0) % 2) return { problem: 'A quotation mark is still open.' };
+  if (words && !/[\p{L}\p{N}]/u.test(words)) return { problem: tr('Type some letters or numbers.') };
+  if ((words.match(/"/g)?.length ?? 0) % 2) return { problem: tr('A quotation mark is still open.') };
   const from = since ? midnight(since) : null;
   const to = until ? midnight(until, 1) : null;
-  if (from && to && from >= to) return { problem: 'The first date is after the last.' };
+  if (from && to && from >= to) return { problem: tr('The first date is after the last.') };
   const query = [words, from ? `after:${from.toISOString()}` : '', to ? `before:${to.toISOString()}` : '', files ? 'has:attachment' : ''].filter(Boolean).join(' ');
   if (!query && !roomId && !authorId) return {};
   return { request: { query, ...(roomId ? { roomId } : {}), ...(authorId ? { authorId } : {}),
@@ -44,8 +45,8 @@ export function resultRow(result, name = () => null) {
   const thread = result.threadRootEventId ? `/t/${encodeURIComponent(result.threadRootEventId)}` : '';
   return {
     id: result.id, actorId: result.actorId, actor: result.actor,
-    text: oneLine(result.body) || (result.attachmentCount === 1 ? 'A file' : `${result.attachmentCount} files`),
-    room: known ?? (result.roomName ? `#${result.roomName}` : 'Direct message'),
+    text: oneLine(result.body) || (result.attachmentCount === 1 ? tr('A file') : tr('{0} files', result.attachmentCount)),
+    room: known ?? (result.roomName ? `#${result.roomName}` : tr('Direct message')),
     inThread: !!result.threadRootEventId, files: result.attachmentCount,
     at: result.createdAt ? new Date(result.createdAt) : null,
     path: `${base}${thread}/m/${encodeURIComponent(result.id)}`,

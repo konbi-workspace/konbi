@@ -1,5 +1,6 @@
 // "My threads" (Chatto's feature record 044): the rows of the followed threads.
 import { ThreadOrder, ThreadRootAuthorFilter } from '@chatto/client/api/threads';
+import { tr } from './i18n.js';
 
 export const PAGE = 30;
 
@@ -38,10 +39,10 @@ const date = (iso) => (iso ? new Date(iso) : null);
 /** A thread of the library's as a row. `order` decides the time it shows. */
 export function threadRow(thread, { order = 'activity', viewerId = null } = {}) {
   const root = thread.rootMessage;
-  const text = oneLine(root?.event?.body) || (root?.event?.attachments?.length ? 'A file' : 'Deleted message');
+  const text = oneLine(root?.event?.body) || (root?.event?.attachments?.length ? tr('A file') : tr('Deleted message'));
   const others = (thread.directMessageParticipants ?? []).filter((u) => u.id !== viewerId);
   const room = thread.isDirectMessage
-    ? (others.map((u) => u.displayName || u.login).join(', ') || 'Notes to self')
+    ? (others.map((u) => u.displayName || u.login).join(', ') || tr('Notes to self'))
     : `#${thread.roomName}`;
   const author = root?.actor ?? null;
   const second = (thread.participants ?? []).find((u) => u.id !== (author?.id ?? root?.actorId)) ?? null;

@@ -4,6 +4,7 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import { FileIcon, Input, ToolbarButton } from '@plugin-host/ui';
 import { firstLink, sizeLabel } from '../lib/files.js';
 import { line, mix, muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 const WAIT_MS = 600;
@@ -16,15 +17,15 @@ function Waiting({ item, onDescribe, onRemove }) {
       : h('span', { style: { display: 'flex', width: 36, justifyContent: 'center', flex: 'none' } }, h(FileIcon, { name: file.name, size: 'md' })),
     h('span', { style: { flex: 1, minWidth: 0 } },
       h('div', { style: { ...clip, fontSize: 13, fontWeight: 500 } }, file.name),
-      open ? h(Input, { autoFocus: true, value: item.description, maxLength: 1000, placeholder: 'What it shows, for those who can’t see it', 'aria-label': `Description of ${file.name}`,
+      open ? h(Input, { autoFocus: true, value: item.description, maxLength: 1000, placeholder: tr('What it shows, for those who can’t see it'), 'aria-label': tr('Description of {0}', file.name),
         onChange: (e) => onDescribe(item.key, e.target.value), onKeyDown: (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); setOpen(false); } }, onBlur: () => setOpen(false) })
         : h('div', { style: { ...clip, fontSize: 12, color: muted } }, [sizeLabel(file.size), item.description].filter(Boolean).join(' · '))),
-    h(ToolbarButton, { icon: 'pencil', label: `Describe ${file.name}`, compact: true, onClick: () => setOpen(true) }),
-    h(ToolbarButton, { icon: 'x', label: `Remove ${file.name}`, compact: true, onClick: () => onRemove(item.key) }));
+    h(ToolbarButton, { icon: 'pencil', label: tr('Describe {0}', file.name), compact: true, onClick: () => setOpen(true) }),
+    h(ToolbarButton, { icon: 'x', label: tr('Remove {0}', file.name), compact: true, onClick: () => onRemove(item.key) }));
 }
 
 export function WaitingFiles({ items, onDescribe, onRemove }) {
-  return items.length ? h('ul', { 'aria-label': 'Files to send', style: { listStyle: 'none', margin: 0, padding: 0, maxHeight: '30vh', overflowY: 'auto' } },
+  return items.length ? h('ul', { 'aria-label': tr('Files to send'), style: { listStyle: 'none', margin: 0, padding: 0, maxHeight: '30vh', overflowY: 'auto' } },
     items.map((item) => h(Waiting, { key: item.key, item, onDescribe, onRemove }))) : null;
 }
 
@@ -63,5 +64,5 @@ export function DropZone({ onFiles, style, children, ...rest }) {
   return h('div', { ...rest, ...events, style: { position: 'relative', ...style } }, children,
     over ? h('div', { 'data-testid': 'drop-here', style: { position: 'absolute', inset: 8, zIndex: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', borderRadius: 8,
       border: '2px dashed var(--color-primary)', background: mix('--color-primary', 10) } },
-    h('span', { style: { padding: '8px 14px', borderRadius: 8, background: 'var(--color-background)', color: 'var(--color-primary)', fontWeight: 600, boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)' } }, 'Drop to attach')) : null);
+    h('span', { style: { padding: '8px 14px', borderRadius: 8, background: 'var(--color-background)', color: 'var(--color-primary)', fontWeight: 600, boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)' } }, tr('Drop to attach'))) : null);
 }

@@ -2,27 +2,28 @@
 // present in Chat, the app bar counts what needs attention, the account menu holds their
 // status, and a new notification pops up unless they chose "Do not disturb". No live
 // connection: it reads every few seconds.
+import { setBadge } from './pages.js';
 import { createNotificationAPI, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { createPresenceAPI } from '@chatto/client/api/presence';
-import { deleteCustomStatus } from '@chatto/client/api/userStatus';
+import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { getCurrentUserViaConnect } from '@chatto/client/api/viewer';
 import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { callChanged } from './calls.js';
 import { important, summary, targetPath } from './notify.js';
 import { createStatusMenu } from './status-menu.js';
+import { createNowPlaying } from './now-playing.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
 import { connectChat } from './transport.js';
+import { tr } from './i18n.js';
 
 export const POLL_MS = 15_000;
 export const SETTLE_MS = 3000;                            // time for an open conversation to read it
 export const MAX_POPUPS = 3;
 const MOST_SKIPPED = 20;                                  // after failures: five minutes at most
+export { setBadge };
+
 const TAG = /^[A-Za-z0-9._:-]{1,64}$/;
 
-export function setBadge(api, count) {
-  const badge = Math.min(99999, count);
-  return api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', ...(badge > 0 ? { badge } : {}) }]);
-}
 
 /**
  * One reading of the notifications after another.
@@ -56,7 +57,7 @@ export function createWatcher({ list, badge, show, quiet, pause = () => new Prom
       const id = `chat-${target.id}`;
       await show({ title: summary(group.occurrences), body: target.room?.name ? `#${target.room.name}` : '', tag: TAG.test(id) ? id : `chat-n${made}`, path: targetPath(target) });
     }
-    if (groups.length > MAX_POPUPS) await show({ title: `${groups.length - MAX_POPUPS} more in Chat`, body: '', tag: 'chat-more', path: 'notifications' });
+    if (groups.length > MAX_POPUPS) await show({ title: tr('{0} more in Chat', groups.length - MAX_POPUPS), body: '', tag: 'chat-more', path: 'notifications' });
   };
 }
 
@@ -84,6 +85,10 @@ let voice = null;                                         // Chatto's calls, onc
 export const callEvent = (event) => (voice ? callChanged(voice, event) : Promise.resolve());
 
 let statusMenu = null;                                    // the account menu's, once started
+let playing = null;                                       // the song as a status, once started
+
+/** What another app plays (Drive), or null: shown as one's status. */
+export const nowPlaying = (title) => (playing ? playing(title) : Promise.resolve());
 
 /** A press on one of Chat's entries in the account menu. */
 export const accountPressed = (id) => (statusMenu ? statusMenu.press(id) : Promise.resolve());
@@ -110,10 +115,16 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       clear: () => deleteCustomStatus(config),
       // A webmail without the account menu's entries (before konbi18) shows none.
       show: (menu) => api.ui.setAccountMenu?.(menu),
-      edit: () => api.ui.openDialog({ title: 'Your status', slot: 'plugin-dialog', width: 420 }),
+      edit: () => api.ui.openDialog({ title: tr('Your status'), slot: 'plugin-dialog', width: 420 }),
       failed: (text) => api.toast.error(text),
     });
     statusMenu = status;
+    const song = createNowPlaying({
+      read: async () => (await getCurrentUserViaConnect(config))?.customStatus,
+      set: (next) => setCustomStatus(config, next),
+      clear: () => deleteCustomStatus(config),
+    });
+    playing = async (title) => { await song(title); await status.refresh(); };
     const watcher = createWatcher({
       list: () => notifications.listNotificationOccurrences(50),
       badge: (n) => setBadge(api, n),
@@ -125,7 +136,7 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       },
     });
     const halt = repeat(async () => { await Promise.all([watcher(), status.refresh()]); });
-    stop = () => { halt(); status.stop(); statusMenu = null; presence.stop(); voice = null; restore(); };
+    stop = () => { halt(); status.stop(); statusMenu = null; playing = null; presence.stop(); voice = null; restore(); };
   };
   const attempt = () => start().catch(() => { again = setTimeout(attempt, retryMs); });
   void attempt();

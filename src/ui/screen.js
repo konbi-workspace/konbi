@@ -4,11 +4,12 @@ import { createElement as h } from 'react';
 import { ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { header } from './menu.js';
 import { line, muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 export function Screen({ title, narrow, onMenu, actions, toolbar, footer, children }) {
   return h('section', { 'aria-label': title, style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     h('header', { style: { ...header, paddingInlineStart: narrow ? 8 : 16 } },
-      narrow ? h(ToolbarButton, { icon: 'menu-2', label: 'Menu', compact: true, onClick: onMenu }) : null,
+      narrow ? h(ToolbarButton, { icon: 'menu-2', label: tr('Menu'), compact: true, onClick: onMenu }) : null,
       h('h1', { style: { margin: 0, fontSize: 16, fontWeight: 600 } }, title),
       h(ToolbarSpacer),
       actions),

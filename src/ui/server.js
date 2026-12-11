@@ -4,11 +4,12 @@ import { Button, EmptyState } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { openSession, signedIn } from '../lib/session.js';
 import { conversationServices } from '../lib/services.js';
+import { tr } from '../lib/i18n.js';
 
 const PROBLEMS = {
-  'no-access': { icon: 'lock', title: 'Chat isn’t available', description: 'Your account may not have Chat, or the service can’t be reached. Try again in a minute.' },
-  unreachable: { icon: 'plug-connected-x', title: 'Chat can’t be reached', description: 'The server didn’t answer. Your messages are safe.' },
-  ended: { icon: 'lock', title: 'Chat isn’t available for your account', description: 'You were signed out of Chat.' },
+  'no-access': { icon: 'lock', title: tr('Chat isn’t available'), description: tr('Your account may not have Chat, or the service can’t be reached. Try again in a minute.') },
+  unreachable: { icon: 'plug-connected-x', title: tr('Chat can’t be reached'), description: tr('The server didn’t answer. Your messages are safe.') },
+  ended: { icon: 'lock', title: tr('Chat isn’t available for your account'), description: tr('You were signed out of Chat.') },
 };
 
 /** The signed-in server, or what is wrong, and a way to try again. */
@@ -34,5 +35,5 @@ export function useServer() {
 /** In place of the page, when there is no server to show. */
 export function Problem({ problem, retry }) {
   return h('div', { 'data-testid': 'problem', style: { display: 'flex', height: '100%', minHeight: 240, alignItems: 'center', justifyContent: 'center' } },
-    h(EmptyState, { ...PROBLEMS[problem], actions: h(Button, { icon: 'refresh', onClick: retry }, 'Retry') }));
+    h(EmptyState, { ...PROBLEMS[problem], actions: h(Button, { icon: 'refresh', onClick: retry }, tr('Retry')) }));
 }

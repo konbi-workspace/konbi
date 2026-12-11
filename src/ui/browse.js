@@ -7,6 +7,7 @@ import { isPerson } from '../lib/suggest.js';
 import { useWho } from './room.js';
 import { Screen } from './screen.js';
 import { Face, line, muted } from './parts.js';
+import { tr } from '../lib/i18n.js';
 
 function Searched({ query, onQuery, placeholder, children, ...screen }) {
   return h(Screen, { ...screen, toolbar: h('div', { style: { flex: 'none', padding: '10px 16px', borderBottom: line } }, h(SearchInput, { value: query, onChange: onQuery, placeholder, label: placeholder, className: 'w-full' })) }, children);
@@ -20,16 +21,16 @@ export function BrowseRooms({ services, rooms, narrow, onMenu, onOpen, onNew }) 
   const join = (room) => {
     setJoining(room.id);
     services.rooms.joinRoom(room.id).then(() => onOpen(room.id))
-      .catch(() => { setJoining(null); getApi().toast.error(`#${room.name} couldn’t be joined.`); });
+      .catch(() => { setJoining(null); getApi().toast.error(tr('#{0} couldn’t be joined.', room.name)); });
   };
-  const actions = onNew ? h(Button, { size: 'sm', icon: 'plus', onClick: onNew }, 'New room') : null;
-  return h(Searched, { title: 'Browse rooms', narrow, onMenu, actions, query, onQuery: setQuery, placeholder: 'Search rooms…' },
-    found.length ? h(List, { label: 'Rooms' }, found.map((room) => h(ListRow, {
+  const actions = onNew ? h(Button, { size: 'sm', icon: 'plus', onClick: onNew }, tr('New room')) : null;
+  return h(Searched, { title: tr('Browse rooms'), narrow, onMenu, actions, query, onQuery: setQuery, placeholder: tr('Search rooms…') },
+    found.length ? h(List, { label: tr('Rooms') }, found.map((room) => h(ListRow, {
       key: room.id, icon: h(Icon, { name: 'hash' }), title: room.name, subtitle: room.description || undefined,
       onClick: room.viewerIsMember ? () => onOpen(room.id) : undefined,
-      actions: room.viewerIsMember ? h('span', { style: { fontSize: 12, color: muted } }, 'Joined')
-        : h(Button, { size: 'sm', busy: joining === room.id, disabled: !!joining, onClick: () => join(room) }, 'Join'),
-    }))) : h(EmptyState, { icon: 'hash', title: query ? 'No room by that name' : 'No rooms to show' }));
+      actions: room.viewerIsMember ? h('span', { style: { fontSize: 12, color: muted } }, tr('Joined'))
+        : h(Button, { size: 'sm', busy: joining === room.id, disabled: !!joining, onClick: () => join(room) }, tr('Join')),
+    }))) : h(EmptyState, { icon: 'hash', title: query ? tr('No room by that name') : tr('No rooms to show') }));
 }
 
 const SEARCH_MS = 250;
@@ -53,7 +54,7 @@ export function NewMessage({ server, services, narrow, onMenu, onOpen }) {
   const start = (ids) => {
     setBusy(true);
     services.rooms.startDM(ids).then((room) => onOpen(room.id))
-      .catch(() => { setBusy(false); getApi().toast.error('The direct message couldn’t be started.'); });
+      .catch(() => { setBusy(false); getApi().toast.error(tr('The direct message couldn’t be started.')); });
   };
   const toggle = (member) => setChosen((list) => (list.some((m) => m.id === member.id) ? list.filter((m) => m.id !== member.id) : list.length >= MOST ? list : [...list, member]));
   const names = chosen.map((m) => who(m.id, m).name).join(', ');
@@ -61,19 +62,19 @@ export function NewMessage({ server, services, narrow, onMenu, onOpen }) {
     const shown = who(member.id, member);
     const on = chosen.some((m) => m.id === member.id);
     return h(ListRow, { key: member.id, icon: h(Face, { person: shown, size: 'sm' }), title: shown.name, subtitle: `@${member.login}`,
-      selected: on, checked: on, onCheck: () => toggle(member), checkLabel: `Choose ${shown.name}`, onClick: () => toggle(member) });
+      selected: on, checked: on, onCheck: () => toggle(member), checkLabel: tr('Choose {0}', shown.name), onClick: () => toggle(member) });
   };
   const footer = h('div', { style: { flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: narrow ? '8px' : '10px 16px', borderTop: line } },
-    h('span', { 'data-testid': 'chosen', style: { flex: 1, minWidth: 0, fontSize: 13, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, names ? `To ${names}` : 'Choose one person or several.'),
-    h(Button, { icon: 'send', busy, disabled: !chosen.length, onClick: () => start(chosen.map((m) => m.id)) }, 'Start'));
+    h('span', { 'data-testid': 'chosen', style: { flex: 1, minWidth: 0, fontSize: 13, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, names ? tr('To {0}', names) : tr('Choose one person or several.')),
+    h(Button, { icon: 'send', busy, disabled: !chosen.length, onClick: () => start(chosen.map((m) => m.id)) }, tr('Start')));
 
-  return h(Searched, { title: 'New message', narrow, onMenu, query, onQuery: setQuery, placeholder: 'Search people…', footer },
-    h(List, { label: 'People' },
+  return h(Searched, { title: tr('New message'), narrow, onMenu, query, onQuery: setQuery, placeholder: tr('Search people…'), footer },
+    h(List, { label: tr('People') },
       // Its sign stands where the others' faces do, past the room their boxes take.
       query ? null : h(ListRow, { key: 'self', icon: h('span', { style: { display: 'flex', justifyContent: 'flex-end', width: 56, color: muted } },
-        h('span', { style: { display: 'flex', justifyContent: 'center', width: 28 } }, h(Icon, { name: 'notebook' }))), title: 'Notes to self', subtitle: 'Only you can read these.', onClick: busy ? undefined : () => start([server.viewerId]) }),
+        h('span', { style: { display: 'flex', justifyContent: 'center', width: 28 } }, h(Icon, { name: 'notebook' }))), title: tr('Notes to self'), subtitle: tr('Only you can read these.'), onClick: busy ? undefined : () => start([server.viewerId]) }),
       (found || []).map(person)),
-    found === null ? h(Loading, { label: 'Looking for people' })
-      : found === false ? h(EmptyState, { icon: 'alert-triangle', title: 'People couldn’t be looked up' })
-        : !found.length ? h(EmptyState, { icon: 'users', title: query ? 'Nobody by that name' : 'Nobody else is here yet' }) : null);
+    found === null ? h(Loading, { label: tr('Looking for people') })
+      : found === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('People couldn’t be looked up') })
+        : !found.length ? h(EmptyState, { icon: 'users', title: query ? tr('Nobody by that name') : tr('Nobody else is here yet') }) : null);
 }

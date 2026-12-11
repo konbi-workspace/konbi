@@ -5,6 +5,7 @@ import { FileIcon, Icon, Loading, ProgressBar, ToolbarButton } from '@plugin-hos
 import { fitBox, kindOf, sizeLabel } from '../lib/files.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { Video } from './video.js';
+import { tr } from '../lib/i18n.js';
 
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 const lines = (n) => ({ display: '-webkit-box', WebkitLineClamp: n, WebkitBoxOrient: 'vertical', overflow: 'hidden' });
@@ -58,9 +59,9 @@ function Picture({ file, services, roomId, onOpen }) {
   const { src, failed } = useAsset(services, roomId, file, file.contentType === 'image/gif' ? 'original' : 'thumbnail', useSeen(ref));
   const box = fitBox(file.width, file.height);
   return h('figure', { 'data-file': file.filename, style: { margin: 0, maxWidth: '100%' } },
-    h('button', { ref, type: 'button', onClick: () => onOpen(file), 'aria-label': `Open ${file.description || file.filename}`, style: { ...plainButton, ...frame(box), display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-in' } },
+    h('button', { ref, type: 'button', onClick: () => onOpen(file), 'aria-label': tr('Open {0}', file.description || file.filename), style: { ...plainButton, ...frame(box), display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-in' } },
       src ? h('img', { src, alt: file.description || file.filename, style: covering })
-        : h('span', { title: failed ? 'The picture couldn’t be read' : file.filename, style: { display: 'flex', color: muted } }, h(Icon, { name: failed ? 'photo-off' : 'photo' }))),
+        : h('span', { title: failed ? tr('The picture couldn’t be read') : file.filename, style: { display: 'flex', color: muted } }, h(Icon, { name: failed ? 'photo-off' : 'photo' }))),
     h(Caption, { text: file.description, width: box.width }));
 }
 
@@ -73,9 +74,9 @@ function Moving({ file, services, roomId, onDownload }) {
   const box = fitBox(file.videoProcessing?.width || file.width, file.videoProcessing?.height || file.height);
   const middle = { display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return h('figure', { ref, 'data-file': file.filename, style: { margin: 0, maxWidth: '100%' } },
-    preparing ? h('div', { role: 'status', style: { ...frame(box), ...middle } }, h(Loading, { label: 'Preparing the video' }))
+    preparing ? h('div', { role: 'status', style: { ...frame(box), ...middle } }, h(Loading, { label: tr('Preparing the video') }))
       : playing ? h(Video, { file, services, roomId, onDownload, style: frame(box) })
-        : h('button', { type: 'button', onClick: () => setPlaying(true), 'aria-label': `Play ${file.description || file.filename}`, style: { ...plainButton, ...frame(box), ...middle, position: 'relative' } },
+        : h('button', { type: 'button', onClick: () => setPlaying(true), 'aria-label': tr('Play {0}', file.description || file.filename), style: { ...plainButton, ...frame(box), ...middle, position: 'relative' } },
           src ? h('img', { src, alt: '', style: covering }) : null,
           h('span', { style: { position: 'absolute', width: 48, height: 48, borderRadius: 24, background: 'rgb(0 0 0 / 0.6)', color: '#fff', ...middle } }, h(Icon, { name: 'player-play' }))),
     h(Caption, { text: file.description || file.filename, width: box.width }));
@@ -105,7 +106,7 @@ function Document({ file, services, roomId, actions }) {
     if (seen) services.attachments.getMetadata(roomId, file.id).then((m) => { if (live) setSize(m.size); }).catch(() => {});
     return () => { live = false; };
   }, [seen, file.id]);
-  const buttons = [sound && !playing ? { icon: 'player-play', label: `Play ${file.filename}`, onClick: () => setPlaying(true) } : null, ...actions].filter(Boolean);
+  const buttons = [sound && !playing ? { icon: 'player-play', label: tr('Play {0}', file.filename), onClick: () => setPlaying(true) } : null, ...actions].filter(Boolean);
   return h(Row, { refer: ref, file, size: size == null ? '' : sizeLabel(size), actions: buttons.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick })) },
     sound && playing && src ? h('audio', { controls: true, autoPlay: true, src, style: { width: '100%', maxWidth: 360, marginTop: 4 } }) : null);
 }
@@ -130,7 +131,7 @@ export function Attachments({ files, services, roomId, onView, actions, onDownlo
 export function Sending({ files, progress, failed }) {
   return h('div', { style: shelf },
     files.map((file) => h(Row, { key: file.id, file, size: sizeLabel(file.size) })),
-    failed ? null : h('div', { style: { width: '100%', maxWidth: 360 } }, h(ProgressBar, { value: progress ?? 0, label: 'Sending the files' })));
+    failed ? null : h('div', { style: { width: '100%', maxWidth: 360 } }, h(ProgressBar, { value: progress ?? 0, label: tr('Sending the files') })));
 }
 
 /** An address of Chat's own for a preview's picture, as one the frame can show. */
@@ -161,5 +162,5 @@ export function LinkCard({ preview, services, openLink, onRemove, flush }) {
         : h('div', { style: { ...lines(2), fontWeight: 600, overflowWrap: 'anywhere' } }, title),
       text ? h('div', { style: { ...lines(social ? 6 : 3), fontSize: 13, color: muted, overflowWrap: 'anywhere' } }, text) : null),
     src ? h('img', { src, alt: '', style: { width: 80, height: 60, objectFit: 'cover', borderRadius: 6, flex: 'none' } }) : null,
-    onRemove ? h(ToolbarButton, { icon: 'x', label: 'Remove preview', compact: true, onClick: onRemove }) : null);
+    onRemove ? h(ToolbarButton, { icon: 'x', label: tr('Remove preview'), compact: true, onClick: onRemove }) : null);
 }

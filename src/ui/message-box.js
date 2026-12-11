@@ -12,6 +12,7 @@ import { WaitingFiles } from './compose-files.js';
 import { useSubscription } from './hooks.js';
 import { Face, line, muted } from './parts.js';
 import { useRoom, useWho } from './room.js';
+import { tr } from '../lib/i18n.js';
 
 /** Where a room's or a thread's unsent text and files are kept. */
 export const draftKey = (roomId, threadId) => (threadId ? `${roomId}:${threadId}` : roomId);
@@ -56,7 +57,7 @@ export function MessageBox({ server, services, roomId, threadId, placeholder, na
   if (!room) return null;
   const { may, threading } = room;
   const allowed = threadId ? may.thread && threading !== Threading.DISABLED : may.post;
-  if (!allowed) return h(Bar, { narrow }, threadId ? 'You can’t answer in this thread.' : 'Only some people can write here.');
+  if (!allowed) return h(Bar, { narrow }, threadId ? tr('You can’t answer in this thread.') : tr('Only some people can write here.'));
 
   const echoes = !!threadId && may.echo && may.post;
   const send = (body, { preview } = {}) => {
@@ -73,11 +74,11 @@ export function MessageBox({ server, services, roomId, threadId, placeholder, na
     placeholder, onSend: send, onTyping: typing, drafts: services.drafts, draftKey: key, narrow, services,
     onFiles: may.attach ? takeFiles(services, key) : undefined, ready: may.attach && waiting.length > 0,
     pickers: true, suggest, focusKey: reply?.id, onCancel: reply ? onCancelReply : undefined,
-    blocked: wait ? `Slow mode: ${wait} s` : null,
-    extra: echoes ? h(Checkbox, { checked: also, onChange: setAlso, label: 'Also send to the room' }) : null,
+    blocked: wait ? tr('Slow mode: {0} s', wait) : null,
+    extra: echoes ? h(Checkbox, { checked: also, onChange: setAlso, label: tr('Also send to the room') }) : null,
   }, reply ? h('div', { 'data-testid': 'replying', style: { display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px 4px 12px', borderBottom: line, fontSize: 13, color: muted } },
-    h('span', { style: { flex: 'none' } }, 'Replying to'), h('span', { style: { fontWeight: 600, flex: 'none' } }, reply.name),
+    h('span', { style: { flex: 'none' } }, tr('Replying to')), h('span', { style: { fontWeight: 600, flex: 'none' } }, reply.name),
     h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, reply.text),
-    h(ToolbarButton, { icon: 'x', label: 'Don’t reply', compact: true, onClick: onCancelReply })) : null,
+    h(ToolbarButton, { icon: 'x', label: tr('Don’t reply'), compact: true, onClick: onCancelReply })) : null,
     may.attach ? h(WaitingFiles, { items: waiting, onDescribe: (item, text) => services.fileDrafts.describe(key, item, text), onRemove: (item) => services.fileDrafts.remove(key, item) }) : null);
 }

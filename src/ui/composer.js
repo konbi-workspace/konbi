@@ -2,7 +2,7 @@
 // Enter sends and Shift+Enter starts a line, unless one chose Ctrl+Enter to send; on a
 // phone Enter starts a line.
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Button, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { Button, ToolbarButton, ToolbarSpacer, Icon } from '@plugin-host/ui';
 import { insertAt, queryAt } from '../lib/suggest.js';
 import { LinkCard } from './attachments.js';
 import { useLinkPreview } from './compose-files.js';
@@ -10,6 +10,7 @@ import { sends } from '../lib/preferences.js';
 import { useSubscription } from './hooks.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { EmojiPicker, TimePicker } from './pickers.js';
+import { tr } from '../lib/i18n.js';
 
 const MAX_ROWS = 8;
 const NO_PREFERENCES = { subscribe: () => () => {} };
@@ -117,36 +118,48 @@ export function Composer({ placeholder, onSend, onTyping, drafts, draftKey, tool
     const files = [...(e.clipboardData?.files ?? [])];
     if (files.length && onFiles) { e.preventDefault(); onFiles(files); }
   };
-  const attach = onFiles ? [{ icon: 'paperclip', label: 'Attach a file', onClick: () => chooser.current?.click() }] : [];
+  const attach = onFiles ? [{ icon: 'paperclip', label: tr('Attach a file'), onClick: () => chooser.current?.click() }] : [];
   const own = pickers ? [
-    { icon: 'mood-smile', label: 'Emoji', onClick: (e) => setPicker({ kind: 'emoji', anchor: e.currentTarget }) },
-    { icon: 'at', label: 'Mention someone', onClick: () => { setDismissed(null); insertWord('@'); } },
-    { icon: 'clock', label: 'Insert a time', onClick: (e) => setPicker({ kind: 'time', anchor: e.currentTarget }) },
+    { icon: 'mood-smile', label: tr('Emoji'), onClick: (e) => setPicker({ kind: 'emoji', anchor: e.currentTarget }) },
+    { icon: 'at', label: tr('Mention someone'), onClick: () => { setDismissed(null); insertWord('@'); } },
+    { icon: 'clock', label: tr('Insert a time'), onClick: (e) => setPicker({ kind: 'time', anchor: e.currentTarget }) },
   ] : [];
 
-  return h('div', { 'data-testid': 'composer', style: { position: 'relative', flex: 'none', margin: flush ? '6px 0 2px' : narrow ? '0 8px 8px' : '0 16px 16px', border: `1px solid ${focus ? 'var(--color-primary)' : 'var(--color-border)'}`, boxShadow: focus ? `0 0 0 2px ${mix('--color-primary', 20)}` : 'none', borderRadius: 8, background: 'var(--color-background)' } },
+  // The conversation's own box is one rounded line, with its buttons around the text; the
+  // box that edits a message keeps its buttons below.
+  const bar = !flush && !submit;
+  const buttons = [...attach, ...tools, ...own].map((t) => h(ToolbarButton, { key: t.label, icon: t.icon, label: t.label, compact: true, onClick: t.onClick }));
+  const off = (!text.trim() && !ready) || !!blocked || busy;
+  const area = h('textarea', { onPaste: paste, ref: field, value: text, rows: Math.min(MAX_ROWS, Math.max(1, text.split('\n').length)), placeholder, 'aria-label': placeholder, onFocus: () => setFocus(true), onBlur: () => setFocus(false),
+    onChange: (e) => { setDismissed(null); change(e.target.value, e.target.selectionStart); }, onSelect: track, onKeyDown: keys,
+    style: { display: 'block', flex: 1, minWidth: 0, width: '100%', boxSizing: 'border-box', resize: 'none', border: 0, outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: narrow ? 16 : 'inherit', padding: bar ? '10px 8px' : '10px 12px 4px', lineHeight: 1.5, fieldSizing: 'content', maxHeight: '40vh' } });
+  const wait = blocked ? h('span', { role: 'status', style: { fontSize: 12, color: muted, marginInlineEnd: 8 } }, blocked) : null;
+
+  return h('div', { 'data-testid': 'composer', style: { position: 'relative', flex: 'none', margin: flush ? '6px 0 2px' : narrow ? '0 6px 8px' : '0 12px 10px', display: bar ? 'flex' : 'block', alignItems: 'flex-end', gap: 8 } },
     offered.length ? h(Suggestions, { items: offered, chosen, onPick: pick }) : null,
-    children,
-    link.preview ? h('div', { style: { padding: '8px 4px 2px 12px' } }, h(LinkCard, { preview: link.preview, services, onRemove: link.dismiss, flush: true })) : null,
-    onFiles ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, 'aria-label': 'Choose files',
-      onChange: (e) => { onFiles([...e.target.files]); e.target.value = ''; field.current?.focus({ preventScroll: true }); } }) : null,
-    h('textarea', { onPaste: paste, ref: field, value: text, rows: Math.min(MAX_ROWS, Math.max(1, text.split('\n').length)), placeholder, 'aria-label': placeholder, onFocus: () => setFocus(true), onBlur: () => setFocus(false),
-      onChange: (e) => { setDismissed(null); change(e.target.value, e.target.selectionStart); }, onSelect: track, onKeyDown: keys,
-      style: { display: 'block', width: '100%', boxSizing: 'border-box', resize: 'none', border: 0, outline: 'none', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: narrow ? 16 : 'inherit', padding: '10px 12px 4px', lineHeight: 1.5, fieldSizing: 'content', maxHeight: '40vh' } }),
-    extra ? h('div', { style: { padding: '2px 12px', fontSize: 13 } }, extra) : null,
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, padding: '4px 6px 6px' } },
-      [...attach, ...tools, ...own].map((t) => h(ToolbarButton, { key: t.label, icon: t.icon, label: t.label, compact: true, onClick: t.onClick })),
-      h(ToolbarSpacer),
-      blocked ? h('span', { role: 'status', style: { fontSize: 12, color: muted, marginInlineEnd: 8 } }, blocked) : null,
-      onCancel && submit ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, 'Cancel') : null,
-      h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: (!text.trim() && !ready) || !!blocked, onClick: send }, submit?.label ?? 'Send')),
+    h('div', { style: { flex: 1, minWidth: 0, borderRadius: bar ? 24 : 8, background: 'var(--color-background)', border: `1px solid ${focus ? 'var(--color-primary)' : bar ? 'transparent' : 'var(--color-border)'}`, boxShadow: '0 1px 2px rgb(0 0 0 / 0.14)' } },
+      children,
+      link.preview ? h('div', { style: { padding: '8px 4px 2px 12px' } }, h(LinkCard, { preview: link.preview, services, onRemove: link.dismiss, flush: true })) : null,
+      onFiles ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, 'aria-label': tr('Choose files'),
+        onChange: (e) => { onFiles([...e.target.files]); e.target.value = ''; field.current?.focus({ preventScroll: true }); } }) : null,
+      extra ? h('div', { style: { padding: '6px 16px 0', fontSize: 13 } }, extra) : null,
+      bar ? h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 0, padding: '3px 6px' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', flex: 'none', height: 41 } }, narrow ? buttons.slice(0, 2) : buttons), area,
+        wait ? h('div', { style: { alignSelf: 'center' } }, wait) : null) : area,
+      bar ? null : h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, padding: '4px 6px 6px' } },
+        buttons, h(ToolbarSpacer), wait,
+        onCancel && submit ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, tr('Cancel')) : null,
+        h(Button, { size: 'sm', icon: submit?.icon ?? 'send', busy, disabled: off, onClick: send }, submit?.label ?? tr('Send')))),
+    bar ? h('button', { type: 'button', 'aria-label': tr('Send'), title: tr('Send'), disabled: off, onClick: send,
+      style: { width: 47, height: 47, borderRadius: 24, border: 0, flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-success)', color: '#fff', cursor: off ? 'default' : 'pointer', opacity: off ? 0.55 : 1, boxShadow: '0 1px 2px rgb(0 0 0 / 0.2)' } },
+    h(Icon, { name: 'send' })) : null,
     picker?.kind === 'emoji' ? h(EmojiPicker, { anchor: picker.anchor, narrow, onClose: () => setPicker(null), onPick: (item) => insert(item.emoji) }) : null,
     picker?.kind === 'time' ? h(TimePicker, { anchor: picker.anchor, onClose: () => setPicker(null), onPick: (token) => insertWord(`${token} `) }) : null);
 }
 
 /** What the box offers, above it. Pressing keeps the text field's focus. */
 function Suggestions({ items, chosen, onPick }) {
-  return h('div', { role: 'listbox', 'aria-label': 'Suggestions', onMouseDown: (e) => e.preventDefault(),
+  return h('div', { role: 'listbox', 'aria-label': tr('Suggestions'), onMouseDown: (e) => e.preventDefault(),
     style: { position: 'absolute', bottom: '100%', insetInlineStart: 0, marginBottom: 4, width: 320, maxWidth: '100%', maxHeight: 260, overflowY: 'auto', zIndex: 10, padding: '4px 0',
       background: 'var(--color-background)', border: line, borderRadius: 8, boxShadow: '0 8px 24px rgb(0 0 0 / 0.18)' } },
   items.map((item, i) => h('button', { key: item.key, type: 'button', role: 'option', 'aria-selected': i === chosen, onClick: () => onPick(item),

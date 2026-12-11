@@ -1,5 +1,8 @@
 // The messages of a room or of one thread (SPEC 7.1): the live timeline, reading, what
 // can be done with a message, and who is typing.
+import { hasMemos, memosApi } from '../lib/memos.js';
+import { fromMessage } from '../lib/memo-text.js';
+import { dateTimeLabel } from '../lib/timeline.js';
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, InfoBar, LinkButton, Loading } from '@plugin-host/ui';
 import { actionsFor, references } from '../lib/actions.js';
@@ -16,12 +19,15 @@ import { useReactive, useSubscription, useVisible } from './hooks.js';
 import { useSuggest } from './message-box.js';
 import { Message } from './message.js';
 import { usePlaces } from './places.js';
-import { Rule, gutter, muted, plainButton } from './parts.js';
+import { Rule, Welcome, muted, plainButton } from './parts.js';
+import { pill } from './parts.js';
 import { EmojiPicker } from './pickers.js';
 import { Menu } from './popover.js';
 import { useRoom, useWho } from './room.js';
 import { Scroller } from './scroller.js';
 import { Viewer } from './viewer.js';
+import { tr } from '../lib/i18n.js';
+import { followLink } from '../lib/meetings.js';
 
 const NEW_PAGES = 4;                                      // read back this far for the first unread
 const FLASH_MS = 2000;
@@ -60,7 +66,7 @@ function useTimeline(server, roomId, threadId) {
  *   onOpenThread   (id of the first message); rooms only
  *   at             a message to show, from the address
  */
-export function Messages({ server, services, roomId, threadId, unread, narrow, at, onReply, onOpenThread, onPerson, empty }) {
+export function Messages({ server, services, roomId, name, about, threadId, unread, narrow, at, onReply, onOpenThread, onPerson, empty }) {
   const direct = server.projection.rooms.get(roomId)?.room?.kind === DM;
   const { store, data } = useTimeline(server, roomId, threadId);
   const room = useRoom(server, roomId);
@@ -71,6 +77,8 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
   const [bottom, setBottom] = useState(true);
   const [newAfter, setNewAfter] = useState(null);
   const [historical, setHistorical] = useState(false);    // a window around an older message
+  const [memos, setMemos] = useState(false);
+  useEffect(() => { hasMemos(getApi()).then(setMemos); }, []);
   const [target, setTarget] = useState(null);             // { id, n }
   const [flash, setFlash] = useState(null);
   const [editing, setEditing] = useState(null);           // { key, id, body }
@@ -128,14 +136,14 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const openLink = useMemo(() => (url) => Promise.resolve(getApi().ui.openExternalUrl(url)).catch(() => {}), []);
+  const openLink = useMemo(() => (url) => followLink(getApi(), url).catch(() => {}), []);
   const isName = useMemo(() => { const names = new Set((data?.names ?? '').split(' ')); return (name) => names.has(name.toLowerCase()); }, [data?.names]);
 
   const find = (id) => data?.events.find((e) => e.id === id);
   const jump = async (id) => {
     if (!find(id)) {
       const result = await Promise.resolve(store.jumpToMessage?.(id)).catch(() => null);
-      if (!result || result.status === 'missing') { getApi().toast.info('That message isn’t there any more.'); return; }
+      if (!result || result.status === 'missing') { getApi().toast.info(tr('That message isn’t there any more.')); return; }
       if (result.hasNewer) setHistorical(true);
     }
     setTarget({ id, n: Date.now() });
@@ -155,7 +163,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     jump(at);
   }, [at, read]);
 
-  if (!data || !room) return middle(h(Loading, { label: threadId ? 'Opening the thread' : 'Opening the conversation' }));
+  if (!data || !room) return middle(h(Loading, { label: threadId ? tr('Opening the thread') : tr('Opening the conversation') }));
 
   const events = historical ? data.events : [...data.events, ...onTheirWay];
   const looking = behind && !data.error && (readBack.current < NEW_PAGES || data.loadingOlder);
@@ -166,15 +174,19 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     const call = mine ? services.reactions.removeReaction : services.reactions.addReaction;
     call({ roomId, messageEventId, emoji })
       .then((r) => change.applyServerReaction(r.reaction))
-      .catch(() => { change.rollback(); failed('The reaction couldn’t be saved.')(); });
+      .catch(() => { change.rollback(); failed(tr('The reaction couldn’t be saved.'))(); });
   };
   const remove = async (eventId) => {
-    const sure = await getApi().ui.confirm({ title: 'Delete this message?', message: 'It disappears for everyone. This can’t be undone.', confirmLabel: 'Delete', danger: true });
-    if (sure) services.messages.deleteMessage(roomId, eventId).catch(failed('The message couldn’t be deleted.'));
+    const sure = await getApi().ui.confirm({ title: tr('Delete this message?'), message: tr('It disappears for everyone. This can’t be undone.'), confirmLabel: tr('Delete'), danger: true });
+    if (sure) services.messages.deleteMessage(roomId, eventId).catch(failed(tr('The message couldn’t be deleted.')));
   };
   const save = (body) => services.messages.updateMessage({ roomId, eventId: editing.id, body })
     .then(() => setEditing(null))
-    .catch((error) => { failed('The change couldn’t be saved.')(); throw error; });
+    .catch((error) => { failed(tr('The change couldn’t be saved.'))(); throw error; });
+
+  const keep = (row, message) => memosApi(getApi())
+    .create(fromMessage({ body: message.body, author: message.person.name, place: direct ? name : `#${name}`, when: dateTimeLabel(row.at) }))
+    .then(() => getApi().toast.success(tr('Kept in your memos.'))).catch(failed(tr('The memo couldn’t be saved.')));
 
   const allowed = (event) => actionsFor(event, { viewerId: server.viewerId, may: room.may, editWindowSeconds: server.serverInfo.messageEditWindowSeconds, threading: room.threading, inThread: !!threadId });
   const download = async (file) => {
@@ -183,18 +195,18 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       await getApi().ui.downloadFile({ content: new Uint8Array(body), filename: file.filename, contentType: file.contentType });
     } catch (error) {
       // Bulwark refuses some kinds (pages, programs) and names itself in the reason.
-      failed(String(error?.message).includes('ui.downloadFile') ? `Bulwark doesn’t let ${file.filename} be downloaded from Chat.` : `${file.filename} couldn’t be downloaded.`)();
+      failed(String(error?.message).includes('ui.downloadFile') ? tr('Bulwark doesn’t let {0} be downloaded from Chat.', file.filename) : tr('{0} couldn’t be downloaded.', file.filename))();
     }
   };
   const preview = async (file) => {
     try {
       const body = await services.original(roomId, file);
       await getApi().ui.openFile({ content: new Uint8Array(body), filename: file.filename, contentType: 'application/pdf' });
-    } catch { failed(`${file.filename} couldn’t be opened.`)(); }
+    } catch { failed(tr('{0} couldn’t be opened.', file.filename))(); }
   };
   const removeFile = async (event, file) => {
-    const sure = await getApi().ui.confirm({ title: `Remove ${file.filename}?`, message: 'It disappears for everyone. This can’t be undone.', confirmLabel: 'Remove', danger: true });
-    if (sure) services.messages.deleteAttachment(roomId, references(event).editId, file.id).then(closeViewer).catch(failed('The file couldn’t be removed.'));
+    const sure = await getApi().ui.confirm({ title: tr('Remove {0}?', file.filename), message: tr('It disappears for everyone. This can’t be undone.'), confirmLabel: tr('Remove'), danger: true });
+    if (sure) services.messages.deleteAttachment(roomId, references(event).editId, file.id).then(closeViewer).catch(failed(tr('The file couldn’t be removed.')));
   };
   /** A message's files and the preview of its link. */
   const media = (row, message) => {
@@ -208,12 +220,12 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       message.files.length ? h(Attachments, { key: 'files', files: message.files, services, roomId, onDownload: download,
         onView: (file) => setViewing({ event: event.id, file: file.id }),
         actions: (file) => [
-          kindOf(file) === 'pdf' ? { icon: 'eye', label: `Open ${file.filename}`, onClick: () => preview(file) } : null,
-          { icon: 'download', label: `Download ${file.filename}`, onClick: () => download(file) },
-          mine ? { icon: 'trash', label: `Remove ${file.filename}`, onClick: () => removeFile(event, file) } : null,
+          kindOf(file) === 'pdf' ? { icon: 'eye', label: tr('Open {0}', file.filename), onClick: () => preview(file) } : null,
+          { icon: 'download', label: tr('Download {0}', file.filename), onClick: () => download(file) },
+          mine ? { icon: 'trash', label: tr('Remove {0}', file.filename), onClick: () => removeFile(event, file) } : null,
         ].filter(Boolean) }) : null,
       message.preview ? h(LinkCard, { key: 'link', preview: message.preview, services, openLink,
-        onRemove: mine ? () => services.messages.deleteLinkPreview(roomId, references(event).editId, message.preview.url).catch(failed('The preview couldn’t be removed.')) : undefined }) : null,
+        onRemove: mine ? () => services.messages.deleteLinkPreview(roomId, references(event).editId, message.preview.url).catch(failed(tr('The preview couldn’t be removed.'))) : undefined }) : null,
     ];
   };
 
@@ -224,26 +236,26 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     // A reply shown in the room is pinned as the reply.
     const pinned = pins?.isPinned(refs.editId, row.event.event.pinned);
     const more = [
-      pins ? { icon: pinned ? 'pinned-off' : 'pin', label: pinned ? 'Unpin' : 'Pin', onClick: () => (pinned ? pins.remove(refs.editId) : pins.create(refs.editId)).then(() => getApi().toast.success(pinned ? 'Unpinned.' : 'Pinned.')).catch(failed(pinned ? 'The message couldn’t be unpinned.' : 'The message couldn’t be pinned.')) } : null,
-      may.edit && row.event.event.body != null ? { icon: 'pencil', label: 'Edit', onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
-      may.delete ? { icon: 'trash', label: 'Delete', danger: true, onClick: () => remove(row.event.id) } : null,
+      pins ? { icon: pinned ? 'pinned-off' : 'pin', label: pinned ? tr('Unpin') : tr('Pin'), onClick: () => (pinned ? pins.remove(refs.editId) : pins.create(refs.editId)).then(() => getApi().toast.success(pinned ? tr('Unpinned.') : tr('Pinned.'))).catch(failed(pinned ? tr('The message couldn’t be unpinned.') : tr('The message couldn’t be pinned.'))) } : null,
+      may.edit && row.event.event.body != null ? { icon: 'pencil', label: tr('Edit'), onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
+      may.delete ? { icon: 'trash', label: tr('Delete'), danger: true, onClick: () => remove(row.event.id) } : null,
+      memos && message.body && !row.deleted && !row.event.pending ? { icon: 'edit', label: tr('Save as memo'), onClick: () => keep(row, message) } : null,
     ].filter(Boolean);
     return [
-      may.react ? { icon: 'mood-plus', label: 'React', onClick: (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) } : null,
-      may.reply && onReply ? { icon: 'arrow-back-up', label: 'Reply', onClick: () => onReply({ id: row.event.id, name: message.person.name, text: String(message.body ?? '').replace(/\s+/g, ' ').slice(0, 140) || 'a file' }) } : null,
-      may.thread && onOpenThread ? { icon: 'message-circle', label: 'Reply in a thread', onClick: () => onOpenThread(refs.threadId) } : null,
-      more.length ? { icon: 'dots', label: 'More', onClick: (e) => setOpen({ kind: 'more', anchor: e.currentTarget, items: more }) } : null,
+      may.react ? { icon: 'mood-plus', label: tr('React'), onClick: (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) } : null,
+      may.reply && onReply ? { icon: 'arrow-back-up', label: tr('Reply'), onClick: () => onReply({ id: row.event.id, name: message.person.name, text: String(message.body ?? '').replace(/\s+/g, ' ').slice(0, 140) || tr('a file') }) } : null,
+      may.thread && onOpenThread ? { icon: 'message-circle', label: tr('Reply in a thread'), onClick: () => onOpenThread(refs.threadId) } : null,
+      more.length ? { icon: 'dots', label: tr('More'), onClick: (e) => setOpen({ kind: 'more', anchor: e.currentTarget, items: more }) } : null,
     ].filter(Boolean);
   };
 
   const draw = (row) => {
     if (row.type === 'day') return h(Rule, { key: row.key }, dayLabel(row.at));
-    if (row.type === 'new') return h('div', { key: row.key, 'data-new': true }, h(Rule, { tone: 'new' }, 'New'));
-    if (row.type === 'replies') return h(Rule, { key: row.key }, row.count === 1 ? '1 reply' : `${row.count} replies`);
+    if (row.type === 'new') return h('div', { key: row.key, 'data-new': true }, h(Rule, { tone: 'new' }, tr('New')));
+    if (row.type === 'replies') return h(Rule, { key: row.key }, row.count === 1 ? tr('1 reply') : tr('{0} replies', row.count));
     if (row.type === 'system') {
-      return h('div', { key: row.key, 'data-system': row.kind, style: { display: 'flex', gap: 12, padding: '4px 16px', fontSize: 13, color: muted } },
-        h('span', { style: { ...gutter, lineHeight: '20px' } }, clockLabel(row.at)),
-        h('span', null, systemText(row.kind, who(row.actorId, row.event.actor, data.people.get(row.actorId)).name)));
+      return h('div', { key: row.key, 'data-system': row.kind, style: { display: 'flex', justifyContent: 'center', padding: '4px 16px', fontSize: 12.5, color: muted } },
+        h('span', { title: clockLabel(row.at), style: pill }, systemText(row.kind, who(row.actorId, row.event.actor, data.people.get(row.actorId)).name)));
     }
     const message = view.message(row, { who: (id, actor) => who(id, actor, data.people.get(id)), find });
     // In a thread, its first message needs no link back to the thread, and replies none to it.
@@ -253,6 +265,7 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     if (message.note && onOpenThread) message.note = h('button', { type: 'button', onClick: () => onOpenThread(references(row.event).threadId), style: { ...plainButton, color: 'var(--color-primary)' } }, message.note);
     if (message.reply) { const answered = row.event.event.inReplyTo; message.reply.onClick = () => jump(answered); }
     message.media = media(row, message);
+    message.mine = row.actorId === server.viewerId;
     const state = row.event.pending;
     if (state) {
       message.pending = { ...state, ...(state.state === 'failed' ? {
@@ -261,11 +274,11 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
     }
     const mayReact = !state && !row.deleted && room.may.react;
     return h(Message, {
-      key: row.key, message, grouped: row.grouped, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
+      key: row.key, message, grouped: row.grouped, direct, openLink, isName, entity, flash: flash === row.event.id, actions: actions(row, message),
       onToggleReaction: mayReact ? (r) => react(row.event.id, r.name, r.mine) : undefined,
       onAddReaction: mayReact ? (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) : undefined,
       onPerson: onPerson && message.person.login ? () => onPerson(row.actorId) : undefined,
-      editor: editing?.key === row.key ? h(Composer, { placeholder: 'Edit the message', initial: editing.body, submit: { label: 'Save', icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true, prefs: services.composer }) : null,
+      editor: editing?.key === row.key ? h(Composer, { placeholder: tr('Edit the message'), initial: editing.body, submit: { label: tr('Save'), icon: 'check' }, onSend: save, onCancel: () => setEditing(null), pickers: true, suggest, narrow, flush: true, prefs: services.composer }) : null,
     });
   };
 
@@ -273,9 +286,10 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
   // Messages on their way are shown whatever happened to the others.
   if (!items.length) {
     body = data.error
-      ? middle(h(EmptyState, { icon: 'alert-triangle', title: 'The messages couldn’t be read', actions: h(Button, { icon: 'refresh', onClick: present }, 'Retry') }))
-      : data.loading ? middle(h(Loading, { label: 'Reading messages' }))
-        : middle(h(EmptyState, empty ?? { icon: 'messages', title: 'No messages yet', description: 'Write the first one below.' }));
+      ? middle(h(EmptyState, { icon: 'alert-triangle', title: tr('The messages couldn’t be read'), actions: h(Button, { icon: 'refresh', onClick: present }, tr('Retry')) }))
+      : data.loading ? middle(h(Loading, { label: tr('Reading messages') }))
+        : name && !threadId ? h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, h(Welcome, { title: name, about, direct }))
+          : middle(h(EmptyState, empty ?? { icon: 'messages', title: tr('No messages yet'), description: tr('Write the first one below.') }));
   } else {
     const last = items.at(-1);
     body = h(Scroller, {
@@ -283,7 +297,8 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
       hasOlder: !data.reachedStart && !data.error, loadingOlder: data.loadingOlder, onOlder: () => store.loadMore().catch(() => {}),
       historical, onPresent: present, target, onBottom: setBottom, fromTop: !!threadId,
       // A thread opens with its first message: its time says the day.
-    }, items.filter((row, i) => !(threadId && i === 0 && row.type === 'day')).map(draw));
+    }, data.reachedStart && name && !threadId ? h(Welcome, { key: 'welcome', title: name, about, direct }) : null,
+    items.filter((row, i) => !(threadId && i === 0 && row.type === 'day')).map(draw));
   }
 
   const viewed = viewing ? find(viewing.event) : null;
@@ -292,15 +307,15 @@ export function Messages({ server, services, roomId, threadId, unread, narrow, a
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     pictures.some((f) => f.id === viewing?.file) ? h(Viewer, { files: pictures, at: viewing.file, services, roomId, onGo: goViewer, onClose: closeViewer, onDownload: download,
       onRemove: allowed(viewed).delete ? (file) => removeFile(viewed, file) : undefined }) : null,
-    data.error && items.length ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: 'Messages couldn’t be read.' },
-      h(LinkButton, { icon: 'refresh', onClick: present }, 'Retry')) : null,
+    data.error && items.length ? h(InfoBar, { tone: 'warning', icon: 'alert-triangle', compact: true, title: tr('Messages couldn’t be read.') },
+      h(LinkButton, { icon: 'refresh', onClick: present }, tr('Retry'))) : null,
     body,
     h(Typing, { services, server, roomId, threadId, who }),
     open?.kind === 'react' ? h(EmojiPicker, { anchor: open.anchor, narrow, onClose: close, onPick: ({ name }) => {
       const mine = open.row.event.event.reactions?.some((r) => r.emoji === name && r.hasReacted);
       if (!mine) react(open.row.event.id, name, false);
     } }) : null,
-    open?.kind === 'more' ? h(Menu, { anchor: open.anchor, onClose: close, label: 'Message', items: open.items }) : null);
+    open?.kind === 'more' ? h(Menu, { anchor: open.anchor, onClose: close, label: tr('Message'), items: open.items }) : null);
 }
 
 /** "Bob is typing…", in a line that is always there, so nothing jumps. */

@@ -3,8 +3,9 @@
 // Drawn and kept up to date by the background instance.
 import { effect } from '@chatto/client/reactivity';
 import { PRESENCE, customStatus, presenceOf } from './status.js';
+import { tr } from './i18n.js';
 
-const NOTES = { 3: 'No pop-ups', 4: 'Others see you offline' };
+const NOTES = { 3: tr('No pop-ups'), 4: tr('Others see you offline') };
 const cut = (text, most) => { const letters = [...text]; return letters.length > most ? `${letters.slice(0, most - 1).join('')}…` : text; };
 // The webmail counts a label's length in UTF-16 units: half of them in code points is safe.
 const LABEL = 60;
@@ -16,14 +17,14 @@ export function accountMenu(chosen, custom) {
   if (!now) return null;
   const line = custom ? cut(`${custom.emoji} ${custom.text}`.trim(), LABEL) : '';
   return {
-    title: 'Chat status',
-    presence: { dot: now.dot, label: ['Chat: ' + now.label, line].filter(Boolean).join(' · ') },
+    title: tr('Chat status'),
+    presence: { dot: now.dot, label: [tr('Chat: ') + now.label, line].filter(Boolean).join(' · ') },
     items: [
       ...PRESENCE.map((p) => ({ id: `presence-${p.status}`, label: p.label, dot: p.dot, checked: p.status === now.status, ...(NOTES[p.status] ? { note: NOTES[p.status] } : {}) })),
       custom
-        ? { id: 'status', label: cut(custom.text || custom.emoji, LABEL), note: 'Change status…', ...(custom.emoji ? { emoji: custom.emoji } : { icon: 'mood-smile' }) }
-        : { id: 'status', label: 'Set a status…', icon: 'mood-smile' },
-      ...(custom ? [{ id: 'clear', label: 'Clear status', icon: 'x' }] : []),
+        ? { id: 'status', label: cut(custom.text || custom.emoji, LABEL), note: tr('Change status…'), ...(custom.emoji ? { emoji: custom.emoji } : { icon: 'mood-smile' }) }
+        : { id: 'status', label: tr('Set a status…'), icon: 'mood-smile' },
+      ...(custom ? [{ id: 'clear', label: tr('Clear status'), icon: 'x' }] : []),
     ],
   };
 }
@@ -56,10 +57,10 @@ export function createStatusMenu({ presence, read, clear, show, edit, failed, wa
       await edit();
       await refresh().catch(() => {});
     } else if (id === 'clear') {
-      try { await clear(); user = { ...user, customStatus: null }; draw(); } catch { failed('Your status couldn’t be cleared.'); }
+      try { await clear(); user = { ...user, customStatus: null }; draw(); } catch { failed(tr('Your status couldn’t be cleared.')); }
     } else if (id.startsWith('presence-')) {
       // A choice made elsewhere meanwhile wins: it is read again and shown.
-      try { await presence.choose(Number(id.slice('presence-'.length))); } catch { failed('Your status couldn’t be saved. Please choose again.'); }
+      try { await presence.choose(Number(id.slice('presence-'.length))); } catch { failed(tr('Your status couldn’t be saved. Please choose again.')); }
     }
   };
   return {

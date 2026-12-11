@@ -1,6 +1,7 @@
 // Messages on their way (SPEC 12): shown at once, marked until the server has them, and
 // sent again with the same key, so nothing appears twice. One outbox per frame, so a
 // message survives a change of room.
+import { tr } from './i18n.js';
 
 // Connect codes worth trying again by itself: unknown, deadline, aborted (many people
 // writing at once), unavailable.
@@ -8,10 +9,10 @@ const TRANSIENT = new Set([2, 4, 10, 14]);
 export const ATTEMPTS = 5;
 
 export function reason(error) {
-  if (error?.name === 'MessageSendExpiredError') return 'Not sent. Check the conversation before writing it again.';
-  if (error?.code === 7) return 'You can’t write here.';
-  if (error?.code === 8) return 'Slow mode: wait a moment, then try again.';
-  return 'Not sent.';
+  if (error?.name === 'MessageSendExpiredError') return tr('Not sent. Check the conversation before writing it again.');
+  if (error?.code === 7) return tr('You can’t write here.');
+  if (error?.code === 8) return tr('Slow mode: wait a moment, then try again.');
+  return tr('Not sent.');
 }
 
 /**

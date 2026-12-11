@@ -1,7 +1,8 @@
 // Personal settings (SPEC 8, M3): what is kept in this browser and what the account
 // holds, as the screen uses it. No React.
+import { tr } from './i18n.js';
 
-export const SEND_MODES = [{ value: 'enter', label: 'Enter' }, { value: 'modifier', label: 'Ctrl + Enter (⌘ on a Mac)' }];
+export const SEND_MODES = [{ value: 'enter', label: tr('Enter') }, { value: 'modifier', label: tr('Ctrl + Enter (⌘ on a Mac)') }];
 
 /** How one writes, kept in this browser: { send: 'enter' | 'modifier' }. */
 export function composerPrefs(storage, viewerId) {
@@ -36,9 +37,9 @@ export function sends(event, mode, narrow) {
 
 // The account's time format (chatto.api.v1.TimeFormat).
 export const TIME_FORMATS = [
-  { value: '1', label: 'As this device' },
-  { value: '2', label: '12-hour (3:00 PM)' },
-  { value: '3', label: '24-hour (15:00)' },
+  { value: '1', label: tr('As this device') },
+  { value: '2', label: tr('12-hour (3:00 PM)') },
+  { value: '3', label: tr('24-hour (15:00)') },
 ];
 const CYCLES = { 2: 'h12', 3: 'h23' };
 
