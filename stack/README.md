@@ -493,6 +493,8 @@ Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
   own, create the DNS record, then `MEET_URL=https://meet.<domain>` and run `up.sh`.
 - Open to the world: that port, and UDP 10000 (sound and picture). Behind NAT, or if people
   join but hear nothing, set `MEET_PUBLIC_IP` in `.env`.
+- TALK's rail has them as a page of their own, "Meetings": start one, make a link to send, join
+  by link, and the last ones (kept by `chat-service`, with its state).
 - Members open them in the webmail, with a 12 hour token from `chat-service`. A guest has the
   link only, and waits until a member is there. Nothing is recorded.
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).

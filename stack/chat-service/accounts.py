@@ -142,6 +142,7 @@ def forget(uid):
     with change() as state:
         state["people"].pop(uid, None)
         state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+        state.get("meetings", {}).pop(uid, None)
     drop_tickets(uid)
 
 def retire(uid, rec):
@@ -155,6 +156,7 @@ def retire(uid, rec):
     if current["login"].lower() == uid.lower(): _rename(rec["id"], f"{uid[:50].rstrip('.')}-left-{secrets.token_hex(4)}")
     with change() as state:
         state["people"].pop(uid, None)
+        state.get("meetings", {}).pop(uid, None)
         state["retired"].append({"uid": uid, "id": rec["id"], "at": int(time.time())})
     log(f"chat account {uid}: the username is someone else's now; the earlier account is retired")
 
