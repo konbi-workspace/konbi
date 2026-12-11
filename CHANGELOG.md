@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 1.11.0 (2026-12-10)
 
 - A server with no public address (its address inside the stack, `http:`) is supported: shared
