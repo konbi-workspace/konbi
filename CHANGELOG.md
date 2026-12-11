@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.66.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 0.65.0 (2026-12-08)
 
 - **Going through pictures** (lip): in the full view, previous / next and the ← → keys move between the folder's pictures only (no more stopping on a PDF or a zip). **Smoother:** the next two pictures and the one before are fetched and decoded ahead, and their addresses are kept, so a warmed picture shows at once with no "loading" flash.
