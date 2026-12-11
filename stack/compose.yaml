@@ -700,6 +700,9 @@ services:
       DISABLE_HTTPS: "1"
       ENABLE_HTTP_REDIRECT: "0"
       DISABLE_DEEP_LINKING: "1"
+      ENABLE_P2P: "0"                # everything through our bridge, no outside STUN for browsers
+      ENABLE_WELCOME_PAGE: "0"
+      ENABLE_CLOSE_PAGE: "1"
       XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
     volumes:
       - meet-web-config:/config
@@ -767,6 +770,7 @@ services:
       XMPP_SERVER: xmpp.meet.jitsi
       JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
       JVB_ADVERTISE_IPS: ${MEET_PUBLIC_IP:-}
+      JVB_DISABLE_STUN: ${MEET_PUBLIC_IP:+true}      # known address: ask no outside server for it
       VIDEOBRIDGE_MAX_MEMORY: 768m
     volumes:
       - meet-jvb-config:/config
