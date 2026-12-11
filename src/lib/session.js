@@ -1,4 +1,5 @@
 // One Chatto client per frame.
+import { proxyRequest } from './proxy.js';
 import { createClient } from '@chatto/client';
 import { NOTIFICATION_RECONCILIATION_INTERVAL_MS } from '@chatto/client/server/notifications';
 import { setRealtimeSocketFactoryForTests } from '@chatto/client/server/realtimeTransport';
@@ -58,7 +59,7 @@ export async function openSession(api, log = () => {}) {
   setInterval(() => { void server.reconcileNotifications()?.catch?.(() => {}); }, NOTIFICATION_RECONCILIATION_INTERVAL_MS);
   // Chat's files, as bytes: the frame has no address of its own for them.
   const read = async (url) => {
-    const res = await api.proxy.fetch(API, url, { responseType: 'arraybuffer' });
+    const res = await proxyRequest(api, API, url, { responseType: 'arraybuffer' });
     if (!res || res.proxyError) throw Object.assign(new Error(res?.proxyError || tr('Chat is unreachable')), { status: 0 });
     return res;
   };

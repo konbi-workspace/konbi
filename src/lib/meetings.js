@@ -1,6 +1,7 @@
 // Meetings (Jitsi) beside Chat: chat-service says where they are and signs the
 // person's way in, and the webmail shows them in its own window (`ui.openMeeting`,
 // konbi's fork). Without either, there is no button.
+import { proxyRequest } from './proxy.js';
 import { appLocale, tr } from './i18n.js';
 
 const SERVICE = 'tickets';
@@ -9,7 +10,7 @@ const RECENT = 3600e3;
 async function ask(api, request) {
   const origin = (await api.proxy.accounts()).find((a) => a.credentialId === SERVICE && a.connected)?.origin;
   if (!origin) throw new Error('no-access');
-  const res = await api.proxy.fetch(SERVICE, `${origin}/meet`, { method: 'POST', body: JSON.stringify(request), headers: { 'Content-Type': 'application/json' } });
+  const res = await proxyRequest(api, SERVICE, `${origin}/meet`, { method: 'POST', body: JSON.stringify(request), headers: { 'Content-Type': 'application/json' } });
   if (!res || res.proxyError || res.status !== 200) throw new Error(res?.proxyError || `meet: HTTP ${res?.status}`);
   return JSON.parse(res.body);
 }

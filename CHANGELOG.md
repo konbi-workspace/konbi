@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+
+- Memos, as a page of TALK: private or the team's, tags, tasks one can tick, files,
+  answers, pin and archive. From a chat message or an e-mail to a memo, and from a memo
+  to a conversation. Needs chat-service 0.5.0 and Memos.
+
 ## 0.10.0
 
 - A meeting can be taken off the recent ones (needs chat-service 0.4.0).

@@ -1,4 +1,9 @@
 // Chat for Bulwark (konbi). See SPEC.md.
+import { MemosPage } from './ui/memos-page.js';
+import { hasMemos, memosApi } from './lib/memos.js';
+import { fromMail } from './lib/memo-text.js';
+import { dateTimeLabel } from './lib/timeline.js';
+import { tr } from './lib/i18n.js';
 import { MeetingsPage } from './ui/meetings-page.js';
 import { showPages } from './lib/pages.js';
 import './lib/browser-storage.js';
@@ -19,10 +24,21 @@ export async function activate(api) {
   try { mine = await api.proxy.accounts(); } catch { mine = []; }
   if (!mine?.some((a) => a.credentialId === 'api' && a.connected)) return;
   await showPages(api);
+  if (await hasMemos(api)) await api.ui.setActions('reader-actions', [{ id: 'memo', label: tr('Save as memo'), icon: 'note' }]).catch(() => {});
   startBackground(api);
 }
 
 export const hooks = {
+  /** "Save as memo" on an open e-mail: a private memo of its subject, sender and text. */
+  onAction: async ({ surface, actionId, context } = {}) => {
+    if (surface !== 'reader-actions' || actionId !== 'memo' || !context?.emailId) return;
+    const api = getApi();
+    try {
+      const email = await api.email.get(context.emailId);
+      await memosApi(api).create(fromMail(email, email.receivedAt ? dateTimeLabel(new Date(email.receivedAt)) : ''));
+      api.toast.success(tr('Kept in your memos.'));
+    } catch { api.toast.error(tr('The memo couldn’t be saved.')); }
+  },
   /** A press on one of Chat's pop-ups. */
   onNotificationClick: ({ tag } = {}) => opened(getApi(), tag),
   /** A call of Chat's changed in the webmail's bar. */
@@ -34,6 +50,7 @@ export const hooks = {
 /** The app; below it, the design reference (/apps/chat/design) and the M0 test page. */
 function AppPage({ pageId, path }) {
   if (pageId === 'meetings') return h(MeetingsPage);
+  if (pageId === 'memos') return h(MemosPage);
   const { page } = parsePath(path);
   if (page === 'design') return h(ChatDesign);
   return page === 'proof' ? h(ProofPage) : h(ChatPage, { path });

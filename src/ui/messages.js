@@ -1,5 +1,8 @@
 // The messages of a room or of one thread (SPEC 7.1): the live timeline, reading, what
 // can be done with a message, and who is typing.
+import { hasMemos, memosApi } from '../lib/memos.js';
+import { fromMessage } from '../lib/memo-text.js';
+import { dateTimeLabel } from '../lib/timeline.js';
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, InfoBar, LinkButton, Loading } from '@plugin-host/ui';
 import { actionsFor, references } from '../lib/actions.js';
@@ -74,6 +77,8 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
   const [bottom, setBottom] = useState(true);
   const [newAfter, setNewAfter] = useState(null);
   const [historical, setHistorical] = useState(false);    // a window around an older message
+  const [memos, setMemos] = useState(false);
+  useEffect(() => { hasMemos(getApi()).then(setMemos); }, []);
   const [target, setTarget] = useState(null);             // { id, n }
   const [flash, setFlash] = useState(null);
   const [editing, setEditing] = useState(null);           // { key, id, body }
@@ -179,6 +184,10 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
     .then(() => setEditing(null))
     .catch((error) => { failed(tr('The change couldn’t be saved.'))(); throw error; });
 
+  const keep = (row, message) => memosApi(getApi())
+    .create(fromMessage({ body: message.body, author: message.person.name, place: direct ? name : `#${name}`, when: dateTimeLabel(row.at) }))
+    .then(() => getApi().toast.success(tr('Kept in your memos.'))).catch(failed(tr('The memo couldn’t be saved.')));
+
   const allowed = (event) => actionsFor(event, { viewerId: server.viewerId, may: room.may, editWindowSeconds: server.serverInfo.messageEditWindowSeconds, threading: room.threading, inThread: !!threadId });
   const download = async (file) => {
     try {
@@ -230,6 +239,7 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
       pins ? { icon: pinned ? 'pinned-off' : 'pin', label: pinned ? tr('Unpin') : tr('Pin'), onClick: () => (pinned ? pins.remove(refs.editId) : pins.create(refs.editId)).then(() => getApi().toast.success(pinned ? tr('Unpinned.') : tr('Pinned.'))).catch(failed(pinned ? tr('The message couldn’t be unpinned.') : tr('The message couldn’t be pinned.'))) } : null,
       may.edit && row.event.event.body != null ? { icon: 'pencil', label: tr('Edit'), onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
       may.delete ? { icon: 'trash', label: tr('Delete'), danger: true, onClick: () => remove(row.event.id) } : null,
+      memos && message.body && !row.deleted && !row.event.pending ? { icon: 'note', label: tr('Save as memo'), onClick: () => keep(row, message) } : null,
     ].filter(Boolean);
     return [
       may.react ? { icon: 'mood-plus', label: tr('React'), onClick: (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) } : null,

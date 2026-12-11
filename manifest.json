@@ -1,16 +1,18 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "author": "konbi",
-  "description": "Team chat (Chatto) in the webmail: rooms, direct messages, threads and files.",
+  "description": "TALK in the webmail: team chat (Chatto), meetings (Jitsi) and memos (Memos).",
   "type": "ui-extension",
   "permissions": [
+    "email:read",
     "http:proxy",
     "ui:app-page",
     "ui:download-file",
     "ui:notifications",
-    "ui:settings-section"
+    "ui:settings-section",
+    "ui:toolbar"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -26,6 +28,15 @@
     },
     "tickets": {
       "label": "Chat: live updates",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "memos": {
+      "label": "Mémos",
       "scope": "user",
       "inject": {
         "type": "header",
