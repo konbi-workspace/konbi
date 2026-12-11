@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 (2026-12-11)
+
+- Every category is in Sources, the ones added first, each with its removal button.
+- News are kept two weeks (server).
+
 ## 1.11.1 (2026-12-11)
 
 - For a category that is a country, a region or a town, blogs about it are suggested too.

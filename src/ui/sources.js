@@ -3,7 +3,7 @@ import { createElement as h, useState } from 'react';
 import { FeedSettings } from './feed-settings.js';
 import { Button, Card, Input, Select, ToolbarButton } from '@plugin-host/ui';
 import { Flag } from './flags.js';
-import { Out, line, muted, plain } from './common.js';
+import { Out, line, muted } from './common.js';
 
 const row = { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: line };
 
@@ -50,9 +50,8 @@ export function Sources({ api, client, data, busy, onAdd, onRemove, onOffer, onR
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
     h(Add, { api, themes: data.themes, onAdd, busy }),
     data.groups.map((g) => h(Card, { key: g.theme || '-', title: g.theme || t('add.noTheme') },
-      g.followed.map(followed), g.offers.map(offer))),
-    h(Card, { title: t('tags.title') },
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-        data.themes.map((x) => h('span', { key: x, style: { display: 'inline-flex', gap: 6, alignItems: 'center', border: line, borderRadius: 99, padding: '2px 6px 2px 12px', fontSize: 13 } },
-          x, h('button', { type: 'button', style: { ...plain, color: 'var(--color-muted-foreground)' }, 'aria-label': t('tags.remove', { name: x }), title: t('tags.remove', { name: x }), onClick: () => onRemoveTag(x) }, '×'))))));
+      g.theme ? h('div', { 'data-testid': 'category', style: { display: 'flex', alignItems: 'center', gap: 12 } },
+        h('span', { style: { ...muted, flex: 1, minWidth: 0 } }, [g.search ? t('category.search') : null, g.followed.length ? null : t('category.none')].filter(Boolean).join(' · ')),
+        h(Button, { variant: 'ghost', size: 'sm', 'aria-label': t('tags.remove', { name: g.theme }), onClick: () => onRemoveTag(g.theme) }, t('category.remove'))) : null,
+      g.followed.map(followed), g.offers.map(offer))));
 }
