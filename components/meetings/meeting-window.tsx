@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Link as LinkIcon, Maximize2, Minimize2, PhoneOff } from "lucide-react";
+import { Check, Link as LinkIcon, LogOut, Maximize2, Minimize2 } from "@/components/icons";
 import { useMeetingStore } from "@/stores/meeting-store";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +45,7 @@ export function MeetingWindow() {
           {minimized ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
         </button>
         <button type="button" className={cn(button, "bg-red-600 text-white hover:bg-red-700")} onClick={leave} aria-label={labels.leave} title={labels.leave}>
-          <PhoneOff className="h-4 w-4" />
+          <LogOut className="h-4 w-4" />
           {!minimized && <span className="max-sm:hidden">{labels.leave}</span>}
         </button>
       </div>
