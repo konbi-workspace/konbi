@@ -212,8 +212,9 @@ export function realVault(api) {
       email = me.email;
       creator = !!me.creator;
       address = me.address ?? me.email;
-      if (me.state === 'ready') return { state: keys ? 'open' : 'locked', email };
-      return { state: me.state, email };
+      const apps = me.apps || '';                       // where the Bitwarden apps connect
+      if (me.state === 'ready') return { state: keys ? 'open' : 'locked', email, apps };
+      return { state: me.state, email, apps };
     },
     async create(password) {
       const made = await newAccount(password, email);
