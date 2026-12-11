@@ -181,3 +181,9 @@ dav.{$BASE_DOMAIN} {
 # A server's own additional sites: the stack folder's extra/ (empty as installed;
 # compose.dev.yaml mounts dev/caddy instead).
 import /etc/caddy/extra/*.caddy
+
+# TALK's meetings (Jitsi). Only the webmail shows them in a frame.
+{$MEET_SITE} {
+	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
+	reverse_proxy meet-web:8000
+}

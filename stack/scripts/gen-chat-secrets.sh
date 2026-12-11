@@ -1,10 +1,11 @@
 #!/bin/sh
-# Chat: add its missing secrets to .env. Chatto wants hex keys, so
+# Chat and meetings: add their missing secrets to .env. Chatto wants hex keys, so
 # gen-secrets.sh can't make them. Safe to re-run: existing values are kept. Also writes the
 # hash of Chat's Authelia client secret, which Authelia reads from ./secrets.
 set -eu
 cd "$(dirname "$0")/.."
-for key in CHAT_NATS_TOKEN CHAT_COOKIE_SIGNING_SECRET CHAT_COOKIE_ENCRYPTION_SECRET CHAT_SECRET_KEY CHAT_ASSETS_SECRET CHAT_RELAY_SECRET LLDAP_CHAT_BIND_PASSWORD CHAT_BACKUP_PASSPHRASE; do
+for key in CHAT_NATS_TOKEN CHAT_COOKIE_SIGNING_SECRET CHAT_COOKIE_ENCRYPTION_SECRET CHAT_SECRET_KEY CHAT_ASSETS_SECRET CHAT_RELAY_SECRET LLDAP_CHAT_BIND_PASSWORD CHAT_BACKUP_PASSPHRASE \
+           MEET_JWT_SECRET MEET_JICOFO_PASSWORD MEET_JVB_PASSWORD; do
   grep -q "^$key=..*" .env || echo "$key=$(openssl rand -hex 32)" >> .env
 done
 # Chat's own key for browser push (VAPID, a P-256 pair in base64url), separate from mail's.

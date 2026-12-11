@@ -283,6 +283,12 @@ def issue_tickets_key(uid):
             state["keys"][_hash(key)] = uid
         return key
 
+def owner(key):
+    """Whose tickets key this is: a member, still."""
+    uid = read()["keys"].get(_hash(key or ""))
+    if not uid: raise Error("unknown key", 401)
+    return _member(uid)
+
 # ---- colleagues ----
 def people(key):
     """{username: mail address} of everyone with Chat, for a holder of a tickets key: the

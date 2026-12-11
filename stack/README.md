@@ -482,10 +482,19 @@ Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`,
   read-only), makes each member's Chatto account and deactivates it when they leave.
 - Sign-in: the webmail's (Authelia). The plugin gets a token through Bulwark's proxy; the
   browser never sees it. Chatto's own web and mobile apps are not published.
-- Calls: left to meetings (Jitsi); no LiveKit.
+- Calls: left to meetings (Jitsi, below); no LiveKit.
 - Rooms at first start, everyone in them: général, annonces (administrators write), entraide,
   pause-café. Set once: renaming or archiving one is kept.
 - Secrets: `scripts/gen-chat-secrets.sh` (run by `up.sh`).
+
+Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
+
+- Address: `MEET_URL` in `.env`, `https://mail.<domain>:8443` unless set. For a name of their
+  own, create the DNS record, then `MEET_URL=https://meet.<domain>` and run `up.sh`.
+- Open to the world: that port, and UDP 10000 (sound and picture). Behind NAT, or if people
+  join but hear nothing, set `MEET_PUBLIC_IP` in `.env`.
+- Members open them in the webmail, with a 12 hour token from `chat-service`. A guest has the
+  link only, and waits until a member is there. Nothing is recorded.
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
 
 ## News (NEWS)

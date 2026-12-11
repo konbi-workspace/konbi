@@ -5,12 +5,13 @@
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
 8005  POST /ticket     Authorization: Bearer <chat/tickets key>       -> {ticket}
+      POST /meet       the same key, {room?, name?}                   -> {url, invite, room} (meet.py)
       POST /people     the same key                                   -> {people: {uid: mail}, web}
       POST /redeem     X-Relay-Secret, {ticket} -> {token}            chat-relay only
 """
 import hashlib, hmac, json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import accounts, chatto, directory
+import accounts, chatto, directory, meet
 
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
@@ -68,6 +69,9 @@ class Provision(Handler):
 
 class Tickets(Handler):
     def answer(self, body):
+        if self.path == "/meet":
+            kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
+            return self.send(200, meet.join(accounts.owner(key.strip() if kind == "Bearer" else ""), chatto.parse(body)))
         if self.path in ("/ticket", "/people"):
             kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
             key = key.strip() if kind == "Bearer" else ""

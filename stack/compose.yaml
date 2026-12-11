@@ -23,8 +23,9 @@ services:
     logging: *logs
     image: caddy:2.11.9
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    ports: ["80:80", "443:443", "8443:8443"]      # 8443: meetings, until they have a name of their own
     environment:
+      MEET_SITE: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
@@ -75,7 +76,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi46}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi47}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -105,6 +106,7 @@ services:
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -642,7 +644,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.1.2
+    image: konbi-chat-service:0.2.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -652,6 +654,8 @@ services:
       PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
       CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}                 # meetings: their address and the key of their tokens
+      MEET_JWT_SECRET: ${MEET_JWT_SECRET}
       CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}   # as CHATTO_WEBSERVER_URL
     volumes:
       - chat-service-state:/state
@@ -677,6 +681,98 @@ services:
       interval: 30s
     depends_on: [chatto, chat-service]
     mem_limit: 256m
+
+  # TALK's meetings (README, "TALK"): Jitsi. Members get a token from chat-service; a guest has
+  # only the link and waits for a member. Media goes over UDP 10000, the rest through Caddy.
+  meet-web:
+    logging: *logs
+    image: ghcr.io/jitsi/web:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      DISABLE_HTTPS: "1"
+      ENABLE_HTTP_REDIRECT: "0"
+      DISABLE_DEEP_LINKING: "1"
+      XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
+    volumes:
+      - meet-web-config:/config
+      - meet-web-storage:/storage
+    depends_on: [meet-prosody]
+    mem_limit: 256m
+
+  meet-prosody:
+    logging: *logs
+    image: ghcr.io/jitsi/prosody:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      JWT_APP_ID: konbi
+      JWT_APP_SECRET: ${MEET_JWT_SECRET}
+      JWT_ACCEPTED_ISSUERS: konbi
+      JWT_ACCEPTED_AUDIENCES: konbi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+    volumes:
+      - meet-prosody-config:/config
+      - meet-prosody-plugins:/prosody-plugins-custom
+      - meet-prosody-data:/var/lib/prosody
+    networks:
+      default:
+        aliases: [xmpp.meet.jitsi]
+    mem_limit: 256m
+
+  meet-jicofo:
+    logging: *logs
+    image: ghcr.io/jitsi/jicofo:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      XMPP_SERVER: xmpp.meet.jitsi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JICOFO_MAX_MEMORY: 384m
+    volumes:
+      - meet-jicofo-config:/config
+    depends_on: [meet-prosody]
+    mem_limit: 640m
+
+  meet-jvb:
+    logging: *logs
+    image: ghcr.io/jitsi/jvb:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      XMPP_SERVER: xmpp.meet.jitsi
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+      JVB_ADVERTISE_IPS: ${MEET_PUBLIC_IP:-}
+      VIDEOBRIDGE_MAX_MEMORY: 768m
+    volumes:
+      - meet-jvb-config:/config
+    ports: ["10000:10000/udp"]
+    depends_on: [meet-prosody]
+    mem_limit: 1g
 
 networks:
   news:                            # news-service, news-miniflux and news-rss-bridge
@@ -719,3 +815,10 @@ volumes:
   chat-operator:
   chat-service-state:
   chat-search:
+  meet-web-config:
+  meet-web-storage:
+  meet-prosody-config:
+  meet-prosody-plugins:
+  meet-prosody-data:
+  meet-jicofo-config:
+  meet-jvb-config:
