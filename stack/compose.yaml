@@ -29,6 +29,7 @@ services:
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
+      VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -38,6 +39,7 @@ services:
       - caddy-config:/config
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
+      vault: {}                   # to Vaultwarden, for the Bitwarden apps
 
   lldap:
     logging: *logs
@@ -354,7 +356,7 @@ services:
     image: vaultwarden/server:${VAULTWARDEN_TRY:-1.37.5}   # change with scripts/upgrade-vaultwarden.sh
     restart: unless-stopped
     environment:
-      DOMAIN: http://vaultwarden
+      DOMAIN: ${VAULT_APPS_URL:-http://vaultwarden}   # the public address, where there is one (Bitwarden apps)
       ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN_HASH}         # Argon2 hash (scripts/vault-admin-hash.sh)
       SIGNUPS_ALLOWED: "false"                       # vault-service creates the accounts
       INVITATIONS_ALLOWED: "false"                   # never set SIGNUPS_DOMAINS_WHITELIST: it reopens sign-up
@@ -380,7 +382,7 @@ services:
 
   vault-service:
     logging: *logs
-    image: konbi-vault-service:1.0.0
+    image: konbi-vault-service:1.1.0
     restart: unless-stopped
     environment:
       VAULT_OWNER: ${VAULT_OWNER:-${ADMIN_USER}@${MAIL_DOMAIN}}
@@ -390,6 +392,7 @@ services:
       VAULT_MEMBER_GROUP: ${TEAM_NAME:-konbi}                   # who has a vault: the team
       VAULT_ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN}
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}         # its own, not the other services'
+      VAULT_APPS_URL: ${VAULT_APPS_URL:-}                       # shown in Vault's settings
     volumes:
       - vault-service-state:/state
     networks: [default, vault]

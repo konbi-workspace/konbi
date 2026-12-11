@@ -401,7 +401,7 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
 
 | Service | Is |
 |---|---|
-| `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port, no public name |
+| `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port; a public name only with `VAULT_APPS_URL` |
 | `vault-service` | between Bulwark's plugin proxy and Vaultwarden (`vault-service/service.py`): each person's key, a list of allowed routes, account creation with sign-up closed, and disabling who left the team |
 
 - **Signing in:** the webmail's own sign-in (Authelia) is the only one: Bulwark asks `vault-service` for the
@@ -416,7 +416,10 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
   `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
 - **Upgrading Vaultwarden:** read its release notes, change the pinned tag, and run
   `sh scripts/interop/run.sh` in bulwark-vault against the new image first.
-- No Bitwarden phone apps or browser extension: that would need a public address.
+- **Bitwarden apps and extensions:** off by default. With `VAULT_APPS_URL=https://vault.<domain>` in `.env` (and its
+  DNS record), Caddy serves Vaultwarden's app routes there (no admin page, no sign-up) and Vault's settings show
+  what to type in the app. Anyone on the Internet can then try to sign in: the master password is the only
+  protection, with the two-step sign-in for who turns it on. Leaving the team still disables the vault.
 
 ## VPN (SECU)
 

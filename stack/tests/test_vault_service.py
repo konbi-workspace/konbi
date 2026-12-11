@@ -295,7 +295,7 @@ class Http(Case):
         self.assertEqual(ask(credential="other")[0], 404)
         first = ask()[1]["secret"]; second = ask("ada@example.org")[1]["secret"]
         self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + first})[0], 401)
-        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org", "creator": False, "address": "ada@example.org"}))
+        self.assertEqual(self.fetch(api + "/me", headers={"Authorization": "Bearer " + second}), (200, {"state": "none", "email": "ada@example.org", "creator": False, "address": "ada@example.org", "apps": ""}))
         self.assertEqual(self.fetch(api + "/me")[0], 401)
         self.assertEqual(self.fetch(api + "/provision", b"{}")[0], 401)       # not served on the plugin's port
         with open(self.state.path) as f: self.assertNotIn(second, f.read())     # only its hash is kept
