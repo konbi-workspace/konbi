@@ -1,10 +1,11 @@
 # bulwark-news
 
 A **News** app for [Bulwark](https://github.com/bulwarkmail/webmail): your own sources, sorted by
-tags on your own server, stories told by several sources first. It sits on the **NEWS** side of
+tags on your own server, stories told by several sources first, translated there into English,
+French or German. It sits on the **NEWS** side of
 konbi's webmail (konbi-bulwark).
 
-**Status: 1.0.0, first version, not yet tried in the webmail.** The server part (`news-service`,
+**Status: 1.7.0, being tried on dev.** The server part (`news-service`,
 Miniflux, RSS-Bridge) is in konbi/infra, `stack/news-service`.
 
 | Command | Does |

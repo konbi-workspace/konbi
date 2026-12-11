@@ -2,14 +2,35 @@
 
 State on 2026-12-10, branch `feat/news` (konbi/infra#153).
 
-- One page on the webmail's NEWS side, two views: **News** and **Sources**.
-- News: tags in a column (filter, add one); top stories (several sources), then the others, one tag
-  after the other. Each row: title, source (both open in a new tab), time, tag, related articles,
+- One page on the webmail's NEWS side, framed like the other apps: a left menu (All, the categories with
+  "+" to add one, **Sources** at the foot), a header naming what is shown, and the content. On phones
+  the menu covers the page while open.
+- Reading: a title opens in a pane beside the list (in its place under 1000 px). The server reads
+  the page with Miniflux's scraper, keeps the feed's text when that is longer, and sends text blocks
+  and pictures of its own: no HTML of another site reaches the browser. An excerpt is said to be one. Lines are then removed by regular
+  expressions (RE2): the service's `noise.txt` (drop a line, start here, end here) and each source's
+  own.
+- News: all, or one category; top stories (several sources), then all the others, one
+  category after the other; the counts are the unread lines. Each row: title (reads it), source (opens its site), time, category, related articles,
   a picture when there is one.
 - Sources: add by address (feed, else RSS-Bridge, else the page itself; paid sources refused),
-  followed and suggested sources per tag, remove tags.
+  followed and suggested sources per category, remove categories.
+- Read: opening an article marks it; "m" and "mark all". Remembered by the server. Only unread articles are listed unless read ones
+  are asked for; those read during a visit stay until the next (another category, Sources, "r").
+- Reading language (foot of the left menu): automatic (the webmail's), English, Français, Deutsch,
+  or no translation; kept per person on the server. Titles written in another of the three are
+  translated behind (the title's tooltip has the original), articles when opened, with "See the
+  original". A translated block loses its inline links and bold; code is left as is; past 30,000
+  characters an article stays as written. Other languages and category names are not translated.
+- A small drawn flag shows the language of each article and source, of each suggestion and of the
+  language read in (fr, en, de, es, it, pt, nl, ja). Suggestions come from sites in these
+  languages, taken in turn, so that one language does not fill the list.
+- Keys: j/k or arrows, Enter, Esc, Space, v, m, Shift+A, u, r, ?. Never while typing.
+  The list goes round, and a row below the view goes to its top, one above to its bottom.
+- A source's Miniflux settings open under it. Settings → News: OPML import and export, fetch now,
+  the keys, credits. An import takes public addresses only.
 - Per person. Everyone with a mail account; the page is added only for who is given a key.
-- A tag a person adds is searched in Bing News: the one thing that leaves the server.
+- A category a person adds is searched in Bing News: the one thing that leaves the server.
 - Pictures are fetched and made small by the server: the reader's browser calls no other site.
 
 Not yet: read later into Drive, share by mail, newsletters, morning summary.

@@ -1,5 +1,87 @@
 # Changelog
 
+## 1.8.2 (2026-12-11)
+
+- The reading language's list shows the flags.
+
+## 1.8.1 (2026-12-11)
+
+- Small flags show languages: on each article, its source, the suggestions and the reading language.
+- Suggestions come in several languages (French, English, German, Spanish, Italian, Portuguese,
+  Dutch, Japanese), mixed. Translation stays between French, English and German.
+
+## 1.7.0 (2026-12-10)
+
+- Reading language: automatic (the webmail's), English, French or German. Titles and opened
+  articles are translated on the server (OPUS-MT, CTranslate2); the original stays one click away.
+
+## 1.6.0 (2026-12-10)
+
+- The webmail's keyboard shortcuts help has a News tab (konbi-bulwark konbi43).
+- Top stories have a large picture, fetched before the others.
+
+## 1.5.0 (2026-12-10)
+
+- "Tags" are called categories.
+- Every unread story is listed (no more 40, nor 5 a source), so a category's count is its number
+  of lines; "All" has one too. A story told several times is read once.
+
+## 1.4.0 (2026-12-10)
+
+- Articles lose the lines sites put around them (regular expressions on the server, `noise.txt`),
+  and a source's settings take one's own: "lines to remove". RE2 in the credits.
+
+## 1.3.6 (2026-12-10)
+
+- Only unread articles are listed; read ones are an option. What is read during a visit stays
+  listed, greyed, until the next one.
+
+## 1.3.5 (2026-12-10)
+
+- No "fetch the whole article" setting: an opened article is always read whole.
+
+## 1.3.4 (2026-12-10)
+
+- No keyboard icon above the list (the webmail's bar has one); "?" still lists the News keys.
+
+## 1.3.3 (2026-12-10)
+
+- Sources: what is clicked shows at once, the message stays in sight, and the page follows the
+  server's work until it is done.
+
+## 1.3.2 (2026-12-10)
+
+- Going back with the keys, a row above the view goes to the bottom of the list.
+
+## 1.3.1 (2026-12-10)
+
+- With the keys, a row below the view goes to the top of the list, and after the last article
+  comes the first (before the first, the last).
+
+## 1.3.0 (2026-12-10)
+
+- Keyboard shortcuts and navigation, those of Mail where it has the action; "?" lists them.
+- Read and unread: opening marks as read, mark all, unread only; the tags count what is left.
+- Miniflux's settings: for one source in Sources (name, tag, scraper, rewrite and filter rules,
+  user agent, pause); Settings → News has OPML import and export, fetching now.
+- Credits in Settings → News.
+
+## 1.2.0 (2026-12-10)
+
+- A reading pane beside the list: the article read from its page (Miniflux's scraper), else what
+  the feed gives. On phones and narrow windows it takes the list's place.
+
+## 1.1.1 (2026-12-10)
+
+- Pictures are asked for four at a time: asking for all at once made the webmail refuse most of
+  them, and now and then what was clicked meanwhile (adding a tag).
+- The page takes the whole height: the left menu reaches the bottom.
+
+## 1.1.0 (2026-12-10)
+
+- Laid out like the other apps: a left menu (All, the tags, Sources at the foot), a header, and
+  the news in the main column. On phones the menu opens from the header.
+
 ## 1.0.0 (2026-12-10)
 
 First version: the news-service prototype as a native app, per person.

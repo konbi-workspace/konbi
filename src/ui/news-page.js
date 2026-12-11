@@ -1,11 +1,17 @@
-// The News app: the news and their tags, or the sources.
+// The News app: the news, all or those of a tag, or the sources.
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
-import { EmptyState, Loading, Page, PageHeader, Segmented } from '@plugin-host/ui';
+import { EmptyState, Loading, Page, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { newsClient } from '../lib/news.js';
+import { actionOf } from '../lib/keys.js';
+import { marked, order, step } from '../lib/read.js';
+import { reveal } from './scroll.js';
+import { Help } from './shortcuts.js';
 import { Notice } from './common.js';
 import { Stories } from './stories.js';
 import { Sources } from './sources.js';
+import { Shell, useNarrow } from './shell.js';
+import { ArticlePane } from './reader.js';
 
 export function NewsPage({ active = true }) {
   const api = getApi();
@@ -16,6 +22,8 @@ export function NewsPage({ active = true }) {
   const client = holder.current;
   const [view, setView] = useState('news');
   const [tag, setTag] = useState(null);
+  const [selected, setSelected] = useState(null);      // the article read beside the list
+  const single = useNarrow('(max-width: 1000px)');      // not room for the list and an article
   const [data, setData] = useState(null);
   const [sources, setSources] = useState(null);
   const [failed, setFailed] = useState(null);
@@ -23,68 +31,151 @@ export function NewsPage({ active = true }) {
   const [adding, setAdding] = useState(false);
   const [late, setLate] = useState(0);       // looks again for pictures that were still being made
   const asked = useRef(0);
+  const acting = useRef(0);                          // actions sent, not yet answered
+  const [showRead, setShowRead] = useState(false);   // else only what is left to read
+  const since = useRef(null);                        // this visit's start: what is read after stays listed
+  const [help, setHelp] = useState(false);
+  const root = useRef(null);
 
   const load = useCallback(async () => {
+    if (acting.current) return;                      // the answer would still show what is being changed
     const mine = ++asked.current;
     try {
-      const found = view === 'news' ? await client.news(tag) : await client.sources();
+      // The news come along with the sources: the menu's tags stay right.
+      const [found, followed] = await Promise.all([client.news(tag, !showRead, since.current), view === 'sources' ? client.sources() : null]);
       if (mine !== asked.current) return;
-      (view === 'news' ? setData : setSources)(found);
+      since.current ??= found.since ?? null;
+      setData(found);
+      if (followed) setSources(followed);
       setFailed(null);
     } catch (e) {
       if (mine === asked.current) setFailed(e.status === 403 ? 'app.none' : 'app.unreachable');
     }
-  }, [client, view, tag]);
+  }, [client, view, tag, showRead]);
 
-  useEffect(() => { if (active) { setLate(0); void load(); } }, [active, load]);
+  useEffect(() => { if (active) { since.current = null; setLate(0); void load(); } }, [active, load]);
 
   const shown = view === 'news' ? data : sources;
   const working = Boolean(shown) && (shown.busy || shown.ready === false);
   const unpictured = view === 'news' && Boolean(data?.items.some((s) => !s.image));
+  const translating = view === 'news' && Boolean(data?.translating);
   useEffect(() => {
     if (!active) return undefined;
     // While the server works, every few seconds; then twice more for the pictures; then now and then.
-    const wait = working ? 4000 : unpictured && late < 2 ? 8000 : 5 * 60 * 1000;
-    const timer = setTimeout(() => { if (!working) setLate((n) => n + 1); void load(); }, wait);
+    // The headlines' pictures are fetched first: they are looked for a little longer.
+    const headless = view === 'news' && Boolean(data?.top.some((s) => !s.image));
+    const wait = working ? 4000 : translating ? 2500 : (unpictured && late < 2) || (headless && late < 6) ? 6000 : 5 * 60 * 1000;
+    const timer = setTimeout(() => { if (!working && !translating) setLate((n) => n + 1); void load(); }, wait);
     return () => clearTimeout(timer);
-  }, [active, working, unpictured, late, shown, load]);
+  }, [active, working, translating, unpictured, late, shown, load]);
 
-  const act = async (work, text) => {
+  // What is clicked shows at once (`now` changes the sources shown); the server's answer then
+  // replaces it, and puts it back if the action failed.
+  const act = async (work, text, now) => {
+    acting.current += 1;
+    asked.current += 1;                              // an answer on its way is out of date
+    setNotice({ busy: true, text: t('app.working') });
+    if (now) setSources((s) => (s ? now(s) : s));
+    let said = null;
     try {
-      const said = await work();
+      said = await work();
       setNotice(typeof text === 'function' ? text(said) : { text });
-      await load();
-      return said;
     } catch (e) {
       setNotice({ failed: true, text: t(e.code === 'last tag' ? 'tags.last' : 'app.failed') });
-      return null;
     }
+    acting.current -= 1;
+    await load();
+    return said;
   };
+  const without = (part, gone) => (s) => ({ ...s, groups: s.groups.map((g) => ({ ...g, [part]: g[part].filter((x) => !gone(x)) })) });
   const added = (said) => ({ failed: said.result !== 'added' && said.result !== 'ignored', text: t(`result.${said.result}`, { share: said.share ?? 0 }) });
 
   const addTag = (name) => act(() => client.addTag(name), (said) => {
-    if (said.state !== 'refused') setTag(said.name);
+    if (said.state !== 'refused') { setTag(said.name); setView('news'); }
     return { failed: said.state === 'refused', text: t(`tags.${said.state}`, { name: said.name }) };
   });
-  const removeTag = (name) => { if (tag === name) setTag(null); return act(() => client.removeTag(name), t('tags.removed', { name })); };
+  const removeTag = (name) => { if (tag === name) setTag(null); return act(() => client.removeTag(name), t('tags.removed', { name }), (s) => ({ ...s, themes: s.themes.filter((x) => x !== name) })); };
   const addSource = async (url, theme, selector) => {
     setAdding(true);
+    const adds = act(() => client.addSource(url, theme, selector), added);
     setNotice({ busy: true, text: t('add.looking') });
-    const said = await act(() => client.addSource(url, theme, selector), added);
+    const said = await adds;
     setAdding(false);
     return said?.result === 'added';
   };
 
+  // The language read in: kept by the server, which translates into it.
+  const setLanguage = async (choice) => {
+    setData((d) => (d ? { ...d, language: { ...d.language, choice } } : d));
+    try { await client.setLanguage(choice); await load(); } catch { setNotice({ failed: true, text: t('app.failed') }); }
+  };
+
+  // Read and unread: shown at once, told to the server behind.
+  const mark = (url, read) => {
+    setData((d) => marked(d, url, read));
+    void client.mark([url], read).catch(() => setNotice({ failed: true, text: t('app.failed') }));
+  };
+  const openArticle = (url) => {
+    setSelected(url);
+    if (url && order(data).read.has(url) === false) mark(url, true);
+  };
+  const markAll = () => act(async () => { const said = await client.markAll(tag); since.current = null; return said; }, (said) => ({ text: t('read.all', { count: said.count }) }));
+  const refresh = () => act(async () => { await client.refresh(); since.current = null; }, t('settings.refreshing'));
+
+  // The keys, heard once the page has the focus (a click, or arriving on it).
+  const keys = useRef(null);
+  keys.current = (event) => {
+    const what = actionOf(event);
+    if (!what) return;
+    if (help) { if (what === 'close' || what === 'help') { event.preventDefault(); setHelp(false); } return; }
+    const { urls, read } = order(data);
+    const go = (url) => {
+      openArticle(url);
+      requestAnimationFrame(() => reveal(root.current?.querySelector('[data-selected=true]'), url === urls[0]));
+    };
+    if (what === 'help') setHelp(true);
+    else if (view !== 'news') return;
+    else if (what === 'next' || what === 'previous') { if (urls.length) go(step(urls, selected, what === 'next' ? 1 : -1)); }
+    else if (what === 'open') { if (!selected && urls.length) go(urls[0]); }
+    else if (what === 'close') setSelected(null);
+    else if (what === 'scroll') {
+      const box = root.current?.querySelector('[data-testid=article]')?.parentElement;
+      box?.scrollBy?.({ top: (event.shiftKey ? -0.8 : 0.8) * box.clientHeight, behavior: 'smooth' });
+    } else if (what === 'site') { if (selected && /^https?:\/\//i.test(selected)) void api.ui.openExternalUrl(selected); }
+    else if (what === 'toggle') { if (selected) mark(selected, !read.has(selected)); }
+    else if (what === 'all') void markAll();
+    else if (what === 'unread') setShowRead((v) => !v);
+    else if (what === 'refresh') void refresh();
+    event.preventDefault();
+  };
+  useEffect(() => {
+    if (!active) return undefined;
+    const on = (e) => keys.current(e);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [active]);
+  useEffect(() => { if (active) { window.focus?.(); root.current?.focus?.({ preventScroll: true }); } }, [active, Boolean(data)]);
+
+  const show = (next, value) => { setNotice(null); setSelected(null); setView(next); if (next === 'news') setTag(value); };
   if (failed) return h(Page, null, h(EmptyState, { icon: 'rss', title: t(failed) }));
-  return h(Page, { wide: true },
-    h(PageHeader, { title: t('page.title'), description: t('page.hint'), icon: 'rss' }),
-    h(Segmented, { label: t('page.title'), value: view, onChange: (v) => { setNotice(null); setView(v); }, options: [{ value: 'news', label: t('view.news') }, { value: 'sources', label: t('view.sources') }] }),
-    h(Notice, { notice: notice && { ...notice, busy: notice.busy || (!notice.failed && working), more: t('app.updating') } }),
+  const actions = view === 'news' ? [
+    h(ToolbarButton, { key: 'read', icon: showRead ? 'eye' : 'eye-off', label: t(showRead ? 'read.onlyUnread' : 'read.showAll'), compact: true, active: showRead, onClick: () => setShowRead(!showRead) }),
+    h(ToolbarButton, { key: 'all', icon: 'checks', label: t('read.markAll'), compact: true, onClick: () => void markAll() }),
+  ] : null;
+  const pane = view === 'news' ? h(ArticlePane, { api, client, url: selected, language: data?.language?.to ?? null, locale, single, onClose: () => setSelected(null), read: selected ? order(data).read.has(selected) : false, onToggle: (r) => mark(selected, r) }) : null;
+  return h('div', { ref: root, tabIndex: -1, style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, outline: 'none' } },
+    help ? h(Help, { api, onClose: () => setHelp(false) }) : null,
+    h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: data?.total, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onAddTag: addTag },
+    h(Notice, { notice: notice && { ...notice, busy: notice.busy || (!notice.failed && working), more: notice.busy ? '' : t('app.updating') } }),
     !shown ? h(Loading, { label: t('app.loading') })
-      : view === 'news' ? h(Stories, { api, client, data, tag, locale, onPick: (v) => { setNotice(null); setTag(v); }, onAdd: addTag })
+      : view === 'news' ? h(Stories, { api, client, data, locale, showRead, selected, onOpen: openArticle })
         : h(Sources, {
-          api, data: sources, busy: adding, onAdd: addSource, onRemoveTag: removeTag,
-          onRemove: (s) => act(() => client.removeSource(s), t('source.removed', { name: s.name })),
-          onOffer: (o, what) => act(() => client.offer(o.feed, what), added),
-        }));
+          api, client, onSaved: () => act(async () => {}, t('feed.saved')), data: sources, busy: adding, onAdd: addSource, onRemoveTag: removeTag,
+          onRemove: (s) => act(() => client.removeSource(s), t('source.removed', { name: s.name }),
+            without('followed', (x) => x.feed === s.feed && x.page === s.page)),
+          onOffer: (o, what) => {
+            void act(() => client.offer(o.feed, what), added, without('offers', (x) => x.feed === o.feed));
+            if (what === 'add') setNotice({ busy: true, text: t('add.looking') });
+          },
+        })));
 }

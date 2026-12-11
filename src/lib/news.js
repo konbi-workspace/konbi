@@ -1,6 +1,10 @@
 // news-service through Bulwark's proxy. Pictures come the same way: the browser asks no other site.
 export const CREDENTIAL = 'service';
 
+// The webmail lets a person have 8 requests running at once and refuses the rest: pictures
+// wait their turn, so that most of them stay free for the page and what is clicked.
+export const PICTURES_AT_ONCE = 4;
+
 export class NewsError extends Error {
   constructor(status, code) {
     super(code);
@@ -12,6 +16,16 @@ export class NewsError extends Error {
 export function newsClient(api) {
   let origin = null;
   const pictures = new Map();          // key → promise of a blob: URL
+  const waiting = [];
+  let running = 0;
+  const next = () => {
+    while (running < PICTURES_AT_ONCE && waiting.length) {
+      const { work, done, failed } = waiting.shift();
+      running += 1;
+      work().then(done, failed).finally(() => { running -= 1; next(); });
+    }
+  };
+  const inTurn = (work) => new Promise((done, failed) => { waiting.push({ work, done, failed }); next(); });
 
   async function call(method, path, body, binary = false) {
     if (!origin) {
@@ -39,8 +53,17 @@ export function newsClient(api) {
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
   return {
-    news: (tag) => call('GET', `/news?${query({ tag })}`),
+    news: (tag, unread, since) => call('GET', `/news?${query({ tag, unread: unread ? '1' : null, since: unread ? since : null, ui: api.i18n.locale })}`),
+    setLanguage: (choice) => call('POST', '/language', { choice, ui: api.i18n.locale }),
+    mark: (urls, read) => call('POST', '/read', { urls, read }),
+    markAll: (tag) => call('POST', '/read', { all: true, tag }),
+    feed: (id) => call('GET', `/feed?${query({ id })}`),
+    setFeed: (values) => call('POST', '/feed', values),
+    refresh: () => call('POST', '/refresh', {}),
+    exportSources: () => call('GET', '/opml'),
+    importSources: (opml) => call('POST', '/opml', { opml }),
     sources: () => call('GET', '/sources'),
+    article: (url, original) => call('GET', `/article?${query({ url, original: original ? '1' : null })}`),
     addTag: (name) => call('POST', '/tags', { name }),
     removeTag: (name) => call('DELETE', `/tags?${query({ name })}`),
     addSource: (url, theme, selector) => call('POST', '/sources', { url, theme, selector }),
@@ -48,7 +71,7 @@ export function newsClient(api) {
     offer: (feed, action) => call('POST', '/offers', { feed, action }),
     picture(key) {
       if (!pictures.has(key)) {
-        pictures.set(key, call('GET', `/image/${key}`, undefined, true)
+        pictures.set(key, inTurn(() => call('GET', `/image/${key}`, undefined, true))
           .then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })))
           .catch(() => { pictures.delete(key); return null; }));
       }
