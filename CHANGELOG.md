@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 1.1.0 (2026-12-10)
 
 - **Block advertising:** each person's own switch, with what was blocked in 24 hours.
