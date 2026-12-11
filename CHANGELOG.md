@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 (2026-12-11)
+
+- Meetings are a tab of Chat, no longer an icon of their own; a meeting opened there covers the conversation only, the list stays.
+
+## 0.12.0 (2026-12-11)
+
+- Memos has a new icon: a sheet with a pencil.
+
 ## 0.11.0
 
 - Memos, as a page of TALK: private or the team's, tags, tasks one can tick, files,

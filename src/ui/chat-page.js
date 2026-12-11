@@ -27,6 +27,7 @@ import { Thread } from './thread.js';
 import { NARROW, useLasting, useReactive, useSubscription, useWidth } from './hooks.js';
 import { RoomHeader } from './menu.js';
 import { ChatList, RoomFace } from './chat-list.js';
+import { ChatTabs } from './chat-tabs.js';
 import { previewsOf } from '../lib/previews.js';
 import { Face, StatusMark } from './parts.js';
 import { Notifications } from './notifications.js';
@@ -202,7 +203,7 @@ export function ChatPage({ path }) {
   const rows = listed.sort((a, b) => latest(b) - latest(a));
   const make = data.makes.length ? { icon: 'users-group', label: tr('New room'), onClick: () => show(newRoomPath()) } : null;
   const menuColumn = h(ChatList, {
-    narrow, query, onQuery: setQuery, rows, links, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
+    narrow, query, onQuery: setQuery, rows, links, tabs: meets ? h(ChatTabs, { on: 'chats' }) : null, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
     actions: [
       h(ToolbarButton, { key: 'notifications', icon: data.attention ? 'bell-ringing' : 'bell', label: data.attention ? tr('Notifications ({0})', data.attention) : tr('Notifications'), compact: true, active: route.view === 'notifications', onClick: () => show(notificationsPath()) }),
       data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: tr('New message'), compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,

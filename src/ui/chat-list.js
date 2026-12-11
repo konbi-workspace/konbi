@@ -41,7 +41,7 @@ const FILTERS = [['all', () => true], ['unread', (r) => r.unread], ['rooms', (r)
  * `rows`: [{ id, kind, label, lead, mark, preview, at, unread, count, active, onClick }], in order.
  * `actions`: the header's buttons; `menu`: what its last button offers; `links`: rows below.
  */
-export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], links = [], empty, onClose }) {
+export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], links = [], empty, onClose, tabs = null }) {
   const [filter, setFilter] = useState('all');
   const [anchor, setAnchor] = useState(null);
   const keep = FILTERS.find(([id]) => id === filter)[1];
@@ -51,7 +51,7 @@ export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], lin
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, height: 60, flex: 'none', padding: '0 8px 0 16px' } },
       narrow && onClose ? h(ToolbarButton, { icon: 'x', label: tr('Close'), compact: true, onClick: onClose }) : null,
       // On a phone the app already names the page above.
-      narrow ? h('span', { style: { flex: 1 } }) : h('h2', { style: { flex: 1, margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Chats')),
+      tabs ?? (narrow ? h('span', { style: { flex: 1 } }) : h('h2', { style: { flex: 1, margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Chats'))),
       actions,
       menu.length ? h(ToolbarButton, { icon: 'dots-vertical', label: tr('Menu'), compact: true, onClick: (e) => setAnchor(e.currentTarget) }) : null,
       anchor ? h(Popup, { anchor, label: tr('Menu'), onClose: () => setAnchor(null), items: menu }) : null),

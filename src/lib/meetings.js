@@ -38,7 +38,8 @@ export async function openMeeting(api, request, title = tr('Meeting')) {
   const { url, invite } = await ask(api, { ...request, title });
   // Jitsi takes its language from the address only.
   const lang = appLocale()?.split('-')[0];
-  await api.ui.openMeeting({ url: lang ? `${url}${url.includes('?') ? '&' : '?'}lang=${lang}` : url, invite, title, labels: { copy: tr('Copy link'), copied: tr('Copied'), minimize: tr('Minimize'), expand: tr('Expand'), leave: tr('Leave') } });
+  // Opened from Chat's page, the meeting covers the conversation only: the list (340 px) stays.
+  await api.ui.openMeeting({ beside: { page: 'chat', width: 340 }, url: lang ? `${url}${url.includes('?') ? '&' : '?'}lang=${lang}` : url, invite, title, labels: { copy: tr('Copy link'), copied: tr('Copied'), minimize: tr('Minimize'), expand: tr('Expand'), leave: tr('Leave') } });
   return invite;
 }
 

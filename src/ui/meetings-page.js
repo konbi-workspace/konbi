@@ -8,6 +8,7 @@ import { forgetMeeting, meetingServer, newMeetingLink, openMeeting, recentMeetin
 import { listTime, timeLabel } from '../lib/timeline.js';
 import { useWidth, NARROW } from './hooks.js';
 import { RoomFace } from './chat-list.js';
+import { ChatTabs } from './chat-tabs.js';
 import { line, mix, muted, plainButton } from './parts.js';
 import { tr } from '../lib/i18n.js';
 
@@ -44,7 +45,7 @@ export function MeetingsPage() {
   const again = (m) => open({ name: m.room }, m.title);
 
   const column = h('nav', { 'aria-label': tr('Meetings'), style: { width: narrow ? '100%' : 340, flex: narrow ? 1 : '0 0 340px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
-    narrow ? null : h('div', { style: { display: 'flex', alignItems: 'center', height: 60, flex: 'none', padding: '0 16px' } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Meetings'))),
+    h('div', { style: { display: 'flex', alignItems: 'center', height: 60, flex: 'none', padding: '0 8px' } }, h(ChatTabs, { on: 'meetings' })),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       h(Action, { icon: 'video', label: tr('New meeting'), hint: tr('Start now'), onClick: () => open({}, tr('Meeting')) }),
       h(Action, { icon: 'link', label: tr('Create a meeting link'), hint: tr('To send by mail or message'), onClick: create }),

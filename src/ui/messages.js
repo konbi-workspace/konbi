@@ -239,7 +239,7 @@ export function Messages({ server, services, roomId, name, about, threadId, unre
       pins ? { icon: pinned ? 'pinned-off' : 'pin', label: pinned ? tr('Unpin') : tr('Pin'), onClick: () => (pinned ? pins.remove(refs.editId) : pins.create(refs.editId)).then(() => getApi().toast.success(pinned ? tr('Unpinned.') : tr('Pinned.'))).catch(failed(pinned ? tr('The message couldn’t be unpinned.') : tr('The message couldn’t be pinned.'))) } : null,
       may.edit && row.event.event.body != null ? { icon: 'pencil', label: tr('Edit'), onClick: () => setEditing({ key: row.key, id: refs.editId, body: row.event.event.body }) } : null,
       may.delete ? { icon: 'trash', label: tr('Delete'), danger: true, onClick: () => remove(row.event.id) } : null,
-      memos && message.body && !row.deleted && !row.event.pending ? { icon: 'note', label: tr('Save as memo'), onClick: () => keep(row, message) } : null,
+      memos && message.body && !row.deleted && !row.event.pending ? { icon: 'edit', label: tr('Save as memo'), onClick: () => keep(row, message) } : null,
     ].filter(Boolean);
     return [
       may.react ? { icon: 'mood-plus', label: tr('React'), onClick: (e) => setOpen({ kind: 'react', anchor: e.currentTarget, row }) } : null,

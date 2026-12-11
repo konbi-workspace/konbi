@@ -24,7 +24,7 @@ export async function activate(api) {
   try { mine = await api.proxy.accounts(); } catch { mine = []; }
   if (!mine?.some((a) => a.credentialId === 'api' && a.connected)) return;
   await showPages(api);
-  if (await hasMemos(api)) await api.ui.setActions('reader-actions', [{ id: 'memo', label: tr('Save as memo'), icon: 'note' }]).catch(() => {});
+  if (await hasMemos(api)) await api.ui.setActions('reader-actions', [{ id: 'memo', label: tr('Save as memo'), icon: 'edit' }]).catch(() => {});
   startBackground(api);
 }
 
@@ -51,6 +51,8 @@ export const hooks = {
 function AppPage({ pageId, path }) {
   if (pageId === 'meetings') return h(MeetingsPage);
   if (pageId === 'memos') return h(MemosPage);
+  // Meetings: Chat's other tab, in the same frame as the conversations.
+  if (/^\/*meetings\/?$/.test(path ?? '')) return h(MeetingsPage);
   const { page } = parsePath(path);
   if (page === 'design') return h(ChatDesign);
   return page === 'proof' ? h(ProofPage) : h(ChatPage, { path });
