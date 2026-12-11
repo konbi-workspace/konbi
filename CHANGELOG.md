@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- A meeting opens in the webmail's language.
+
 ## 0.8.0
 
 - Meetings: a button in each conversation, “New meeting” in the list, and meeting links

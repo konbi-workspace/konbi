@@ -1,7 +1,7 @@
 // Meetings (Jitsi) beside Chat: chat-service says where they are and signs the
 // person's way in, and the webmail shows them in its own window (`ui.openMeeting`,
 // konbi's fork). Without either, there is no button.
-import { tr } from './i18n.js';
+import { appLocale, tr } from './i18n.js';
 
 const SERVICE = 'tickets';
 const RECENT = 3600e3;
@@ -35,7 +35,9 @@ export function meetingName(href, base) {
  */
 export async function openMeeting(api, request, title = tr('Meeting')) {
   const { url, invite } = await ask(api, request);
-  await api.ui.openMeeting({ url, invite, title, labels: { copy: tr('Copy link'), copied: tr('Copied'), minimize: tr('Minimize'), expand: tr('Expand'), leave: tr('Leave') } });
+  // Jitsi takes its language from the address only.
+  const lang = appLocale()?.split('-')[0];
+  await api.ui.openMeeting({ url: lang ? `${url}${url.includes('?') ? '&' : '?'}lang=${lang}` : url, invite, title, labels: { copy: tr('Copy link'), copied: tr('Copied'), minimize: tr('Minimize'), expand: tr('Expand'), leave: tr('Leave') } });
   return invite;
 }
 
