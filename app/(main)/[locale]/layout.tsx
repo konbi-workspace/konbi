@@ -16,6 +16,7 @@ import { ProInterfaceRedirect } from "@/components/pro/pro-interface-redirect";
 import { ImpersonationReconciler } from "@/components/impersonation/impersonation-reconciler";
 import { PluginDialogHost } from "@/components/plugins/plugin-dialog-host";
 import { PluginNoticeHost } from "@/components/plugins/plugin-notice-host";
+import { MeetingWindow } from "@/components/meetings/meeting-window";
 import { PluginFileViewerHost } from "@/components/plugins/plugin-file-viewer-host";
 import { ExternalRecipientConfirmHost } from "@/components/email/external-recipient-confirm";
 import { PhishingReportHost } from "@/components/email/phishing-report-host";
@@ -136,6 +137,8 @@ export default async function LocaleLayout({
                   <DeferredFileDropHost />
                   <PluginDialogHost />
                   <PluginNoticeHost />
+                  {/* konbi: TALK's meeting window. */}
+                  {!IS_LITE && <MeetingWindow />}
                   {/* After PluginDialogHost: a file a plugin opens from its dialog has the
                       dialog's z-index and is painted over it by coming later. */}
                   {!IS_LITE && <PluginFileViewerHost />}

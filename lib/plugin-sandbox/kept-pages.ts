@@ -31,6 +31,7 @@ export function nextFrames(
   frames: PageFrame[],
   current: ShownPage | null,
   alive: (frame: PageFrame) => { keep: boolean } | null,
+  playing: string | null = null,                        // the plugin whose page is playing
 ): PageFrame[] {
   const latest = frames.reduce((n, f) => Math.max(n, f.seen), 0);
   const next: PageFrame[] = [];
@@ -45,7 +46,7 @@ export function nextFrames(
     if (state?.keep) next.push(frame.keep ? frame : { ...frame, keep: true });
   }
   if (current && !found) next.push({ ...current, seen: latest + 1 });
-  const away = next.filter((f) => f.key !== current?.key).sort((a, b) => b.seen - a.seen);
+  const away = next.filter((f) => f.key !== current?.key).sort((a, b) => Number(b.pluginId === playing) - Number(a.pluginId === playing) || b.seen - a.seen);
   const dropped = new Set(away.slice(MAX_KEPT_PAGES).map((f) => f.key));
   const result = dropped.size ? next.filter((f) => !dropped.has(f.key)) : next;
   return result.length === frames.length && result.every((f, i) => same(f, frames[i])) ? frames : result;

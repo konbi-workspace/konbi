@@ -1,5 +1,31 @@
 # Changelog
 
+## konbi51
+
+- A plugin that plays says so (`ui.setPlayer`): a small oscilloscope takes the notification
+  bell's place in the app bar, a click goes to the player, and its page stays loaded.
+
+## konbi50
+
+- A plugin can say what it plays (`ui.setNowPlaying`), and another can show it
+  (`onNowPlaying`): the song heard in Drive as a status in Chat.
+
+## konbi49
+
+- One bar for every app: the CORE / SECU / NEWS / TALK switch is gone and Settings is back.
+  Vault sits at the bottom, by Settings and the keyboard shortcuts, evenly spaced.
+- A meeting opened from a chat covers the conversation only: the list stays.
+
+## konbi48
+
+- TALK's meetings fill the app's content area, with the rail and top bar still in reach,
+  instead of covering the whole app. Going to another page moves the meeting to a corner.
+
+## konbi47
+
+- TALK's meetings: a window over the app for the meeting server named in `MEET_URL`
+  (`ui.openMeeting` for plugins; camera and microphone for that origin only).
+
 ## 1.22.1 (2026-11-29)
 
 1.22.1 closes a sign-in gap with OAUTH_ONLY and checks links in mail the same way in Safari as in other browsers. Messages can be copied to another folder or a shared mailbox, a whole conversation can be deleted from the reader, and events get a confirmed, tentative or cancelled status. Shared calendars can stay hidden until you subscribe to them, contacts show their groups, and the composer pastes as plain text with Mod+Shift+V. Admins can set button colours per domain, turn off the notification prompt, and load privileged plugins from a host name of their own.

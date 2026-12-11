@@ -2,6 +2,8 @@
 // on `plugin.permissions` BEFORE doing the underlying work, and only returns
 // structured-cloneable data back to the iframe.
 
+import { announceNowPlaying } from './now-playing';
+import { setMiniPlayer } from './mini-player';
 import type { AppInfoView, InstalledPlugin, Permission } from '../plugin-types';
 import { labelRawSend } from '@/lib/outgoing/classification-raw';
 import { completesComposeTakeover, composeTakeoverOptions } from '@/lib/outgoing/compose-takeover';
@@ -22,6 +24,7 @@ import { registerPrintTheme, unregisterPrintTheme } from './print-themes';
 import { refreshRowBadges } from './row-badges';
 import { checkListFilters, setPluginListFilters } from './list-filters';
 import { checkPages, setPluginPages } from './pages';
+import { checkAccountMenu, setAccountMenu } from './account-menu';
 import { dismissPluginToast, showPluginProgressToast, showPluginToast } from './host-api-toasts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -89,6 +92,8 @@ import { doComposerAttach, doComposerGetBody, doComposerGetSelection, doComposer
 import { wkdAllowed } from '../outgoing-hosts';
 import { noThirdPartyTraffic } from '../third-party-mode';
 import { openExternalLink } from '../plugin-hook-result';
+import { isMeetingUrl } from '../meetings';
+import { useMeetingStore } from '@/stores/meeting-store';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
 import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
 
@@ -233,6 +238,9 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.rerenderEmail': null,
   'ui.rerenderFetchedEmails': null,
   'ui.openExternalUrl': null,
+  // konbi: a meeting of the operator's own meeting server, and of no other
+  // address, in the webmail's meeting window.
+  'ui.openMeeting': null,
   // Print a page the plugin made (sanitised, no scripts, no network), or a
   // PDF through the file preview; 3 a minute.
   'ui.print': null,
@@ -293,6 +301,12 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.registerPrintTheme': null,
   'ui.unregisterPrintTheme': null,
   'ui.setPages': 'ui:app-page',
+  // konbi: an app's entries in the account menu, such as a status.
+  'ui.setAccountMenu': 'ui:app-page',
+  // konbi: what the plugin plays, for those that show it (now-playing.ts).
+  'ui.setNowPlaying': 'ui:app-page',
+  // konbi: the oscilloscope in the app bar (mini-player.ts).
+  'ui.setPlayer': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
@@ -2214,6 +2228,9 @@ export async function dispatchApiCall(
     case 'ui.registerPrintTheme': return registerPrintTheme(plugin.id, plugin.name, args[0]);
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
+    case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
+    case 'ui.setPlayer': setMiniPlayer(plugin.id, args[0]); return undefined;
+    case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
@@ -2421,6 +2438,23 @@ export async function dispatchApiCall(
       // Used by crypto plugins after they change decryption state s
       // so the preview or others properties re-decrypts without a full reload.
       window.dispatchEvent(new CustomEvent('plugin:rerender-fetched-emails'));
+      return undefined;
+    }
+    case 'ui.openMeeting': {
+      const o = (args[0] ?? {}) as Record<string, unknown>;
+      const origin = (await fetchConfig()).meetUrl;
+      if (!isMeetingUrl(o.url, origin) || !isMeetingUrl(o.invite, origin)) throw new Error('ui.openMeeting: not a meeting address');
+      const words = (o.labels ?? {}) as Record<string, unknown>;
+      const word = (key: string, fallback: string) => (typeof words[key] === 'string' ? (words[key] as string).slice(0, 60) : fallback);
+      const beside = o.beside as { page?: unknown; width?: unknown } | undefined;
+      const width = Number(beside?.width);
+      useMeetingStore.getState().open({
+        ...(typeof beside?.page === 'string' && width > 0 && width <= 800 ? { beside: { frame: `${plugin.id}/${beside.page.slice(0, 60)}`, width } } : {}),
+        url: o.url,
+        invite: o.invite,
+        title: typeof o.title === 'string' ? o.title.slice(0, 120) : (plugin.name ?? 'Meeting'),
+        labels: { copy: word('copy', 'Copy link'), copied: word('copied', 'Copied'), minimize: word('minimize', 'Minimize'), expand: word('expand', 'Expand'), leave: word('leave', 'Leave') },
+      });
       return undefined;
     }
     case 'ui.openExternalUrl': {

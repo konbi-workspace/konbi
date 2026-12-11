@@ -12,6 +12,7 @@ import {
 import { configManager } from "./lib/admin/config-manager";
 import { managedAppOriginsWith } from "./lib/sidebar-apps";
 import { defaultSidebarAppLists } from "./lib/admin/policy-scopes";
+import { meetOrigin } from "./lib/meetings";
 import { isNoThirdPartyTrafficOn } from "./lib/admin/third-party-mode";
 import { listReachableHosts, noThirdPartyCspSources } from "./lib/admin/reachable-hosts";
 import { getWopiEditorOrigins } from "./lib/wopi/discovery";
@@ -486,9 +487,11 @@ export async function proxy(request: NextRequest) {
     ? pluginFrameOriginFor(requestOrigin(request), frameLabel)
     : null;
 
+  // konbi: TALK's meeting server, framed by the webmail's own pages only.
+  const meet = meetOrigin();
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
-  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
+  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);
@@ -605,7 +608,7 @@ export async function proxy(request: NextRequest) {
   // widen this header; a frame gets a feature only while this document has it
   // too, so `self` comes with it.
   const mediaAllowlist = (feature: "camera" | "microphone") => {
-    const origins = [...new Set(managedAppLists.flatMap((apps) => managedAppOriginsWith(apps, feature)))];
+    const origins = [...new Set([...managedAppLists.flatMap((apps) => managedAppOriginsWith(apps, feature)), ...(meet ? [meet] : [])])];
     return origins.length > 0 ? ["self", ...origins.map((origin) => `"${origin}"`)].join(" ") : "";
   };
   response.headers.set(

@@ -946,6 +946,9 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Opens an http/https URL in a new tab via host `window.open`. */
       openExternalUrl: (url: string, target?: string) =>
         callApi('ui.openExternalUrl', [url, target]) as Promise<void>,
+      /** konbi: opens a meeting of the operator's meeting server in the webmail's window. */
+      openMeeting: (meeting: { url: string; invite: string; title?: string; labels?: Record<string, string>; beside?: { page: string; width: number } }) =>
+        callApi('ui.openMeeting', [meeting]) as Promise<void>,
       /**
        * Print a page the plugin made, such as a document drawn from data:
        * HTML with <style>, sanitised like a message body, no scripts, images
@@ -1016,6 +1019,23 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Full pages with a button in the navigation bar; the `app-page` slot renders them. */
       setPages: (pages: Array<{ id: string; title: string; icon?: string; shortcuts?: Array<{ keys: string; label: string }> }>) =>
         callApi('ui.setPages', [pages]) as Promise<void>,
+      /**
+       * konbi: this app's entries in the account menu, the avatar's (needs ui:app-page);
+       * null takes them away. A press arrives in the `onAccountMenu({ id })` hook, in
+       * the background instance. `presence` puts a dot on the avatar.
+       */
+      /**
+       * konbi: what this plugin plays now (null: nothing), passed to plugins with an
+       * `onNowPlaying` hook. Without an argument, only asks. Answers whether any listens.
+       */
+      /** konbi: the oscilloscope in the app bar, while this plugin plays; null takes it away. */
+      setPlayer: (player: null | { page: string; path: string; title: string; playing: boolean; wave?: number[] }) => callApi('ui.setPlayer', [player]) as Promise<void>,
+      setNowPlaying: (title?: string | null) => callApi('ui.setNowPlaying', [title]) as Promise<boolean>,
+      setAccountMenu: (menu: null | {
+        title?: string;
+        presence?: { dot: 'online' | 'away' | 'busy' | 'offline'; label: string };
+        items: Array<{ id: string; label: string; note?: string; emoji?: string; icon?: string; dot?: 'online' | 'away' | 'busy' | 'offline'; checked?: boolean; disabled?: boolean }>;
+      }) => callApi('ui.setAccountMenu', [menu]) as Promise<void>,
       /**
        * Moves this tab to one of this plugin's own pages (set with setPages),
        * e.g. from a dialog's link to the record its page shows. `path` is

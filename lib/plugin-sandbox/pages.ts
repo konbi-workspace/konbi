@@ -11,6 +11,11 @@ export interface PluginPage {
   /** Name of a host icon (see components/icons). */
   icon?: string;
   /**
+   * A count on the page's rail entry, drawn like Mail's unread count (konbi): e.g. unread
+   * messages. 0 or absent shows none; the plugin calls setPages again to change it.
+   */
+  badge?: number;
+  /**
    * konbi: keep the page's frame running, out of sight, when the user goes to another
    * app, so it is there as they left it. Its `app-page` slot then gets `active`: false
    * while out of sight, when it should mark nothing as read and may not move the tab.
@@ -51,6 +56,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.icon !== undefined) {
       if (typeof p.icon !== 'string' || !ICON_RE.test(p.icon)) throw new Error(`pages[${i}].icon is invalid`);
       out.icon = p.icon;
+    }
+    if (p.badge !== undefined) {
+      if (typeof p.badge !== 'number' || !Number.isInteger(p.badge) || p.badge < 0 || p.badge > 99999) throw new Error(`pages[${i}].badge must be a whole number from 0`);
+      if (p.badge > 0) out.badge = p.badge;
     }
     if (p.keepAlive !== undefined) {
       if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);

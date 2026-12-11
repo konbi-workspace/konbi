@@ -87,6 +87,7 @@ const configValidators = {
   // Absent from Lite's config and from servers before 1.20.
   // konbi
   konbiSignInUrl: (value): value is string | undefined => value === undefined || isString(value),
+  meetUrl: (value): value is string | undefined => value === undefined || isString(value),
   errorReporting: (value): value is ConfigData['errorReporting'] => value === undefined || (
     isRecord(value)
     && typeof value.dsn === 'string'

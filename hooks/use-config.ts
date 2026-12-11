@@ -17,6 +17,8 @@ export interface ConfigData {
   jmapServerUrl: string;
   /** konbi: Authelia's address when it is the only sign-in; '' or absent otherwise. */
   konbiSignInUrl?: string;
+  /** konbi: TALK's meeting server; '' or absent without one. */
+  meetUrl?: string;
   oauthEnabled: boolean;
   oauthOnly: boolean;
   oauthPasswordFallbackEnabled: boolean;
