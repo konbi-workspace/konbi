@@ -185,5 +185,18 @@ import /etc/caddy/extra/*.caddy
 # TALK's meetings (Jitsi). Only the webmail shows them in a frame.
 {$MEET_SITE} {
 	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
+	# Jitsi takes its language from the address only: a guest's browser chooses it here.
+	@fr {
+		header Accept-Language fr*
+		path_regexp ^/[a-z0-9-]+$
+		not query lang=*
+	}
+	redir @fr {path}?lang=fr
+	@de {
+		header Accept-Language de*
+		path_regexp ^/[a-z0-9-]+$
+		not query lang=*
+	}
+	redir @de {path}?lang=de
 	reverse_proxy meet-web:8000
 }
