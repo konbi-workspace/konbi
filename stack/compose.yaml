@@ -701,8 +701,6 @@ services:
       ENABLE_HTTP_REDIRECT: "0"
       DISABLE_DEEP_LINKING: "1"
       ENABLE_P2P: "0"                # everything through our bridge, no outside STUN for browsers
-      ENABLE_XMPP_WEBSOCKET: "0"     # plain HTTPS and the media channel: some networks and antivirus
-      ENABLE_COLIBRI_WEBSOCKET: "0"  # programs stop websockets ("You have been disconnected")
       ENABLE_WELCOME_PAGE: "0"
       ENABLE_CLOSE_PAGE: "1"
       XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
@@ -725,7 +723,6 @@ services:
       ENABLE_GUESTS: "1"
       AUTH_TYPE: jwt
       PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
-      ENABLE_XMPP_WEBSOCKET: "0"
       JWT_APP_ID: konbi
       JWT_APP_SECRET: ${MEET_JWT_SECRET}
       JWT_ACCEPTED_ISSUERS: konbi
@@ -771,7 +768,6 @@ services:
       - /tmp:size=16M,mode=1777
     environment:
       XMPP_SERVER: xmpp.meet.jitsi
-      ENABLE_COLIBRI_WEBSOCKET: "0"
       JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
       JVB_ADVERTISE_IPS: ${MEET_PUBLIC_IP:-}
       JVB_DISABLE_STUN: ${MEET_PUBLIC_IP:+true}      # known address: ask no outside server for it
