@@ -466,7 +466,8 @@ def api_handler(vault):
                 if self.command == "GET" and path == "/me":
                     me = vault.me(self.person)
                     return self.send(200, {"state": me["state"], "email": me["email"], "creator": vault.may_create(self.person),
-                                           "address": vault.member(self.person)[0].lower()})
+                                           "address": vault.member(self.person)[0].lower(),
+                                           "apps": os.environ.get("VAULT_APPS_URL", "")})      # where the Bitwarden apps connect
                 if self.command == "GET" and path == "/people" and not query:
                     return self.send(200, {"people": vault.people(self.person)})
                 if self.command == "POST" and path == "/register":

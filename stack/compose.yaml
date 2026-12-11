@@ -23,11 +23,13 @@ services:
     logging: *logs
     image: caddy:2.11.9
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    ports: ["80:80", "443:443", "8443:8443"]      # 8443: meetings, until they have a name of their own
     environment:
+      MEET_SITE: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
+      VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -37,6 +39,7 @@ services:
       - caddy-config:/config
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
+      vault: {}                   # to Vaultwarden, for the Bitwarden apps
 
   lldap:
     logging: *logs
@@ -75,7 +78,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi43}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi51}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -97,14 +100,15 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision"}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -352,7 +356,7 @@ services:
     image: vaultwarden/server:${VAULTWARDEN_TRY:-1.37.5}   # change with scripts/upgrade-vaultwarden.sh
     restart: unless-stopped
     environment:
-      DOMAIN: http://vaultwarden
+      DOMAIN: ${VAULT_APPS_URL:-http://vaultwarden}   # the public address, where there is one (Bitwarden apps)
       ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN_HASH}         # Argon2 hash (scripts/vault-admin-hash.sh)
       SIGNUPS_ALLOWED: "false"                       # vault-service creates the accounts
       INVITATIONS_ALLOWED: "false"                   # never set SIGNUPS_DOMAINS_WHITELIST: it reopens sign-up
@@ -378,7 +382,7 @@ services:
 
   vault-service:
     logging: *logs
-    image: konbi-vault-service:1.0.0
+    image: konbi-vault-service:1.1.0
     restart: unless-stopped
     environment:
       VAULT_OWNER: ${VAULT_OWNER:-${ADMIN_USER}@${MAIL_DOMAIN}}
@@ -388,6 +392,7 @@ services:
       VAULT_MEMBER_GROUP: ${TEAM_NAME:-konbi}                   # who has a vault: the team
       VAULT_ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN}
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}         # its own, not the other services'
+      VAULT_APPS_URL: ${VAULT_APPS_URL:-}                       # shown in Vault's settings
     volumes:
       - vault-service-state:/state
     networks: [default, vault]
@@ -563,6 +568,231 @@ services:
     healthcheck: { test: [CMD, pg_isready, -U, miniflux], interval: 5s, retries: 30 }
     mem_limit: 256m
 
+  # TALK (README, "TALK"): team chat is Chatto, its people from LLDAP through chat-service; the
+  # webmail's plugin reaches it through Bulwark's proxy and chat-relay. Calls are Jitsi's.
+  # Chat (bulwark-chatto SPEC): Chatto and what it needs. People and groups come from LLDAP
+  # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
+  chat-nats:
+    logging: *logs
+    image: nats:2.14.10-alpine
+    restart: unless-stopped
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    environment:
+      CHAT_NATS_TOKEN: ${CHAT_NATS_TOKEN}
+    volumes:
+      - ./chat/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - chat-nats-data:/data
+    mem_limit: 512m
+
+  # The operator socket is root over Chatto's accounts: its directory must belong to the
+  # user Chatto runs as and be closed to everyone else. 65534 is also chat-service's user.
+  chat-init:
+    logging: *logs
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+
+  chatto:
+    logging: *logs
+    image: ghcr.io/chattocorp/chatto:0.6.0
+    restart: unless-stopped
+    environment:
+      PUID: "65534"
+      PGID: "65534"
+      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}
+      CHATTO_WEBSERVER_PORT: "4000"
+      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
+      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
+      CHATTO_CORE_SECRET_KEY: ${CHAT_SECRET_KEY}
+      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${CHAT_ASSETS_SECRET}
+      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
+      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
+      CHATTO_AUTH_DIRECT_LOGIN: "true"          # for chat-service only; Caddy refuses it from outside
+      # Browser push, with Chat's own key. The subject is a contact the push services can see.
+      CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
+      CHATTO_ASSET_PROCESSING_ENABLED: "true"
+      CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS: "1"
+      CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE: "25MiB"            # the most Bulwark's plugin proxy passes back in one piece
+      CHATTO_PUSH_ENABLED: "true"
+      CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
+      CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
+      CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
+      # Message search (bulwark-chatto SPEC 4). The index holds message text in the clear:
+      # it is rebuilt from the messages when empty, and is not backed up.
+      CHATTO_SEARCH_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_DIRECTORY: /var/chat-search
+      CHATTO_SEARCH_PROVIDER_LANGUAGES: ${CHAT_SEARCH_LANGUAGES:-en,fr,de}
+      CHATTO_NATS_EMBEDDED_ENABLED: "false"
+      CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
+      CHATTO_NATS_CLIENT_AUTH_METHOD: token
+      CHATTO_NATS_CLIENT_TOKEN: ${CHAT_NATS_TOKEN}
+      CHATTO_OPERATOR_API_ENABLED: "true"
+      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      retries: 12
+    depends_on:
+      chat-nats: {condition: service_started}
+      chat-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+
+  # Chat's accounts, tokens and live-update tickets (chat-service/). Holds only Chat's
+  # secrets; its state (account passwords) is in the chat backup.
+  chat-service:
+    logging: *logs
+    image: konbi-chat-service:0.5.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-chat,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_CHAT_BIND_PASSWORD}
+      CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
+      PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      MEMOS_ADMIN_PASSWORD: ${MEMOS_ADMIN_PASSWORD}           # the service's account in Memos
+      CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}                 # meetings: their address and the key of their tokens
+      MEET_JWT_SECRET: ${MEET_JWT_SECRET}
+      CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}   # as CHATTO_WEBSERVER_URL
+    volumes:
+      - chat-service-state:/state
+      - chat-operator:/run/chat-op
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/healthz', timeout=5)"]
+      interval: 30s
+    depends_on:
+      lldap: {condition: service_started}
+      chatto: {condition: service_healthy}
+      memos: {condition: service_started}
+    mem_limit: 256m
+
+  # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
+  chat-relay:
+    logging: *logs
+    image: konbi-chat-relay:0.1.0
+    restart: unless-stopped
+    environment:
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SERVICE_URL: http://chat-service:8005
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+      interval: 30s
+    depends_on: [chatto, chat-service]
+    mem_limit: 256m
+
+  # TALK's memos (README, "TALK"): no public address, the webmail's Memos page is the way in.
+  memos:
+    logging: *logs
+    image: neosmemo/memos:26.11.3
+    restart: unless-stopped
+    volumes:
+      - memos-data:/var/opt/memos
+    mem_limit: 256m
+
+  # TALK's meetings (README, "TALK"): Jitsi. Members get a token from chat-service; a guest has
+  # only the link and waits for a member. Media goes over UDP 10000, the rest through Caddy.
+  meet-web:
+    logging: *logs
+    image: ghcr.io/jitsi/web:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      DISABLE_HTTPS: "1"
+      ENABLE_HTTP_REDIRECT: "0"
+      DISABLE_DEEP_LINKING: "1"
+      ENABLE_P2P: "0"                # everything through our bridge, no outside STUN for browsers
+      ENABLE_WELCOME_PAGE: "0"
+      ENABLE_CLOSE_PAGE: "1"
+      XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
+    volumes:
+      - meet-web-config:/config
+      - ./meet/custom-interface_config.js:/config/custom-interface_config.js:ro
+      - meet-web-storage:/storage
+    depends_on: [meet-prosody]
+    mem_limit: 256m
+
+  meet-prosody:
+    logging: *logs
+    image: ghcr.io/jitsi/prosody:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      JWT_APP_ID: konbi
+      JWT_APP_SECRET: ${MEET_JWT_SECRET}
+      JWT_ACCEPTED_ISSUERS: konbi
+      JWT_ACCEPTED_AUDIENCES: konbi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+    volumes:
+      - meet-prosody-config:/config
+      - meet-prosody-plugins:/prosody-plugins-custom
+      - meet-prosody-data:/var/lib/prosody
+    networks:
+      default:
+        aliases: [xmpp.meet.jitsi]
+    mem_limit: 256m
+
+  meet-jicofo:
+    logging: *logs
+    image: ghcr.io/jitsi/jicofo:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      XMPP_SERVER: xmpp.meet.jitsi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JICOFO_MAX_MEMORY: 384m
+    volumes:
+      - meet-jicofo-config:/config
+    depends_on: [meet-prosody]
+    mem_limit: 640m
+
+  meet-jvb:
+    logging: *logs
+    image: ghcr.io/jitsi/jvb:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      XMPP_SERVER: xmpp.meet.jitsi
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+      JVB_ADVERTISE_IPS: ${MEET_PUBLIC_IP:-}
+      JVB_DISABLE_STUN: ${MEET_PUBLIC_IP:+true}      # known address: ask no outside server for it
+      VIDEOBRIDGE_MAX_MEMORY: 768m
+    volumes:
+      - meet-jvb-config:/config
+    ports: ["10000:10000/udp"]
+    depends_on: [meet-prosody]
+    mem_limit: 1g
+
 networks:
   news:                            # news-service, news-miniflux and news-rss-bridge
   news-db:
@@ -600,3 +830,15 @@ volumes:
   backup-people:
   news-db:
   news-state:
+  chat-nats-data:
+  chat-operator:
+  chat-service-state:
+  chat-search:
+  memos-data:
+  meet-web-config:
+  meet-web-storage:
+  meet-prosody-config:
+  meet-prosody-plugins:
+  meet-prosody-data:
+  meet-jicofo-config:
+  meet-jvb-config:

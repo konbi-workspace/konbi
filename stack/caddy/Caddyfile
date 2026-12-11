@@ -48,6 +48,10 @@ auth.{$BASE_DOMAIN} {
 }
 
 mail.{$BASE_DOMAIN} {
+	# TALK's live updates (chat-relay): only with a ticket chat-service gave.
+	handle /chat-relay {
+		reverse_proxy chat-relay:8080
+	}
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /branding/Bulwark_Favicon.svg favicon.svg
@@ -177,3 +181,43 @@ dav.{$BASE_DOMAIN} {
 # A server's own additional sites: the stack folder's extra/ (empty as installed;
 # compose.dev.yaml mounts dev/caddy instead).
 import /etc/caddy/extra/*.caddy
+
+# TALK's meetings (Jitsi). Only the webmail shows them in a frame.
+{$MEET_SITE} {
+	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
+	# Jitsi takes its language from the address only: a guest's browser chooses it here.
+	@fr {
+		method GET
+		header Sec-Fetch-Mode navigate
+		header Accept-Language fr*
+		path_regexp ^/[a-z0-9-]+$
+		not query lang=*
+	}
+	redir @fr {path}?lang=fr
+	@de {
+		method GET
+		header Sec-Fetch-Mode navigate
+		header Accept-Language de*
+		path_regexp ^/[a-z0-9-]+$
+		not query lang=*
+	}
+	redir @de {path}?lang=de
+	reverse_proxy meet-web:8000
+}
+
+# Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
+# The apps' own routes: no admin page, no sign-up, nothing else.
+{$VAULT_SITE} {
+	@apps {
+		path /identity/* /api/* /attachments/* /alive
+		not path /api/accounts/register* /identity/accounts/register*
+	}
+	handle @apps {
+		reverse_proxy vaultwarden:80 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		respond 404
+	}
+}

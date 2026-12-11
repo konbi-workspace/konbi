@@ -8,6 +8,7 @@ retry() {
   echo "gave up: $*" >&2; return 1
 }
 sh scripts/gen-secrets.sh
+sh scripts/gen-chat-secrets.sh
 . ./.env
 case " $BASE_DOMAIN $MAIL_DOMAIN ${ADMIN_USER:-changeme} " in
   *" example.com "*|*" changeme "*) echo "set BASE_DOMAIN, MAIL_DOMAIN and ADMIN_USER in .env (scripts/configure.py), then run this again" >&2; exit 1;;

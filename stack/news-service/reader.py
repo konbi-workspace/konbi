@@ -782,6 +782,9 @@ class Reader:
         if entry:
             # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
             if sources.public(url):
+                try: found = strip(declared_blocks(url))          # what the site says is the article
+                except Exception as e: print("not read", type(e).__name__, flush=True)
+            if article.length(found) < 200 and sources.public(url):
                 try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}/fetch-content?update_content=false")["content"], url))
                 except Exception as e: print("not scraped", type(e).__name__, flush=True)
             try:
@@ -894,7 +897,13 @@ def excerpts(whole):
 
 def page_blocks(url):
     page, final = sources.text_of(url)
-    return article.blocks(page, final, whole_page=True)
+    return article.blocks(article.declared(page) or page, final, whole_page=True)
+
+
+def declared_blocks(url):
+    """The article body a page declares, or nothing."""
+    page, final = sources.text_of(url)
+    return article.blocks(article.declared(page), final, whole_page=True)
 
 
 def shared_out(offers, most):

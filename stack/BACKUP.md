@@ -13,8 +13,9 @@ the Restic repository encrypted.
 | `files/sftpgo-data/` | Drive files | Read-only bind mount of the live volume; no second copy |
 | `stalwart/` | Stalwart RocksDB store | `.sst` and `.blob` files are hard linked; changing files are copied. A temporary check copy/export uses scratch space on the application server and is removed afterward. |
 | `ram/db/immich.sql` | PostgreSQL `pg_dumpall` | tmpfs (memory) |
+| `ram/db/chat/chat.tar.gz.age` | Chat: messages, files, accounts, message keys (`chatto backup`), encrypted with `CHAT_BACKUP_PASSPHRASE`; restore not yet rehearsed since TALK came back | tmpfs (memory) |
 | `ram/db/news.sql` | News: Miniflux's PostgreSQL (accounts, sources, categories, the last 14 days of articles) | tmpfs (memory) |
-| `ram/volumes/` | Small volumes (among them News's `news-state`: categories added, what was read, suggestions; and Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
+| `ram/volumes/` | Small volumes (among them News's `news-state`: categories added, what was read, suggestions; and Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt; Memos's attached files) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN, Memos and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
 | `ram/stack/` | Deployed configuration, `.env`, secrets and Stalwart config | tmpfs; plugin ZIPs excluded because they are currently built separately |
 | `ram/STATUS` | Last run result and UTC timestamp, or failure reason | tmpfs |
 

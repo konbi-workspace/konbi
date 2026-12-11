@@ -348,5 +348,19 @@ class Provisioning(unittest.TestCase):
         self.assertEqual(self.ask("ana", credential="other")[0], 404)
 
 
+class DeclaredBody(unittest.TestCase):
+    def test_only_the_declared_article_body_is_read(self):
+        story = "<p>" + "The story goes on and on. " * 12 + "</p>"
+        page = ('<html><body><div class="x9_articleBody">' + story + '</div><div class="banner">ad</div>'
+                '<ul class="ranking"><li><a href="/1">Another story</a></li></ul></body></html>')
+        found = article.blocks(article.declared(page), "https://news.test/", whole_page=True)
+        self.assertEqual(1, len(found))
+        self.assertNotIn("Another", article.words(found[0]))
+
+    def test_a_page_that_declares_nothing_or_next_to_nothing_is_read_whole(self):
+        self.assertEqual("", article.declared("<div><p>text</p></div>"))
+        self.assertEqual("", article.declared('<div class="entry-content"><p>Short.</p></div>'))
+
+
 if __name__ == "__main__":
     unittest.main()
