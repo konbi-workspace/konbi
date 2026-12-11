@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.0 (2026-12-11)
+
+- **A player of its own** (lip): the music goes on while you browse folders and while you use the webmail's other apps. With konbi51, a small oscilloscope in the app bar takes the notification bell's place; a click goes back to the song. A song ending no longer brings you back to Drive from another app.
+- Network folders keep their own icon when their list is slow or fails to load: the last one is kept and read again.
+- **The song as a status** (lip): "Show in my status" under the player gives the title (and artist) of what plays to Chat. Off until chosen.
+
 ## 0.67.0 (2026-12-11)
 
 - **Continuous playback** (lip): while a song plays, the next two and the one before are fetched. The next one starts at once, in the same player, which is no longer rebuilt between songs.

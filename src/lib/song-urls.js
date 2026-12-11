@@ -6,6 +6,9 @@ import { mediaType } from './preview.js';
 
 const MOST = 5;                                          // the one playing, two ahead, one behind, one spare
 const kept = new Map();                                  // key → {path, url, bytes}; oldest first
+let loaded = null;                                       // the address the player has: never let go
+
+export const hold = (url) => { loaded = url; };
 
 export function peekSong(key) {
   const song = kept.get(key);
@@ -20,8 +23,12 @@ export function keepSong(key, file, bytes) {
   if (had) return had;
   const song = { path: file.path, bytes, url: URL.createObjectURL(new Blob([bytes], { type: mediaType(file.name) })) };
   kept.set(key, song);
-  while (kept.size > MOST) { const [oldest, gone] = kept.entries().next().value; kept.delete(oldest); URL.revokeObjectURL(gone.url); }
+  for (const [oldest, gone] of kept) {
+    if (kept.size <= MOST) break;
+    if (gone.url === loaded) continue;
+    kept.delete(oldest); URL.revokeObjectURL(gone.url);
+  }
   return song;
 }
 
-export function forgetSongs() { for (const song of kept.values()) URL.revokeObjectURL(song.url); kept.clear(); }
+export function forgetSongs() { for (const song of kept.values()) URL.revokeObjectURL(song.url); kept.clear(); loaded = null; }

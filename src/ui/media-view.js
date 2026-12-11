@@ -8,10 +8,9 @@
 
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, FileIcon } from '@plugin-host/ui';
-import { CACHE_EACH } from '../lib/cache.js';
 import { coverBlob } from '../lib/cover.js';
-import { imageKey as songKey } from '../lib/image-urls.js';
-import { keepSong, peekSong } from '../lib/song-urls.js';
+import * as music from '../lib/player.js';
+import { getApi } from '../lib/host.js';
 import { parentPath } from '../lib/paths.js';
 import { previewKind } from '../lib/preview.js';
 import { openRoute, pagePath, viewPath } from '../lib/routes.js';
@@ -66,8 +65,6 @@ function useLockScreen({ name, folder, cover, media, previous, next }) {
   }, [name, folder, cover, media, hasPrevious, hasNext]);
 }
 
-let toPlay = null;                                      // the song chosen to play once it is open
-
 /** `inPane`: beside the list, where another song is selected rather than opened full size. */
 export function MediaView({ api, client, path, kind, url, name, bytes = null, inPane = false, onFail, onChanged }) {
   // The frame can't download by itself (the file's actions can), and offers full screen
@@ -84,7 +81,7 @@ function VideoView({ name, folder, player }) {
   useSpaceKey(video);
   useLockScreen({ name, folder: folder.split('/').filter(Boolean).pop(), cover: null, media: video });
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' } },
-    h('video', { ...player, ref: video, playsInline: true, style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
+    h('video', { ...player, ref: video, playsInline: true, onPlay: () => music.element().pause(), style: { width: '100%', height: '100%', minHeight: 0, objectFit: 'contain' } }));
 }
 
 /** The folder's songs, in the order of Drive's list. */
@@ -113,16 +110,14 @@ function useCover(bytes) {
 
 const BARS = 32;
 
-/** Bars that follow the sound of `audio`. The sound goes through the page's audio graph only once the
- *  browser lets it run (a suspended graph would make the song silent), and nothing moves while paused. */
-function Bars({ audio }) {
+/** Bars that follow the sound; nothing moves while paused. */
+function Bars() {
   const canvas = useRef(null);
   useEffect(() => {
-    const el = audio.current;
+    const el = music.element();
     const g = canvas.current?.getContext?.('2d');
-    if (!el || !g) return undefined;
-    const quiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let context = null, analyser = null, frame = 0, level = new Array(BARS).fill(0);
+    if (!g) return undefined;
+    let frame = 0, level = new Array(BARS).fill(0);
     const bins = new Uint8Array(64);
     const draw = () => {
       frame = 0;
@@ -130,7 +125,8 @@ function Bars({ audio }) {
       if (!c) return;
       const ratio = window.devicePixelRatio || 1, w = Math.max(1, Math.round(c.clientWidth * ratio)), h = Math.max(1, Math.round(c.clientHeight * ratio));
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-      const playing = !el.paused && !el.ended && analyser && !quiet;
+      const analyser = music.analyser();
+      const playing = !el.paused && !el.ended && analyser;
       if (playing) analyser.getByteFrequencyData(bins);
       let moving = false;
       for (let i = 0; i < BARS; i += 1) {
@@ -152,86 +148,55 @@ function Bars({ audio }) {
       if (playing || moving) frame = requestAnimationFrame(draw);
     };
     const start = () => { if (!frame) frame = requestAnimationFrame(draw); };
-    let starting = false;
-    const connect = () => {
-      if (analyser || starting || quiet) return;
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return;
-      starting = true;
-      context = new Audio();
-      context.resume().then(() => {
-        if (context.state !== 'running') { starting = false; return; }
-        const source = context.createMediaElementSource(el);
-        const node = context.createAnalyser();
-        node.fftSize = 128; node.smoothingTimeConstant = 0.75;
-        source.connect(node); node.connect(context.destination);
-        analyser = node; start();
-      }, () => { starting = false; });
-    };
-    const onPlay = () => { connect(); start(); };
+    const onPlay = () => { void music.connect().then(start); start(); };
     el.addEventListener('play', onPlay); el.addEventListener('pause', start); el.addEventListener('ended', start);
     if (!el.paused) onPlay(); else draw();
     return () => {
       el.removeEventListener('play', onPlay); el.removeEventListener('pause', start); el.removeEventListener('ended', start);
       if (frame) cancelAnimationFrame(frame);
-      context?.close?.().catch?.(() => {});
     };
-  }, [audio]);
+  }, []);
   return h('canvas', { ref: canvas, 'data-testid': 'drive-bars', 'aria-hidden': 'true', style: { width: '100%', maxWidth: 520, height: 56, color: 'var(--color-primary)' } });
 }
 
-/** The next two songs and the one before are fetched, one after the other, while this one plays (F39). */
-function useSongsAhead(client, songs, at) {
-  useEffect(() => {
-    if (at < 0) return undefined;
-    let live = true;
-    (async () => {
-      for (const song of [songs[at + 1], songs[at + 2], songs[at - 1]]) {
-        if (!live || !song || song.size > CACHE_EACH || peekSong(songKey(song))) continue;
-        try { const got = await client.read(song); if (live) keepSong(songKey(song), song, got); } catch { /* it is fetched when its turn comes */ }
-      }
-    })();
-    return () => { live = false; };
-  }, [client, songs, at]);
+/** Redraws on the player's changes. */
+function usePlayer() {
+  const [, again] = useState(0);
+  useEffect(() => music.subscribe(() => again((n) => n + 1)), []);
+  return music.playerState();
 }
 
-// One player from song to song: only its address changes, so nothing is rebuilt between two
-// songs and a phone keeps letting it play.
+// The player's own element, taken into the page while the song is on screen (lib/player.js).
 function SongView({ api, client, path, name, url, player, bytes, inPane, onChanged }) {
   const songs = useSongs(api, client, path);
-  const audio = useRef(null);
+  const state = usePlayer();
+  const audio = useRef(music.element());
+  const slot = useRef(null);
   const current = useRef(null);
   const [edited, setEdited] = useState(null);           // {path, bytes}: the file as saved from the form
   const cover = useCover(edited?.path === path ? edited.bytes : bytes);
   const [editingPath, setEditing] = useState(null);     // the song whose info is being edited (F38)
   const editing = editingPath === path;
+  useLayoutEffect(() => music.attach(slot.current), []);
   useLayoutEffect(() => {
-    const el = audio.current;
-    if (!el) return;
-    const wanted = toPlay === path;
-    toPlay = null;
-    // Already there when it was started from the song before.
-    if (el.getAttribute('src') !== url) { el.autoplay = wanted || !afterArrow(); el.src = url; }
-    // A browser may still refuse: the player's own button is there.
-    if (wanted && el.paused) el.play()?.catch?.(() => {});
-  }, [url]);
+    music.setPlayerApi(getApi() ?? api);
+    music.open({ client, path, name, url, bytes, auto: !afterArrow() });
+  }, [path, url]);
+  useEffect(() => { audio.current.onerror = () => player.onError?.(); return () => { audio.current.onerror = null; }; }, [player.onError]);
+  useEffect(() => { music.hold(editing); return () => music.hold(false); }, [editing]);
+  useEffect(() => { music.setSongs(songs); }, [songs, state.path]);
   useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }); }, [songs, path]);
-  const at = songs.findIndex((e) => e.path === path);
-  useSongsAhead(client, songs, at);
-  const play = (song) => {
-    if (song.path === path) { audio.current?.play()?.catch?.(() => {}); return; }
-    toPlay = song.path;
-    // Fetched ahead: it starts at once, and the page follows.
-    const ready = peekSong(songKey(song));
-    const el = audio.current;
-    if (ready && el) { el.autoplay = true; el.src = ready.url; el.setAttribute('aria-label', song.name); el.play()?.catch?.(() => {}); }
-    void openRoute(api, (inPane ? pagePath : viewPath)(song.path));
+  const route = (to) => void openRoute(api, (inPane ? pagePath : viewPath)(to));
+  // The player went on by itself: the page follows, while it is the one on screen.
+  useEffect(() => {
+    if (state.active && state.path && state.path !== path && state.trail.has(path)) route(state.path);
+  }, [state.path, state.active, path]);
+  const play = async (song) => {
+    if (song.path === state.path) { audio.current.play()?.catch?.(() => {}); if (song.path !== path) route(song.path); return; }
+    if (await music.playSong(song)) { route(song.path); return; }
+    route(song.path);                                   // it could not be read: its page says why
   };
-  const next = () => { const song = songs[at + 1]; if (song) play(song); };
-  const previous = () => { const song = at > 0 ? songs[at - 1] : null; if (song) play(song); };
   useSpaceKey(audio);
-  useLockScreen({ name, folder: parentPath(path).split('/').filter(Boolean).pop(), cover, media: audio,
-    previous: at > 0 ? previous : null, next: at >= 0 && at < songs.length - 1 ? next : null });
 
   return h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     h('div', { style: { flex: songs.length > 1 || editing ? 'none' : 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20, textAlign: 'center' } },
@@ -239,15 +204,18 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
         ? h('img', { src: cover, alt: '', 'data-testid': 'drive-cover', style: { width: 'min(220px, 50vw)', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.28)' } })
         : h(FileIcon, { name, size: 'lg' }),
       h('div', { style: { overflowWrap: 'anywhere', maxWidth: 520 } }, name),
-      h(Bars, { audio }),
-      h('audio', { ...player, ref: audio, onEnded: editing ? undefined : next, style: { width: '100%', maxWidth: 520 } }),   // the next song waits for the form
-      !editing && canEditTags(name) ? h(Button, { variant: 'secondary', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null),
-    editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); setEditing(null); onChanged?.(); } })
+      h(Bars),
+      h('div', { ref: slot, style: { width: '100%', display: 'flex', justifyContent: 'center' } }),
+      !editing ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' } },
+        canEditTags(name) ? h(Button, { variant: 'secondary', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null,
+        h(Button, { variant: 'secondary', size: 'sm', icon: 'x', onClick: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } }, api.i18n.t('player.close')),
+        state.offered ? h(Button, { variant: state.share ? 'primary' : 'secondary', size: 'sm', icon: state.share ? 'check' : 'mood-smile', 'aria-pressed': state.share, onClick: () => music.setShare(!state.share) }, api.i18n.t(state.share ? 'share.songOn' : 'share.song')) : null) : null),
+    editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); music.setBytes(path, made); setEditing(null); onChanged?.(); } })
     : songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
       songs.map((song) => {
         const on = song.path === path;
         return h('li', { key: song.path, ref: on ? current : null },
-          h('button', { type: 'button', 'aria-current': on ? 'true' : undefined, onClick: () => play(song),
+          h('button', { type: 'button', 'aria-current': on ? 'true' : undefined, onClick: () => void play(song),
             style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 36, padding: '6px 10px', border: 0, borderRadius: 6, cursor: 'pointer', textAlign: 'start', font: 'inherit', color: 'inherit',
               background: on ? 'color-mix(in srgb, var(--color-primary) 14%, transparent)' : 'transparent', fontWeight: on ? 600 : 400 } },
             h(FileIcon, { name: song.name, size: 'sm' }),

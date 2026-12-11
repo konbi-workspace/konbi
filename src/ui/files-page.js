@@ -30,6 +30,7 @@ import { BrowserList, browserBar, useBrowser } from './browser.js';
 import { SharesView } from './shares-page.js';
 import { NewMenu } from './new-menu.js';
 import { AppShell, MenuButton, useSharedFolders } from './app-shell.js';
+import { setActive as setPlayerActive } from '../lib/player.js';
 import { useNetworkFolders } from '../lib/mounts.js';
 import { isInside } from '../lib/projects.js';
 import { STATUS_HEIGHT, DriveStatus, useUsage } from './status-bar.js';
@@ -88,6 +89,7 @@ function App({ api, client, connection, path, active }) {
   useEffect(() => { let live = true; projectsClient(api).then((s) => { if (live) setCanSearch(!!s); }); return () => { live = false; }; }, [api]);
   const bulkMove = useRef(null);                        // the list's: a ticked row takes the others along
   // Coming back to the page: list again, files may have changed meanwhile.
+  useEffect(() => setPlayerActive(active), [active]);      // the player takes the page nowhere while away
   const seen = useRef(active);
   useEffect(() => {
     if (active && !seen.current) changed();

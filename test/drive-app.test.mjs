@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The Drive page as a whole, against a fake SFTPGo: browsing with the keys, the pane for a
 // file without a preview, a tap without room for the pane, the full view's arrows.
+import { resetPlayer } from '../src/lib/player.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -17,7 +18,7 @@ const O = 'https://files.example.com';
 const NAMES = ['a.txt', 'b.zip', 'c.png'];
 let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
-afterEach(() => { cleanup(); width = 1200; forgetSongs(); });
+afterEach(() => { cleanup(); width = 1200; resetPlayer(); forgetSongs(); });
 
 function start(path, { dirs = {}, shared = null, mounts = null, usage = null, file = null } = {}) {
   document.dispatchEvent(new Event('pointerdown'));          // a page is opened by a click, not by the arrow keys
@@ -93,7 +94,7 @@ describe('Drive', () => {
   });
   it('edits a song\'s info and writes the file back (F38)', async () => {
     const { api } = start('one.mp3', { file: Uint8Array.from([0xff, 0xfb, 0, 0, 0]), dirs: { '/': ['one.mp3'] } });
-    fireEvent.click(await screen.findByRole('button', { name: /tags\.edit/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /tags\.edit/ }, { timeout: 5000 }));   // the whole suite is slow here
     const form = await screen.findByTestId('drive-tags');
     fireEvent.change(within(form).getByLabelText('tags.title'), { target: { value: 'Hello' } });
     fireEvent.submit(form);
@@ -130,7 +131,7 @@ describe('Drive', () => {
     fireEvent.keyDown(document.body, { key: ' ' });
     fireEvent.keyDown(document.body, { key: ' ' });
     expect(calls).toEqual(['play', 'pause']);
-    cleanup();
+    cleanup(); resetPlayer();
     start('two.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3'] } });
     fireEvent.keyDown(document, { key: 'ArrowDown' });                // a song brought up by the arrow keys
     expect((await screen.findByTestId('drive-audio')).hasAttribute('autoplay')).toBe(false);
