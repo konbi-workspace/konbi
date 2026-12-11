@@ -9,7 +9,7 @@ export interface MiniPlayerState {
   path: string;
   title: string;
   playing: boolean;
-  /** The sound's last samples, -1..1. */
+  /** The sound's level now in a few bands, low to high, 0..1. */
   wave: number[];
 }
 

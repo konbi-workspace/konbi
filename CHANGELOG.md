@@ -1,5 +1,9 @@
 # Changelog
 
+## konbi52
+
+- What plays shows as five small bars in place of the line.
+
 ## konbi51
 
 - A plugin that plays says so (`ui.setPlayer`): a small oscilloscope takes the notification

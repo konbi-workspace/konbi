@@ -1,4 +1,4 @@
-// konbi: the small oscilloscope of what plays (lib/plugin-sandbox/mini-player.ts), in the
+// konbi: five small bars for what plays (lib/plugin-sandbox/mini-player.ts), in the
 // notification bell's place. A click goes to the player.
 
 "use client";
@@ -12,10 +12,11 @@ export function useMiniPlayer(): MiniPlayerState | null {
   return useSyncExternalStore(subscribeMiniPlayer, miniPlayer, () => null);
 }
 
-/** The wave as a line across a 28 x 18 screen; flat when there is nothing to draw. */
-export function wavePoints(wave: number[]): string {
-  const samples = wave.length > 1 ? wave : [0, 0];
-  return samples.map((v, i) => `${((i / (samples.length - 1)) * 28).toFixed(1)},${(9 - v * 8).toFixed(1)}`).join(" ");
+export const BARS = 5;
+
+/** The bars' heights in a 28 x 18 screen, from the plugin's levels (0..1); low when there are none. */
+export function barHeights(levels: number[]): number[] {
+  return Array.from({ length: BARS }, (_, i) => Math.round(Math.max(3, Math.abs(levels[i] ?? 0) * 18) * 10) / 10);
 }
 
 export function MiniPlayer({ player, className }: { player: MiniPlayerState; className?: string }) {
@@ -30,8 +31,8 @@ export function MiniPlayer({ player, className }: { player: MiniPlayerState; cla
       aria-label={label}
       className={cn("flex items-center justify-center rounded-md transition-colors hover:bg-muted", player.playing ? "text-primary" : "text-muted-foreground", className)}
     >
-      <svg width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-        <polyline points={wavePoints(player.wave)} />
+      <svg width="28" height="18" viewBox="0 0 28 18" fill="currentColor" aria-hidden="true">
+        {barHeights(player.wave).map((height, i) => <rect key={i} x={i * 6} y={18 - height} width="4" height={height} rx="1.5" />)}
       </svg>
     </button>
   );

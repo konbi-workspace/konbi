@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearMiniPlayer, miniPlayer, PLAYER_TIMEOUT_MS, setMiniPlayer } from '../plugin-sandbox/mini-player';
 import { nextFrames, MAX_KEPT_PAGES, type PageFrame } from '../plugin-sandbox/kept-pages';
-import { wavePoints } from '@/components/layout/mini-player';
+import { barHeights } from '@/components/layout/mini-player';
 
 describe('mini player', () => {
   afterEach(() => { clearMiniPlayer(); vi.useRealTimers(); });
@@ -15,8 +15,9 @@ describe('mini player', () => {
     expect(miniPlayer()).toBe(null);
     expect(() => setMiniPlayer('drive', { title: 1 })).toThrow();
   });
-  it('draws a flat line without a wave', () => {
-    expect(wavePoints([])).toBe('0.0,9.0 28.0,9.0');
+  it('draws five bars, low without a level', () => {
+    expect(barHeights([])).toEqual([3, 3, 3, 3, 3]);
+    expect(barHeights([1, 0.5, 0, -1, 2 / 18])).toEqual([18, 9, 3, 18, 3]);
   });
   it('never drops the page that plays from those kept loaded', () => {
     let frames: PageFrame[] = [];
