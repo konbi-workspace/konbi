@@ -48,11 +48,13 @@ fi
 # CHAT_BACKUP_PASSPHRASE (.env, also in ram/stack: keep a copy of it elsewhere). To memory.
 if docker inspect "${PROJECT}-chatto-1" >/dev/null 2>&1; then
   rm -rf "$RAM/db/chat"; mkdir -p "$RAM/db/chat"
+  chown 65534:65534 "$RAM/db/chat"                      # Chatto's user
   sed -n 's/^CHAT_BACKUP_PASSPHRASE=//p' "$STACK/.env" |
-    (cd "$STACK" && docker compose run --rm --no-deps -T --user 0:0 -v "$RAM/db/chat:/backup" chatto \
+    (cd "$STACK" && docker compose run --rm --no-deps -T -v "$RAM/db/chat:/backup" chatto \
        backup --include-keys --encrypt --passphrase-stdin --output /backup/chat.tar.gz.age) >/dev/null 2>"$RAM/db/chat.log" \
     || fail "chatto backup (or memory full): $(tail -n 1 "$RAM/db/chat.log")"
   rm -f "$RAM/db/chat.log"
+  chown -R "$(id -u):$(id -g)" "$RAM/db/chat"
 fi
 
 # The small volumes. SQLite databases are saved below with SQLite's backup (a copy of a database in
