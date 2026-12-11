@@ -34,6 +34,7 @@ import { clearDayLabels } from './day-labels';
 import { clearPrintThemes } from './print-themes';
 import { clearPluginListFilters } from './list-filters';
 import { clearPluginPages, setPluginPageOrder } from './pages';
+import { clearAccountMenu, setAccountMenuDispatcher } from './account-menu';
 import { clearSectionTitle } from './section-titles';
 import { clearSidePanel } from './side-panels';
 import { closeNoticesFor } from './notices';
@@ -366,6 +367,8 @@ async function startSandboxedPlugin(plugin: InstalledPlugin, retried = false): P
       // Not a bus: the host calls it directly for clicks on this plugin's own
       // actions (see setActionDispatcher below).
       if (hookName === 'onAction') continue;
+      // konbi: likewise for its entries in the account menu (setAccountMenuDispatcher).
+      if (hookName === 'onAccountMenu') continue;
       const bus = HOOK_BUSES[hookName];
       if (!bus) {
         console.warn(`[plugin-sandbox] Plugin "${plugin.id}" registered unknown hook "${hookName}"`);
@@ -477,6 +480,17 @@ setActionDispatcher(async (pluginId, surface, actionId, context) => {
   }
 });
 
+// konbi: a press on a plugin's entry in the account menu (api.ui.setAccountMenu).
+setAccountMenuDispatcher(async (pluginId, id) => {
+  const entry = allActiveEntries().find((e) => e.plugin.id === pluginId);
+  if (!entry) return;
+  try {
+    await entry.background.invokeHook('onAccountMenu', [{ id }]);
+  } catch (err) {
+    pluginErrorTracker.record(pluginId, err);
+  }
+});
+
 // ─── Text checkers ────────────────────────────────────────────
 
 // Requests for a checker go to the `checker:<id>` handler the plugin put in
@@ -530,6 +544,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   clearDayLabels(pluginId);
   clearPrintThemes(pluginId);
   clearPluginPages(pluginId);
+  clearAccountMenu(pluginId);
   clearSectionTitle(pluginId);
   clearSidePanel(pluginId);
   closeNoticesFor(pluginId);
