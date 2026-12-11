@@ -18,6 +18,12 @@ export interface PluginPage {
   keepAlive?: boolean;
   /** konbi: the rail's side the page is on; CORE when absent (lib/workspaces.ts). */
   workspace?: Exclude<Workspace, 'core'>;
+  /**
+   * konbi: the keys the page answers to (its frame hears them, not the app), listed on
+   * a tab of its own in the keyboard shortcuts help. `keys` as the app writes them,
+   * alternatives apart with " / "; `label` already in the person's language.
+   */
+  shortcuts?: Array<{ keys: string; label: string }>;
 }
 
 export interface RegisteredPage extends PluginPage {
@@ -26,6 +32,7 @@ export interface RegisteredPage extends PluginPage {
 }
 
 export const MAX_PAGES_PER_PLUGIN = 3;
+const MAX_PAGE_SHORTCUTS = 30;
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const ICON_RE = /^[A-Za-z0-9-]{1,40}$/;
 
@@ -52,6 +59,14 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.workspace !== undefined) {
       if (!isSide(p.workspace)) throw new Error(`pages[${i}].workspace must be core, secu or news`);
       if (p.workspace !== 'core') out.workspace = p.workspace;
+    }
+    if (p.shortcuts !== undefined) {
+      const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;
+      if (!Array.isArray(p.shortcuts) || p.shortcuts.length > MAX_PAGE_SHORTCUTS) throw new Error(`pages[${i}].shortcuts must be a list of at most ${MAX_PAGE_SHORTCUTS}`);
+      out.shortcuts = p.shortcuts.map((s: { keys?: unknown; label?: unknown } | null) => {
+        if (!text(s?.keys, 30) || !text(s?.label, 100)) throw new Error(`pages[${i}].shortcuts need keys (max 30 characters) and a label (max 100)`);
+        return { keys: s.keys.trim(), label: s.label.trim() };
+      });
     }
     return out;
   });

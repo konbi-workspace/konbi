@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Keyboard } from "@/components/icons";
 import { Dialog } from "@/components/ui/dialog";
@@ -23,6 +23,7 @@ import { useTour } from "@/components/tour/tour-provider";
 import { useProInterfaceActive } from "@/components/pro/pro-interface-redirect";
 import { usePluginActions } from "@/components/plugins/plugin-actions";
 import { usePolicyStore } from "@/stores/policy-store";
+import { allPages, subscribePages } from "@/lib/plugin-sandbox/pages";
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
@@ -60,16 +61,24 @@ export function KeyboardShortcutsModal({ isOpen, onClose, app }: KeyboardShortcu
       && (!entry.shell || entry.shell === shell)
       && (!entry.feature || (features[entry.feature] ?? true)));
 
-  const apps = SHORTCUT_APPS.filter((a) => a.sections.some((s) => shown(s.entries).length > 0));
-  const currentApp = app ?? shortcutAppForPath(pathname ?? "/");
-  const initial = apps.some((a) => a.id === currentApp) ? currentApp : apps[0]?.id ?? "mail";
-  const [selected, setSelected] = useState<ShortcutAppId>(initial);
+  const builtIn = SHORTCUT_APPS.filter((a) => a.sections.some((s) => shown(s.entries).length > 0));
+  // konbi: a tab for each plugin page that has keys of its own (lib/plugin-sandbox/pages.ts).
+  const pages = useSyncExternalStore(subscribePages, allPages, allPages).filter((p) => p.shortcuts?.length);
+  const tabs: Array<{ id: string; label: string }> = [
+    ...builtIn.map((a) => ({ id: a.id as string, label: t(a.title) })),
+    ...pages.map((p) => ({ id: `plugin:${p.pluginId}:${p.id}`, label: p.title })),
+  ];
+  const onPage = pages.find((p) => new RegExp(`/apps/${p.pluginId}(/|$)`).test(pathname ?? ""));
+  const currentApp: string = app ?? (onPage ? `plugin:${onPage.pluginId}:${onPage.id}` : shortcutAppForPath(pathname ?? "/"));
+  const initial = tabs.some((a) => a.id === currentApp) ? currentApp : tabs[0]?.id ?? "mail";
+  const [selected, setSelected] = useState<string>(initial);
   // Each time it opens, it opens on the current app.
   useEffect(() => {
     if (isOpen) setSelected(initial);
   }, [isOpen, initial]);
 
   const selectedApp = SHORTCUT_APPS.find((a) => a.id === selected);
+  const selectedPage = pages.find((p) => `plugin:${p.pluginId}:${p.id}` === selected);
   const sections = sectionsWithGeneral(selectedApp?.sections ?? []);
 
   const extraRows = (section: ShortcutSection) =>
@@ -102,9 +111,9 @@ export function KeyboardShortcutsModal({ isOpen, onClose, app }: KeyboardShortcu
             {t("shortcuts.single_keys_off")}
           </p>
         )}
-        {apps.length > 1 && (
+        {tabs.length > 1 && (
           <div role="tablist" aria-label={t("shortcuts.title")} className="mt-4 flex flex-wrap gap-1 border-b border-border">
-            {apps.map((a) => (
+            {tabs.map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -120,7 +129,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose, app }: KeyboardShortcu
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
-                {t(a.title)}
+                {a.label}
               </button>
             ))}
           </div>
@@ -128,10 +137,20 @@ export function KeyboardShortcutsModal({ isOpen, onClose, app }: KeyboardShortcu
 
         <div
           id={`${tabsId}-panel`}
-          role={apps.length > 1 ? "tabpanel" : undefined}
-          aria-labelledby={apps.length > 1 ? `${tabsId}-${selected}` : undefined}
+          role={tabs.length > 1 ? "tabpanel" : undefined}
+          aria-labelledby={tabs.length > 1 ? `${tabsId}-${selected}` : undefined}
           className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-8"
         >
+          {selectedPage && (
+            <section className="md:col-span-2">
+              <h3 className="text-sm font-semibold text-foreground mb-3">{selectedPage.title}</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
+                {selectedPage.shortcuts!.map((s) => (
+                  <ShortcutRow key={s.keys} shortcutKey={s.keys} description={s.label} />
+                ))}
+              </div>
+            </section>
+          )}
           {sections.map((section) => {
             const rows = shown(section.entries);
             const extra = extraRows(section);
