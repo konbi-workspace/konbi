@@ -335,12 +335,55 @@ def set_defaults():
         with change() as state: state.setdefault("defaults", []).append(permission)
         log(f"chat: everyone may now {permission}")
 
+# The rooms a team starts with, everyone in each: (name, the room Chatto makes at its first start
+# and that takes this name, description, only administrators write). Each is set once: what is
+# renamed, changed or archived afterwards stays so.
+ROOMS = (("général", "general", "Toute l'équipe", False),
+         ("annonces", "announcements", "Les nouvelles à ne pas manquer", True),
+         ("entraide", None, "Une question, un coup de main", False),
+         ("pause-café", None, "Tout le reste", False))
+LOBBY = "Salons"
+
+def _call(method, body, token):
+    status, d = chatto.api(f"/api/connect/chatto.{method}", body, token)
+    if status != 200: raise Error(f"{method.split('/')[-1]}: {status} {d.get('message')}")
+    return d
+
+def set_rooms():
+    done = read().get("rooms", [])
+    missing = [r for r in ROOMS if r[0] not in done]
+    if not missing: return
+    token = _service_token()
+    groups = _call("admin.v1.AdminRoomLayoutService/ListRoomGroups", {}, token).get("groups") or []
+    if not groups:
+        groups = [_call("admin.v1.AdminRoomLayoutService/CreateRoomGroup", {"name": LOBBY}, token)["group"]]
+    elif groups[0]["name"] == "Lobby":                    # Chatto's own name for its first group
+        _call("admin.v1.AdminRoomLayoutService/UpdateRoomGroup",
+              {"groupId": groups[0]["id"], "name": LOBBY, "updateMask": "name"}, token)
+    rooms = {i["room"]["name"]: i["room"] for g in groups for i in g.get("items") or [] if "room" in i}
+    for name, own, description, admins_only in missing:
+        room = rooms.get(name) or rooms.get(own)
+        wanted = {"name": name, "description": description, "universal": True}
+        if room:
+            _call("api.v1.RoomService/UpdateRoom", {"roomId": room["id"], **wanted, "updateMask": "name,description,universal"}, token)
+        else:
+            room = _call("api.v1.RoomService/CreateRoom", {"groupId": groups[0]["id"], **wanted}, token)["room"]
+        if admins_only:
+            for role, decision in (("everyone", "DENY"), ("admin", "ALLOW")):
+                _call("admin.v1.AdminPermissionService/SetRolePermission",
+                      {"roleName": role, "permission": "message.post", "decision": f"PERMISSION_DECISION_{decision}",
+                       "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": room["id"]}}, token)
+        with change() as state: state.setdefault("rooms", []).append(name)
+        log(f"chat: room {name}")
+
 # ---- directory sync ----
 def sync_once():
     everyone = directory.members()
     if not everyone: return                               # directory trouble: change nothing
     try: set_defaults()
     except Exception as e: log(f"chat defaults: {e}")                              # tried again next time
+    try: set_rooms()
+    except Exception as e: log(f"chat rooms: {e}")
     known = {}
     if PROVIDER:
         try: share_members(everyone); known = subjects()

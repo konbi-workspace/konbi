@@ -483,6 +483,8 @@ Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`,
 - Sign-in: the webmail's (Authelia). The plugin gets a token through Bulwark's proxy; the
   browser never sees it. Chatto's own web and mobile apps are not published.
 - Calls: left to meetings (Jitsi); no LiveKit.
+- Rooms at first start, everyone in them: général, annonces (administrators write), entraide,
+  pause-café. Set once: renaming or archiving one is kept.
 - Secrets: `scripts/gen-chat-secrets.sh` (run by `up.sh`).
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
 
