@@ -253,7 +253,7 @@ def api_handler(news):
                     return self.send(200, {"count": count})
                 if route == ("GET", "/sources"): return self.send(200, r.sources_view())
                 if route == ("GET", "/article"):
-                    said = r.translated(args.get("url", ""), args.get("original") == "1")
+                    said = r.translated(args.get("url", ""), args.get("original") == "1", args.get("translate") == "1")
                     if not said: raise Refused(404, "not found")
                     return self.send(200, said)
                 if route == ("POST", "/language"):

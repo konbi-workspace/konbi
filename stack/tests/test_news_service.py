@@ -285,6 +285,17 @@ class Mine(unittest.TestCase):
         self.r.forget()
         self.assertEqual((list(self.r.s["done"]), self.r.s["read"]["p"]), (["b"], {"x": {}, "y": {"at": new}, "z": {}}))
 
+    def test_with_no_translation_an_article_is_translated_when_asked(self):
+        class Engine:
+            def has(self, source, target): return (source, target) == ("en", "fr")
+            def __call__(self, texts, source, target): return ["traduit" for _ in texts]
+        self.r.shared.translator = translation.Translator(Engine())
+        self.r.read = lambda url: {"title": "t", "blocks": [{"type": "p", "runs": [{"t": "x"}]}]}
+        self.r.articles = [{"url": "u", "lang": "en"}]
+        self.r.set_language("original", "fr")
+        self.assertEqual((self.r.translated("u")["title"], self.r.translated("u")["original"]), ("t", True))
+        self.assertEqual(self.r.translated("u", asked=True)["title"], "traduit")
+
     def test_settings_go_to_ones_own_feed_only(self):
         self.assertIsNone(self.r.set_feed(2, {"title": "x"}))
         self.assertTrue(self.r.set_feed(1, {"scraper_rules": " .body ", "disabled": True, "password": "no"}))

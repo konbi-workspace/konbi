@@ -744,12 +744,16 @@ class Reader:
                 "language": {"choice": self.s["lang"], "to": to}, "translating": translator.want(wanted),
                 "tags": [{"name": n, "count": count[n]} for n in names], "top": headlines, "items": picks}
 
-    def translated(self, url, original=False):
-        """The article in the language read in, when it is written in another."""
+    def translated(self, url, original=False, asked=False):
+        """The article in the language read in, when it is written in another. With no translation
+        chosen it comes as written, and in the webmail's language once `asked`."""
         said = self.read(url)
         if not said: return None
         with self.lock: a = next((a for a in self.articles if a["url"] == url), None)
         source, to, translator = (a or {}).get("lang"), self.language(), self.shared.translator
+        if not to:
+            to = self.s["ui"] if self.s["ui"] in translation.LANGUAGES else "en"
+            original = original or not asked
         if not translator.can(source, to): return said
         if original: return {**said, "from": source, "original": True}
         # A block is translated whole, so that its sentences hold: inside it, links and bold are
