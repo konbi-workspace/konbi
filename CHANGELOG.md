@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 (2026-12-11)
+
+- The song heard in Drive can be one's status (a button under Drive's player). The status of before comes back when it stops.
+
 ## 0.13.0 (2026-12-11)
 
 - Meetings are a tab of Chat, no longer an icon of their own; a meeting opened there covers the conversation only, the list stays.

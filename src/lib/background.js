@@ -5,12 +5,13 @@
 import { setBadge } from './pages.js';
 import { createNotificationAPI, groupNotificationOccurrences } from '@chatto/client/api/notifications';
 import { createPresenceAPI } from '@chatto/client/api/presence';
-import { deleteCustomStatus } from '@chatto/client/api/userStatus';
+import { deleteCustomStatus, setCustomStatus } from '@chatto/client/api/userStatus';
 import { getCurrentUserViaConnect } from '@chatto/client/api/viewer';
 import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { callChanged } from './calls.js';
 import { important, summary, targetPath } from './notify.js';
 import { createStatusMenu } from './status-menu.js';
+import { createNowPlaying } from './now-playing.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
 import { connectChat } from './transport.js';
 import { tr } from './i18n.js';
@@ -84,6 +85,10 @@ let voice = null;                                         // Chatto's calls, onc
 export const callEvent = (event) => (voice ? callChanged(voice, event) : Promise.resolve());
 
 let statusMenu = null;                                    // the account menu's, once started
+let playing = null;                                       // the song as a status, once started
+
+/** What another app plays (Drive), or null: shown as one's status. */
+export const nowPlaying = (title) => (playing ? playing(title) : Promise.resolve());
 
 /** A press on one of Chat's entries in the account menu. */
 export const accountPressed = (id) => (statusMenu ? statusMenu.press(id) : Promise.resolve());
@@ -114,6 +119,12 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       failed: (text) => api.toast.error(text),
     });
     statusMenu = status;
+    const song = createNowPlaying({
+      read: async () => (await getCurrentUserViaConnect(config))?.customStatus,
+      set: (next) => setCustomStatus(config, next),
+      clear: () => deleteCustomStatus(config),
+    });
+    playing = async (title) => { await song(title); await status.refresh(); };
     const watcher = createWatcher({
       list: () => notifications.listNotificationOccurrences(50),
       badge: (n) => setBadge(api, n),
@@ -125,7 +136,7 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       },
     });
     const halt = repeat(async () => { await Promise.all([watcher(), status.refresh()]); });
-    stop = () => { halt(); status.stop(); statusMenu = null; presence.stop(); voice = null; restore(); };
+    stop = () => { halt(); status.stop(); statusMenu = null; playing = null; presence.stop(); voice = null; restore(); };
   };
   const attempt = () => start().catch(() => { again = setTimeout(attempt, retryMs); });
   void attempt();

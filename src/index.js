@@ -8,7 +8,7 @@ import { MeetingsPage } from './ui/meetings-page.js';
 import { showPages } from './lib/pages.js';
 import './lib/browser-storage.js';
 import { createElement as h } from 'react';
-import { accountPressed, callEvent, opened, startBackground } from './lib/background.js';
+import { accountPressed, callEvent, opened, startBackground, nowPlaying } from './lib/background.js';
 import { getApi, setApi } from './lib/host.js';
 import { parsePath } from './lib/route.js';
 import { ChatPage } from './ui/chat-page.js';
@@ -43,6 +43,8 @@ export const hooks = {
   onNotificationClick: ({ tag } = {}) => opened(getApi(), tag),
   /** A call of Chat's changed in the webmail's bar. */
   onCallChange: (event) => callEvent(event),
+  /** A song heard in Drive, shared by the person: their status while it plays. */
+  onNowPlaying: ({ title } = {}) => nowPlaying(typeof title === 'string' ? title : null),
   /** A press on one of Chat's entries in the account menu: one's status. */
   onAccountMenu: ({ id } = {}) => accountPressed(String(id)),
 };
