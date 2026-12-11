@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.0 (2026-12-10)
+
+- Credits in Settings: the software this app is built on, with licences and sources.
+
 ## 2.0.0 (2026-12-10)
 
 - For everyone: each person's mail, contacts, calendars, Drive and photos, to their own

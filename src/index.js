@@ -4,6 +4,7 @@
 import { getApi, setApi } from './lib/host.js';
 import { CREDENTIAL } from './lib/backups.js';
 import { BackupsPage } from './ui/backups-page.js';
+import { withCredits } from './ui/credits.js';
 
 export async function activate(api) {
   setApi(api);
@@ -13,4 +14,4 @@ export async function activate(api) {
   await api.ui.setPages([{ id: 'backups', title: getApi().i18n.t('page.title'), icon: 'database', keepAlive: true, workspace: 'secu' }]);
 }
 
-export const slots = { 'app-page': { component: BackupsPage } };
+export const slots = { 'settings-page': { component: withCredits(null) }, 'app-page': { component: BackupsPage } };
