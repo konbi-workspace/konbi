@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -37,11 +37,18 @@ docker exec "${PROJECT}-immich-db-1" pg_dumpall --clean --if-exists --username=i
   || fail "pg_dumpall (or memory full)"
 mv "$RAM/db/immich.sql.tmp" "$RAM/db/immich.sql"
 
+# PostgreSQL (News: Miniflux, each person's sources and the last two weeks of articles). To memory.
+if docker inspect "${PROJECT}-news-db-1" >/dev/null 2>&1; then
+  docker exec "${PROJECT}-news-db-1" pg_dumpall --clean --if-exists --username=miniflux > "$RAM/db/news.sql.tmp" \
+    || fail "pg_dumpall of news (or memory full)"
+  mv "$RAM/db/news.sql.tmp" "$RAM/db/news.sql"
+fi
+
 # The small volumes. SQLite databases are saved below with SQLite's backup (a copy of a database in
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN or Backups has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups or News has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=

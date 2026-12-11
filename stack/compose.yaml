@@ -534,6 +534,8 @@ services:
       ADMIN_USERNAME: news
       ADMIN_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
       POLLING_FREQUENCY: "30"
+      CLEANUP_ARCHIVE_UNREAD_DAYS: "14"         # news are kept two weeks, no longer
+      CLEANUP_ARCHIVE_READ_DAYS: "14"
       FETCHER_ALLOW_PRIVATE_NETWORKS: "1"       # RSS-Bridge's feeds; its networks hold nothing else
       HTTP_CLIENT_TIMEOUT: "90"                 # RSS-Bridge opens a site's articles one by one
     networks: [news, news-db]

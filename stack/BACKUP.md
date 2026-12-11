@@ -13,7 +13,8 @@ the Restic repository encrypted.
 | `files/sftpgo-data/` | Drive files | Read-only bind mount of the live volume; no second copy |
 | `stalwart/` | Stalwart RocksDB store | `.sst` and `.blob` files are hard linked; changing files are copied. A temporary check copy/export uses scratch space on the application server and is removed afterward. |
 | `ram/db/immich.sql` | PostgreSQL `pg_dumpall` | tmpfs (memory) |
-| `ram/volumes/` | Small volumes (among them Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
+| `ram/db/news.sql` | News: Miniflux's PostgreSQL (accounts, sources, categories, the last 14 days of articles) | tmpfs (memory) |
+| `ram/volumes/` | Small volumes (among them News's `news-state`: categories added, what was read, suggestions; and Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
 | `ram/stack/` | Deployed configuration, `.env`, secrets and Stalwart config | tmpfs; plugin ZIPs excluded because they are currently built separately |
 | `ram/STATUS` | Last run result and UTC timestamp, or failure reason | tmpfs |
 
@@ -164,6 +165,9 @@ The VPN's devices are in `ram/volumes/vpn-data/` and `vpn-service-state/` (`konb
    `konbi_vpn-service-state`; `VPN_DB_PASSPHRASE` in `.env` opens them).
 4. Start PostgreSQL alone and load `ram/db/immich.sql` with `psql -U immich -d postgres -f` (two errors are
    expected: "role immich already exists" and "current user cannot be dropped"). Start the rest of the stack.
+News: with `news-db` alone started, load `ram/db/news.sql` with `psql -U miniflux -d postgres -f` (the
+   same two errors, for the role `miniflux`); give `konbi_news-state` back to the service
+   (`chown -R 65534:65534`).
 5. Check Authelia sign-in and second factor, LLDAP users/groups, mail send and receive, Drive file
    read/write, Photos browse/upload, WebDAV, and public/admin routing. Record elapsed recovery time
    and any manual steps; fix the runbook before calling the rehearsal complete.

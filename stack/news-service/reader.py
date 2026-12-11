@@ -452,8 +452,20 @@ class Reader:
                                 "feed": {"title": source["name"], "feed_url": source["url"], "category": {"title": source["theme"] or "All"}}})
         return out
 
+    def forget(self):
+        """Nothing about a piece of news is kept past two weeks (Miniflux drops the articles itself)."""
+        limit = time.time() - DAYS * 86400
+        old = [u for u, at in self.s["done"].items() if at < limit]
+        gone = [(page, u) for page, found in self.s["read"].items() for u, a in found.items() if a and a["at"] < limit]
+        if not old and not gone: return
+        def change(s):
+            for u in old: s["done"].pop(u, None)
+            for page, u in gone: s["read"][page][u] = {}      # still listed on its page: not read again
+        self.store.update(change)
+
     def sort(self):
         with self.sorting:
+            self.forget()
             entries = self.miniflux("GET", "/v1/entries?limit=1000&order=published_at&direction=desc")["entries"]
             entries = [self.unwrap(e) for e in entries + self.page_entries() if time.time() - when(e) < DAYS * 86400]
             entries = [e for e in entries if not (e.get("search") and sources.known_paid(e["url"])) and not self.shared.is_paid(e["url"])]
@@ -817,13 +829,17 @@ class Reader:
         for f in followed: f["lang"] = written[f["name"]].most_common(1)[0][0] if written[f["name"]] else None
         # those judged before languages were told get theirs from the titles kept, until judged again
         offers = [{**p, "lang": p.get("lang") or language_of(p["titles"])} for p in self.suggestions(feeds)]
+        searched = {f["feed_url"] for f in feeds if f["feed_url"].startswith(SEARCH)}
+        added = [n for n in self.s["tags"] if n in names]
         groups = []
-        for name in [*names, ""]:
+        # every category is listed, the person's own first, with or without a source
+        for name in [*reversed(added), *(n for n in names if n not in added), ""]:
             mine = [{k: v for k, v in f.items() if k != "theme"} for f in followed if (f["theme"] if f["theme"] in names else "") == name]
             proposed = [{"feed": p["feed"], "host": p["host"], "lang": p["lang"], "share": round(100 * p["share"]), "by": p["by"], "blog": p.get("blog", False), "titles": p["titles"]}
                         for p in shared_out([p for p in offers if p["theme"] == name], 8)]
-            if mine or proposed:
-                groups.append({"theme": name, "followed": sorted(mine, key=lambda f: f["name"].lower()), "offers": proposed})
+            if name or mine or proposed:
+                groups.append({"theme": name, "followed": sorted(mine, key=lambda f: f["name"].lower()), "offers": proposed,
+                               "search": bool(name) and search_feed(name) in searched})
         return {"busy": self.pending > 0, "themes": names, "groups": groups}
 
 

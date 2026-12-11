@@ -487,6 +487,7 @@ The webmail's third side: each person's own sources, sorted by tags (`bulwark-ne
 - Translation (English, French, German): titles and opened articles, into the reading language
   chosen in the app (by default the webmail's), by OPUS-MT models in the image. Nothing leaves the
   server for it.
+- Kept two weeks: articles (Miniflux) and what was read. Saved with the nightly backup (BACKUP.md).
 - Memory: `news-service` takes about 900 MB with its sorting model and up to 300 MB more with two
   translation models. Count it before putting it on a 4 GB server.
 - Check: `tests/test_news_service.py` (in the service's image).

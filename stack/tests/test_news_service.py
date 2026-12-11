@@ -248,6 +248,21 @@ class Mine(unittest.TestCase):
         lines = len(said["top"]) + len(said["items"])
         self.assertEqual((lines, said["total"], next(t["count"] for t in said["tags"] if t["name"] == "Lyon")), (59, 59, 59))
 
+    def test_every_category_is_listed_ones_own_first(self):
+        self.r.articles = []
+        self.r.add_tag("Astronomie")
+        self.feeds[0]["site_url"], self.feeds[0]["parsing_error_count"] = "https://a.test/", 0
+        self.feeds.append({"id": 2, "feed_url": reader.search_feed("Astronomie"), "title": "s", "category": {"title": "Astronomie"}})
+        groups = self.r.sources_view()["groups"]
+        self.assertEqual((groups[0]["theme"], groups[0]["search"], groups[0]["followed"]), ("Astronomie", True, []))
+        self.assertIn("Paris", [g["theme"] for g in groups])
+
+    def test_nothing_is_remembered_past_two_weeks(self):
+        old, new = time.time() - 15 * 86400, time.time()
+        self.r.store.update(lambda s: (s["done"].update({"a": old, "b": new}), s["read"].update({"p": {"x": {"at": old, "text": "t"}, "y": {"at": new}, "z": {}}})))
+        self.r.forget()
+        self.assertEqual((list(self.r.s["done"]), self.r.s["read"]["p"]), (["b"], {"x": {}, "y": {"at": new}, "z": {}}))
+
     def test_settings_go_to_ones_own_feed_only(self):
         self.assertIsNone(self.r.set_feed(2, {"title": "x"}))
         self.assertTrue(self.r.set_feed(1, {"scraper_rules": " .body ", "disabled": True, "password": "no"}))
