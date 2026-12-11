@@ -2,6 +2,8 @@
 // on `plugin.permissions` BEFORE doing the underlying work, and only returns
 // structured-cloneable data back to the iframe.
 
+import { announceNowPlaying } from './now-playing';
+import { setMiniPlayer } from './mini-player';
 import type { AppInfoView, InstalledPlugin, Permission } from '../plugin-types';
 import { labelRawSend } from '@/lib/outgoing/classification-raw';
 import { completesComposeTakeover, composeTakeoverOptions } from '@/lib/outgoing/compose-takeover';
@@ -301,6 +303,10 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setPages': 'ui:app-page',
   // konbi: an app's entries in the account menu, such as a status.
   'ui.setAccountMenu': 'ui:app-page',
+  // konbi: what the plugin plays, for those that show it (now-playing.ts).
+  'ui.setNowPlaying': 'ui:app-page',
+  // konbi: the oscilloscope in the app bar (mini-player.ts).
+  'ui.setPlayer': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
@@ -2223,6 +2229,8 @@ export async function dispatchApiCall(
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
+    case 'ui.setPlayer': setMiniPlayer(plugin.id, args[0]); return undefined;
+    case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);

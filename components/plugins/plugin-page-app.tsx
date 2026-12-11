@@ -22,6 +22,7 @@ import { useIsMobile } from "@/hooks/use-media-query";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { allPages, findPage, resolvePage, subscribePages } from "@/lib/plugin-sandbox/pages";
+import { miniPlayer } from "@/lib/plugin-sandbox/mini-player";
 import { nextFrames, setResumePaths, type PageFrame, type ShownPage } from "@/lib/plugin-sandbox/kept-pages";
 import { offersForSlot, subscribe as subscribeSlots } from "@/lib/plugin-sandbox/registry";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,7 @@ function usePageFrames(segments: string[] | null): { frames: PageFrame[]; curren
     if (!isAuthenticated || f.key !== `${account}/${f.pluginId}/${f.pageId}` || !offer(f.pluginId)) return null;
     const page = findPage(f.pluginId, f.pageId);
     return page ? { keep: page.keepAlive === true } : null;
-  });
+  }, miniPlayer()?.pluginId);
   if (next !== frames) setFrames(next);
   const currentKey = current?.key ?? null;
   useEffect(() => { setResumePaths(next.filter((f) => f.keep && f.key !== currentKey)); }, [next, currentKey]);

@@ -35,6 +35,8 @@ import { clearPrintThemes } from './print-themes';
 import { clearPluginListFilters } from './list-filters';
 import { clearPluginPages, setPluginPageOrder } from './pages';
 import { clearAccountMenu, setAccountMenuDispatcher } from './account-menu';
+import { addNowPlayingListener } from './now-playing';
+import { clearMiniPlayer } from './mini-player';
 import { clearSectionTitle } from './section-titles';
 import { clearSidePanel } from './side-panels';
 import { closeNoticesFor } from './notices';
@@ -369,6 +371,11 @@ async function startSandboxedPlugin(plugin: InstalledPlugin, retried = false): P
       if (hookName === 'onAction') continue;
       // konbi: likewise for its entries in the account menu (setAccountMenuDispatcher).
       if (hookName === 'onAccountMenu') continue;
+      // konbi: what another plugin plays (now-playing.ts).
+      if (hookName === 'onNowPlaying') {
+        hookDisposables.push(addNowPlayingListener(plugin.id, (title) => Promise.resolve(bg.invokeHook(hookName, [{ title }]))));
+        continue;
+      }
       const bus = HOOK_BUSES[hookName];
       if (!bus) {
         console.warn(`[plugin-sandbox] Plugin "${plugin.id}" registered unknown hook "${hookName}"`);
@@ -545,6 +552,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   clearPrintThemes(pluginId);
   clearPluginPages(pluginId);
   clearAccountMenu(pluginId);
+  clearMiniPlayer(pluginId);
   clearSectionTitle(pluginId);
   clearSidePanel(pluginId);
   closeNoticesFor(pluginId);

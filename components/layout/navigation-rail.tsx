@@ -36,6 +36,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
+import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
 import { writeRailHints, type RailHint } from "@/lib/boot-skeleton/hints";
@@ -257,6 +258,7 @@ export function NavigationRail({
   const t = useTranslations("sidebar");
   const tGlobalSearch = useTranslations("global_search");
   // The phone tab bar: toasts sit above it.
+  const player = useMiniPlayer();                       // konbi: what plays takes the bell's place
   const tabBarRef = useBottomControls(orientation === "horizontal");
   const pathname = usePathname();
   // Not while the page starts on "/" (see the hook).
@@ -452,6 +454,7 @@ export function NavigationRail({
             ...(itemWidth ? { "--tab-item-width": `${itemWidth}px` } as React.CSSProperties : {}),
           }}
         >
+        {player && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
         {visibleItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
@@ -912,7 +915,9 @@ export function NavigationRail({
           </a>
         )}
 
-        <NotificationBell placement="side" className="w-10 h-10 rounded-md" />
+        {player
+          ? <MiniPlayer player={player} className="w-10 h-10" />
+          : <NotificationBell placement="side" className="w-10 h-10 rounded-md" />}
 
         {showAccessibilityButton && (
           <button

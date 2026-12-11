@@ -1,0 +1,51 @@
+// konbi: what a plugin is playing (Drive's music), for the oscilloscope that takes the
+// notification bell's place in the app bar. The plugin keeps playing in its page's frame,
+// kept loaded (kept-pages.ts), and says what to draw with `api.ui.setPlayer`.
+
+export interface MiniPlayerState {
+  pluginId: string;
+  /** The plugin page that plays, and where in it: a click goes there. */
+  page: string;
+  path: string;
+  title: string;
+  playing: boolean;
+  /** The sound's last samples, -1..1. */
+  wave: number[];
+}
+
+/** A player not heard from for this long is gone (its frame closed). */
+export const PLAYER_TIMEOUT_MS = 6000;
+
+let state: MiniPlayerState | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+const listeners = new Set<() => void>();
+
+function set(next: MiniPlayerState | null): void {
+  state = next;
+  for (const l of listeners) l();
+}
+
+export function miniPlayer(): MiniPlayerState | null { return state; }
+export function subscribeMiniPlayer(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** `value`: what plays, or null: nothing is loaded any more. */
+export function setMiniPlayer(pluginId: string, value: unknown): void {
+  if (value === null || value === undefined) { clearMiniPlayer(pluginId); return; }
+  const v = value as Record<string, unknown>;
+  if (typeof v !== 'object' || typeof v.page !== 'string' || typeof v.path !== 'string' || typeof v.title !== 'string') {
+    throw new Error('setPlayer: expected { page, path, title, playing, wave? } or null');
+  }
+  const wave = Array.isArray(v.wave) ? v.wave.slice(0, 64).map((n) => Math.max(-1, Math.min(1, Number(n) || 0))) : [];
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => set(null), PLAYER_TIMEOUT_MS);
+  set({ pluginId, page: v.page.slice(0, 64), path: v.path.slice(0, 1024), title: v.title.slice(0, 200), playing: v.playing === true, wave });
+}
+
+export function clearMiniPlayer(pluginId?: string): void {
+  if (!state || (pluginId && state.pluginId !== pluginId)) return;
+  if (timer) clearTimeout(timer);
+  set(null);
+}

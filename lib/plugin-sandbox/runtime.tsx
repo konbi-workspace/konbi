@@ -1024,6 +1024,13 @@ function buildCoreApi(manifest: PluginManifest) {
        * null takes them away. A press arrives in the `onAccountMenu({ id })` hook, in
        * the background instance. `presence` puts a dot on the avatar.
        */
+      /**
+       * konbi: what this plugin plays now (null: nothing), passed to plugins with an
+       * `onNowPlaying` hook. Without an argument, only asks. Answers whether any listens.
+       */
+      /** konbi: the oscilloscope in the app bar, while this plugin plays; null takes it away. */
+      setPlayer: (player: null | { page: string; path: string; title: string; playing: boolean; wave?: number[] }) => callApi('ui.setPlayer', [player]) as Promise<void>,
+      setNowPlaying: (title?: string | null) => callApi('ui.setNowPlaying', [title]) as Promise<boolean>,
       setAccountMenu: (menu: null | {
         title?: string;
         presence?: { dot: 'online' | 'away' | 'busy' | 'offline'; label: string };

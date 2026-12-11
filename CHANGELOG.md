@@ -1,5 +1,15 @@
 # Changelog
 
+## konbi51
+
+- A plugin that plays says so (`ui.setPlayer`): a small oscilloscope takes the notification
+  bell's place in the app bar, a click goes to the player, and its page stays loaded.
+
+## konbi50
+
+- A plugin can say what it plays (`ui.setNowPlaying`), and another can show it
+  (`onNowPlaying`): the song heard in Drive as a status in Chat.
+
 ## konbi49
 
 - One bar for every app: the CORE / SECU / NEWS / TALK switch is gone and Settings is back.
