@@ -4,9 +4,11 @@ services:
   # The dev server's 80 and 443 belong to Forgejo's web server, which does HTTPS for *.dev.konbi.cc
   # and passes it on here (~/forgejo/caddy/Caddyfile). So this Caddy takes no port, makes its own
   # certificates for that one hop, and containers reach the public names the way anyone does.
+  # It trusts that server's X-Forwarded-For (the forgejo network's range): without it every visitor
+  # looks like that one proxy, and a single ban in Stalwart locks everyone out.
   caddy:
     ports: !reset []
-    command: ["sh", "-c", "printf '{\\n\\tlocal_certs\\n}\\n' | cat - /etc/caddy/Caddyfile > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile"]
+    command: ["sh", "-c", "printf '{\\n\\tlocal_certs\\n\\tservers {\\n\\t\\ttrusted_proxies static 172.18.0.0/16\\n\\t}\\n}\\n' | cat - /etc/caddy/Caddyfile > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile"]
     networks: !override
       default: {}
       forgejo: { aliases: [konbi-dev-caddy] }
