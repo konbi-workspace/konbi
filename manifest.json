@@ -1,7 +1,7 @@
 {
   "id": "account",
   "name": "Password",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "author": "konbi",
   "description": "Change your password, in Settings. The password is the one for mail, Drive, Photos and the sign-in page.",
   "type": "ui-extension",
