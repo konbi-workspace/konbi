@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+- Back in the stack, on the rail's TALK side. Calls are left to meetings (Jitsi).
+
 ## Unreleased
 
 ### 0.5.2

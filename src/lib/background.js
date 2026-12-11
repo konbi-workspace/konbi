@@ -21,7 +21,7 @@ const TAG = /^[A-Za-z0-9._:-]{1,64}$/;
 
 export function setBadge(api, count) {
   const badge = Math.min(99999, count);
-  return api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', ...(badge > 0 ? { badge } : {}) }]);
+  return api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', workspace: 'talk', ...(badge > 0 ? { badge } : {}) }]);
 }
 
 /**

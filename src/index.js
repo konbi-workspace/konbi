@@ -12,7 +12,11 @@ import { StatusDialog } from './ui/status-dialog.js';
 
 export async function activate(api) {
   setApi(api);
-  await api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle' }]);
+  // TALK is only for who is given a key: the team.
+  let mine = [];
+  try { mine = await api.proxy.accounts(); } catch { mine = []; }
+  if (!mine?.some((a) => a.credentialId === 'api' && a.connected)) return;
+  await api.ui.setPages([{ id: 'chat', title: 'Chat', icon: 'message-circle', workspace: 'talk' }]);
   startBackground(api);
 }
 
