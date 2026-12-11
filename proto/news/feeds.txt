@@ -1,0 +1,24 @@
+# address [theme: for a feed that is all about one thing]
+https://linuxfr.org/news.atom Logiciel libre
+https://framablog.org/feed/ Logiciel libre
+https://www.laquadrature.net/feed/ Vie privée et souveraineté
+https://cert.cyber.gouv.fr/actualite/feed/ Sécurité informatique
+https://next.ink/feed/ Tech et numérique
+https://www.numerama.com/feed/ Tech et numérique
+https://korben.info/feed Tech et numérique
+https://www.lemondeinformatique.fr/rss.xml Tech et numérique
+https://www.clubic.com/feed/rss Tech et numérique
+https://www.gamekult.com/feed.xml Jeux vidéo
+https://www.actugaming.net/feed/ Jeux vidéo
+https://www.jeuxvideo.com/rss/rss.xml Jeux vidéo
+https://nofrag.com/feed/ Jeux vidéo
+https://www.nintendo-town.fr/feed/ Jeux vidéo
+https://selfh.st/rss/ Auto-hébergement
+https://fossfeed.com/noted/rss.xml Auto-hébergement
+https://mariushosting.com/feed/ Auto-hébergement
+https://www.it-connect.fr/feed/ Tech et numérique
+https://www.nippon.com/list/feed/rss_fr Japon
+https://www.journaldujapon.com/feed/ Japon
+https://www.voyagespirates.fr/feed Voyage
+http://feeds.feedburner.com/InstinctVoyageur Voyage
+https://www.lyonmag.com/rss Lyon

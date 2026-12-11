@@ -1,0 +1,29 @@
+# What sites put around their articles. "kind regular-expression", RE2 syntax, case ignored; the
+# expression must cover the whole line. drop: that line goes. start: everything up to the last
+# such line near the top goes. end: that line and everything after it goes.
+drop ne plus voir cette pub(licité)?
+drop publicité
+drop à lire( aussi)?
+drop l.essentiel [\pL\pN ]{1,30}
+drop \d{2}\.\d{2}\.\d{4} \d{2}:\d{2}
+drop (actus|résumé par ia automatique)
+drop découvrir \S+\+
+drop le futur n.attend pas ?:.*
+drop un édito exclusif, un guide.*
+drop donnez votre avis ?!?
+drop votez aux .* awards \d{4}
+start \d{1,2} ?min(utes)?( de lecture)?
+start publié le \d{1,2}.*\d{4}( à \d{1,2} ?h ?\d{2})?
+end signaler une erreur( dans le texte)?
+end partager l.article
+end les derniers articles( .{0,40})?
+end .{0,30} sur les r[ée]seaux sociaux
+end ça vous a intéressé ?\?.*
+end vidéo du moment
+end vous êtes en mode hors connection\.
+drop [ée]coutez aussi ?:.*
+drop voir cette publication sur instagram
+drop une publication partagée par .*\(@\S+\)
+end [aà] lire aussi ?:?
+end partager ?:
+end laisser un commentaire( annuler la réponse)?

@@ -1,5 +1,5 @@
 # konbi: the stack as installed on a server. Official images, pinned. See README.md.
-# konbi's own images (webmail, draw, sftpgo-hooks, vault-service, vpn-service) are built elsewhere and loaded or pulled.
+# konbi's own images (webmail, draw, sftpgo-hooks, vault-service, vpn-service, backup-service, news-service) are built elsewhere and loaded or pulled.
 # The dev server adds compose.dev.yaml (.env: COMPOSE_FILE).
 name: konbi
 
@@ -75,7 +75,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi41}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi43}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -97,13 +97,14 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
+      NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
@@ -501,7 +502,69 @@ services:
     depends_on: [lldap, zerobyte]
     mem_limit: 128m
 
+  # NEWS (README, "News"): news-service sorts each person's feeds with a small model of its own;
+  # Miniflux collects them and RSS-Bridge makes feeds for sites without one. The two reach the
+  # Internet on a network of their own, from which nothing of the stack but news-service is seen.
+  news-service:
+    logging: *logs
+    image: konbi-news-service:1.0.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-news,ou=people,${LDAP_BASE_DN}      # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_NEWS_PASSWORD}
+      NEWS_MEMBER_GROUP: mail                                     # who has news: every mail account
+      NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}
+      NEWS_MINIFLUX_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
+    volumes: [news-state:/state]
+    networks: [default, news]
+    depends_on: [lldap, news-miniflux, news-rss-bridge]
+    mem_limit: 2g                                                 # sorting: about 900 MB; two translation models: 300 MB
+    cpus: 2
+
+  news-miniflux:
+    logging: *logs
+    image: miniflux/miniflux:2.3.6
+    restart: unless-stopped
+    depends_on: { news-db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://miniflux:${NEWS_DB_PASSWORD}@news-db/miniflux?sslmode=disable
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: news
+      ADMIN_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
+      POLLING_FREQUENCY: "30"
+      FETCHER_ALLOW_PRIVATE_NETWORKS: "1"       # RSS-Bridge's feeds; its networks hold nothing else
+      HTTP_CLIENT_TIMEOUT: "90"                 # RSS-Bridge opens a site's articles one by one
+    networks: [news, news-db]
+    mem_limit: 256m
+
+  news-rss-bridge:
+    logging: *logs
+    image: rssbridge/rss-bridge@sha256:36ccdcff16ca43cf1eb61e8fa277b820c03468070ee5a7c2c5010646a32124dd
+    restart: unless-stopped
+    environment:
+      RSSBRIDGE_error_output: http
+    networks: [news]
+    mem_limit: 256m
+
+  news-db:
+    logging: *logs
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: miniflux
+      POSTGRES_PASSWORD: ${NEWS_DB_PASSWORD}
+      POSTGRES_DB: miniflux
+    volumes: [news-db:/var/lib/postgresql/data]
+    networks: [news-db]
+    healthcheck: { test: [CMD, pg_isready, -U, miniflux], interval: 5s, retries: 30 }
+    mem_limit: 256m
+
 networks:
+  news:                            # news-service, news-miniflux and news-rss-bridge
+  news-db:
+    internal: true
   backups:                         # zerobyte and backup-service; out to the destination
   vpn:                             # wg-portal, vpn-service and lldap
   vault:
@@ -533,3 +596,5 @@ volumes:
   backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
   backup-service-state:
   backup-people:
+  news-db:
+  news-state:

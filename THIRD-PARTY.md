@@ -20,6 +20,13 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 | Caddy | 2.11.9, official image | Apache-2.0 | https://github.com/caddyserver/caddy | no |
 | PostgreSQL with VectorChord and pgvecto.rs (Immich's image) | 14 | PostgreSQL License; VectorChord AGPL-3.0 or Elastic License 2.0; pgvecto.rs Apache-2.0 | https://github.com/immich-app/base-images | no |
 | Valkey | 9, official image | BSD-3-Clause | https://github.com/valkey-io/valkey | no |
+| Vaultwarden | 1.37.5, official image | AGPL-3.0-only | https://github.com/dani-garcia/vaultwarden | no |
+| WireGuard Portal | 2.3.1, official image | MIT | https://github.com/h44z/wg-portal | no |
+| AdGuard Home | 1.0.2 image, official image | GPL-3.0 | https://github.com/AdguardTeam/AdGuardHome | no |
+| Zerobyte (with restic and rclone) | 0.45.0, official image | AGPL-3.0 (restic BSD-2-Clause, rclone MIT) | https://github.com/nicotsx/zerobyte | no |
+| Miniflux | 2.3.6, official image | Apache-2.0 | https://github.com/miniflux/v2 | no |
+| RSS-Bridge | pinned by digest, official image | Unlicense | https://github.com/RSS-Bridge/rss-bridge | no |
+| PostgreSQL (Miniflux’s) | 17-alpine, official image | PostgreSQL License | https://www.postgresql.org/ftp/source/ | no |
 
 The images also hold their own system packages, each under its own licence.
 
@@ -29,6 +36,8 @@ The images also hold their own system packages, each under its own licence.
 |---|---|---|
 | `konbi-sftpgo-hooks` | konbi's helper services on `python:3.12-slim` | Python (PSF); ldap3 2.9.1 (LGPL-3.0); Ghostscript (AGPL-3.0) and OpenSSH client (BSD), unmodified Debian packages |
 | `konbi-draw` | konbi's editor pages on `nginx` (BSD-2-Clause) | Excalidraw (MIT), pdf.js (Apache-2.0), Toast UI Editor (MIT), open-xlsx-editor (MIT), React (MIT), Carlito font (OFL-1.1) and their dependencies, among them elkjs (EPL-2.0, source https://github.com/kieler/elkjs): the image serves each package's licence under `/licenses/`, listed in `/licenses/index.txt` |
+
+| `konbi-news-service` (translation) | in the image, besides what sorts the news | OPUS-MT models of Helsinki-NLP (en, fr, de; Apache-2.0, en-de CC-BY-4.0), converted to int8 at build time; CTranslate2 (MIT); SentencePiece (Apache-2.0) |
 
 Debian's sources: https://sources.debian.org.
 

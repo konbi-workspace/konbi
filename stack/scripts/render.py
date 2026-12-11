@@ -1,9 +1,10 @@
 """Render a template with ${VAR} placeholders from .env (and the environment)."""
 import os, re, sys
-env = dict(os.environ)
+env = {}
 for line in open(os.path.join(os.path.dirname(__file__), "..", ".env")):
     m = re.match(r"^([A-Z_][A-Z0-9_]*)=([^#\s]*)", line)
-    if m: env.setdefault(m.group(1), m.group(2))
+    if m: env[m.group(1)] = m.group(2)     # a name set twice takes the last value, as for Compose
+env.update(os.environ)
 text = open(sys.argv[1]).read()
 missing = set()
 def sub(m):

@@ -76,7 +76,11 @@ stalwart.{$BASE_DOMAIN} {
 	import icon /favicon.ico favicon.ico
 	import icon /admin/favicon.ico favicon.ico
 	import icon /account/favicon.ico favicon.ico
-	reverse_proxy stalwart:8080
+	# Stalwart bans by address and reads the last one only: give it the visitor's, also when
+	# another proxy stands in front (compose.dev.yaml).
+	reverse_proxy stalwart:8080 {
+		header_up X-Forwarded-For {client_ip}
+	}
 }
 
 # LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login

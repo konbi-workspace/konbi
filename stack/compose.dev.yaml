@@ -1,9 +1,17 @@
 # What only the dev server adds to compose.yaml. Its .env has
 # COMPOSE_FILE=compose.yaml:compose.dev.yaml (dev/env.example).
 services:
+  # The dev server's 80 and 443 belong to Forgejo's web server, which does HTTPS for *.dev.konbi.cc
+  # and passes it on here (~/forgejo/caddy/Caddyfile). So this Caddy takes no port, makes its own
+  # certificates for that one hop, and containers reach the public names the way anyone does.
+  # It trusts that server's X-Forwarded-For (the forgejo network's range): without it every visitor
+  # looks like that one proxy, and a single ban in Stalwart locks everyone out.
   caddy:
-    volumes:
-      - ./dev/caddy:/etc/caddy/extra:ro     # more sites: Forgejo's address
+    ports: !reset []
+    command: ["sh", "-c", "printf '{\\n\\tlocal_certs\\n\\tservers {\\n\\t\\ttrusted_proxies static 172.18.0.0/16\\n\\t}\\n}\\n' | cat - /etc/caddy/Caddyfile > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile"]
+    networks: !override
+      default: {}
+      forgejo: { aliases: [konbi-dev-caddy] }
   bulwark:
     environment:
       APP_NAME: konbi mail (dev)
@@ -22,7 +30,12 @@ services:
     build: ./vpn-service
   backup-service:
     build: ./backup-service
+  news-service:
+    build: ./news-service
   sftpgo-hooks:
     build: ./sftpgo-hooks
     environment:
       GROUP_ALBUM_SECONDS: "60"             # quick for the tests; 300 otherwise
+
+networks:
+  forgejo: { external: true, name: forgejo_default }
