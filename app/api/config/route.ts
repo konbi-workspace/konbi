@@ -1,3 +1,4 @@
+import { meetOrigin } from '@/lib/meetings';
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { configManager } from '@/lib/admin/config-manager';
@@ -67,6 +68,7 @@ export async function GET(request: NextRequest) {
     {
       appName,
       jmapServerUrl,
+      meetUrl: meetOrigin() ?? '',  // konbi: TALK's meetings (lib/meetings.ts)
       // konbi: Authelia's public address when it is the sign-in (lib/konbi/sign-in.ts).
       konbiSignInUrl: readKonbiSignInConfig()?.autheliaPublicUrl ?? '',
       oauthEnabled,

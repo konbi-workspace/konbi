@@ -90,6 +90,8 @@ import { doComposerAttach, doComposerGetBody, doComposerGetSelection, doComposer
 import { wkdAllowed } from '../outgoing-hosts';
 import { noThirdPartyTraffic } from '../third-party-mode';
 import { openExternalLink } from '../plugin-hook-result';
+import { isMeetingUrl } from '../meetings';
+import { useMeetingStore } from '@/stores/meeting-store';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
 import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
 
@@ -234,6 +236,9 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.rerenderEmail': null,
   'ui.rerenderFetchedEmails': null,
   'ui.openExternalUrl': null,
+  // konbi: a meeting of the operator's own meeting server, and of no other
+  // address, in the webmail's meeting window.
+  'ui.openMeeting': null,
   // Print a page the plugin made (sanitised, no scripts, no network), or a
   // PDF through the file preview; 3 a minute.
   'ui.print': null,
@@ -2425,6 +2430,20 @@ export async function dispatchApiCall(
       // Used by crypto plugins after they change decryption state s
       // so the preview or others properties re-decrypts without a full reload.
       window.dispatchEvent(new CustomEvent('plugin:rerender-fetched-emails'));
+      return undefined;
+    }
+    case 'ui.openMeeting': {
+      const o = (args[0] ?? {}) as Record<string, unknown>;
+      const origin = (await fetchConfig()).meetUrl;
+      if (!isMeetingUrl(o.url, origin) || !isMeetingUrl(o.invite, origin)) throw new Error('ui.openMeeting: not a meeting address');
+      const words = (o.labels ?? {}) as Record<string, unknown>;
+      const word = (key: string, fallback: string) => (typeof words[key] === 'string' ? (words[key] as string).slice(0, 60) : fallback);
+      useMeetingStore.getState().open({
+        url: o.url,
+        invite: o.invite,
+        title: typeof o.title === 'string' ? o.title.slice(0, 120) : (plugin.name ?? 'Meeting'),
+        labels: { copy: word('copy', 'Copy link'), copied: word('copied', 'Copied'), minimize: word('minimize', 'Minimize'), expand: word('expand', 'Expand'), leave: word('leave', 'Leave') },
+      });
       return undefined;
     }
     case 'ui.openExternalUrl': {

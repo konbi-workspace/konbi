@@ -946,6 +946,9 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Opens an http/https URL in a new tab via host `window.open`. */
       openExternalUrl: (url: string, target?: string) =>
         callApi('ui.openExternalUrl', [url, target]) as Promise<void>,
+      /** konbi: opens a meeting of the operator's meeting server in the webmail's window. */
+      openMeeting: (meeting: { url: string; invite: string; title?: string; labels?: Record<string, string> }) =>
+        callApi('ui.openMeeting', [meeting]) as Promise<void>,
       /**
        * Print a page the plugin made, such as a document drawn from data:
        * HTML with <style>, sanitised like a message body, no scripts, images

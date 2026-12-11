@@ -1,5 +1,10 @@
 # Changelog
 
+## konbi47
+
+- TALK's meetings: a window over the app for the meeting server named in `MEET_URL`
+  (`ui.openMeeting` for plugins; camera and microphone for that origin only).
+
 ## 1.22.1 (2026-11-29)
 
 1.22.1 closes a sign-in gap with OAUTH_ONLY and checks links in mail the same way in Safari as in other browsers. Messages can be copied to another folder or a shared mailbox, a whole conversation can be deleted from the reader, and events get a confirmed, tentative or cancelled status. Shared calendars can stay hidden until you subscribe to them, contacts show their groups, and the composer pastes as plain text with Mod+Shift+V. Admins can set button colours per domain, turn off the notification prompt, and load privileged plugins from a host name of their own.
