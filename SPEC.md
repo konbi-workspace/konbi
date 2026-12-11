@@ -1111,3 +1111,23 @@ Asked by lip: "fais défiler seulement les images, et plus fluide? cache?". Refi
 - Checked by `test/browse.test.mjs`, `test/image-urls.test.mjs` and `test/drive-app.test.mjs`;
   **the speed is not measured in a browser** (jsdom decodes nothing).
 
+### F38 A song's info (0.67.0)
+
+Under an MP3's player, **Edit info** opens a form: title, artist, album, album artist, year, track number, genre, cover (JPEG or PNG, 5 MB at most; add, replace, remove).
+
+- The file is read again when the form opens, and saved only if it hasn't changed since. The next song doesn't start while the form is open.
+- Only what was changed is rewritten (ID3v2.2, 2.3, 2.4; a file without a tag gets 2.3). Other frames are copied byte for byte; the sound is not touched. An ID3v1 tag at the end follows the new values.
+- A tag that can't be read whole is refused, never rewritten with something missing.
+- Limits: MP3 only, one file at a time, files up to the upload limit (100 MB).
+
+### F39 Continuous playback (0.67.0)
+
+While a song plays, the next two songs of the folder and the one before are fetched, one after the other (files up to 32 MB; a few are kept in memory). At the end of a song the next one starts at once. The same player goes from song to song, in the pane and in the full view. This is not gapless playback: a very short silence between two tracks can remain.
+
+### F40 The song as a status (0.68.0)
+
+With a webmail from konbi50 and an app that shows it (Chat), a button under the player: **Show in my status**, off until chosen, remembered. While a song plays, its title and artist (tags, else the file's name) are the person's status with 🎵; pause or the end puts back the status of before. A status chosen by hand meanwhile is left alone, and the song's ends by itself after 20 minutes if the tab is closed.
+
+### F41 The player, on its own (0.68.0)
+
+The audio element lives as long as the plugin's frame (lib/player.js), kept loaded by the webmail while Drive is away. The preview takes it into itself while a song is on screen and gives it back after: folders, other files and other apps don't stop it. It goes on to the next song of the folder it was started in, and a video silences it. The page follows the player only while it is on screen. With a webmail from konbi51 (`ui.setPlayer`), a small oscilloscope replaces the notification bell in the app bar while a song is loaded, flat when paused; a click opens the song. Closing the player (the cross under it) takes the oscilloscope away.

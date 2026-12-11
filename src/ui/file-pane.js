@@ -31,7 +31,8 @@ export function FilePane({ api, client, connection, file, action, config, action
     actions,
     h(ToolbarButton, { icon: 'arrows-maximize', label: t('pane.full'), compact: true, onClick: full }),
     h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }));
-  const shared = { key: file.path, api, client, connection, path: file.path, drawUrl: config?.drawUrl || '', onChanged, head };
+  // One player from song to song (F39): the viewer of a song is not rebuilt for the next one.
+  const shared = { key: kind === 'audio' ? 'song' : file.path, api, client, connection, path: file.path, drawUrl: config?.drawUrl || '', onChanged, head };
   const waiting = waits || (action === 'edit' && config === null);
   let body;
   if (waits) {

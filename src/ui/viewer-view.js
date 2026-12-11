@@ -20,6 +20,7 @@ import { photoText } from '../../shared/photo-editor/src/locales.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
 import { imageKey, imageUrl, peekImageUrl } from '../lib/image-urls.js';
+import { keepSong, peekSong } from '../lib/song-urls.js';
 import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { usePdfReader } from './pdf-reader.js';
 
@@ -41,6 +42,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const [fetched, setFetched] = useState(0);           // of a large file, in percent
   const bytesRef = useRef(null);
   const editorRef = useRef(null);                      // the text editor, for Find
+  const [song, setSong] = useState(null);              // {path, url, bytes}: what the player has (F39)
   const dirty = kind === 'text' && text !== saved;
   const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
   const media = kind === 'audio' || kind === 'video';
@@ -52,6 +54,8 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     let live = true, objectUrl = null;
     // A picture already warmed shows at once (F37): its address is there before its bytes are asked for.
     const warm = kind === 'image' && !none ? peekImageUrl(imageKey({ path, size, modified: entry?.modified })) : null;
+    const ready = kind === 'audio' && !none ? peekSong(imageKey({ path, size, modified: entry?.modified })) : null;
+    if (ready) { setSong(ready); setState({ status: 'ready' }); setError(null); setUnplayable(false); return undefined; }
     setState(warm ? { status: 'ready' } : { status: 'loading' }); setError(null); setUrl(warm); setFetched(0); setUnplayable(false); setRetouching(false);
     if (none) return undefined;
     const stop = new AbortController();
@@ -67,6 +71,8 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
           const s = decodeText(bytes);
           setText(s); setSaved(s);
           setState({ status: 'ready', readOnly: bytes.byteLength > TEXT_EDIT_LIMIT });
+        } else if (kind === 'audio') {
+          setSong(keepSong(imageKey(file), file, bytes)); setState({ status: 'ready' });
         } else if (kind === 'image' || media) {
           bytesRef.current = bytes;                                        // a song's cover and the editor read from them
           if (kind === 'image') setUrl(imageUrl(imageKey(file), bytes, imageType(name)));   // kept for a few pictures, not revoked here
@@ -122,15 +128,18 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     ? [h(ToolbarButton, { key: 'find', icon: 'search', label: t('code.find'), compact: true, onClick: () => find(editorRef.current) }),
       editable ? h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: saving, disabled: !dirty || saving, onClick: () => void save() }) : null]
     : null;
+  // While the next song is on its way, the player stays, with the one before.
+  const playing = kind === 'audio' ? (song?.path === path ? song : peekSong(imageKey({ path, size, modified: entry?.modified })) ?? song) : null;
   let body;
   if (none) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: none, actions });
+  else if (playing && !unplayable && state.status !== 'error') body = h(MediaView, { key: 'song', api, client, path: playing.path, kind, url: playing.url, name: baseName(playing.path), bytes: playing.bytes, inPane: !!head, onFail: () => setUnplayable(true), onChanged });
   else if (state.status === 'loading') body = h(Loading, { label: fetched ? t('view.loading', { percent: fetched, size: formatSize(size, api.i18n.getLocale?.()) }) : t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
   else if (editing) body = h(PhotoRetouch, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
-  else if (media) body = url ? h(MediaView, { key: url, api, client, path, kind, url, name, bytes: kind === 'audio' ? bytesRef.current : null, inPane: !!head, onFail: () => setUnplayable(true) }) : null;
+  else if (media) body = url && kind === 'video' ? h(MediaView, { key: url, api, client, path, kind, url, name, inPane: !!head, onFail: () => setUnplayable(true) }) : null;
   else if (kind === 'pdf') body = pdf.body;
   else body = h(CodeEditor, { key: path, api, name, value: text, onChange: setText, readOnly: !editable, onView: (view) => { editorRef.current = view; } });
 

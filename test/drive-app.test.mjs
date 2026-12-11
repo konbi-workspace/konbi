@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The Drive page as a whole, against a fake SFTPGo: browsing with the keys, the pane for a
 // file without a preview, a tap without room for the pane, the full view's arrows.
+import { resetPlayer } from '../src/lib/player.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createElement as h, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -10,12 +11,14 @@ import { setApi } from '../src/lib/host.js';
 import { FilesPage } from '../src/ui/files-page.js';
 import { UploadDialog } from '../src/ui/upload-dialog.js';
 import { createClient } from '../src/lib/client.js';
+import { readTags } from '../src/lib/id3.js';
+import { forgetSongs } from '../src/lib/song-urls.js';
 
 const O = 'https://files.example.com';
 const NAMES = ['a.txt', 'b.zip', 'c.png'];
 let width = 1200;
 Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
-afterEach(() => { cleanup(); width = 1200; });
+afterEach(() => { cleanup(); width = 1200; resetPlayer(); forgetSongs(); });
 
 function start(path, { dirs = {}, shared = null, mounts = null, usage = null, file = null } = {}) {
   document.dispatchEvent(new Event('pointerdown'));          // a page is opened by a click, not by the arrow keys
@@ -89,6 +92,18 @@ describe('Drive', () => {
     start('cover.mp3', { file: song, dirs: { '/': ['cover.mp3'] } });
     expect((await screen.findByTestId('drive-cover')).getAttribute('src')).toBe('blob:x');
   });
+  it('edits a song\'s info and writes the file back (F38)', async () => {
+    const { api } = start('one.mp3', { file: Uint8Array.from([0xff, 0xfb, 0, 0, 0]), dirs: { '/': ['one.mp3'] } });
+    fireEvent.click(await screen.findByRole('button', { name: /tags\.edit/ }, { timeout: 5000 }));   // the whole suite is slow here
+    const form = await screen.findByTestId('drive-tags');
+    fireEvent.change(within(form).getByLabelText('tags.title'), { target: { value: 'Hello' } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.queryByTestId('drive-tags')).toBe(null));
+    const sent = api.calls('proxy.fetch').filter((c) => c.args[1].includes('/files/upload')).map((c) => c.args[2].body);
+    expect(sent).toHaveLength(1);
+    expect(readTags(sent[0]).title).toBe('Hello');
+    expect([...sent[0].slice(-5)]).toEqual([0xff, 0xfb, 0, 0, 0]);
+  });
   it('plays sound with the browser\'s player, and lists the folder\'s songs', async () => {
     const played = [];
     HTMLMediaElement.prototype.play = function play() { played.push(this.getAttribute('aria-label')); return Promise.resolve(); };
@@ -116,7 +131,7 @@ describe('Drive', () => {
     fireEvent.keyDown(document.body, { key: ' ' });
     fireEvent.keyDown(document.body, { key: ' ' });
     expect(calls).toEqual(['play', 'pause']);
-    cleanup();
+    cleanup(); resetPlayer();
     start('two.mp3', { dirs: { '/': ['notes.txt', 'one.mp3', 'two.mp3'] } });
     fireEvent.keyDown(document, { key: 'ArrowDown' });                // a song brought up by the arrow keys
     expect((await screen.findByTestId('drive-audio')).hasAttribute('autoplay')).toBe(false);
@@ -132,6 +147,27 @@ describe('Drive', () => {
     await screen.findByTestId('drive-songs');
     fireEvent.ended(screen.getByTestId('drive-audio'));
     expect(at.path).toBe('~view/b.mp3');
+  });
+  it('fetches the next songs ahead and goes on with the same player (F39)', async () => {
+    const played = [];
+    let made = 0;
+    HTMLMediaElement.prototype.play = function play() { played.push(this.getAttribute('src')); return Promise.resolve(); };
+    const { api, at } = start('~view/a.mp3', { dirs: { '/': ['a.mp3', 'b.mp3', 'c.mp3', 'd.mp3'] } });
+    URL.createObjectURL = () => `blob:${++made}`;
+    const got = () => api.calls('proxy.fetch').filter((c) => c.args[1].includes('/user/files?')).map((c) => new URL(c.args[1]).searchParams.get('path'));
+    const player = await screen.findByTestId('drive-audio');
+    await waitFor(() => expect(got()).toEqual(expect.arrayContaining(['/b.mp3', '/c.mp3'])));
+    expect(got()).not.toContain('/d.mp3');
+    await waitFor(() => expect(made).toBe(3));
+    const first = player.getAttribute('src');
+    fireEvent.ended(player);
+    expect(player.getAttribute('src')).not.toBe(first);          // at once, before anything is fetched
+    expect(played[0]).toBe(player.getAttribute('src'));
+    await waitFor(() => expect(at.path).toBe('~view/b.mp3'));
+    await waitFor(() => expect(player.getAttribute('aria-label')).toBe('b.mp3'));
+    expect(screen.getByTestId('drive-audio')).toBe(player);      // the same element
+    await waitFor(() => expect(got()).toContain('/d.mp3'));
+    expect(got().filter((p) => p === '/b.mp3')).toHaveLength(1);
   });
   it('shows the details of a song the browser can\'t play', async () => {
     start('song.mp3', { dirs: { '/': ['song.mp3'] } });
