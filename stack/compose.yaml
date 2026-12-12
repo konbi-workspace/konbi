@@ -449,7 +449,7 @@ services:
   # Clients need the server's public key (-k _).
   rustdesk-id:
     logging: *logs
-    image: rustdesk/rustdesk-server:1.1.14
+    image: rustdesk/rustdesk-server:1.1.16
     command: ["hbbs", "-k", "_", "-r", "10.13.13.1"]
     restart: unless-stopped
     network_mode: "service:wg-portal"
@@ -462,7 +462,7 @@ services:
 
   rustdesk-relay:
     logging: *logs
-    image: rustdesk/rustdesk-server:1.1.14
+    image: rustdesk/rustdesk-server:1.1.16
     command: ["hbbr", "-k", "_"]
     restart: unless-stopped
     network_mode: "service:wg-portal"

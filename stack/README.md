@@ -447,7 +447,7 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 
 ## Remote support (RustDesk)
 
-A [RustDesk](https://rustdesk.com) server (`rustdesk-id` = hbbs, `rustdesk-relay` = hbbr, 1.1.14, AGPL-3.0)
+A [RustDesk](https://rustdesk.com) server (`rustdesk-id` = hbbs, `rustdesk-relay` = hbbr, 1.1.16, AGPL-3.0)
 for remote control between the team's devices, **through the VPN only**: it listens on the VPN's own
 address and publishes no port.
 
