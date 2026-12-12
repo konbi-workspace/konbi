@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.2 (2026-12-12)
+
+- The bar over a message (react, reply) hangs over that message again, not at the top of the window.
+
 ## 0.19.1 (2026-12-12)
 
 - The widget on the webmail's Home page is removed.

@@ -82,7 +82,8 @@ export function Message({ message, grouped = false, direct = false, actions, onT
     thread ? h(thread.onOpen ? 'button' : 'div', { ...(thread.onOpen ? { type: 'button', onClick: thread.onOpen } : {}), style: { ...plainButton, cursor: thread.onOpen ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 13 } },
       h('span', { style: { display: 'flex', gap: 2 } }, thread.people.map((p, i) => h(Face, { key: i, person: p, size: 'xs' }))),
       h('span', { style: { color: 'var(--color-primary)', fontWeight: 500 } }, thread.count === 1 ? tr('1 reply') : tr('{0} replies', thread.count)),
-      thread.last ? h('span', { style: { color: muted } }, tr('Last {0}', thread.last)) : null) : null),
+      thread.last ? h('span', { style: { color: muted } }, tr('Last {0}', thread.last)) : null) : null,
+  // Inside the positioned column: it hangs over the message, not over the window.
   tools ? h('div', { role: 'toolbar', 'aria-label': tr('Message actions'), style: { position: 'absolute', top: -16, [mine ? 'insetInlineEnd' : 'insetInlineStart']: 4, whiteSpace: 'nowrap', display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
-    tools.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick }))) : null);
+    tools.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick }))) : null));
 }
