@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.0
+
+- Publish to Memos shows its progress, and wears the Memos logo.
+
 ## 2.9.0
 
 - An article can be published to Memos (a private memo: title, source, first lines, address).
