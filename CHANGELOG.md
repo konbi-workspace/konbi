@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.1 (2026-12-12)
+
+- The reading pane has the same background as Mail's (class and pane marker, so themes treat it alike).
+
 ## 0.69.0 (2026-12-11)
 
 - The app bar shows what plays as five small bars, from low to high sounds (lip), in place of the line.

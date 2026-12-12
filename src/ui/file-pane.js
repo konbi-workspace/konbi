@@ -40,7 +40,7 @@ export function FilePane({ api, client, connection, file, action, config, action
       actions: h(Button, { size: 'sm', onClick: () => setAsked(file.path) }, t('pane.open')) });
   } else if (action === 'view') body = h(ViewerView, { ...shared, entry: file, actions: fileActions });
   else body = config === null ? h(Loading, { label: t('editor.loading') }) : h(EditorView, { ...shared, entry: file, editorUrl: config.editorUrl || '' });
-  return h('section', { 'data-testid': 'drive-pane', 'aria-label': file.name, style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%' } },
+  return h('section', { 'data-testid': 'drive-pane', 'data-pane': 'reader', className: 'bg-background', 'aria-label': file.name, style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%' } },
     waiting ? head() : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }, body));
 }
