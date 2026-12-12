@@ -175,6 +175,19 @@ export function MemosPage() {
   const turn = useRef(0);
   const everything = useRef(0);
   const searchSlot = useRef(null);
+  // The keys ("/" to search) only reach this page when its frame has the focus: put it on the right
+  // column when the page loads and each time it comes into view, unless something there has it.
+  const rightColumn = useRef(null);
+  useEffect(() => {
+    const el = rightColumn.current;
+    if (!el) return undefined;
+    const take = () => { const now = document.activeElement; if (!now || now === document.body || now === document.documentElement) el.focus({ preventScroll: true }); };
+    take();
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const watch = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) take(); });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   // As in Mail: "/" (and Ctrl+E) go to the search box; Escape there clears it and leaves.
   useEffect(() => {
     const onKey = (e) => {
@@ -269,7 +282,7 @@ export function MemosPage() {
     h(MessageStyles),
     h('style', null, CSS),
     column,
-    h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
+    h('div', { ref: rightColumn, tabIndex: -1, 'data-testid': 'memos-right', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', outline: 'none' } },
     h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
       h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
       narrow ? null : h('div', { ref: searchSlot, style: { flex: '0 1 360px', minWidth: 160, fontWeight: 400, fontSize: 14 } }, searchBox)),

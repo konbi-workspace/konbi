@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.3 (2026-12-12)
+
+- Memos: the right column takes the focus on load and when it comes into view, so that the / key always reaches the search.
+
 ## 0.18.2 (2026-12-12)
 
 - Memos search shows the / key cap.
