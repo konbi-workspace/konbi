@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "Feed",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "author": "konbi",
   "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark.",
   "type": "ui-extension",
@@ -26,6 +26,7 @@
   },
   "locales": {
     "en": {
+      "home.empty": "Nothing unread",
       "page.title": "Feed",
       "nav.menu": "Menu",
       "common.close": "Close",
@@ -163,6 +164,7 @@
       "language.in.ja": "Original, in Japanese"
     },
     "fr": {
+      "home.empty": "Rien à lire",
       "page.title": "Feed",
       "nav.menu": "Menu",
       "common.close": "Fermer",
@@ -300,6 +302,7 @@
       "language.in.ja": "Original, en japonais"
     },
     "de": {
+      "home.empty": "Nichts Ungelesenes",
       "page.title": "Feed",
       "nav.menu": "Menü",
       "common.close": "Schließen",

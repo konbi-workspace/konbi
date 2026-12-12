@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.0 (2026-12-12)
+
+- A widget on the webmail's Home page: the unread stories at the head of the feed.
+
 ## 2.7.0 (2026-12-12)
 
 - The YouTube video feature is removed (YouTube refuses to play its videos embedded here).
