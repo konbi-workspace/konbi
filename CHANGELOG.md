@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.0 (2026-12-12)
+
+- A video plays in the webmail's own small window (the page's frame is sandboxed and stopped the embedded player); it starts when the article is opened and goes on while you read. No picture is repeated after it.
+
 ## 2.5.2 (2026-12-12)
 
 - A YouTube video starts playing as soon as its article is open.
