@@ -679,7 +679,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.8.0
+    image: konbi-chat-service:0.8.1
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}

@@ -70,7 +70,8 @@ class Provision(Handler):
         issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN),
                  "chat/memos": (memos.issue, memos.URL),
                  "news/memos": (lambda uid: memos.issue(uid, "feed"), memos.URL),     # Feed publishes there
-                 "photos/memos": (lambda uid: memos.issue(uid, "photos"), memos.URL)}    # and Photos.get(kind)
+                 "photos/memos": (lambda uid: memos.issue(uid, "photos"), memos.URL)    # and Photos
+                 }.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
         uid = directory.signed_in(req.get("username"))
         if not uid: return self.send(403, {"error": "no access"})
