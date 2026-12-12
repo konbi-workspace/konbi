@@ -445,6 +445,17 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Home and the app bar
+
+The webmail's **Home** page (`/home`) lists every app, then widgets: unread mail, agenda and tasks
+(the webmail's own), and one each from Chat, Drive, Feed and Backups. **Customise** reorders them
+(drag), widens or hides them. In **Settings > Appearance > Bar and Home**, each person chooses the
+apps of the phone's bar (Mail, Home and up to five others, in their order), those of the computer's
+rail, and whether the webmail opens on Home. The choices follow the account.
+
+An app gives its widget with `api.ui.setHomeWidget` (permission `ui:app-page`): a title and up to
+six rows, drawn by the webmail; its `onHomeShown` hook is called when Home opens.
+
 ## Backups (SECU)
 
 Zerobyte (`zerobyte`, Restic) keeps encrypted copies on servers elsewhere, and the **Backups** app
