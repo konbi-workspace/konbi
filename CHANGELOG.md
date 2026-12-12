@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Today's sky and the temperature take turns where the bell sits, while nothing plays or is unread.
+
 ## 1.1.0
 
 - The seven days show on the calendar: a sign and the temperatures under each day.

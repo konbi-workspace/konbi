@@ -13,14 +13,22 @@ export function dayLabels(city, days, word) {
   }));
 }
 
-export async function showOnCalendar(api, city, days) {
-  await api.ui.setDayLabels(dayLabels(city, days, (w) => api.i18n.t(`sky.${w}`)));
+/** Today's sky and the temperature now, where the webmail's bell sits when nothing is unread. */
+export function bellGlyph(city, { now, days }, word) {
+  const today = days[0] ?? now;
+  return { icon: today.icon, text: degrees(now.temperature), title: `${city.name}: ${word(today.word)}, ${degrees(now.temperature)}`, page: 'weather' };
+}
+
+export async function showOnCalendar(api, city, weather) {
+  const word = (w) => api.i18n.t(`sky.${w}`);
+  await api.ui.setDayLabels(dayLabels(city, weather.days, word));
+  await api.ui.setIdleGlyph?.(bellGlyph(city, weather, word));        // an older webmail has none
 }
 
 /** The kept city's days, asked now. Without a city, or when the service fails: nothing changes. */
 export async function refreshCalendar(api) {
   try {
     const city = await api.storage.get(KEY);
-    if (city) await showOnCalendar(api, city, (await forecast(api, city)).days);
+    if (city) await showOnCalendar(api, city, await forecast(api, city));
   } catch { /* the next round tries again */ }
 }

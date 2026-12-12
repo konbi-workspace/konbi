@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Weather",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "konbi",
   "description": "Weather: a city's weather now and for the week, reached from the Home page, and on the calendar's days.",
   "type": "ui-extension",

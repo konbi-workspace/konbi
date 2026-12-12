@@ -23,7 +23,7 @@ export function WeatherPage() {
     try {
       const found = await forecast(api, where);
       setWeather(found);
-      void showOnCalendar(api, where, found.days).catch(() => {});
+      void showOnCalendar(api, where, found).catch(() => {});
     } catch { setProblem('app.unreachable'); }
   }, [api]);
   useEffect(() => { if (city) void load(city); }, [city, load]);

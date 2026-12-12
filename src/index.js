@@ -7,9 +7,9 @@ import { WeatherPage } from './ui/weather-page.js';
 export async function activate(api) {
   setApi(api);
   await api.ui.setPages([{ id: 'weather', title: getApi().i18n.t('page.title'), icon: 'sun', keepAlive: true }]);
-  // The calendar's days, without the Weather page being opened.
+  // The calendar's days and the bell's place, without the Weather page being opened.
   void refreshCalendar(getApi());
-  setInterval(() => void refreshCalendar(getApi()), 3 * 3600 * 1000);
+  setInterval(() => void refreshCalendar(getApi()), 30 * 60 * 1000);
 }
 
 export const slots = { 'app-page': { component: WeatherPage } };
