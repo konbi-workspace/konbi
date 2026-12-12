@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sends the Chat signal to someone's notification subscriptions, through the push relay the
-webmail already uses for mail. A trial: nothing sends it by itself yet. It carries no content.
+webmail already uses for mail. By hand, to check a device: chat-service asks for it by itself (chat-service/signals.py).
+It carries no content.
 Usage, on the server, in the stack's folder: scripts/test-chat-push.py <mail address> [times]"""
 import json, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 

@@ -530,10 +530,15 @@ Memos are Memos (`memos`), with no public address: the webmail's Memos page is t
 holds a token of theirs, and the account of someone who leaves is archived. A memo is the
 person's own or the team's.
 
-**Chat on the phone (trial):** the webmail's worker shows "Chat: new message", without content,
+**Chat on closed devices:** the webmail's worker shows "Chat: new message", without content,
 when the push relay brings `{"@type":"StateChange","changed":{"chat":{"ChatMessage":"1"}}}` to a
-person's subscription. Nothing sends it by itself yet: `scripts/test-chat-push.py`, run on the
-server, sends one to someone's subscriptions.
+person's subscription (the one mail uses). `chat-service` reads each person's Chat
+notifications every 8 seconds (`signals.py`): what is still unread one pass later is
+signalled, at most every 25 seconds. That is Chatto's own choice of what deserves it (direct
+messages, mentions, replies, invitations, and the person's settings; not plain messages in a
+room), without reactions and followed threads. `backup-service` sends the signal
+(`chatsignal.py`), as it may already open a person's mail account.
+`scripts/test-chat-push.py` sends one by hand.
 
 Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
 

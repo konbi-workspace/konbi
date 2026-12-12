@@ -17,6 +17,7 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import chatsignal
 import export
 import notify as mails
 
@@ -532,6 +533,20 @@ class Base(BaseHTTPRequestHandler):
             self.send(502, {"error": "unavailable"})
 
 
+def chat_signal(handler):
+    """chat-service only, with its own secret: a signal to one person's devices."""
+    secret = os.environ.get("CHAT_SIGNAL_SECRET", "")
+    given = handler.headers.get("X-Signal-Secret", "")
+    if len(secret) < 32 or not hmac.compare_digest(given.encode(), secret.encode()): raise Refused(403, "forbidden")
+    domain = os.environ["MAIL_DOMAIN"]
+    try: mail = str(json.loads(handler.body())["mail"])
+    except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad request") from e
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,63}@" + re.escape(domain), mail): raise Refused(400, "bad address")
+    found, sent = chatsignal.signal(os.environ.get("STALWART_URL", "http://stalwart:8080"), mail,
+                                    f"backup-reader@{domain}", os.environ["BACKUP_MAIL_PASSWORD"])
+    handler.send(200, {"devices": found, "sent": sent})
+
+
 def api_handler(backups):
     class Api(Base):
         def handle_any(self):
@@ -539,6 +554,7 @@ def api_handler(backups):
                 self.person = None
                 path, _, query = self.path.partition("?")
                 if self.command == "GET" and path == "/healthz": return self.send(200, {"ok": True})
+                if self.command == "POST" and path == "/chat-signal": return chat_signal(self)
                 key = self.headers.get("Authorization", "")
                 self.person = backups.state.person_of(key[7:]) if key.startswith("Bearer ") else None
                 if not self.person: raise Refused(401, "unknown key")

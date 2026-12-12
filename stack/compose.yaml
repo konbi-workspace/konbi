@@ -514,7 +514,7 @@ services:
 
   backup-service:
     logging: *logs
-    image: konbi-backup-service:1.2.0
+    image: konbi-backup-service:1.3.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -530,6 +530,7 @@ services:
       BRAND_NAME: "${BRAND_NAME:-konbi}"
       MAILER_USER: no-reply@${MAIL_DOMAIN}                        # the mail after each backup, through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
+      CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}                   # chat-service asks for Chat's signal (chatsignal.py)
     volumes:
       - backup-service-state:/state
       - backup-people:/people
@@ -678,7 +679,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.5.0
+    image: konbi-chat-service:0.6.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -687,6 +688,7 @@ services:
       CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
       PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}             # new messages on closed devices (signals.py)
       MEMOS_ADMIN_PASSWORD: ${MEMOS_ADMIN_PASSWORD}           # the service's account in Memos
       CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
       MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}                 # meetings: their address and the key of their tokens

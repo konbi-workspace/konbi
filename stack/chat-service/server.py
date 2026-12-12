@@ -12,7 +12,7 @@
 """
 import hashlib, hmac, json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import accounts, chatto, directory, meet, memos
+import accounts, chatto, directory, meet, memos, signals
 
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
@@ -97,6 +97,7 @@ def sync_loop():
 
 def main():
     threading.Thread(target=sync_loop, daemon=True).start()
+    threading.Thread(target=signals.loop, daemon=True).start()
     provision = ThreadingHTTPServer(("0.0.0.0", 8003), Provision)
     threading.Thread(target=provision.serve_forever, daemon=True).start()
     accounts.log("chat service on :8003 (keys) and :8005 (tickets)")
