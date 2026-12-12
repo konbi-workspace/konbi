@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (2026-12-12)
+
+- The reading pane has the same background as Mail's (class and pane marker, so themes treat it alike).
+
 ## 2.0.0 (2026-12-11)
 
 - **Renamed Feed** (names shown; id, service and credential stay `news`).

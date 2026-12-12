@@ -105,5 +105,5 @@ export function Shell({ api, language, onLanguage, view, tag, tags, total, onPic
         actions),
       h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, padding: split ? '12px 12px 24px' : 16, ...(split ? {} : { maxWidth: 920, margin: '0 auto' }) } }, children))),
-    split && (!single || reading) ? h('section', { 'data-testid': 'pane', style: { ...column, flex: 1 } }, pane) : null);
+    split && (!single || reading) ? h('section', { 'data-testid': 'pane', 'data-pane': 'reader', className: 'bg-background', style: { ...column, flex: 1 } }, pane) : null);
 }

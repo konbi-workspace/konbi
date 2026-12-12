@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "Feed",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "konbi",
   "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark.",
   "type": "ui-extension",
