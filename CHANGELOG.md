@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.2 (2026-12-12)
+
+- A YouTube video starts playing as soon as its article is open.
+
 ## 2.5.1 (2026-12-12)
 
 - Adding a YouTube channel is no longer refused as 'excerpts only'; an already followed feed says so.
