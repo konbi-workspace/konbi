@@ -226,7 +226,6 @@ export function MemosPage() {
 
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 16px', borderBottom: line } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Memos'))),
-    h('div', { style: { padding: '10px 12px 8px' } }, searchBox),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
       allTags.length ? h('div', { style: { padding: '14px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } }, tr('Tags')) : null,
@@ -242,7 +241,8 @@ export function MemosPage() {
     column,
     h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
     h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
-      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2])),
+      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2]),
+      narrow ? null : h('div', { style: { flex: '0 1 320px', minWidth: 160 } }, searchBox)),
     h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 (2026-12-12)
+
+- Memos: the search box is in the header on the right.
+
 ## 0.17.0 (2026-12-12)
 
 - Chat's menu column: no notifications button, no icon on the Calls tab, and New message is in the three-dot menu with the rest.
