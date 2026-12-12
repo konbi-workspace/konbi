@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
 import { AlertCircle, AlertTriangle, Bell, CheckCheck, ExternalLink, Puzzle, Trash2, X } from "@/components/icons";
 import { useConfig } from "@/hooks/use-config";
+import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { isDocumentRTL } from "@/i18n/direction";
 import { toastHooks } from "@/lib/plugin-hooks";
@@ -178,6 +179,8 @@ export function NotificationBell({ placement, className }: { placement: "side" |
   const t = useTranslations("notification_center");
   const unread = useUnreadNotificationCount();
   const [open, setOpen] = useState(false);
+  const glyph = useIdleGlyph();                         // konbi: the weather, while nothing is unread
+  const idle = unread === 0 && !open ? glyph : null;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<React.CSSProperties>({});
@@ -264,13 +267,15 @@ export function NotificationBell({ placement, className }: { placement: "side" |
           open ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
           className,
         )}
-        title={t("title")}
-        aria-label={label}
+        title={idle ? `${t("title")} · ${idle.title}` : t("title")}
+        aria-label={idle ? `${label} · ${idle.title}` : label}
         aria-haspopup="dialog"
         aria-expanded={open}
         data-notification-bell=""
       >
-        <Bell className={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />
+        {idle
+          ? <IdleGlyphFace glyph={idle} iconClassName={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />
+          : <Bell className={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />}
         {unread > 0 && (
           <span
             className={cn(

@@ -36,8 +36,9 @@ import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
-import { NotificationBell } from "@/components/notifications/notification-center";
+import { NotificationBell, useUnreadNotificationCount } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
+import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
 import { writeRailHints, type RailHint } from "@/lib/boot-skeleton/hints";
@@ -260,6 +261,8 @@ export function NavigationRail({
   const tGlobalSearch = useTranslations("global_search");
   // The phone tab bar: toasts sit above it.
   const player = useMiniPlayer();                       // konbi: what plays takes the bell's place
+  const glyph = useIdleGlyph();                         // konbi: or else the weather, with nothing unread
+  const unreadNotes = useUnreadNotificationCount();
   const tabBarRef = useBottomControls(orientation === "horizontal");
   const pathname = usePathname();
   // Not while the page starts on "/" (see the hook).
@@ -474,7 +477,21 @@ export function NavigationRail({
             ...(itemWidth ? { "--tab-item-width": `${itemWidth}px` } as React.CSSProperties : {}),
           }}
         >
-        {player && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
+        {/* konbi: on a phone what plays stands where its app's entry is (Drive's), else first. */}
+        {player && !barPages.some((page) => page.pluginId === player.pluginId && page.id === player.page)
+          && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
+        {!player && glyph && unreadNotes === 0 && (
+          <Link
+            prefetch={prefetchLinks}
+            href={pluginPageHref({ pluginId: glyph.pluginId, id: glyph.page }) as never}
+            title={glyph.title}
+            aria-label={glyph.title}
+            data-idle-glyph-link=""
+            className="flex items-center justify-center min-h-[44px] grow shrink-0 basis-[52px] text-muted-foreground"
+          >
+            <IdleGlyphFace glyph={glyph} iconClassName="w-5 h-5" />
+          </Link>
+        )}
         {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
@@ -516,6 +533,9 @@ export function NavigationRail({
           );
         }),
         ...barPages.map((page) => {
+          if (player && page.pluginId === player.pluginId && page.id === player.page) {
+            return <MiniPlayer key={`plugin-page:${page.pluginId}:${page.id}`} player={player} className="min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]" />;
+          }
           const isActive = !activeAppId && isPluginPageActive(pathname, page);
           const PageIcon = iconForName(page.icon) ?? Puzzle;
           return (

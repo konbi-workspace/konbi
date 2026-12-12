@@ -1002,6 +1002,8 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       refreshRowBadges: () => callApi('ui.refreshRowBadges', []) as Promise<void>,
       /** Short labels and dots on calendar days. Replaces this plugin's earlier labels. */
+      setIdleGlyph: (value: { icon: string; text: string; title: string; page: string } | null) =>
+        callApi('ui.setIdleGlyph', [value]) as Promise<void>,
       setDayLabels: (labels: Array<{ date: string; text?: string; title?: string; dot?: boolean }>) =>
         callApi('ui.setDayLabels', [labels]) as Promise<void>,
       /**

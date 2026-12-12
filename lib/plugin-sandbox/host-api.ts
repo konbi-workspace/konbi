@@ -20,6 +20,7 @@ import { closeEventStream, openEventStream, OUTSIDE_OFF_MESSAGE, type EventStrea
 import { proxyAccounts, proxyCancel, proxyConnect, proxyDisconnect, proxyFetch, type StreamSink } from './proxy-client';
 import { checkActions, isActionSurface, setPluginActions } from './actions';
 import { checkDayLabels, setDayLabels } from './day-labels';
+import { setIdleGlyph } from './idle-glyph';
 import { registerPrintTheme, unregisterPrintTheme } from './print-themes';
 import { refreshRowBadges } from './row-badges';
 import { checkListFilters, setPluginListFilters } from './list-filters';
@@ -307,6 +308,8 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setNowPlaying': 'ui:app-page',
   // konbi: the oscilloscope in the app bar (mini-player.ts).
   'ui.setPlayer': 'ui:app-page',
+  // konbi: what stands where the bell sits while nothing is unread (idle-glyph.ts).
+  'ui.setIdleGlyph': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
@@ -2224,6 +2227,7 @@ export async function dispatchApiCall(
     }
     case 'ui.refreshRowBadges': refreshRowBadges(); return undefined;
     case 'ui.setListFilters': setPluginListFilters(plugin.id, plugin.name, checkListFilters(args[0])); return undefined;
+    case 'ui.setIdleGlyph': setIdleGlyph(plugin.id, args[0]); return undefined;
     case 'ui.setDayLabels': setDayLabels(plugin.id, plugin.name, checkDayLabels(args[0])); return undefined;
     case 'ui.registerPrintTheme': return registerPrintTheme(plugin.id, plugin.name, args[0]);
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;

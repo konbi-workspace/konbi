@@ -31,6 +31,7 @@ import { isFillableSlot } from './slot-layout';
 import { clearPluginActions, setActionDispatcher } from './actions';
 import { clearPluginCheckers, setCheckerDispatcher } from './checkers';
 import { clearDayLabels } from './day-labels';
+import { clearIdleGlyph } from './idle-glyph';
 import { clearPrintThemes } from './print-themes';
 import { clearPluginListFilters } from './list-filters';
 import { clearPluginPages, setPluginPageOrder } from './pages';
@@ -549,6 +550,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   clearPluginCheckers(pluginId);
   clearPluginListFilters(pluginId);
   clearDayLabels(pluginId);
+  clearIdleGlyph(pluginId);
   clearPrintThemes(pluginId);
   clearPluginPages(pluginId);
   clearAccountMenu(pluginId);
