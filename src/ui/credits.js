@@ -20,10 +20,3 @@ export function Credits({ api }) {
         key: name, label: name, description: `${role[lang === 'fr' ? 1 : lang === 'de' ? 2 : 0]} · ${licence}`,
       }, url ? h(Button, { variant: 'ghost', size: 'sm', icon: 'external-link', onClick: () => void api.ui.openExternalUrl(url) }, words.source) : null))));
 }
-
-/** A settings page with the credits under what it already shows. */
-export const withCredits = (Page) => function PageWithCredits(props) {
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 24 } },
-    Page ? h(Page, props) : null,
-    h(Credits, { api: getApi() }));
-};
