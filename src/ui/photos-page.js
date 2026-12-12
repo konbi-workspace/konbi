@@ -113,7 +113,7 @@ function App({ api, origin, user, path, onExpired }) {
   const active = NAV_FOR[route.kind] || route.kind;
   const side = h('nav', {
     'aria-label': t('app.title'), 'data-testid': 'photos-nav',
-    style: { width: 232, flex: '0 0 232px', display: 'flex', flexDirection: 'column', borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-secondary, var(--color-background))', height: '100%', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 40, width: '100%' } : {}) },
+    style: { width: 256, flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-secondary, var(--color-background))', height: '100%', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 40, width: '100%' } : {}) },
   },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } },
       h('span', { style: { flex: 1 } }, t('app.title')),

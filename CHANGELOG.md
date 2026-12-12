@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 (2026-12-12)
+
+- Left menu 256 px wide, as Mail and Calendar.
+
 ## 1.12.0 (2026-12-10)
 
 - Credits in Settings: the software this app is built on, with licences and sources.
