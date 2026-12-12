@@ -78,6 +78,7 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
               h('span', null, t(article.original ? `language.in.${article.from}` : `language.from.${article.from}`)),
               h(Button, { variant: 'secondary', size: 'sm', onClick: () => { setOriginal(article.original ? null : url); setWanted(article.original ? url : null); } }, t(article.original ? 'language.translate' : 'language.seeOriginal'))) : null,
             article.whole ? null : h(Alert, { tone: 'info' }, t('pane.summary')),
+            article.video ? h('div', { style: { marginBottom: 12 } }, h(Button, { variant: 'primary', size: 'sm', icon: 'external-link', 'data-testid': 'watch', onClick: () => open(api, `https://www.youtube.com/watch?v=${article.video}`) }, t('pane.watch'))) : null,
             h(Body, { api, client, blocks: article.blocks }),
             article.whole ? null : h('div', null, site))),
   ];

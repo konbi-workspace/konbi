@@ -42,6 +42,7 @@ async function show(api) {
   document.body.append(holder);
   root = createRoot(holder);
   await act(async () => { root.render(h(NewsPage)); });
+  await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
 afterEach(() => { act(() => root?.unmount()); holder?.remove(); root = null; });
 
@@ -181,29 +182,41 @@ describe('the page', () => {
 });
 
 describe('the client', () => {
-  it('asks for four pictures at a time', async () => {
+  it('asks for pictures together, and for the ones not ready one by one, four at a time', async () => {
     const { api } = fake({});
+    const asked = [];
     const open = [];
-    api.proxy.fetch = () => new Promise((answer) => { open.push(() => answer({ status: 404, body: new ArrayBuffer(0) })); });
+    api.proxy.fetch = (_id, url) => new Promise((answer) => {
+      asked.push(url.replace('http://news-service:8000', ''));
+      open.push(() => answer(url.includes('/images?') ? { status: 200, body: JSON.stringify({ k0: btoa('abc') }) } : { status: 404, body: new ArrayBuffer(0) }));
+    });
+    vi.stubGlobal('Blob', class { constructor(parts) { this.parts = parts; } });
+    URL.createObjectURL = () => 'blob:x';
     const client = newsClient(api);
     const all = Array.from({ length: 10 }, (_, i) => client.picture(`k${i}`));
-    await vi.waitFor(() => expect(open).toHaveLength(4));
+    await vi.waitFor(() => expect(open).toHaveLength(1));
+    expect(asked[0]).toBe(`/images?keys=${Array.from({ length: 10 }, (_, i) => `k${i}`).join(',')}`);
+    open.splice(0).forEach((answer) => answer());
+    await vi.waitFor(() => expect(open).toHaveLength(4));            // the nine the server had not ready: four at a time
     open.splice(0).forEach((answer) => answer());
     await vi.waitFor(() => expect(open).toHaveLength(4));
     open.splice(0).forEach((answer) => answer());
-    await vi.waitFor(() => expect(open).toHaveLength(2));
+    await vi.waitFor(() => expect(open).toHaveLength(1));
     open.splice(0).forEach((answer) => answer());
-    expect(await Promise.all(all)).toEqual(Array(10).fill(null));
+    const got = await Promise.all(all);
+    expect(got[0]).not.toBe(null);
+    expect(got.slice(1)).toEqual(Array(9).fill(null));
   });
 
   it('keeps the last news to show them at once next time', async () => {
     const { api } = fake({ 'GET /news': [200, news] });
-    localStorage.clear();
+    const store = new Map();
+    api.storage = { get: (k) => store.get(k), set: (k, v) => { store.set(k, v); } };
     const client = newsClient(api);
-    expect(client.lastNews(null, true)).toBe(null);
+    expect(await client.lastNews(null, true)).toBe(null);
     await client.news(null, true, 1);
-    expect(client.lastNews(null, true)).toEqual(news);
-    expect(client.lastNews('Lyon', true)).toBe(null);          // each list has its own
+    expect(await client.lastNews(null, true)).toEqual(news);
+    expect(await client.lastNews('Lyon', true)).toBe(null);          // each list has its own
   });
 
   it('writes the query and reports refusals', async () => {

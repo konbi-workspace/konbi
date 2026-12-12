@@ -13,12 +13,14 @@ export class NewsError extends Error {
   }
 }
 
-// What was last shown is kept in the browser, so that the page has something to show at once
-// while the server answers (and the pictures too, in the browser's cache).
-const STORE = 'konbi-feed:news:';
-const SHELF = 'konbi-feed-pictures';
-const SHELF_MAX = 800;
-const place = (api, tag, unread) => `${STORE}${api.i18n.locale || ''}:${tag ?? ''}:${unread ? 1 : 0}`;
+// What was last shown is kept with the plugin's own storage (the page runs in a sandbox: no localStorage),
+// so that the page has something to show at once while the server answers.
+const KEPT = 'last-news:';
+const KEPT_MOST = 400_000;
+const place = (api, tag, unread) => `${KEPT}${api.i18n.locale || ''}:${tag ?? ''}:${unread ? 1 : 0}`;
+// Pictures asked within a moment go in one request: each request has a cost of its own through the proxy.
+const BATCH = 24;
+const BATCH_WAIT = 20;
 
 export function newsClient(api) {
   let origin = null;
@@ -34,18 +36,22 @@ export function newsClient(api) {
   };
   const inTurn = (work) => new Promise((done, failed) => { waiting.push({ work, done, failed }); next(); });
 
-  // A picture already seen comes from the browser's own cache (the server's pictures never change under their key).
-  const shelfRequest = (key) => new Request(`${location.origin}/__feed-picture/${key}`);
-  async function shelved(key) {
-    try { const hit = await (await caches.open(SHELF)).match(shelfRequest(key)); return hit ? await hit.blob() : null; } catch { return null; }
-  }
-  async function shelve(key, bytes) {
-    try {
-      const shelf = await caches.open(SHELF);
-      await shelf.put(shelfRequest(key), new Response(bytes, { headers: { 'content-type': 'image/jpeg' } }));
-      const kept = await shelf.keys();
-      for (const old of kept.slice(0, Math.max(0, kept.length - SHELF_MAX))) await shelf.delete(old);
-    } catch { /* no cache here */ }
+  const asked = [];
+  let flushing = null;
+  const alone = (key) => inTurn(() => call('GET', `/image/${key}`, undefined, true)).catch(() => null);
+  const bytesOf = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  function flush() {
+    flushing = null;
+    while (asked.length) {
+      const group = asked.splice(0, BATCH);
+      // The ones the server has ready come together; the others (made on asking) one by one.
+      inTurn(() => call('GET', `/images?keys=${group.map((g) => g.key).join(',')}`)).catch(() => ({})).then((found) => {
+        for (const g of group) {
+          if (found?.[g.key]) { try { g.done(bytesOf(found[g.key])); continue; } catch { /* below */ } }
+          void alone(g.key).then(g.done);
+        }
+      });
+    }
   }
 
   async function call(method, path, body, binary = false, headers = {}, whole = false) {
@@ -74,13 +80,14 @@ export function newsClient(api) {
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
   return {
-    /** The last answer for this list, or null: shown while the next one comes. */
-    lastNews(tag, unread) {
-      try { return JSON.parse(localStorage.getItem(place(api, tag, unread)) || 'null'); } catch { return null; }
-    },
+    /** The last answer for this list (a promise of it, or of null): shown while the next one comes. */
+    lastNews: (tag, unread) => Promise.resolve(api.storage?.get(place(api, tag, unread))).then((v) => v ?? null).catch(() => null),
     async news(tag, unread, since) {
       const found = await call('GET', `/news?${query({ tag, unread: unread ? '1' : null, since: unread ? since : null, ui: api.i18n.locale })}`);
-      try { localStorage.setItem(place(api, tag, unread), JSON.stringify(found)); } catch { /* full or private: no cache */ }
+      try {
+        const text = JSON.stringify(found);
+        if (text.length < KEPT_MOST) void Promise.resolve(api.storage?.set(place(api, tag, unread), found)).catch(() => {});
+      } catch { /* nothing kept */ }
       return found;
     },
     setLanguage: (choice) => call('POST', '/language', { choice, ui: api.i18n.locale }),
@@ -100,11 +107,10 @@ export function newsClient(api) {
     offer: (feed, action) => call('POST', '/offers', { feed, action }),
     picture(key) {
       if (!pictures.has(key)) {
-        const where = `/image/${key}`;
-        pictures.set(key, shelved(key)
-          .then((kept) => kept ?? inTurn(() => call('GET', where, undefined, true)).then((bytes) => { void shelve(key, bytes); return new Blob([bytes], { type: 'image/jpeg' }); }))
-          .then((blob) => URL.createObjectURL(blob))
-          .catch(() => { pictures.delete(key); return null; }));
+        pictures.set(key, new Promise((done) => {
+          asked.push({ key, done });
+          if (!flushing) flushing = setTimeout(flush, BATCH_WAIT);
+        }).then((bytes) => (bytes ? URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })) : (pictures.delete(key), null))));
       }
       return pictures.get(key);
     },

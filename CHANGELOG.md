@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 (2026-12-12)
+
+- Pictures come in one request when the server has them ready; the last news are kept in the plugin's storage.
+- Opening an article no longer fetches its page when the feed already gives the whole text; a YouTube video shows its picture and a Watch button.
+
 ## 2.3.0 (2026-12-12)
 
 - Faster display: the last news shown are kept in the browser and appear at once while the server answers, and the pictures already seen come from the browser's own cache (800 kept).

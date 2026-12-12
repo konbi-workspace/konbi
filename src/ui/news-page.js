@@ -31,6 +31,7 @@ export function NewsPage({ active = true, path = '' }) {
   const [adding, setAdding] = useState(false);
   const [late, setLate] = useState(0);       // looks again for pictures that were still being made
   const asked = useRef(0);
+  const answeredFor = useRef('');                    // the list the server has answered for
   const acting = useRef(0);                          // actions sent, not yet answered
   const [showRead, setShowRead] = useState(false);   // else only what is left to read
   const since = useRef(null);                        // this visit's start: what is read after stays listed
@@ -45,6 +46,7 @@ export function NewsPage({ active = true, path = '' }) {
       const [found, followed] = await Promise.all([client.news(tag, !showRead, since.current), view === 'sources' ? client.sources() : null]);
       if (mine !== asked.current) return;
       since.current ??= found.since ?? null;
+      answeredFor.current = `${tag}|${showRead}`;
       setData(found);
       if (followed) setSources(followed);
       setFailed(null);
@@ -57,7 +59,11 @@ export function NewsPage({ active = true, path = '' }) {
     if (!active) return;
     since.current = null; setLate(0);
     // What was shown last time is there at once; the server's answer replaces it.
-    if (view === 'news') { const kept = client.lastNews(tag, !showRead); if (kept) setData(kept); }
+    answeredFor.current = '';
+    if (view === 'news') {
+      const wanted = `${tag}|${showRead}`;
+      void client.lastNews(tag, !showRead).then((kept) => { if (kept && answeredFor.current !== wanted) setData(kept); });
+    }
     void load();
   }, [active, load]);
 
