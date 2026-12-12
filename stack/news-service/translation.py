@@ -1,7 +1,7 @@
 """Translation between English, French, German and Japanese by small local models (OPUS-MT, and
 FuguMT for Japanese, through CTranslate2): nothing of what is read leaves the server. A pair
 without a model of its own goes through English."""
-import os, re, threading
+import ctypes, gc, os, re, threading
 from collections import OrderedDict, deque
 
 LANGUAGES = ("en", "fr", "de", "ja")
@@ -50,6 +50,20 @@ class Models:
     """The converted models of a folder, one per direction (<folder>/en-fr), loaded as needed."""
     def __init__(self, folder):
         self.folder, self.loaded = folder, OrderedDict()
+        self.timer = None
+
+    def release(self):
+        """Let the models go (a call in progress keeps its own): they are loaded again when asked for."""
+        self.loaded.clear(); self.timer = None
+        gc.collect()
+        try: ctypes.CDLL("libc.so.6").malloc_trim(0)
+        except Exception: pass
+
+    def _idle(self):
+        if self.timer: self.timer.cancel()
+        self.timer = threading.Timer(int(os.environ.get("MODEL_IDLE", "90")), self.release)
+        self.timer.daemon = True
+        self.timer.start()
 
     def direct(self, source, target):
         return os.path.isfile(os.path.join(self.folder, f"{source}-{target}", "model.bin"))
@@ -72,6 +86,7 @@ class Models:
         model, read, write = self.loaded[pair]
         tokens = [read.encode(t, out_type=str)[:400] + ["</s>"] for t in texts]
         found = model.translate_batch(tokens, max_batch_size=BATCH, beam_size=2, max_decoding_length=512, repetition_penalty=1.1)
+        self._idle()
         return [write.decode(r.hypotheses[0]) for r in found]
 
 
