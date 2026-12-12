@@ -489,9 +489,11 @@ export async function proxy(request: NextRequest) {
 
   // konbi: TALK's meeting server, framed by the webmail's own pages only.
   const meet = meetOrigin();
+  // konbi: Feed plays a YouTube video in its own page (privacy-enhanced embed, loaded on a click).
+  const video = isSandboxPath ? ["https://www.youtube-nocookie.com"] : [];
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
-  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
+  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...video, ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);
