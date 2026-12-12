@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearMiniPlayer, miniPlayer, PLAYER_TIMEOUT_MS, setMiniPlayer } from '../plugin-sandbox/mini-player';
+import { clearMiniPlayer, miniPlayer, pauseMiniPlayer, PLAYER_TIMEOUT_MS, setMiniPlayer } from '../plugin-sandbox/mini-player';
 import { nextFrames, MAX_KEPT_PAGES, type PageFrame } from '../plugin-sandbox/kept-pages';
 import { barHeights } from '@/components/layout/mini-player';
 
@@ -14,6 +14,20 @@ describe('mini player', () => {
     vi.advanceTimersByTime(PLAYER_TIMEOUT_MS);
     expect(miniPlayer()).toBe(null);
     expect(() => setMiniPlayer('drive', { title: 1 })).toThrow();
+  });
+  it('asks the plugin to pause, once, after a click on the bars', () => {
+    const playing = { page: 'files', path: 'a.mp3', title: 'A', playing: true };
+    expect(setMiniPlayer('drive', playing)).toBeUndefined();
+    pauseMiniPlayer();
+    expect(setMiniPlayer('other', playing)).toBeUndefined();
+    setMiniPlayer('drive', playing);
+    pauseMiniPlayer();
+    expect(setMiniPlayer('drive', playing)).toBe('pause');
+    expect(setMiniPlayer('drive', playing)).toBeUndefined();
+    // Paused already: a click asks nothing of the song played next.
+    setMiniPlayer('drive', { ...playing, playing: false });
+    pauseMiniPlayer();
+    expect(setMiniPlayer('drive', playing)).toBeUndefined();
   });
   it('draws five bars, low without a level', () => {
     expect(barHeights([])).toEqual([3, 3, 3, 3, 3]);

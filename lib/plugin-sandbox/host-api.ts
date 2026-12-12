@@ -2233,7 +2233,7 @@ export async function dispatchApiCall(
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
-    case 'ui.setPlayer': setMiniPlayer(plugin.id, args[0]); return undefined;
+    case 'ui.setPlayer': return setMiniPlayer(plugin.id, args[0]);
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);

@@ -1,10 +1,10 @@
 // konbi: five small bars for what plays (lib/plugin-sandbox/mini-player.ts), in the
-// notification bell's place. A click goes to the player.
+// notification bell's place. A click pauses it and goes to the player.
 
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { miniPlayer, subscribeMiniPlayer, type MiniPlayerState } from "@/lib/plugin-sandbox/mini-player";
+import { miniPlayer, pauseMiniPlayer, subscribeMiniPlayer, type MiniPlayerState } from "@/lib/plugin-sandbox/mini-player";
 import { requestPageNavigation } from "@/lib/plugin-sandbox/page-navigation";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function MiniPlayer({ player, className }: { player: MiniPlayerState; cla
       type="button"
       data-testid="mini-player"
       data-playing={player.playing || undefined}
-      onClick={() => requestPageNavigation(player.pluginId, player.page, player.path)}
+      onClick={() => { pauseMiniPlayer(); requestPageNavigation(player.pluginId, player.page, player.path); }}
       title={label}
       aria-label={label}
       className={cn("flex items-center justify-center rounded-md transition-colors hover:bg-muted", player.playing ? "text-primary" : "text-muted-foreground", className)}
