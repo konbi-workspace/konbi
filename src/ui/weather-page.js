@@ -1,10 +1,10 @@
 // The Weather page: a city to type, what it is like there now, and the week.
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, EmptyState, Icon, Input, ListRow, Loading, Page, PageHeader } from '@plugin-host/ui';
+import { KEY, showOnCalendar } from '../lib/calendar.js';
 import { getApi } from '../lib/host.js';
 import { degrees, findCity, forecast } from '../lib/weather.js';
 
-const KEY = 'city';
 const muted = { fontSize: 12, color: 'var(--color-muted-foreground)' };
 
 export function WeatherPage() {
@@ -20,7 +20,11 @@ export function WeatherPage() {
 
   const load = useCallback(async (where) => {
     setProblem(null);
-    try { setWeather(await forecast(api, where)); } catch { setProblem('app.unreachable'); }
+    try {
+      const found = await forecast(api, where);
+      setWeather(found);
+      void showOnCalendar(api, where, found.days).catch(() => {});
+    } catch { setProblem('app.unreachable'); }
   }, [api]);
   useEffect(() => { if (city) void load(city); }, [city, load]);
 

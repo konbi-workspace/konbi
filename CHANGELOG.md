@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- The seven days show on the calendar: a sign and the temperatures under each day.
+
 ## 1.0.1
 
 - Fixed: the answer of the weather service was not read, so no city could be found.

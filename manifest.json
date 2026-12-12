@@ -1,13 +1,14 @@
 {
   "id": "weather",
   "name": "Weather",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "konbi",
-  "description": "Weather: a city's weather now and for the week, reached from the Home page.",
+  "description": "Weather: a city's weather now and for the week, reached from the Home page, and on the calendar's days.",
   "type": "ui-extension",
   "permissions": [
     "ui:app-page",
-    "http:fetch"
+    "http:fetch",
+    "ui:calendar-action"
   ],
   "httpOrigins": [
     "https://api.open-meteo.com",
