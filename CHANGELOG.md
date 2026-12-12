@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (2026-12-12)
+
+- The menu does not list an empty category (the open one stays).
+
 ## 2.2.0 (2026-12-12)
 
 - Explore and Podcasts are removed from Feed (menu, pages, texts). The news and the sources stay.

@@ -78,7 +78,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
         onChange: (e) => setNaming(e.target.value), onKeyDown: (e) => { if (e.key === 'Escape') setNaming(null); },
       }),
       h('p', { style: { ...muted, margin: '6px 0 0' } }, t('tags.privacy'))),
-    folded ? null : tags.map((x) => h(NavRow, {
+    folded ? null : tags.filter((x) => x.count > 0 || x.name === tag).map((x) => h(NavRow, {
       key: x.name, icon: 'folder', color: tint('--color-warning'), label: x.name, count: x.count,
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
