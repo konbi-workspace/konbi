@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 (2026-12-12)
+
+- A widget on the webmail's Home page: the unread notifications.
+
 ## 0.18.3 (2026-12-12)
 
 - Memos: the right column takes the focus on load and when it comes into view, so that the / key always reaches the search.
