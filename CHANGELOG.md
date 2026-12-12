@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 (2026-12-12)
+
+- Meetings are called Calls (tab, page, texts in French and German), with a telephone handset icon.
+
 ## 0.15.2 (2026-12-12)
 
 - Chat's list of rooms, Meetings and Memos: the menu column is 256 px wide, as Drive's (it was 340).

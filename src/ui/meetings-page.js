@@ -44,10 +44,10 @@ export function MeetingsPage() {
   // A room's meeting goes back to the same room: the server knows it by its full name.
   const again = (m) => open({ name: m.room }, m.title);
 
-  const column = h('nav', { 'aria-label': tr('Meetings'), style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
+  const column = h('nav', { 'aria-label': tr('Calls'), style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 60, flex: 'none', padding: '0 8px' } }, h(ChatTabs, { on: 'meetings' })),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
-      h(Action, { icon: 'video', label: tr('New meeting'), hint: tr('Start now'), onClick: () => open({}, tr('Meeting')) }),
+      h(Action, { icon: 'phone', label: tr('New call'), hint: tr('Start now'), onClick: () => open({}, tr('Meeting')) }),
       h(Action, { icon: 'link', label: tr('Create a meeting link'), hint: tr('To send by mail or message'), onClick: create }),
       made ? h('div', { 'data-testid': 'meeting-link', style: { margin: '0 12px 8px', padding: 10, borderRadius: 8, background: mix('--color-muted', 70), fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 } },
         h('span', { style: { flex: 1, minWidth: 0, overflowWrap: 'anywhere', userSelect: 'all' } }, made),
@@ -55,18 +55,18 @@ export function MeetingsPage() {
       h('form', { onSubmit: join, style: { display: 'flex', gap: 8, padding: '6px 12px 10px' } },
         h('div', { style: { flex: 1, minWidth: 0 } }, h(Input, { value: typed, onChange: (e) => setTyped(e.target.value), placeholder: tr('A link or a name'), 'aria-label': tr('A link or a name') })),
         h(Button, { type: 'submit', variant: 'outline', disabled: !typed.trim() }, tr('Join'))),
-      h('div', { style: { padding: '10px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } }, tr('Recent meetings')),
+      h('div', { style: { padding: '10px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } }, tr('Recent calls')),
       list === null ? h(Loading, { label: tr('Loading') })
-        : !list || !list.length ? h('p', { style: { padding: '4px 16px', margin: 0, color: muted, fontSize: 13 } }, list ? tr('Your meetings will be listed here.') : tr('The list couldn’t be read.'))
+        : !list || !list.length ? h('p', { style: { padding: '4px 16px', margin: 0, color: muted, fontSize: 13 } }, list ? tr('Your calls will be listed here.') : tr('The list couldn’t be read.'))
           : list.map((m) => h('div', { key: m.room, 'data-meeting': m.room, style: { display: 'flex', alignItems: 'center', gap: 12, padding: '0 12px', height: 66 } },
-            h(RoomFace, { id: m.room, icon: 'video' }),
+            h(RoomFace, { id: m.room, icon: 'phone' }),
             h('span', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { ...clip, fontWeight: 500, fontSize: 15 } }, m.title), h('div', { style: { fontSize: 12.5, color: muted } }, when(m.at))),
             h(ToolbarButton, { icon: 'copy', label: tr('Copy link'), compact: true, onClick: () => copy(m.invite) }),
-            h(ToolbarButton, { icon: 'video', label: tr('Join {0}', m.title), compact: true, onClick: () => again(m) }),
+            h(ToolbarButton, { icon: 'phone', label: tr('Join {0}', m.title), compact: true, onClick: () => again(m) }),
             h(ToolbarButton, { icon: 'trash', label: tr('Remove from the list'), compact: true, onClick: () => forgetMeeting(getApi(), m.room).then(setList).catch(() => getApi().toast.error(tr('It couldn’t be removed.'))) })))));
 
   return h('div', { 'data-testid': 'meetings', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     column,
     narrow ? null : h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: mix('--color-muted', 45) } },
-      h(EmptyState, { icon: 'video', title: tr('Video meetings'), description: tr('Guests only need the link; they wait until one of you is there.') })));
+      h(EmptyState, { icon: 'phone', title: tr('Video calls'), description: tr('Guests only need the link; they wait until one of you is there.') })));
 }
