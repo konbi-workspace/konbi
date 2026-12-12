@@ -18,7 +18,7 @@ export const degrees = (value) => (Number.isFinite(value) ? `${Math.round(value)
 async function json(api, url, params) {
   const res = await api.http.fetch(`${url}?${new URLSearchParams(params)}`);
   if (!res.ok) throw new Error(`weather: ${res.status}`);
-  return JSON.parse(res.text);
+  return JSON.parse(res.bodyText);
 }
 
 export async function findCity(api, name, language) {

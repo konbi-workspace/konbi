@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { degrees, findCity, forecast, sky } from '../src/lib/weather.js';
 
-const api = (body) => ({ http: { fetch: async () => ({ ok: true, text: JSON.stringify(body) }) } });
+const api = (body) => ({ http: { fetch: async () => ({ ok: true, bodyText: JSON.stringify(body) }) } });
 
 describe('weather', () => {
   it('names the sky', () => {

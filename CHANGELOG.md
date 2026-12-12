@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed: the answer of the weather service was not read, so no city could be found.
+
 ## 1.0.0
 
 - First version.
