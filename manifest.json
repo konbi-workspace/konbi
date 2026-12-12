@@ -1,7 +1,7 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "author": "konbi",
   "description": "TALK in the webmail: team chat (Chatto), meetings (Jitsi) and memos (Memos).",
   "type": "ui-extension",

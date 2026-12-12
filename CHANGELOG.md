@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.1 (2026-12-12)
+
+- Chat and Memos: the menu has the sidebar colour of the other apps, and a line under its header (56 px, as Drive and Feed).
+
 ## 0.15.0 (2026-12-12)
 
 - Memos: a coloured icon for each view, and a header with the view's name, as in the other apps.
