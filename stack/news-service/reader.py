@@ -838,8 +838,8 @@ class Reader:
         if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
         whole = article.length(found) >= WHOLE
         film = video_of(url)
-        if film:                                   # a video: its picture, and a way to play it
-            found = [{"type": "img", "src": f"https://i.ytimg.com/vi/{film}/hqdefault.jpg"}, *[b for b in found if b["type"] != "img"]]
+        if film:                                   # a video: played in the article
+            found = [b for b in found if b["type"] != "img"]       # the player is there: no picture of the video as well
             whole = True
         found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
         said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
