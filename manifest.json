@@ -1,0 +1,62 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "version": "1.0.0",
+  "author": "konbi",
+  "description": "Weather: a city's weather now and for the week, reached from the Home page.",
+  "type": "ui-extension",
+  "permissions": [
+    "ui:app-page",
+    "http:fetch"
+  ],
+  "httpOrigins": [
+    "https://api.open-meteo.com",
+    "https://geocoding-api.open-meteo.com"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.21.2",
+  "locales": {
+    "en": {
+      "page.title": "Weather",
+      "search.label": "City",
+      "search.button": "Search",
+      "search.none": "No city by that name.",
+      "app.loading": "Loading…",
+      "app.unreachable": "The weather service can't be reached. Try again in a moment.",
+      "empty.title": "Where?",
+      "empty.text": "Type a city to see its weather.",
+      "now.feels": "Feels like {value}",
+      "now.wind": "Wind {value} km/h",
+      "days.title": "Next 7 days",
+      "source": "Weather data by Open-Meteo.com. The city you search and your address are sent to that service.",
+      "sky.clear": "Clear",
+      "sky.cloudy": "Cloudy",
+      "sky.fog": "Fog",
+      "sky.drizzle": "Drizzle",
+      "sky.rain": "Rain",
+      "sky.snow": "Snow",
+      "sky.storm": "Thunderstorm"
+    },
+    "fr": {
+      "page.title": "Météo",
+      "search.label": "Ville",
+      "search.button": "Chercher",
+      "search.none": "Aucune ville de ce nom.",
+      "app.loading": "Chargement…",
+      "app.unreachable": "Le service météo est injoignable. Réessayez dans un instant.",
+      "empty.title": "Où ça ?",
+      "empty.text": "Tapez une ville pour voir son temps.",
+      "now.feels": "Ressenti {value}",
+      "now.wind": "Vent {value} km/h",
+      "days.title": "Les 7 prochains jours",
+      "source": "Données météo : Open-Meteo.com. La ville cherchée et votre adresse sont envoyées à ce service.",
+      "sky.clear": "Dégagé",
+      "sky.cloudy": "Nuageux",
+      "sky.fog": "Brouillard",
+      "sky.drizzle": "Bruine",
+      "sky.rain": "Pluie",
+      "sky.snow": "Neige",
+      "sky.storm": "Orage"
+    }
+  }
+}
