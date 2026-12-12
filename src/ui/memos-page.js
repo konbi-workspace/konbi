@@ -251,7 +251,7 @@ export function MemosPage() {
   const row = (key, icon, label, active, onClick, extra) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
     style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '8px 16px', background: active ? mix('--color-muted', 100) : 'transparent', fontWeight: active ? 600 : 400 } },
   h('span', { style: { display: 'flex', color: TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
-  const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full' });
+  const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full', shortcut: '/' });
 
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 16px', borderBottom: line } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Memos'))),

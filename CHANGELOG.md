@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2 (2026-12-12)
+
+- Memos search shows the / key cap.
+
 ## 0.18.1 (2026-12-12)
 
 - Memos: the search box is not bold any more, and works as Mail's: / or Ctrl+E goes to it, Escape clears it and leaves.
