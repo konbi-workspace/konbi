@@ -320,6 +320,7 @@ export function NavigationRail({
   // A phone's bar has no bottom of its own: everything scrolls together there.
   const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu');
   const visibleSidebarApps = resolvedSidebarApps;
+  const behindPlus = (page: { pluginId: string }) => page.pluginId === 'news' || page.pluginId === 'chat';
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
@@ -359,6 +360,8 @@ export function NavigationRail({
   const appMenus = useAccountMenus();
   const appPresence = appMenus.find((menu) => menu.presence)?.presence;
   const appMenu = useContextMenu<null>();
+  // konbi: on a phone, Feed, Chat, Memos and Settings are behind a + at the end of the bar.
+  const moreMenu = useContextMenu<null>();
   const logoutMenuOpen = logoutMenu.contextMenu.isOpen;
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
@@ -428,7 +431,10 @@ export function NavigationRail({
     // Settings stays outside the part that scrolls: plugin pages and apps fill
     // the bar, and the last entry must not end up off screen with nothing to
     // say there is more. Sized by item count so all entries are equally wide.
-    const scrollingCount = visibleItems.length + pluginPages.length
+    const barPages = pluginPages.filter((page) => !behindPlus(page));
+    const plusPages = pluginPages.filter(behindPlus);
+    const plusActive = isSettingsActive || plusPages.some((page) => !activeAppId && isPluginPageActive(pathname, page));
+    const scrollingCount = visibleItems.length + barPages.length
       + visibleSidebarApps.filter((app) => app.showOnMobile).length
       + (isStalwartAdmin || adminActive ? 1 : 0);
     const itemWidth = tabBarItemWidth(tabBarWidth, scrollingCount);
@@ -497,7 +503,7 @@ export function NavigationRail({
         })}
 
         {/* Plugin pages, after the built-in apps */}
-        {pluginPages.map((page) => {
+        {barPages.map((page) => {
           const isActive = !activeAppId && isPluginPageActive(pathname, page);
           const PageIcon = iconForName(page.icon) ?? Puzzle;
           return (
@@ -617,29 +623,44 @@ export function NavigationRail({
 
         </div>
 
-        {/* Settings */}
-        <Link
-          prefetch={prefetchLinks}
-          href="/settings"
-          onClick={handleNavClick('settings')}
+        {/* konbi: Feed, Chat, Memos and Settings behind a + (the bar keeps the room for the main apps) */}
+        <button
+          type="button"
           data-tour="nav-settings"
+          data-rail-plus=""
+          onClick={(e) => (moreMenu.contextMenu.isOpen ? moreMenu.closeContextMenu() : moreMenu.openContextMenuFrom(e.currentTarget, null, "end"))}
+          aria-haspopup="menu"
+          aria-expanded={moreMenu.contextMenu.isOpen}
+          aria-label={t("more_apps")}
           className={cn(
             "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]",
             "transition-colors duration-150",
-            isSettingsActive
-              ? "text-primary"
-              : "text-muted-foreground hover:text-foreground"
+            plusActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
           )}
-          aria-current={isSettingsActive ? "page" : undefined}
         >
           <div className="relative">
-            <Settings className="w-5 h-5" />
-            {isSettingsActive && (
+            <Plus className="w-5 h-5" />
+            {plusActive && (
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
             )}
           </div>
-          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("settings")}</span>
-        </Link>
+          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("more_apps")}</span>
+        </button>
+        <ContextMenu ref={moreMenu.menuRef} isOpen={moreMenu.contextMenu.isOpen} position={moreMenu.contextMenu.position} onClose={moreMenu.closeContextMenu} label={t("more_apps")}>
+          {plusPages.map((page) => (
+            <ContextMenuItem
+              key={`${page.pluginId}:${page.id}`}
+              icon={iconForName(page.icon) ?? Puzzle}
+              label={page.title}
+              onClick={() => { moreMenu.closeContextMenu(); if (activeAppId) onCloseInlineApp?.(); router.push(pluginPageHref(page) as never); }}
+            />
+          ))}
+          <ContextMenuItem
+            icon={Settings}
+            label={t("settings")}
+            onClick={() => { moreMenu.closeContextMenu(); router.push("/settings" as never); }}
+          />
+        </ContextMenu>
       </nav>
     );
   }

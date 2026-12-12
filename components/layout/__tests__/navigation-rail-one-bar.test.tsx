@@ -41,10 +41,12 @@ describe('one bar', () => {
     expect(container.querySelector('[data-tour="nav-settings"]')?.getAttribute('href')).toBe('/settings');
   });
 
-  it('has every app on a phone too', () => {
+  it('has the apps on a phone too, Feed and Settings behind the +', () => {
     const { container } = render(<NavigationRail orientation="horizontal" />);
     add('vault', 'secu'); add('news', 'news');
-    expect(links(container)).toEqual(['vault/vault', 'news/news']);
-    expect(container.querySelector('[data-tour="nav-settings"]')).not.toBeNull();
+    expect(links(container)).toEqual(['vault/vault']);
+    const plus = container.querySelector('[data-rail-plus]') as HTMLElement;
+    expect(plus).not.toBeNull();
+    expect(container.querySelector('[data-tour="nav-settings"]')).toBe(plus);
   });
 });

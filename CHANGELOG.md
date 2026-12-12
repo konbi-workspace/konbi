@@ -1,5 +1,10 @@
 # Changelog
 
+## konbi54
+
+- A phone's bar: Feed, Chat, Memos and Settings are behind a + at its end (a menu above the bar), so the bar keeps the room for the main apps.
+- The + that adds other apps is gone from the rail and the top bar (the policy `sidebarAppsEnabled` is off: scripts/install-plugins.py sets it).
+
 ## konbi53
 
 - Contacts: the counts in the menu line up on the right (the row's menu button no longer sits beside them).
