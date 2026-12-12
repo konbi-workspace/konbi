@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.71.1 (2026-12-12)
+
+- The widget on the webmail's Home page is removed.
+
 ## 0.71.0 (2026-12-12)
 
 - A widget on the webmail's Home page: what changed last at the top of the Drive.

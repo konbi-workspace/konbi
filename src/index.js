@@ -17,7 +17,6 @@ import { PluginDialog } from './ui/dialog.js';
 import { NetworkSettings } from './ui/network-settings.js';
 import { FilesPage } from './ui/files-page.js';
 import { PAGE_ID, SECTIONS, openRoute } from './lib/routes.js';
-import { showHome } from './lib/home.js';
 import { withCredits } from './ui/credits.js';
 
 export async function activate(api) {
@@ -25,7 +24,6 @@ export async function activate(api) {
   const t = api.i18n.t;
   await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud', keepAlive: true }]);
   await refreshCommands(api);
-  void showHome(api).catch(() => {});
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('composer-options-menu', [{ id: 'request-files', label: t('actions.requestFiles'), icon: 'cloud-upload' }]);
   await api.ui.setActions('attachment-menu', [{ id: 'save-attachment', label: t('actions.saveAttachment'), icon: 'cloud-upload' }]);
@@ -113,7 +111,6 @@ export async function offerLargeUpload(api, payload) {
 
 // The host calls hooks with the payload only; the api comes from activate().
 export const hooks = {
-  onHomeShown: () => { const api = getApi(); return api ? showHome(api).catch(() => {}) : undefined; },
   onAction: (payload) => { const api = getApi(); return api ? onAction(api, payload) : undefined; },
   onBeforeBlobUpload: (payload) => { const api = getApi(); return api ? offerLargeUpload(api, payload) : undefined; },
 };
