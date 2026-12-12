@@ -152,6 +152,9 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare }) {
 
 const VIEWS = () => [['all', 'notes', tr('All memos')], ['mine', 'user', tr('Mine')], ['team', 'users', tr('From the team')], ['todo', 'checklist', tr('To do')], ['archived', 'archive', tr('Archived')]];
 
+// Each view's icon has its own colour, from the theme's tokens.
+const TINT = { notes: 'var(--color-primary)', user: 'var(--color-info, var(--color-primary))', users: 'var(--color-success)', checklist: 'var(--color-warning)', archive: muted, hash: 'var(--color-primary)' };
+
 export function MemosPage() {
   const narrow = useWidth() < NARROW;
   const memos = useMemo(() => memosApi(getApi()), []);
@@ -218,7 +221,7 @@ export function MemosPage() {
   const pick = (id) => { setView(id); setTag(''); };
   const row = (key, icon, label, active, onClick, extra) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
     style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '8px 16px', background: active ? mix('--color-muted', 100) : 'transparent', fontWeight: active ? 600 : 400 } },
-  h(Icon, { name: icon, size: 'sm' }), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
+  h('span', { style: { display: 'flex', color: TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
   const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full' });
 
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 260px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0 } },
@@ -237,7 +240,10 @@ export function MemosPage() {
     h(MessageStyles),
     h('style', null, CSS),
     column,
-    h('div', { className: 'chat-wall', style: { flex: 1, minWidth: 0, overflowY: 'auto' } },
+    h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
+    h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
+      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2])),
+    h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,
         view === 'archived' ? null : h(Editor, { label: tr('New memo'), onSave: create }),
@@ -245,6 +251,6 @@ export function MemosPage() {
           : list === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('The memos couldn’t be read.'), actions: h(Button, { icon: 'refresh', onClick: () => read() }, tr('Retry')) })
             : !list.length ? h(EmptyState, { icon: 'notes', title: search || tag || view !== 'all' ? tr('Nothing here.') : tr('No memos yet'), compact: true })
               : list.map((m) => h(Memo, { key: m.name, memos, memo: m, mine: m.creator === me?.name, who, onChange: changed, onGone: gone, onTag: (t) => { setView('all'); setTag(t); }, onShare: server && services ? (memo, anchor) => setShare({ memo, anchor }) : undefined })),
-        list && more ? h(Button, { variant: 'outline', onClick: () => read(more) }, tr('Show more')) : null)),
+        list && more ? h(Button, { variant: 'outline', onClick: () => read(more) }, tr('Show more')) : null))),
     share ? h(Popup, { anchor: share.anchor, label: tr('Send to a conversation'), onClose: () => setShare(null), items: rooms() }) : null);
 }

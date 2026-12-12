@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 (2026-12-12)
+
+- Memos: a coloured icon for each view, and a header with the view's name, as in the other apps.
+
 ## 0.14.0 (2026-12-11)
 
 - The song heard in Drive can be one's status (a button under Drive's player). The status of before comes back when it stops.
