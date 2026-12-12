@@ -196,6 +196,16 @@ describe('the client', () => {
     expect(await Promise.all(all)).toEqual(Array(10).fill(null));
   });
 
+  it('keeps the last news to show them at once next time', async () => {
+    const { api } = fake({ 'GET /news': [200, news] });
+    localStorage.clear();
+    const client = newsClient(api);
+    expect(client.lastNews(null, true)).toBe(null);
+    await client.news(null, true, 1);
+    expect(client.lastNews(null, true)).toEqual(news);
+    expect(client.lastNews('Lyon', true)).toBe(null);          // each list has its own
+  });
+
   it('writes the query and reports refusals', async () => {
     const { api, calls } = fake({ 'DELETE /tags': [409, { error: 'last tag' }], 'GET /news': [200, news] });
     const client = newsClient(api);

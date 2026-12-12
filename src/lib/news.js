@@ -13,6 +13,13 @@ export class NewsError extends Error {
   }
 }
 
+// What was last shown is kept in the browser, so that the page has something to show at once
+// while the server answers (and the pictures too, in the browser's cache).
+const STORE = 'konbi-feed:news:';
+const SHELF = 'konbi-feed-pictures';
+const SHELF_MAX = 800;
+const place = (api, tag, unread) => `${STORE}${api.i18n.locale || ''}:${tag ?? ''}:${unread ? 1 : 0}`;
+
 export function newsClient(api) {
   let origin = null;
   const pictures = new Map();          // key → promise of a blob: URL
@@ -26,6 +33,20 @@ export function newsClient(api) {
     }
   };
   const inTurn = (work) => new Promise((done, failed) => { waiting.push({ work, done, failed }); next(); });
+
+  // A picture already seen comes from the browser's own cache (the server's pictures never change under their key).
+  const shelfRequest = (key) => new Request(`${location.origin}/__feed-picture/${key}`);
+  async function shelved(key) {
+    try { const hit = await (await caches.open(SHELF)).match(shelfRequest(key)); return hit ? await hit.blob() : null; } catch { return null; }
+  }
+  async function shelve(key, bytes) {
+    try {
+      const shelf = await caches.open(SHELF);
+      await shelf.put(shelfRequest(key), new Response(bytes, { headers: { 'content-type': 'image/jpeg' } }));
+      const kept = await shelf.keys();
+      for (const old of kept.slice(0, Math.max(0, kept.length - SHELF_MAX))) await shelf.delete(old);
+    } catch { /* no cache here */ }
+  }
 
   async function call(method, path, body, binary = false, headers = {}, whole = false) {
     if (!origin) {
@@ -53,7 +74,15 @@ export function newsClient(api) {
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
   return {
-    news: (tag, unread, since) => call('GET', `/news?${query({ tag, unread: unread ? '1' : null, since: unread ? since : null, ui: api.i18n.locale })}`),
+    /** The last answer for this list, or null: shown while the next one comes. */
+    lastNews(tag, unread) {
+      try { return JSON.parse(localStorage.getItem(place(api, tag, unread)) || 'null'); } catch { return null; }
+    },
+    async news(tag, unread, since) {
+      const found = await call('GET', `/news?${query({ tag, unread: unread ? '1' : null, since: unread ? since : null, ui: api.i18n.locale })}`);
+      try { localStorage.setItem(place(api, tag, unread), JSON.stringify(found)); } catch { /* full or private: no cache */ }
+      return found;
+    },
     setLanguage: (choice) => call('POST', '/language', { choice, ui: api.i18n.locale }),
     mark: (urls, read) => call('POST', '/read', { urls, read }),
     markAll: (tag) => call('POST', '/read', { all: true, tag }),
@@ -72,8 +101,9 @@ export function newsClient(api) {
     picture(key) {
       if (!pictures.has(key)) {
         const where = `/image/${key}`;
-        pictures.set(key, inTurn(() => call('GET', where, undefined, true))
-          .then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })))
+        pictures.set(key, shelved(key)
+          .then((kept) => kept ?? inTurn(() => call('GET', where, undefined, true)).then((bytes) => { void shelve(key, bytes); return new Blob([bytes], { type: 'image/jpeg' }); }))
+          .then((blob) => URL.createObjectURL(blob))
           .catch(() => { pictures.delete(key); return null; }));
       }
       return pictures.get(key);

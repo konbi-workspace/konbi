@@ -53,7 +53,13 @@ export function NewsPage({ active = true, path = '' }) {
     }
   }, [client, view, tag, showRead]);
 
-  useEffect(() => { if (active) { since.current = null; setLate(0); void load(); } }, [active, load]);
+  useEffect(() => {
+    if (!active) return;
+    since.current = null; setLate(0);
+    // What was shown last time is there at once; the server's answer replaces it.
+    if (view === 'news') { const kept = client.lastNews(tag, !showRead); if (kept) setData(kept); }
+    void load();
+  }, [active, load]);
 
   const shown = view === 'sources' ? sources : data;
   const working = Boolean(shown) && (shown.busy || shown.ready === false);
