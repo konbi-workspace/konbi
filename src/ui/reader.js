@@ -40,6 +40,48 @@ function Body({ api, client, blocks }) {
   return out.map((x) => (x.items ? h('ul', { key: x.key, style: { margin: '12px 0', paddingInlineStart: 22, listStyle: 'disc' } }, x.items) : x));
 }
 
+// A video plays here, from YouTube's privacy-enhanced player, only once asked for.
+// An episode: fetched in pieces (the webmail's proxy has no stream), then played with the browser's controls.
+const PIECE = 8 * 1024 * 1024;
+function Episode({ api, client, id }) {
+  const t = api.i18n.t;
+  const [state, setState] = useState({ phase: 'idle' });
+  useEffect(() => { setState({ phase: 'idle' }); }, [id]);
+  useEffect(() => () => { if (state.url) URL.revokeObjectURL(state.url); }, [state.url]);
+  const start = async () => {
+    setState({ phase: 'loading', percent: 0 });
+    try {
+      const chunks = [];
+      let from = 0, total = Infinity, type = 'audio/mpeg';
+      while (from < total) {
+        const got = await client.audio(id, from, from + PIECE - 1);
+        if (!got.bytes.byteLength) throw new Error('empty');
+        total = got.total; type = got.type; chunks.push(got.bytes); from += got.bytes.byteLength;
+        setState({ phase: 'loading', percent: Math.round((from / total) * 100) });
+      }
+      setState({ phase: 'ready', url: URL.createObjectURL(new Blob(chunks, { type })) });
+    } catch { setState({ phase: 'failed' }); }
+  };
+  return h('div', { style: { marginBottom: 12 } },
+    state.phase === 'ready'
+      ? h('audio', { 'data-testid': 'episode', src: state.url, controls: true, autoPlay: true, style: { width: '100%' } })
+      : h(Button, { variant: 'primary', size: 'sm', icon: 'player-play', 'data-testid': 'listen', disabled: state.phase === 'loading', onClick: () => void start() },
+        state.phase === 'loading' ? `${t('pane.loading')} ${state.percent}%` : state.phase === 'failed' ? t('app.failed') : t('pane.listen')));
+}
+
+function Video({ api, id }) {
+  const t = api.i18n.t;
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => setPlaying(false), [id]);
+  return h('div', { style: { marginBottom: 12 } },
+    playing
+      ? h('iframe', { 'data-testid': 'player', title: t('pane.watch'), src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, allow: 'autoplay; fullscreen; picture-in-picture', allowFullScreen: true,
+        style: { width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: 8, background: '#000' } })
+      : h('div', { style: { display: 'flex', gap: 8 } },
+        h(Button, { variant: 'primary', size: 'sm', icon: 'play', 'data-testid': 'watch', onClick: () => setPlaying(true) }, t('pane.watch')),
+        h(Button, { variant: 'secondary', size: 'sm', icon: 'external-link', onClick: () => open(api, `https://www.youtube.com/watch?v=${id}`) }, t('pane.youtube'))));
+}
+
 export function ArticlePane({ api, client, url, language, locale, single, onClose, read, onToggle }) {
   const t = api.i18n.t;
   const [found, setFound] = useState({});
@@ -78,7 +120,8 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
               h('span', null, t(article.original ? `language.in.${article.from}` : `language.from.${article.from}`)),
               h(Button, { variant: 'secondary', size: 'sm', onClick: () => { setOriginal(article.original ? null : url); setWanted(article.original ? url : null); } }, t(article.original ? 'language.translate' : 'language.seeOriginal'))) : null,
             article.whole ? null : h(Alert, { tone: 'info' }, t('pane.summary')),
-            article.video ? h('div', { style: { marginBottom: 12 } }, h(Button, { variant: 'primary', size: 'sm', icon: 'external-link', 'data-testid': 'watch', onClick: () => open(api, `https://www.youtube.com/watch?v=${article.video}`) }, t('pane.watch'))) : null,
+            article.video ? h(Video, { api, id: article.video }) : null,
+            article.audio ? h(Episode, { api, client, id: article.audio }) : null,
             h(Body, { api, client, blocks: article.blocks }),
             article.whole ? null : h('div', null, site))),
   ];

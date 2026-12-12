@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.5.0 (2026-12-12)
+
+- A podcast episode in the news has a Listen button: the sound is fetched in pieces and played in the article.
+
+## 2.4.1 (2026-12-12)
+
+- A YouTube video plays in the article (privacy-enhanced player, loaded on a click), with a link to YouTube.
+
 ## 2.4.0 (2026-12-12)
 
 - Pictures come in one request when the server has them ready; the last news are kept in the plugin's storage.

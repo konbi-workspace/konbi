@@ -99,6 +99,13 @@ export function newsClient(api) {
     exportSources: () => call('GET', '/opml'),
     importSources: (opml) => call('POST', '/opml', { opml }),
     sources: () => call('GET', '/sources'),
+    /** A piece of an episode's sound: { bytes, total, type }. */
+    async audio(entry, from, to) {
+      const res = await call('GET', `/news/audio?${query({ entry })}`, undefined, true, { Range: `bytes=${from}-${to}` }, true);
+      const header = (name) => Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
+      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
+      return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || bytes.byteLength, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
+    },
     article: (url, original, translate) => call('GET', `/article?${query({ url, original: original ? '1' : null, translate: translate ? '1' : null })}`),
     addTag: (name) => call('POST', '/tags', { name }),
     removeTag: (name) => call('DELETE', `/tags?${query({ name })}`),
