@@ -3,11 +3,12 @@
 import { workspaceOf } from "@/lib/workspaces";
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Mail, CalendarEvent, ListTodo, Users, Folder, Settings, Keyboard, Plus, Shield, LogOut, Check, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
+import { Mail, CalendarEvent, ListTodo, Users, Folder, Settings, Keyboard, Plus, Shield, LogOut, Check, Search, Puzzle, Accessibility, PenSquare, LayoutGrid } from "@/components/icons";
 import { openAccessibilityPanel } from "@/components/accessibility/accessibility-quick-panel";
 import { AccountSwitcher } from "./account-switcher";
 import { ACCOUNT_DOT, AccountMenuEntries, useAccountMenus } from "./account-menu-entries";
 import { iconForName } from "@/components/icons";
+import { homeLayoutOf, phoneApps } from "@/lib/home/layout";
 import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { useConfig } from "@/hooks/use-config";
 import { useThemeStore } from "@/stores/theme-store";
@@ -45,7 +46,7 @@ import { savePendingMailto } from "@/lib/protocol-handlers/session";
 import { appBadgeMark, useSidebarAppFramesStore } from "@/stores/sidebar-app-frames-store";
 
 /** The built-in apps and Settings, as the rail and its host name them. */
-export type RailItemId = 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings';
+export type RailItemId = 'home' | 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings';
 
 interface NavItem {
   id: string;
@@ -301,6 +302,11 @@ export function NavigationRail({
     savePendingMailto({ to: [], cc: [], bcc: [], subject: "", body: "", inApp: true });
     router.push("/");
   }, [onCompose, router]);
+  // konbi: what the person keeps in the bar (Settings > Appearance); the rest is on Home.
+  const storedHome = useSettingsStore((s) => s.homeLayout);
+  const home = homeLayoutOf(storedHome);
+  const pageKey = (page: { pluginId: string; id: string }) => `${page.pluginId}/${page.id}`;
+  const shownHere = (id: string) => orientation === "horizontal" || !home.hidden.includes(id);
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled('sidebarAppsEnabled'));
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled('filesEnabled'));
   const contactsEnabled = usePolicyStore((s) => s.isFeatureEnabled('contactsEnabled'));
@@ -316,11 +322,10 @@ export function NavigationRail({
   // Pages plugins added (api.ui.setPages); listed after the built-in apps.
   const allPluginPages = usePluginPages();
   // konbi: one bar for every app. Vault (a page on SECU) sits at the bottom, by Settings.
-  const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu');
+  const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu' && shownHere(pageKey(p)));
   // A phone's bar has no bottom of its own: everything scrolls together there.
-  const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu');
+  const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu' && shownHere(pageKey(p)));
   const visibleSidebarApps = resolvedSidebarApps;
-  const behindPlus = (page: { pluginId: string; id: string }) => page.pluginId === 'vault' || (page.pluginId === 'chat' && page.id !== 'chat');
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
@@ -360,14 +365,13 @@ export function NavigationRail({
   const appMenus = useAccountMenus();
   const appPresence = appMenus.find((menu) => menu.presence)?.presence;
   const appMenu = useContextMenu<null>();
-  // konbi: on a phone, Contacts, Vault, Meetings, Memos and Settings are behind a + at the end of the bar.
-  const moreMenu = useContextMenu<null>();
   const logoutMenuOpen = logoutMenu.contextMenu.isOpen;
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
 
 
   const navItems: NavItem[] = [
+    { id: "home", icon: LayoutGrid, labelKey: "home", href: "/home", hidden: !!onNavigate },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
     { id: "calendar", icon: CalendarEvent, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
     { id: "tasks", icon: ListTodo, labelKey: "tasks", href: "/tasks", hidden: tasksAppHidden },
@@ -381,7 +385,8 @@ export function NavigationRail({
     ? activeItemId === 'settings'
     : !activeAppId && pathname.startsWith("/settings");
 
-  const visibleItems = navItems.filter((item) => !item.hidden);
+  // konbi: the computer's rail leaves out what the person hid; it stays on Home.
+  const visibleItems = navItems.filter((item) => !item.hidden && shownHere(item.id));
 
   // Leave the next page load's skeleton a note of what this rail shows
   // (lib/boot-skeleton/hints.ts). Only once a session is up: before that the
@@ -431,12 +436,18 @@ export function NavigationRail({
     // Settings stays outside the part that scrolls: plugin pages and apps fill
     // the bar, and the last entry must not end up off screen with nothing to
     // say there is more. Sized by item count so all entries are equally wide.
-    const barPages = pluginPages.filter((page) => !behindPlus(page));
-    const plusPages = pluginPages.filter(behindPlus);
-    const barItems = visibleItems.filter((item) => item.id !== "contacts");
-    const plusItems = visibleItems.filter((item) => item.id === "contacts");
-    const plusActive = isSettingsActive || plusItems.some((item) => getIsActive(item.href, item.id))
-      || plusPages.some((page) => !activeAppId && isPluginPageActive(pathname, page));
+    const appIds = [
+      ...visibleItems.filter((item) => item.id !== "mail" && item.id !== "home").map((item) => item.id),
+      ...pluginPages.map(pageKey),
+    ];
+    const inBar = phoneApps(home, appIds);
+    const barItems = visibleItems.filter((item) => item.id === "mail" || inBar.includes(item.id));
+    const barPages = pluginPages.filter((page) => inBar.includes(pageKey(page)));
+    // Mail first, then the chosen apps in the person's order.
+    const rank = (key: unknown) => key === "mail" ? -1 : inBar.indexOf(String(key).replace(/^plugin-page:([^:]+):/, "$1/"));
+    const elsewhere = isSettingsActive || pathname.startsWith("/home")
+      || visibleItems.some((item) => !barItems.includes(item) && item.id !== "home" && getIsActive(item.href, item.id))
+      || pluginPages.some((page) => !barPages.includes(page) && !activeAppId && isPluginPageActive(pathname, page));
     const scrollingCount = barItems.length + barPages.length
       + visibleSidebarApps.filter((app) => app.showOnMobile).length
       + (isStalwartAdmin || adminActive ? 1 : 0);
@@ -464,7 +475,7 @@ export function NavigationRail({
           }}
         >
         {player && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
-        {barItems.map((item) => {
+        {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
           return (
@@ -503,10 +514,8 @@ export function NavigationRail({
               <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>
             </Link>
           );
-        })}
-
-        {/* Plugin pages, after the built-in apps */}
-        {barPages.map((page) => {
+        }),
+        ...barPages.map((page) => {
           const isActive = !activeAppId && isPluginPageActive(pathname, page);
           const PageIcon = iconForName(page.icon) ?? Puzzle;
           return (
@@ -545,7 +554,7 @@ export function NavigationRail({
               <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{page.title}</span>
             </Link>
           );
-        })}
+        })].sort((a, b) => rank(a.key) - rank(b.key))}
 
         {/* Custom sidebar apps (per-app mobile visibility) */}
         {visibleSidebarApps.filter((app) => app.showOnMobile).map((app) => {
@@ -626,52 +635,25 @@ export function NavigationRail({
 
         </div>
 
-        {/* konbi: Contacts, Vault, Meetings, Memos and Settings behind a + (the bar keeps the room for the main apps) */}
-        <button
-          type="button"
+        {/* konbi: Home has every app and Settings: the bar keeps the room for those chosen */}
+        <Link
+          href="/home"
           data-tour="nav-settings"
-          data-rail-plus=""
-          onClick={(e) => (moreMenu.contextMenu.isOpen ? moreMenu.closeContextMenu() : moreMenu.openContextMenuFrom(e.currentTarget, null, "end"))}
-          aria-haspopup="menu"
-          aria-expanded={moreMenu.contextMenu.isOpen}
-          aria-label={t("more_apps")}
+          data-rail-home=""
+          onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
           className={cn(
             "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]",
             "transition-colors duration-150",
-            plusActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            elsewhere ? "text-primary" : "text-muted-foreground hover:text-foreground"
           )}
+          aria-current={pathname.startsWith("/home") ? "page" : undefined}
         >
           <div className="relative">
-            <Plus className="w-5 h-5" />
-            {plusActive && (
-              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
-            )}
+            <LayoutGrid className="w-5 h-5" />
+            {elsewhere && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />}
           </div>
-          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("more_apps")}</span>
-        </button>
-        <ContextMenu ref={moreMenu.menuRef} isOpen={moreMenu.contextMenu.isOpen} position={moreMenu.contextMenu.position} onClose={moreMenu.closeContextMenu} label={t("more_apps")}>
-          {plusItems.map((item) => (
-            <ContextMenuItem
-              key={item.id}
-              icon={item.icon}
-              label={t(item.labelKey)}
-              onClick={() => { moreMenu.closeContextMenu(); if (onNavigate && onNavigate(item.id as RailItemId) !== false) return; if (activeAppId) onCloseInlineApp?.(); router.push(item.href as never); }}
-            />
-          ))}
-          {plusPages.map((page) => (
-            <ContextMenuItem
-              key={`${page.pluginId}:${page.id}`}
-              icon={iconForName(page.icon) ?? Puzzle}
-              label={page.title}
-              onClick={() => { moreMenu.closeContextMenu(); if (activeAppId) onCloseInlineApp?.(); router.push(pluginPageHref(page) as never); }}
-            />
-          ))}
-          <ContextMenuItem
-            icon={Settings}
-            label={t("settings")}
-            onClick={() => { moreMenu.closeContextMenu(); router.push("/settings" as never); }}
-          />
-        </ContextMenu>
+          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("home")}</span>
+        </Link>
       </nav>
     );
   }

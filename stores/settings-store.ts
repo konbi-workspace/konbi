@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { DEFAULT_HOME_LAYOUT, type HomeLayout } from '@/lib/home/layout';
 import { densityVarsFor, isDensity, type Density } from '@/lib/density';
 import { persist } from 'zustand/middleware';
 import { useThemeStore } from './theme-store';
@@ -953,6 +954,8 @@ interface SettingsState extends AccessibilitySettings {
   showTasksOnCalendar: boolean;
   /** Tasks get an app of their own in the app rail, at /tasks (#1698), and leave the calendar's views. */
   showTasksApp: boolean;
+  // konbi: the app bar and the Home page (lib/home/layout.ts).
+  homeLayout: HomeLayout;
 
   // Contact Birthday Calendar
   showBirthdayCalendar: boolean;
@@ -1358,6 +1361,7 @@ const DEFAULT_SETTINGS = {
   enableCalendarTasks: true,
   showTasksOnCalendar: true,
   showTasksApp: false,
+  homeLayout: DEFAULT_HOME_LAYOUT,
 
   // Contact Birthday Calendar
   showBirthdayCalendar: false,
@@ -1987,6 +1991,7 @@ export const useSettingsStore = create<SettingsState>()(
           enableCalendarTasks: state.enableCalendarTasks,
           showTasksOnCalendar: state.showTasksOnCalendar,
           showTasksApp: state.showTasksApp,
+          homeLayout: state.homeLayout,
           showBirthdayCalendar: state.showBirthdayCalendar,
           hideUnsubscribedCalendars: state.hideUnsubscribedCalendars,
           birthdayCalendarColor: state.birthdayCalendarColor,

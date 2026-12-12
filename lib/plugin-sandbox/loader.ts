@@ -35,6 +35,7 @@ import { clearPrintThemes } from './print-themes';
 import { clearPluginListFilters } from './list-filters';
 import { clearPluginPages, setPluginPageOrder } from './pages';
 import { clearAccountMenu, setAccountMenuDispatcher } from './account-menu';
+import { setHomeRefresher, setHomeWidget } from './home-widgets';
 import { addNowPlayingListener } from './now-playing';
 import { clearMiniPlayer } from './mini-player';
 import { clearSectionTitle } from './section-titles';
@@ -371,6 +372,8 @@ async function startSandboxedPlugin(plugin: InstalledPlugin, retried = false): P
       if (hookName === 'onAction') continue;
       // konbi: likewise for its entries in the account menu (setAccountMenuDispatcher).
       if (hookName === 'onAccountMenu') continue;
+      // konbi: and for Home coming on screen (setHomeRefresher).
+      if (hookName === 'onHomeShown') continue;
       // konbi: what another plugin plays (now-playing.ts).
       if (hookName === 'onNowPlaying') {
         hookDisposables.push(addNowPlayingListener(plugin.id, (title) => Promise.resolve(bg.invokeHook(hookName, [{ title }]))));
@@ -487,6 +490,13 @@ setActionDispatcher(async (pluginId, surface, actionId, context) => {
   }
 });
 
+// konbi: Home is on screen, so plugins bring their widgets up to date.
+setHomeRefresher(() => {
+  for (const entry of allActiveEntries()) {
+    void Promise.resolve(entry.background.invokeHook('onHomeShown', [])).catch((err) => pluginErrorTracker.record(entry.plugin.id, err));
+  }
+});
+
 // konbi: a press on a plugin's entry in the account menu (api.ui.setAccountMenu).
 setAccountMenuDispatcher(async (pluginId, id) => {
   const entry = allActiveEntries().find((e) => e.plugin.id === pluginId);
@@ -552,6 +562,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   clearPrintThemes(pluginId);
   clearPluginPages(pluginId);
   clearAccountMenu(pluginId);
+  setHomeWidget(pluginId, null);
   clearMiniPlayer(pluginId);
   clearSectionTitle(pluginId);
   clearSidePanel(pluginId);

@@ -7,6 +7,7 @@ import { SettingsSection, SettingItem, RadioGroup } from './settings-section';
 import { Button } from '@/components/ui/button';
 import { ChevronRight } from '@/components/icons';
 import { ThemesSettings } from './themes-settings';
+import { BarSection } from './bar-settings';
 import { LayoutSection, SidebarSection, ExperimentalSection } from './layout-settings';
 import { PrintingSection } from './printing-settings';
 import { cn } from '@/lib/utils';
@@ -136,6 +137,7 @@ export function AppearanceSettings() {
       </SettingsSection>
 
       <LayoutSection />
+      <BarSection />
       <SidebarSection />
 
       <PrintingSection />

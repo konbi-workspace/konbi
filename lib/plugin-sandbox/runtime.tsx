@@ -1037,6 +1037,15 @@ function buildCoreApi(manifest: PluginManifest) {
         items: Array<{ id: string; label: string; note?: string; emoji?: string; icon?: string; dot?: 'online' | 'away' | 'busy' | 'offline'; checked?: boolean; disabled?: boolean }>;
       }) => callApi('ui.setAccountMenu', [menu]) as Promise<void>,
       /**
+       * konbi: this app's widget on the Home page (needs ui:app-page), up to six rows
+       * that open `path` in the page `pageId`; null takes it away. When Home opens,
+       * the `onHomeShown` hook of the background instance is called.
+       */
+      setHomeWidget: (widget: null | {
+        pageId?: string; title: string; icon?: string; empty?: string;
+        rows: Array<{ title: string; subtitle?: string; path?: string }>;
+      }) => callApi('ui.setHomeWidget', [widget]) as Promise<void>,
+      /**
        * Moves this tab to one of this plugin's own pages (set with setPages),
        * e.g. from a dialog's link to the record its page shows. `path` is
        * what the `app-page` slot gets as `path` (segments joined by "/").

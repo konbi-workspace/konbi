@@ -22,6 +22,7 @@ import { ExternalRecipientConfirmHost } from "@/components/email/external-recipi
 import { PhishingReportHost } from "@/components/email/phishing-report-host";
 import { PluginPageNavigator } from "@/components/plugins/plugin-page-navigator";
 import { PluginPagesHost } from "./apps/plugin-pages-host";
+import { StartOnHome } from "@/components/home/start-on-home";
 import { PaneCycleHost } from "@/components/layout/pane-cycle";
 import { SidebarAppFramesHost } from "@/components/layout/sidebar-app-frames-host";
 import { FocusRescueHost } from "@/components/layout/focus-rescue";
@@ -130,6 +131,7 @@ export default async function LocaleLayout({
                   {children}
                   {/* konbi: plugin pages draw here, above the routes, so one can stay loaded. */}
                   <PluginPagesHost />
+                  <StartOnHome />
                   {/* After the page, so the open app's frame lies over its pane. */}
                   <MainWindowOnly>
                     <SidebarAppFramesHost />

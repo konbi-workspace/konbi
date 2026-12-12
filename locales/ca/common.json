@@ -141,6 +141,7 @@
     "filter_values_hint": "Per coincidir amb diversos valors, separeu-los amb comes."
   },
   "sidebar": {
+    "home": "Home",
     "sign_in_again": "Torna a iniciar la sessió",
     "close": "Tanca",
     "compose": "Redacta",
@@ -8723,5 +8724,37 @@
   "admin_access": {
     "label": "Els superusuaris d’aquest servidor poden obrir el tauler d’administració",
     "help": "Els superusuaris d’aquest servidor inicien la sessió al tauler d’administració sense la contrasenya d’administrador, com els del servidor JMAP principal. Activa-ho només per a un servidor que gestionis tu mateix."
+  },
+  "home": {
+    "title": "Home",
+    "apps": "Apps",
+    "edit": "Customise",
+    "done": "Done",
+    "move": "Move {name}",
+    "wider": "Make {name} wider",
+    "narrower": "Make {name} narrower",
+    "show": "Show {name}",
+    "hide": "Hide {name}",
+    "loading": "Loading…",
+    "nothing": "Nothing yet",
+    "failed": "Couldn't be loaded",
+    "unread": "Unread mail",
+    "agenda": "Agenda",
+    "tasks": "Tasks",
+    "no_unread": "No unread mail",
+    "no_events": "Nothing in the next two weeks",
+    "no_tasks": "No open task",
+    "no_subject": "(no subject)",
+    "no_title": "(no title)",
+    "settings_title": "Bar and Home",
+    "settings_description": "Every app stays on Home. A phone's bar holds Mail, Home and up to {count} others.",
+    "start_label": "Open on Home",
+    "start_description": "Start on Home instead of Mail.",
+    "on_phone": "Phone bar",
+    "on_computer": "Computer",
+    "up": "Move {name} earlier",
+    "down": "Move {name} later",
+    "show_phone": "{name} in the phone's bar",
+    "show_computer": "{name} in the computer's bar"
   }
 }

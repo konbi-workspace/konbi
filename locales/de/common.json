@@ -141,6 +141,7 @@
     "filter_values_hint": "Mehrere Werte trennen Sie durch Kommas."
   },
   "sidebar": {
+    "home": "Start",
     "sign_in_again": "Erneut anmelden",
     "close": "Schließen",
     "compose": "Verfassen",
@@ -8722,5 +8723,37 @@
   "admin_access": {
     "label": "Superuser dieses Servers dürfen das Admin-Dashboard öffnen",
     "help": "Superuser dieses Servers melden sich ohne das Admin-Passwort im Admin-Dashboard an, wie die des Haupt-JMAP-Servers. Schalten Sie dies nur für einen Server ein, den Sie selbst betreiben."
+  },
+  "home": {
+    "title": "Start",
+    "apps": "Apps",
+    "edit": "Anpassen",
+    "done": "Fertig",
+    "move": "{name} verschieben",
+    "wider": "{name} verbreitern",
+    "narrower": "{name} verschmälern",
+    "show": "{name} anzeigen",
+    "hide": "{name} ausblenden",
+    "loading": "Wird geladen…",
+    "nothing": "Noch nichts",
+    "failed": "Konnte nicht geladen werden",
+    "unread": "Ungelesene E-Mails",
+    "agenda": "Termine",
+    "tasks": "Aufgaben",
+    "no_unread": "Keine ungelesenen E-Mails",
+    "no_events": "Nichts in den nächsten zwei Wochen",
+    "no_tasks": "Keine offene Aufgabe",
+    "no_subject": "(kein Betreff)",
+    "no_title": "(ohne Titel)",
+    "settings_title": "Leiste und Start",
+    "settings_description": "Alle Apps bleiben auf der Startseite. Die Leiste am Telefon enthält Mail, Start und bis zu {count} weitere.",
+    "start_label": "Mit Start öffnen",
+    "start_description": "Mit der Startseite statt mit den E-Mails öffnen.",
+    "on_phone": "Telefonleiste",
+    "on_computer": "Computer",
+    "up": "{name} nach vorn",
+    "down": "{name} nach hinten",
+    "show_phone": "{name} in der Telefonleiste",
+    "show_computer": "{name} in der Computerleiste"
   }
 }

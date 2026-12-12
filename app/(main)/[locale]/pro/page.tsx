@@ -362,6 +362,7 @@ export default function ProHome() {
   useEffect(() => onOpenEmail(proEmailTabOpener(loadingTitle)), [loadingTitle]);
 
   const handleRailNavigate = (itemId: RailItemId) => {
+    if (itemId === 'home') return false;      // konbi: a page of its own, no tab
     openTab(itemId);
     return true;
   };

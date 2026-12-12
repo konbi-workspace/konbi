@@ -296,6 +296,7 @@
     "filter_values_hint": "หากต้องการหลายค่า ให้คั่นด้วยเครื่องหมายจุลภาค"
   },
   "sidebar": {
+    "home": "Home",
     "sign_in_again": "ลงชื่อเข้าใช้อีกครั้ง",
     "close": "ปิดแถบด้านข้าง",
     "compose": "เขียนจดหมาย",
@@ -8730,5 +8731,37 @@
   "admin_access": {
     "label": "ผู้ใช้ระดับสูงสุดของเซิร์ฟเวอร์นี้เปิดแดชบอร์ดผู้ดูแลได้",
     "help": "ผู้ใช้ระดับสูงสุดของเซิร์ฟเวอร์นี้ลงชื่อเข้าใช้แดชบอร์ดผู้ดูแลได้โดยไม่ต้องใช้รหัสผ่านผู้ดูแล เช่นเดียวกับของเซิร์ฟเวอร์ JMAP หลัก เปิดใช้เฉพาะกับเซิร์ฟเวอร์ที่คุณดูแลเองเท่านั้น"
+  },
+  "home": {
+    "title": "Home",
+    "apps": "Apps",
+    "edit": "Customise",
+    "done": "Done",
+    "move": "Move {name}",
+    "wider": "Make {name} wider",
+    "narrower": "Make {name} narrower",
+    "show": "Show {name}",
+    "hide": "Hide {name}",
+    "loading": "Loading…",
+    "nothing": "Nothing yet",
+    "failed": "Couldn't be loaded",
+    "unread": "Unread mail",
+    "agenda": "Agenda",
+    "tasks": "Tasks",
+    "no_unread": "No unread mail",
+    "no_events": "Nothing in the next two weeks",
+    "no_tasks": "No open task",
+    "no_subject": "(no subject)",
+    "no_title": "(no title)",
+    "settings_title": "Bar and Home",
+    "settings_description": "Every app stays on Home. A phone's bar holds Mail, Home and up to {count} others.",
+    "start_label": "Open on Home",
+    "start_description": "Start on Home instead of Mail.",
+    "on_phone": "Phone bar",
+    "on_computer": "Computer",
+    "up": "Move {name} earlier",
+    "down": "Move {name} later",
+    "show_phone": "{name} in the phone's bar",
+    "show_computer": "{name} in the computer's bar"
   }
 }

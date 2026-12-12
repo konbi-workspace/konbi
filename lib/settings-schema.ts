@@ -460,6 +460,8 @@ export const DENIED_SETTINGS: readonly string[] = [
   'sessionTimeout', 'debugMode', 'debugCategories', 'settingsSyncDisabled',
   // Tags (they have their own keywords.* actions), filters and add-ons.
   'emailKeywords', 'nestedTags', 'expandedFilterView', 'sidebarApps', 'keepAppsLoaded',
+  // konbi: the app bar and Home, lists of app ids.
+  'homeLayout',
 ];
 
 /**

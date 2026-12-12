@@ -141,6 +141,7 @@
     "filter_values_hint": "Separați mai multe valori prin virgule."
   },
   "sidebar": {
+    "home": "Home",
     "sign_in_again": "Autentifică-te din nou",
     "close": "Închide",
     "compose": "Compune",
@@ -8723,5 +8724,37 @@
   "admin_access": {
     "label": "Superutilizatorii acestui server pot deschide panoul de administrare",
     "help": "Superutilizatorii acestui server se conectează la panoul de administrare fără parola de administrator, la fel ca cei ai serverului JMAP principal. Activați această opțiune doar pentru un server pe care îl administrați dumneavoastră."
+  },
+  "home": {
+    "title": "Home",
+    "apps": "Apps",
+    "edit": "Customise",
+    "done": "Done",
+    "move": "Move {name}",
+    "wider": "Make {name} wider",
+    "narrower": "Make {name} narrower",
+    "show": "Show {name}",
+    "hide": "Hide {name}",
+    "loading": "Loading…",
+    "nothing": "Nothing yet",
+    "failed": "Couldn't be loaded",
+    "unread": "Unread mail",
+    "agenda": "Agenda",
+    "tasks": "Tasks",
+    "no_unread": "No unread mail",
+    "no_events": "Nothing in the next two weeks",
+    "no_tasks": "No open task",
+    "no_subject": "(no subject)",
+    "no_title": "(no title)",
+    "settings_title": "Bar and Home",
+    "settings_description": "Every app stays on Home. A phone's bar holds Mail, Home and up to {count} others.",
+    "start_label": "Open on Home",
+    "start_description": "Start on Home instead of Mail.",
+    "on_phone": "Phone bar",
+    "on_computer": "Computer",
+    "up": "Move {name} earlier",
+    "down": "Move {name} later",
+    "show_phone": "{name} in the phone's bar",
+    "show_computer": "{name} in the computer's bar"
   }
 }
