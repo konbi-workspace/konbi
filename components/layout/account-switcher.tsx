@@ -12,6 +12,7 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { HelpMenuItems } from "@/components/layout/help-links";
+import { useConfig } from "@/hooks/use-config";
 import { getMaxAccounts, sortDefaultFirst, reorderNonDefaultIds, accountRowText, accountAvatarName, accountSharesAddress } from "@/lib/account-utils";
 import { inboxUnread, totalInboxUnread } from "@/lib/account-inbox-unread";
 import { isDocumentRTL } from "@/i18n/direction";
@@ -72,6 +73,8 @@ export function AccountSwitcher({
   onSelectAllInboxes,
   allInboxesSelected = false,
 }: AccountSwitcherProps) {
+  // konbi: one account per person where a directory holds them.
+  const { managedAccounts: managed } = useConfig();
   const t = useTranslations("sidebar");
   const tUnread = useTranslations("account_unread");
   const tAccounts = useTranslations("settings.account.accounts");
@@ -570,7 +573,7 @@ export function AccountSwitcher({
           {mvPopover && (
             <>
               <div className="rounded-b-3xl bg-background border-t border-border/60 py-1" data-mv-account-actions="">
-                {accounts.length < getMaxAccounts() && (
+                {!managed && accounts.length < getMaxAccounts() && (
                   <button
                     onClick={handleAddAccount}
                     data-testid="add-account"
@@ -639,7 +642,7 @@ export function AccountSwitcher({
           )}
 
           {/* Separator + Add Account */}
-          {!mvPopover && accounts.length < getMaxAccounts() && (
+          {!managed && !mvPopover && accounts.length < getMaxAccounts() && (
             <div className="border-t border-border">
               <button
                 onClick={handleAddAccount}

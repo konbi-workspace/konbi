@@ -86,6 +86,7 @@ const configValidators = {
   pluginFrameSubdomain: (value): value is string | undefined => value === undefined || typeof value === 'string',
   // Absent from Lite's config and from servers before 1.20.
   // konbi
+  managedAccounts: (value): value is boolean | undefined => value === undefined || typeof value === 'boolean',
   konbiSignInUrl: (value): value is string | undefined => value === undefined || isString(value),
   meetUrl: (value): value is string | undefined => value === undefined || isString(value),
   errorReporting: (value): value is ConfigData['errorReporting'] => value === undefined || (

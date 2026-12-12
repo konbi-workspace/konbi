@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Mail, Pencil, Trash2, Plus, AlertTriangle, Star } from '@/components/icons';
+import { useConfig } from '@/hooks/use-config';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Dialog } from '@/components/ui/dialog';
@@ -50,6 +51,8 @@ interface IdentityManagerModalProps {
 }
 
 export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalProps) {
+  // konbi: addresses come from the directory; only their name and signature are edited.
+  const { managedAccounts: managed } = useConfig();
   const t = useTranslations('identities');
   const tAddr = useTranslations('uxs2_ident.addresses');
   const tNotif = useTranslations('notifications');
@@ -266,7 +269,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
           )}
 
           {/* Create Button */}
-          {!isCreating && !editingId && (
+          {!managed && !isCreating && !editingId && (
             <Button
               onClick={() => setIsCreating(true)}
               className="mb-6 w-full sm:w-auto"
@@ -358,7 +361,7 @@ export function IdentityManagerModal({ isOpen, onClose }: IdentityManagerModalPr
                         </IconButton>
                         {/* Read-only identities show no Delete (R11); the line below says why.
                             Nor the primary address: mail goes out from it (settings-p3-20). */}
-                        {identity.mayDelete && identities[0]?.id !== identity.id && (
+                        {!managed && identity.mayDelete && identities[0]?.id !== identity.id && (
                           <IconButton
                             label={t('delete_button')}
                             onClick={() => handleDelete(identity)}

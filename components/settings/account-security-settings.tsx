@@ -27,6 +27,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { MailAppsSetup } from './mail-apps-setup';
 import { MaskedAddressesSection } from './masked-addresses-section';
+import { PluginIframeSlot } from '@/components/plugins/plugin-iframe-slot';
 
 /** Ids that tie a visible label to its field: labelFor("key"). */
 function useLabelIds() {
@@ -1424,11 +1425,16 @@ export function LinkDeviceSection() {
   );
 }
 
+const PASSWORD_SECTION = { section: 'password' };
+
 export function AccountSecuritySettings() {
   const t = useTranslations('settings.security');
   const { isStalwart, isProbing, probe, fetchAll, fetchAuthInfo, fetchPublicKeys, fetchCryptoInfo } = useAccountSecurityStore();
   const { isAuthenticated, authMode, client } = useAuthStore();
   const activeAccount = useAccountStore((s) => s.getActiveAccount());
+  // konbi: with a directory, the password is the Password app's, and 2FA, keys and
+  // masked addresses of the mail server are left out.
+  const { managedAccounts: managed } = useConfig();
   // Identity-provider and access-token sign-ins hold no password to change
   // here, and mail apps need an app password instead.
   const withoutPassword = !isPasswordSession(authMode, activeAccount);
@@ -1502,7 +1508,11 @@ export function AccountSecuritySettings() {
       {/* Sign-in: password and two-factor. Identity-provider and token
           sessions have neither here, so the page opens with the apps and
           devices section. */}
-      {!withoutPassword && (
+      {managed && (
+        <PluginIframeSlot pluginId="account" slot="settings-page" extraProps={PASSWORD_SECTION} />
+      )}
+
+      {!withoutPassword && !managed && (
         <SettingsSection id="signin" title={t('title')} description={t('description')}>
           <div className="space-y-6">
             <PasswordChangeSection />
@@ -1524,8 +1534,8 @@ export function AccountSecuritySettings() {
           asked for, then a mail client, then the credentials those need. */}
       <SettingsSection
         id="devices"
-        title={withoutPassword ? t('title') : t('sections.devices')}
-        description={withoutPassword ? t('description') : t('sections.devices_description')}
+        title={withoutPassword && !managed ? t('title') : t('sections.devices')}
+        description={withoutPassword && !managed ? t('description') : t('sections.devices_description')}
       >
         <div className="space-y-6">
           {!IS_LITE && !IS_DESKTOP_BUILD && (
@@ -1537,18 +1547,24 @@ export function AccountSecuritySettings() {
           <MailAppsSetup />
           <div className="border-t border-border" />
           <AppPasswordsSection />
-          <AdvancedOnly>
-            <div className="border-t border-border" />
-            <ApiKeysSection />
-          </AdvancedOnly>
+          {!managed && (
+            <AdvancedOnly>
+              <div className="border-t border-border" />
+              <ApiKeysSection />
+            </AdvancedOnly>
+          )}
         </div>
       </SettingsSection>
 
-      <MaskedAddressesSection />
+      {!managed && (
+        <>
+          <MaskedAddressesSection />
 
-      <SettingsSection id="encryption" title={t('sections.encryption')} advanced>
-        <PublicKeysSection />
-      </SettingsSection>
+          <SettingsSection id="encryption" title={t('sections.encryption')} advanced>
+            <PublicKeysSection />
+          </SettingsSection>
+        </>
+      )}
     </div>
   );
 }

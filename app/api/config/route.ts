@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
       rememberMeEnabled: hasSessionSecret(),
       settingsSyncEnabled: configManager.get<boolean>('settingsSyncEnabled', false) && hasSessionSecret(),
       stalwartFeaturesEnabled,
+      managedAccounts: configManager.get<boolean>('managedAccounts', false),
       stalwartJmapPassthroughEnabled,
       devMode: configManager.get<boolean>('devMode', false),
       faviconUrl: branded<string>('faviconUrl', '/branding/Bulwark_Favicon.svg'),

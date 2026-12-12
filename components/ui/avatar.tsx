@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useSyncExternalStore } from "react";
 import { useQuietState } from "@/hooks/use-quiet-state";
 import { cn } from "@/lib/utils";
 import { ShieldAlert } from "@/components/icons";
@@ -11,7 +11,7 @@ import { useAccountStore } from "@/stores/account-store";
 import { generateAvatarColor } from "@/lib/account-utils";
 import { useConfig } from "@/hooks/use-config";
 import { useContactPhotoSrc } from "@/hooks/use-contact-photo";
-import { avatarHooks } from "@/lib/plugin-hooks";
+import { avatarHooks, subscribeAvatarHooks } from "@/lib/plugin-hooks";
 import { withBasePath } from "@/lib/browser-navigation";
 import { IS_LITE } from "@/lib/lite";
 import { avatarUrlAllowed, sampleAvatarsAllowed, senderFaviconsAllowed } from "@/lib/outgoing-hosts";
@@ -303,6 +303,7 @@ export function Avatar({ name, email, contactPhoto, size = "md", className, disa
 
   // Ask plugins (e.g. Gravatar) to resolve an avatar URL for this email address.
   // Runs whenever email or name changes; resets plugin avatar state on each change.
+  const givers = useSyncExternalStore(subscribeAvatarHooks, () => avatarHooks.onAvatarResolve.size, () => 0);
   useEffect(() => {
     setPluginAvatarUrl(null);
     setPluginAvatarFailed(false);
@@ -312,7 +313,7 @@ export function Avatar({ name, email, contactPhoto, size = "md", className, disa
       .then((url) => { if (!cancelled) setPluginAvatarUrl(url); })
       .catch(() => { if (!cancelled) setPluginAvatarFailed(true); });
     return () => { cancelled = true; };
-  }, [email, name, setPluginAvatarFailed, setPluginAvatarUrl]);
+  }, [email, name, givers, setPluginAvatarFailed, setPluginAvatarUrl]);
 
   // The caller's contact photo, else the photo of a contact with this address.
   const photoRef = useMemo(() => {

@@ -283,7 +283,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
   const mvShell = useMountainViewShell(isEmbedded);
   const [initialCheckDone, setInitialCheckDone] = useState(() => useAuthStore.getState().isAuthenticated && !!useAuthStore.getState().client);
   const { quota, isPushConnected } = useEmailStore();
-  const { stalwartFeaturesEnabled, appName: configAppName } = useConfig();
+  const { stalwartFeaturesEnabled, appName: configAppName, managedAccounts } = useConfig();
   const appName = productName(configAppName);
   const { isFeatureEnabled } = usePolicyStore();
   const archiveActionEnabled = isFeatureEnabled('archiveActionEnabled');
@@ -411,6 +411,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       if (entry.when === 'touch') return touchScreen;
       if (entry.when === 'mountainView') return mountainViewLayout;
       if (entry.when === 'notMountainView') return !mountainViewLayout;
+      if (entry.when === 'unmanaged') return !managedAccounts;
       if (entry.when === 'multiAccount') return multiAccount;
       // The desktop app's own rows (settings-p2-5), and the browser's that it hides.
       const desktop = getDesktopBridge();
@@ -482,7 +483,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       ];
     }
     return { tabSearchHaystacks: haystacks, tabSubResults: subs };
-  }, [messages, installedPlugins, installedThemes, sidebarAppsList, archiveActionEnabled, appName, touchScreen, mountainViewLayout, multiAccount, messagePopouts]);
+  }, [messages, installedPlugins, installedThemes, sidebarAppsList, archiveActionEnabled, appName, touchScreen, mountainViewLayout, multiAccount, messagePopouts, managedAccounts]);
 
   // Sidebar resize state
   const [settingsSidebarWidth, setSettingsSidebarWidth] = useState(() => {
@@ -805,7 +806,9 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
     // plugin that offers one, and an entry for each plugin that offers only a
     // `settings-section` slot (e.g. S/MIME key & certificate manager). A plugin
     // with both gets the page entry only, with the section on its page.
-    ...pluginPageOffers.filter((offer) => !offer.hasShouldShow || pluginPageShown[offer.pluginId] === true).map((offer): TabDef => ({
+    ...pluginPageOffers.filter((offer) => (!offer.hasShouldShow || pluginPageShown[offer.pluginId] === true)
+      // konbi: the Password app's two parts sit on Account and Security.
+      && !(managedAccounts && offer.pluginId === 'account')).map((offer): TabDef => ({
       id: `${PLUGIN_PAGE_PREFIX}${offer.pluginId}` as PluginPageTabId,
       label: getActivePlugin(offer.pluginId)?.plugin.name || offer.pluginId,
       icon: Puzzle,

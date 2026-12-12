@@ -29,6 +29,7 @@ export interface ConfigData {
   rememberMeEnabled: boolean;
   settingsSyncEnabled: boolean;
   stalwartFeaturesEnabled: boolean;
+  managedAccounts?: boolean;
   stalwartJmapPassthroughEnabled: boolean;
   devMode: boolean;
   faviconUrl: string;
@@ -209,6 +210,7 @@ function configState(data: ConfigData): AppConfig {
       rememberMeEnabled: data.rememberMeEnabled,
       settingsSyncEnabled: data.settingsSyncEnabled,
       stalwartFeaturesEnabled: data.stalwartFeaturesEnabled,
+      managedAccounts: data.managedAccounts,
       stalwartJmapPassthroughEnabled: data.stalwartJmapPassthroughEnabled,
       devMode: data.devMode,
       faviconUrl: data.faviconUrl,
@@ -281,6 +283,7 @@ export function useConfig(): AppConfig {
     rememberMeEnabled: configCache?.rememberMeEnabled || false,
     settingsSyncEnabled: configCache?.settingsSyncEnabled || false,
     stalwartFeaturesEnabled: configCache?.stalwartFeaturesEnabled ?? true,
+    managedAccounts: configCache?.managedAccounts ?? false,
     stalwartJmapPassthroughEnabled: configCache?.stalwartJmapPassthroughEnabled ?? true,
     devMode: configCache?.devMode || false,
     faviconUrl: configCache?.faviconUrl || '/branding/Bulwark_Favicon.svg',

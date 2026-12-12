@@ -26,6 +26,7 @@ import { MultipleAccountsSection } from './layout-settings';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { useConfig } from '@/hooks/use-config';
+import { PluginIframeSlot } from '@/components/plugins/plugin-iframe-slot';
 
 function hostnameOf(serverUrl: string): string {
   try { return toUnicodeDomain(new URL(serverUrl).hostname); } catch { return serverUrl; }
@@ -41,6 +42,8 @@ function firstScopedTab(caps: SharedAccount['capabilities']): string | null {
   return null;
 }
 
+const PHOTO_SECTION = { section: 'photo' };
+
 export function AccountSettings() {
   const t = useTranslations('settings.account');
   const tCommon = useTranslations('common');
@@ -49,11 +52,11 @@ export function AccountSettings() {
   const removeAccount = useAuthStore((s) => s.removeAccount);
   const { dialogProps: confirmDialogProps, confirm } = useConfirmDialog();
   const { username, serverUrl, isDemoMode, primaryIdentity, authMode, client } = useAuthStore();
-  const { accountManagementUrl, accountManagementLabel } = useConfig();
+  const { accountManagementUrl, accountManagementLabel, managedAccounts: managed } = useConfig();
   const activeAccountId = useAuthStore((s) => s.activeAccountId);
   const switchAccount = useAuthStore((s) => s.switchAccount);
   const setManagedAccount = useManagedAccountStore((s) => s.setManagedAccount);
-  const archiveEnabled = usePolicyStore((s) => s.isFeatureEnabled('accountArchiveEnabled')) && !IS_LITE && !isDemoMode;
+  const archiveEnabled = usePolicyStore((s) => s.isFeatureEnabled('accountArchiveEnabled')) && !IS_LITE && !isDemoMode && !managed;
 
   // Shared/group accounts delegated to this session (excludes the user's own
   // primary account). These can be drilled into for scoped settings editing.
@@ -165,35 +168,39 @@ export function AccountSettings() {
           </SettingItem>
         )}
 
-        {/* Authentication Method */}
-        <SettingItem label={t('auth_method_label')}>
-          <div className="flex flex-col items-end gap-1 text-end">
-            <span className="text-sm text-foreground">
-              {authMode === 'oauth' && !signedInWithPassword
-                ? t('auth_method_oauth')
-                : authMode === 'token' ? t('auth_method_token') : t('auth_method_basic')}
-            </span>
-            {/* The server's own page for 2FA and app passwords (#1570). */}
-            {accountManagementUrl && (
-              <a
-                href={accountManagementUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-              >
-                {accountManagementLabel || t('account_management_link')}
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </SettingItem>
+        {!managed && (
+          <>
+            {/* Authentication Method */}
+            <SettingItem label={t('auth_method_label')}>
+              <div className="flex flex-col items-end gap-1 text-end">
+                <span className="text-sm text-foreground">
+                  {authMode === 'oauth' && !signedInWithPassword
+                    ? t('auth_method_oauth')
+                    : authMode === 'token' ? t('auth_method_token') : t('auth_method_basic')}
+                </span>
+                {/* The server's own page for 2FA and app passwords (#1570). */}
+                {accountManagementUrl && (
+                  <a
+                    href={accountManagementUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                  >
+                    {accountManagementLabel || t('account_management_link')}
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </SettingItem>
 
-        {/* Server */}
-        <SettingItem label={t('server.label')} advanced term="jmap">
-          <span className="text-sm text-foreground truncate max-w-xs">
-            {serverUrl || tCommon('unknown')}
-          </span>
-        </SettingItem>
+            {/* Server */}
+            <SettingItem label={t('server.label')} advanced term="jmap">
+              <span className="text-sm text-foreground truncate max-w-xs">
+                {serverUrl || tCommon('unknown')}
+              </span>
+            </SettingItem>
+          </>
+        )}
 
         {/* Storage */}
         {quota && quota.total > 0 && (
@@ -231,10 +238,13 @@ export function AccountSettings() {
         <SignOutRow />
       </SettingsSection>
 
+      {/* konbi: the person's photo, kept in the directory by the Password app. */}
+      {managed && <PluginIframeSlot pluginId="account" slot="settings-page" extraProps={PHOTO_SECTION} />}
+
       <EmailAddressesSection />
 
       {/* Logged-in accounts list */}
-      {accounts.length > 0 && (
+      {accounts.length > (managed ? 1 : 0) && (
         <SettingsSection
           id="browser"
           title={t('accounts.title')}
@@ -276,7 +286,7 @@ export function AccountSettings() {
               />
             ))}
 
-            {accounts.length < max && (
+            {accounts.length < max && !managed && (
               <Button
                 variant="outline"
                 size="sm"

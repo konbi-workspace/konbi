@@ -42,6 +42,8 @@ export type SettingsSearchCondition =
   | 'mountainView'
   /** Any interface layout but Mountain View. */
   | 'notMountainView'
+  /** konbi: left out where a directory holds the accounts (managedAccounts). */
+  | 'unmanaged'
   /** More than one account signed in. */
   | 'multiAccount'
   /** In the desktop app (its bridge is there). */
@@ -90,8 +92,8 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
   account: [
     { label: 'uxs2_ident.your_name.label', synonyms: 'uxs2_ident.search.your_name' },
     { label: 'settings.account.email.label' },
-    { label: 'settings.account.auth_method_label' },
-    { label: 'settings.account.server.label', advanced: true },
+    { label: 'settings.account.auth_method_label', when: 'unmanaged' },
+    { label: 'settings.account.server.label', advanced: true, when: 'unmanaged' },
     { label: 'settings.account.sections.addresses', synonyms: 'uxs2_ident.search.addresses' },
     { label: 'uxs2_ident.addresses.label' },
     { label: 'settings.identities.sub_addressing.label' },
@@ -346,13 +348,13 @@ export const tabSearchEntries: Record<Tab, SettingsSearchEntry[]> = {
   ],
   security: [
     { label: 'settings.security.title' },
-    { label: 'settings.security.totp.label', synonyms: syn('two_factor') },
+    { label: 'settings.security.totp.label', when: 'unmanaged', synonyms: syn('two_factor') },
     { label: 'settings.security.sections.devices' },
-    { label: 'settings.security.sections.encryption', advanced: true, synonyms: syn('encryption') },
-    { label: 'settings.security.password.title', synonyms: syn('password') },
+    { label: 'settings.security.sections.encryption', when: 'unmanaged', advanced: true, synonyms: syn('encryption') },
+    { label: 'settings.security.password.title', when: 'unmanaged', synonyms: syn('password') },
     { label: 'settings.security.app_passwords.title' },
-    { label: 'settings.security.api_keys.title', advanced: true },
-    { label: 'settings.security.encryption.section_title', advanced: true },
+    { label: 'settings.security.api_keys.title', when: 'unmanaged', advanced: true },
+    { label: 'settings.security.encryption.section_title', when: 'unmanaged', advanced: true },
     { label: 'settings.security.email_client.title' },
     { label: 'settings.security.link_device.title' },
   ],

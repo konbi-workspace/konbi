@@ -891,8 +891,14 @@ export const sidebarAppHooks = {
 // §7.21 Avatar Hooks
 // Transform hook: handlers receive (currentUrl: string | null, context: { email: string; name?: string })
 // and return a URL string to use as the avatar, or undefined/null to pass through to the next handler.
+const avatarHookListeners = new Set<() => void>();
+/** konbi: pictures on screen ask again when a plugin that gives them starts or stops. */
+export function subscribeAvatarHooks(listener: () => void): () => void {
+  avatarHookListeners.add(listener);
+  return () => { avatarHookListeners.delete(listener); };
+}
 export const avatarHooks = {
-  onAvatarResolve: new HookBus(),
+  onAvatarResolve: new HookBus(5_000, { onChange: () => avatarHookListeners.forEach((l) => l()) }),
   // Transform hook (#633): handlers receive (current: { name, email } | null,
   // { email: EmailSummary }) and return the sender to show for the message
   // instead of its From, or undefined/null to pass through. Display only.

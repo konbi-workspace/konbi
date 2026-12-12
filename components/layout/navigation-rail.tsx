@@ -279,7 +279,7 @@ export function NavigationRail({
     return () => observer.disconnect();
   }, [orientation]);
   const router = useRouter();
-  const { appLogoLightUrl, appLogoDarkUrl } = useConfig();
+  const { appLogoLightUrl, appLogoDarkUrl, managedAccounts } = useConfig();
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const { supportsCalendar } = useCalendarStore(useShallow((state) => ({ supportsCalendar: state.supportsCalendar })));
   const client = useAuthStore((s) => s.client);
@@ -1063,7 +1063,7 @@ export function NavigationRail({
                 </button>
               );
             })}
-            {accounts.length < getMaxAccounts() && (
+            {!managedAccounts && accounts.length < getMaxAccounts() && (
               <button
                 onClick={() => router.push(`/login?mode=add-account` as never)}
                 className="flex items-center justify-center w-8 h-8 rounded-full border border-dashed border-muted-foreground/50 text-muted-foreground hover:border-foreground hover:text-foreground hover:bg-muted transition-colors flex-shrink-0"
