@@ -25,7 +25,6 @@ import { refreshRowBadges } from './row-badges';
 import { checkListFilters, setPluginListFilters } from './list-filters';
 import { checkPages, setPluginPages } from './pages';
 import { checkAccountMenu, setAccountMenu } from './account-menu';
-import { checkHomeWidget, setHomeWidget } from './home-widgets';
 import { dismissPluginToast, showPluginProgressToast, showPluginToast } from './host-api-toasts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -304,7 +303,6 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setPages': 'ui:app-page',
   // konbi: an app's entries in the account menu, such as a status.
   'ui.setAccountMenu': 'ui:app-page',
-  'ui.setHomeWidget': 'ui:app-page',
   // konbi: what the plugin plays, for those that show it (now-playing.ts).
   'ui.setNowPlaying': 'ui:app-page',
   // konbi: the oscilloscope in the app bar (mini-player.ts).
@@ -2231,7 +2229,6 @@ export async function dispatchApiCall(
     case 'ui.unregisterPrintTheme': unregisterPrintTheme(plugin.id, args[0]); return undefined;
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
-    case 'ui.setHomeWidget': setHomeWidget(plugin.id, checkHomeWidget(args[0])); return undefined;
     case 'ui.setPlayer': setMiniPlayer(plugin.id, args[0]); return undefined;
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
