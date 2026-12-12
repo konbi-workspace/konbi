@@ -10,7 +10,6 @@ import { getCurrentUserViaConnect } from '@chatto/client/api/viewer';
 import { createVoiceCallAPI } from '@chatto/client/api/voiceCalls';
 import { callChanged } from './calls.js';
 import { important, summary, targetPath } from './notify.js';
-import { homeWidget } from './home.js';
 import { createStatusMenu } from './status-menu.js';
 import { createNowPlaying } from './now-playing.js';
 import { DO_NOT_DISTURB, trackPresence } from './status.js';
@@ -126,19 +125,8 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
       clear: () => deleteCustomStatus(config),
     });
     playing = async (title) => { await song(title); await status.refresh(); };
-    // The Home page's widget follows each reading (a webmail without Home has none).
-    let onHome = '';
-    const read = async () => {
-      const page = await notifications.listNotificationOccurrences(50);
-      try {
-        const widget = homeWidget(page);
-        const said = JSON.stringify(widget);
-        if (said !== onHome && api.ui.setHomeWidget) { onHome = said; await api.ui.setHomeWidget(widget); }
-      } catch { /* the pop-ups and the count go on without it */ }
-      return page;
-    };
     const watcher = createWatcher({
-      list: read,
+      list: () => notifications.listNotificationOccurrences(50),
       badge: (n) => setBadge(api, n),
       // Until the choice is known, nothing pops up.
       quiet: () => !presence.preference.ready || presence.preference.status === DO_NOT_DISTURB,
