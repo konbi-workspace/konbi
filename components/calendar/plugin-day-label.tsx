@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { dayLabelsByDate, subscribeDayLabels, type RegisteredDayLabel } from "@/lib/plugin-sandbox/day-labels";
 
@@ -11,6 +11,12 @@ const EMPTY_MAP = new Map<string, RegisteredDayLabel[]>();
 export function useDayLabels(date: string): RegisteredDayLabel[] {
   const byDate = useSyncExternalStore(subscribeDayLabels, dayLabelsByDate, () => EMPTY_MAP);
   return byDate.get(date) ?? NONE;
+}
+
+/** konbi: the days that have a label with text, for views that list only some days. */
+export function useLabelledDays(): string[] {
+  const byDate = useSyncExternalStore(subscribeDayLabels, dayLabelsByDate, () => EMPTY_MAP);
+  return useMemo(() => [...byDate].filter(([, labels]) => labels.some((l) => l.text)).map(([date]) => date), [byDate]);
 }
 
 function tooltip(labels: RegisteredDayLabel[]): string {

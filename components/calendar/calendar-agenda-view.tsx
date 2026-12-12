@@ -20,6 +20,7 @@ import { useReplyEmailsFor } from "@/hooks/use-reply-emails";
 import { gridReplyState } from "@/lib/calendar-reply-state";
 import { readableTextOn } from "@/lib/color-transform";
 import { useCollectionNames } from "@/hooks/use-collection-names";
+import { PluginDayLabel, useLabelledDays } from "./plugin-day-label";
 
 /**
  * Where an agenda row's card opens. The row spans the whole list, so beside
@@ -117,6 +118,8 @@ export function CalendarAgendaView({
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
 
   const hasEvents = events.length > 0;
+  // konbi: a day with a plugin's label (the weather) has its row, events or not.
+  const labelled = useLabelledDays();
   const grouped = useMemo(() => {
     const sorted = [...events].sort((a, b) =>
       getEventStartDate(a).getTime() - getEventStartDate(b).getTime()
@@ -154,12 +157,20 @@ export function CalendarAgendaView({
       groups.push(todayGroup);
     }
 
+    for (const key of labelled) {
+      const date = new Date(`${key}T00:00:00`);
+      if (groupMap.has(key) || date < startOfDay(rangeStart) || date > rangeEnd) continue;
+      const group = { date, dateKey: key, events: [] as CalendarEvent[] };
+      groupMap.set(key, group);
+      groups.push(group);
+    }
+
     groups.sort((a, b) => a.date.getTime() - b.date.getTime());
     for (const group of groups) {
       group.events.sort((a, b) => agendaDayPart(a, group.date).sortAt - agendaDayPart(b, group.date).sortAt);
     }
     return groups;
-  }, [events, rangeStart, rangeEnd]);
+  }, [events, rangeStart, rangeEnd, labelled]);
 
   // The focus row is the first day at or after the focused day: where the
   // list starts out, and where "Today" brings the user back to.
@@ -236,7 +247,7 @@ export function CalendarAgendaView({
 
       {/* Nothing in the loaded window: one empty state with the way out,
           not a lone "Today" row. */}
-      {!hasEvents && !isLoading && (
+      {!hasEvents && labelled.length === 0 && !isLoading && (
         <EmptyState
           compact
           icon={CalendarDays}
@@ -245,7 +256,7 @@ export function CalendarAgendaView({
         />
       )}
 
-      {hasEvents && grouped.map((group, index) => {
+      {(hasEvents || labelled.length > 0) && grouped.map((group, index) => {
         const today = isDisplayToday(group.date);
         const relativeLabel = today
           ? t("events.today_header")
@@ -283,11 +294,13 @@ export function CalendarAgendaView({
           </div>
 
           {group.events.length === 0 ? (
-            <div className="flex-1 py-3.5 text-sm text-muted-foreground">
-              {t("events.no_events")}
+            <div className="flex-1 min-w-0 py-3.5 text-sm text-muted-foreground">
+              <PluginDayLabel surface="calendar-day-header" date={group.dateKey} className="px-2 text-xs" />
+              <div className="px-2">{t("events.no_events")}</div>
             </div>
           ) : (
           <div className="flex-1 min-w-0 py-0.5">
+            <PluginDayLabel surface="calendar-day-header" date={group.dateKey} className="px-2 text-xs" />
             {group.events.map((ev) => {
               const calId = getPrimaryCalendarId(ev);
               const calendar = calId ? calendarMap.get(calId) : undefined;
