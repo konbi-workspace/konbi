@@ -15,7 +15,7 @@ import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
 
-const SIDEBAR_WIDTH = 256;
+const SIDEBAR_WIDTH = 232;
 
 // Icon colours like Mail's sidebar (its role colours: theme chart tokens at 80%).
 const tint = (token) => `color-mix(in srgb, var(${token}) 80%, transparent)`;

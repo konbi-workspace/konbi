@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.2 (2026-12-12)
+
+- The left menu is 232 px wide, as Photos and Feed (it was 256).
+
 ## 0.69.1 (2026-12-12)
 
 - The reading pane has the same background as Mail's (class and pane marker, so themes treat it alike).
