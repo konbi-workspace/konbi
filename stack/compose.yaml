@@ -78,7 +78,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi63}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi64}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -112,6 +112,7 @@ services:
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
       STALWART_ADMIN_ACCESS: "off"
+      MANAGED_ACCOUNTS: "true"          # our fork: accounts are LLDAP's: no passwords, 2FA, addresses or extra accounts in Settings
       # AGPL: About links to the source of the webmail as modified; a changed webmail names its own
       SOURCE_CODE_URL: ${WEBMAIL_SOURCE_URL:-https://git.dev.konbi.cc/konbi/konbi-bulwark}
     volumes:

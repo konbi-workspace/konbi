@@ -445,6 +445,16 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Settings and the directory
+
+The accounts live in LLDAP, so the webmail runs with `MANAGED_ACCOUNTS=true`: Settings has no
+mail-server password or two-step sign-in, no other accounts to add, no sending addresses to create or
+delete (names and signatures stay editable; aliases are set in **Users & groups**), no API or
+encryption keys, masked addresses, server name or account export. The **Account** app
+(`bulwark-account`) takes their place: the person's picture on **Account**, the password on
+**Security**. The picture is LLDAP's `avatar` attribute; the webmail shows it beside the person's
+mail (with `DIRECTORY=private`, to the members of their groups only).
+
 ## Home and the app bar
 
 The webmail's **Home** page (`/home`) lists every app. In **Settings > Appearance > Bar and Home**,

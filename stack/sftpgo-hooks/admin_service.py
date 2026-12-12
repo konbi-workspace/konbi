@@ -16,12 +16,12 @@ administrator's password.
   PUT  /admin/groups/<id>/members       {add: [uid], remove: [uid]}
   GET|PUT /admin/defaults, GET /admin/journal
 """
-import html, json, os, re, secrets, threading, time
+import base64, html, json, os, re, secrets, threading, time
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_groups, admin_quota, brand, admin_store as store
+import admin_groups, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -37,6 +37,7 @@ SERVICE_ACCOUNTS = {"admin", "stalwart", "authelia", "sftpgo", "webmail-signin",
 SYSTEM_GROUPS = {"lldap_admin", "lldap_password_manager", "lldap_strict_readonly"}
 GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 MIN_PASSWORD = 10
+MAX_AVATAR = 100 * 1024       # bytes of a profile picture (JPEG)
 _lock = threading.Lock()
 
 # What people outside read: the invitation, the "forgot my password" mail and the page behind
@@ -371,6 +372,38 @@ class Admin(admin_groups.Groups):
         self.ldap.set_password(uid, new)
         return {"ok": True}
 
+    def set_avatar(self, uid, f):
+        """A person's own picture: a small JPEG (the Password app makes it square), or none."""
+        value = f.get("avatar")
+        if value is not None:
+            try: raw = base64.b64decode(str(value), validate=True)
+            except ValueError: raise Error("bad picture")
+            if not raw.startswith(b"\xff\xd8\xff"): raise Error("bad picture")
+            if len(raw) > MAX_AVATAR: raise Error("picture too big", 413)
+        self.ldap.set_avatar(uid, value)
+        store.journal_add(uid, "account", uid, "changed their picture" if value else "removed their picture")
+        return {"ok": True}
+
+    def my_avatar(self, uid):
+        return {"avatar": self.ldap.avatars().get(uid)}
+
+    def avatars(self, uid):
+        """{address: picture} of the people `uid` may find: everyone, or with DIRECTORY=private only
+        oneself and the members of one's groups that have an address (directory.py)."""
+        pictures = self.ldap.avatars()
+        seen = None
+        if directory.PRIVATE:
+            seen = {uid}
+            for g in self.ldap.groups():
+                if uid in g["members"] and g["mail"] and g["name"] not in ("mail", "files", brand.TEAM) and not g["name"].startswith("lldap_"):
+                    seen.update(g["members"])
+        out = {}
+        for p in self.ldap.people():
+            if p["uid"] in pictures and (seen is None or p["uid"] in seen):
+                for address in [p["mail"], *[a if "@" in a else f"{a}@{DOMAIN}" for a in p.get("aliases") or []]]:
+                    if address: out[address.lower()] = pictures[p["uid"]]
+        return {"avatars": out}
+
     RESET_HOURS = 1
 
     def forgot(self, who, ip="", lang=None):
@@ -422,9 +455,9 @@ class Handler(BaseHTTPRequestHandler):
         if body is not None: self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(raw)
 
-    def body(self):
+    def body(self, most=16 * 1024):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 16 * 1024: raise Error("too big", 413)
+        if n > most: raise Error("too big", 413)
         try: return json.loads(self.rfile.read(n) or b"{}")
         except ValueError: raise Error("bad json")
 
@@ -441,6 +474,9 @@ class Handler(BaseHTTPRequestHandler):
             if purpose != "account": return self.send(403, {"error": "not for this key"})
             try:
                 if m == "POST" and p == ["password"]: return self.send(200, a.change_password(uid, self.body()))
+                if m == "GET" and p == ["avatar"]: return self.send(200, a.my_avatar(uid))
+                if m == "POST" and p == ["avatar"]: return self.send(200, a.set_avatar(uid, self.body(2 * MAX_AVATAR)))
+                if m == "GET" and p == ["avatars"]: return self.send(200, a.avatars(uid))
                 return self.send(404, {"error": "not found"})
             except Error as e: return self.send(e.status, {"error": e.code})
             except Exception as e:

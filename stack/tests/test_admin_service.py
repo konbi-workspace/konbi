@@ -1,6 +1,6 @@
 """The Admin service (sftpgo-hooks admin_service.py), with LLDAP and the other servers faked:
   docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_admin_service.py"""
-import http.client, json, os, sys, tempfile, threading, unittest
+import base64, http.client, json, os, sys, tempfile, threading, unittest
 from http.server import ThreadingHTTPServer
 from unittest import mock
 sys.path.insert(0, "/app")
@@ -37,6 +37,9 @@ class FakeLdap:
     def add_to(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].add(uid)
     def remove_from(self, uid, gid): self.members[next(n for n, i in self.gid.items() if i == gid)].discard(uid)
     def set_password(self, uid, pw): self.passwords[uid] = pw
+    pictures = {}
+    def avatars(self): return dict(self.pictures)
+    def set_avatar(self, uid, value): self.pictures = {k: v for k, v in {**self.pictures, uid: value}.items() if v}
     def check_password(self, uid, pw): return self.passwords.get(uid, "alice-pass-1") == pw
 
 class FakeSteps:
@@ -70,6 +73,18 @@ class Admin(unittest.TestCase):
         lim = mock.patch.object(admin_quota, "LIMITS", d.name + "/limits.json"); lim.start(); self.addCleanup(lim.stop)
         self.a = svc.Admin(self.ldap, self.steps, servers=self.servers)
         self.f = {"first": "Marie", "last": "Dupont", "outside": "marie@example.org", "groups": ["mail", "files", "konbi"]}
+
+    def test_picture_is_a_small_jpeg_and_private_shows_only_ones_groups(self):
+        jpeg = base64.b64encode(b"\xff\xd8\xff" + b"0" * 20).decode()
+        for bad in ("not base64!", base64.b64encode(b"<svg>").decode(), base64.b64encode(b"\xff\xd8\xff" + b"0" * svc.MAX_AVATAR).decode()):
+            with self.assertRaises(Error): self.a.set_avatar("alice", {"avatar": bad})
+        self.a.set_avatar("alice", {"avatar": jpeg}); self.a.set_avatar("root1", {"avatar": jpeg})
+        with mock.patch.object(svc.directory, "PRIVATE", False):
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "root1@konbi.test"})
+        with mock.patch.object(svc.directory, "PRIVATE", True):
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test"})
+        self.a.set_avatar("alice", {"avatar": None})
+        self.assertEqual(self.a.my_avatar("alice"), {"avatar": None})
 
     def test_invite_makes_everything_and_a_link(self):
         r = self.a.invite("root1", self.f)

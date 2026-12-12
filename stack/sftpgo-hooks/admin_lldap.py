@@ -50,6 +50,15 @@ class Lldap:
                  "aliases": [v for s in ALIAS_SLOTS if (v := attr(g, s))]}
                 for g in self.gql("{ groups { id displayName attributes { name value } users { id } } }")["groups"]]
 
+    # pictures: LLDAP's own `avatar` attribute, a JPEG in base64
+    def avatars(self):
+        """{uid: base64} of those who have a picture."""
+        return {u["id"]: v for u in self.gql("{ users { id attributes { name value } } }")["users"] if (v := attr(u, "avatar"))}
+
+    def set_avatar(self, uid, value):
+        u = {"id": uid, **({"insertAttributes": [{"name": "avatar", "value": [value]}]} if value else {"removeAttributes": ["avatar"]})}
+        self.gql("mutation($u: UpdateUserInput!) { updateUser(user: $u) { ok } }", u=u)
+
     def ensure_schema(self):
         have = {a["name"].lower() for a in self.gql("{ schema { userSchema { attributes { name } } } }")["schema"]["userSchema"]["attributes"]}
         if INVITE_ATTR.lower() not in have:
