@@ -49,15 +49,17 @@ describe('Explore', () => {
     };
     const notes = [];
     await mount(h(Explore, { api: api(), client, tags: [], notify: (n) => notes.push(n) }));
-    await vi.waitFor(() => expect(box.textContent).toContain('A site'));
+    await vi.waitFor(() => expect(box.querySelector('[data-testid=category]')).not.toBeNull());
     expect(client.explore.mock.calls[0][0]).toMatchObject({ kind: 'site', readable: null });
-    // The categories are folded; a click unfolds one, shows its sub-categories and filters on it.
-    expect(box.textContent).not.toContain('Presse · 1');
+    // The front page: each category with its sub-categories as links and counts, no site yet.
+    expect(box.textContent).toContain('Actualités');
+    expect(box.textContent).toContain('Presse');
+    expect(box.querySelector('[data-testid=explored]')).toBeNull();
+    // A click on a category opens its page: the sites, with a trail back to the directory.
     await act(async () => { box.querySelector('[data-testid=category] button').click(); });
-    expect(box.textContent).toContain('Presse · 1');
     await vi.waitFor(() => expect(client.explore.mock.calls.at(-1)[0]).toMatchObject({ cat: 'Actualités' }));
-    await act(async () => { box.querySelector('[data-testid=category] button').click(); });
-    expect(box.textContent).not.toContain('Presse · 1');
+    await vi.waitFor(() => expect(box.textContent).toContain('A site'));
+    expect(box.querySelector('nav').textContent).toContain('explore.directory');
     const follow = [...box.querySelectorAll('button')].find((b) => b.textContent === 'explore.follow');
     await act(async () => { follow.click(); });
     expect(client.follow).toHaveBeenCalledWith('https://a.test', 'site', 'Actualités');

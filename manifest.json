@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "Feed",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "author": "konbi",
   "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark.",
   "type": "ui-extension",
@@ -201,7 +201,14 @@
       "pod.result.private": "Address refused: it must be public",
       "pod.result.nosound": "No episode with sound found at this address",
       "pod.result.unreadable": "This address can’t be read",
-      "pod.result.full": "You have reached the limit of podcasts"
+      "pod.result.full": "You have reached the limit of podcasts",
+      "explore.directory": "Directory",
+      "explore.searchButton": "Search",
+      "explore.within": "Search only in “{name}”",
+      "explore.searchFor": "Search: {words}",
+      "explore.found": "Found ({count})",
+      "explore.allIn": "All of {name}",
+      "explore.moreFyyd": "Also found in the fyyd directory"
     },
     "fr": {
       "page.title": "Feed",
@@ -379,7 +386,14 @@
       "pod.result.private": "Adresse refusée : elle doit être publique",
       "pod.result.nosound": "Aucun épisode avec du son à cette adresse",
       "pod.result.unreadable": "Cette adresse ne peut pas être lue",
-      "pod.result.full": "Vous avez atteint la limite de podcasts"
+      "pod.result.full": "Vous avez atteint la limite de podcasts",
+      "explore.directory": "Annuaire",
+      "explore.searchButton": "Chercher",
+      "explore.within": "Chercher seulement dans « {name} »",
+      "explore.searchFor": "Recherche : {words}",
+      "explore.found": "Trouvés ({count})",
+      "explore.allIn": "Tout {name}",
+      "explore.moreFyyd": "Aussi trouvés dans l’annuaire fyyd"
     },
     "de": {
       "page.title": "Feed",
@@ -557,7 +571,14 @@
       "pod.result.private": "Adresse abgelehnt: sie muss öffentlich sein",
       "pod.result.nosound": "Keine Folge mit Ton unter dieser Adresse",
       "pod.result.unreadable": "Diese Adresse ist nicht lesbar",
-      "pod.result.full": "Die Höchstzahl an Podcasts ist erreicht"
+      "pod.result.full": "Die Höchstzahl an Podcasts ist erreicht",
+      "explore.directory": "Verzeichnis",
+      "explore.searchButton": "Suchen",
+      "explore.within": "Nur in „{name}“ suchen",
+      "explore.searchFor": "Suche: {words}",
+      "explore.found": "Gefunden ({count})",
+      "explore.allIn": "Alles in {name}",
+      "explore.moreFyyd": "Auch im fyyd-Verzeichnis gefunden"
     }
   }
 }

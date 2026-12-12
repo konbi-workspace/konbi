@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (2026-12-12)
+
+- **Explore as a directory, in the style of the web's early ones**: the front page lists every category with its sub-categories as links and counts; a category page lists its sub-categories and then its sites, each with a line about it (the site's own description); a trail (Directory › Category › Sub-category) and a search that can stay in the category shown.
+- **Podcasts have a directory too**: 59 French and English shows in categories (news, history, science, tech, economy, crime, humour, sport, English), found by browsing, not only by typing a name; the typed search adds what the fyyd directory knows. Needs news-service 1.2.0.
+- The article list is 384 px wide, as Mail's list.
+
 ## 2.0.3 (2026-12-12)
 
 - The list of categories in the left menu folds, with a chevron on its title.

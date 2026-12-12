@@ -91,7 +91,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       h(LanguageSelect, { api, value: language, onChange: onLanguage })) : null));
 }
 
-const LIST_WIDTH = 420;
+const LIST_WIDTH = 384;
 
 /** `pane`: what is beside the list, or null for a view without one. `reading`: it holds an
  * article, which on a narrow screen then hides the list. */
