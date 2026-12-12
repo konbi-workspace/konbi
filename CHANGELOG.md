@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.0
+
+- An article can be published to Memos (a private memo: title, source, first lines, address).
+
 ## 2.8.1 (2026-12-12)
 
 - The widget on the webmail's Home page is removed.

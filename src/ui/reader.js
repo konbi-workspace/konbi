@@ -3,6 +3,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { Alert, Button, EmptyState, Loading, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { when } from '../lib/format.js';
+import { hasMemos, publishMemo } from '../lib/memo.js';
 import { Flag } from './flags.js';
 import { HEADER, Out, Picture, line, muted } from './common.js';
 
@@ -54,6 +55,13 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
     void client.article(url, asWritten, translate).then((article) => { if (live) setFound({ key, article }); }, () => { if (live) setFound({ key, failed: true }); });
     return () => { live = false; };
   }, [client, key]);
+  const [memos, setMemos] = useState(false);
+  const [published, setPublished] = useState(null);    // the article just kept in Memos, or being kept
+  useEffect(() => {
+    let live = true;
+    void hasMemos(api).then((has) => { if (live) setMemos(has); });
+    return () => { live = false; };
+  }, [api]);
   if (!url) return h(EmptyState, { icon: 'rss', title: t('pane.nothing'), description: t('pane.hint') });
   const { article, failed } = found.key === key ? found : {};
   const site = h(Button, { variant: 'secondary', size: 'sm', icon: 'external-link', onClick: () => open(api, url) }, t('pane.open'));
@@ -62,6 +70,10 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
       single ? h(ToolbarButton, { icon: 'arrow-left', label: t('common.back'), compact: true, onClick: onClose }) : null,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: read ? 'mail' : 'mail-opened', label: t(read ? 'read.unmark' : 'read.mark'), compact: true, onClick: () => onToggle(!read) }),
+      memos && article ? h(ToolbarButton, { icon: published === url ? 'check' : 'notebook', label: t('memo.publish'), compact: single, disabled: published === url, onClick: () => {
+        setPublished(url);
+        void publishMemo(api, article, url).then(() => api.toast.success(t('memo.published')), () => { setPublished(null); api.toast.error(t('memo.failed')); });
+      } }) : null,
       h(ToolbarButton, { icon: 'external-link', label: t('pane.open'), compact: single, onClick: () => open(api, url) }),
       single ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose })),
     // Keyed by the article: the next one starts at its top.

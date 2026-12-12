@@ -1,7 +1,7 @@
 {
   "id": "news",
   "name": "Feed",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "author": "konbi",
   "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark.",
   "type": "ui-extension",
@@ -16,6 +16,15 @@
   "credentials": {
     "service": {
       "label": "Feed",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "memos": {
+      "label": "Memos",
       "scope": "user",
       "inject": {
         "type": "header",
@@ -160,7 +169,10 @@
       "language.in.en": "Original, in English",
       "language.in.fr": "Original, in French",
       "language.in.de": "Original, in German",
-      "language.in.ja": "Original, in Japanese"
+      "language.in.ja": "Original, in Japanese",
+      "memo.publish": "Publish to Memos",
+      "memo.published": "Saved in your memos.",
+      "memo.failed": "The memo couldn't be saved."
     },
     "fr": {
       "page.title": "Feed",
@@ -297,7 +309,10 @@
       "language.in.en": "Original, en anglais",
       "language.in.fr": "Original, en français",
       "language.in.de": "Original, en allemand",
-      "language.in.ja": "Original, en japonais"
+      "language.in.ja": "Original, en japonais",
+      "memo.publish": "Publier dans Memos",
+      "memo.published": "Ajouté à vos mémos.",
+      "memo.failed": "Le mémo n'a pas pu être enregistré."
     },
     "de": {
       "page.title": "Feed",
@@ -434,7 +449,10 @@
       "language.in.en": "Original auf Englisch",
       "language.in.fr": "Original auf Französisch",
       "language.in.de": "Original auf Deutsch",
-      "language.in.ja": "Original auf Japanisch"
+      "language.in.ja": "Original auf Japanisch",
+      "memo.publish": "In Memos speichern",
+      "memo.published": "In Ihren Memos gespeichert.",
+      "memo.failed": "Das Memo konnte nicht gespeichert werden."
     }
   }
 }
