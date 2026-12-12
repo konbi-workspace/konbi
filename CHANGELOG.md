@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.70.1 (2026-12-12)
+
+- The list takes the focus when the page loads and each time it comes into view, so that the / key always reaches the search.
+
 ## 0.70.0 (2026-12-12)
 
 - Search: / or Ctrl+E goes to the search box (opened first on a narrow page), and the box shows the / key cap.

@@ -337,6 +337,26 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // The keys only reach this page when its frame has the focus: it goes to the list when the page loads
+  // and each time it comes into view, unless something there already has it.
+  const rightColumn = useRef(null);
+  const watched = useRef({ el: null, watch: null });
+  const takeFocus = useRef(null);
+  takeFocus.current = () => {
+    const el = rightColumn.current, now = document.activeElement;
+    if (el && active && (!now || now === document.body || now === document.documentElement)) el.focus({ preventScroll: true });
+  };
+  useEffect(() => {                       // each render: the list may only now be there
+    takeFocus.current();
+    const el = rightColumn.current;
+    if (el && watched.current.el !== el && typeof IntersectionObserver !== 'undefined') {
+      watched.current.watch?.disconnect();
+      const watch = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) takeFocus.current(); });
+      watch.observe(el);
+      watched.current = { el, watch };
+    }
+  });
+  useEffect(() => () => watched.current.watch?.disconnect(), []);
   // As in Mail: "/" (or Ctrl+E) goes to the search box. On a narrow page it is opened first.
   const toSearch = useRef(null);
   toSearch.current = () => {
@@ -509,7 +529,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // The list scrolls above the status bar, which stays in sight (F32).
   const statusBar = h(DriveStatus, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
-    h('div', { key: 'list', style: { display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
+    h('div', { key: 'list', ref: rightColumn, tabIndex: -1, style: { outline: 'none', display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
       h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),
       statusBar),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
