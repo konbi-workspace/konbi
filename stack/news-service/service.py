@@ -311,6 +311,10 @@ def api_handler(news):
                 if path.startswith("/podcast"):
                     return self.podcast(podcasts.Podcasts(news.reader(self.person), os.path.join(news.folder, "podcasts")), route, path, args, data)
                 r = news.use(self.person)
+                if self.command == "GET" and path == "/news/audio":
+                    url = r.sound_of(args.get("entry", ""))
+                    if not url: raise Refused(404, "not found")
+                    return self.sound(url, self.headers.get("Range"))
                 if path.startswith("/explore"):
                     return self.explore(r, route, args, data)
                 text = lambda name: str(data.get(name) or "")[:500]

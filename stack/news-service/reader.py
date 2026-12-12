@@ -843,10 +843,20 @@ class Reader:
         said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
                 "blocks": found, "whole": whole}
         if film: said["video"] = film
+        if not film and a.get("id") and self.sound_of(a["id"]): said["audio"] = a["id"]       # an episode: Feed plays it
         if whole or found:          # a page that failed (nothing read) is asked for again next time
             self.opened[url] = said
             while len(self.opened) > 100: self.opened.pop(next(iter(self.opened)), None)
         return said
+
+    def sound_of(self, eid):
+        """The sound an entry carries (a podcast's episode), by its address; None for an entry without."""
+        try: e = self.miniflux("GET", f"/v1/entries/{int(eid)}")
+        except Exception: return None
+        for x in e.get("enclosures") or []:
+            if str(x.get("mime_type", "")).startswith("audio/") or re.search(r"\.(mp3|m4a|aac|ogg|opus|wav)(\?|$)", x.get("url", ""), re.I):
+                if sources.public(x["url"]): return x["url"]
+        return None
 
     def sources_view(self):
         """For each theme: what is followed, then what is suggested."""
