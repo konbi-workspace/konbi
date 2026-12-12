@@ -62,7 +62,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
         onSelect: (id) => onNavigate(id.startsWith('shared:') ? id.slice(7) : id),
         label: t('browser.location'),
       })),
-    h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: boxLabel ?? t('browser.filter'), label: boxLabel ?? t('browser.filter') }),
+    h(SearchInput, { key: 'filter', value: browser.filter, onChange: browser.setFilter, placeholder: boxLabel ?? t('browser.filter'), label: boxLabel ?? t('browser.filter'), shortcut: '/' }),
   ];
 }
 

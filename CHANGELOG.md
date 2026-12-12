@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.70.0 (2026-12-12)
+
+- Search: / or Ctrl+E goes to the search box (opened first on a narrow page), and the box shows the / key cap.
+
 ## 0.69.3 (2026-12-12)
 
 - Left menu 256 px wide, as Mail and Calendar.

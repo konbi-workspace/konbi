@@ -337,6 +337,22 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // As in Mail: "/" (or Ctrl+E) goes to the search box. On a narrow page it is opened first.
+  const toSearch = useRef(null);
+  toSearch.current = () => {
+    const focus = () => { const field = document.querySelector('[data-search-input]'); field?.focus(); field?.select?.(); return !!field; };
+    if (!focus() && slim) { setFilterOpen(true); setTimeout(focus, 30); }
+  };
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!active) return;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable;
+      const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if ((e.key === '/' && plain && !typing) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'e')) { e.preventDefault(); toSearch.current?.(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active]);
   useAhead(client, visibleBrowser.shown, paneFile?.path ?? null);
   // Projects (F17): "Create project" on a folder that isn't in one, else its project.
   const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
