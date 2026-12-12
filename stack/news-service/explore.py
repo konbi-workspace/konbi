@@ -14,7 +14,7 @@ import sources
 from store import Store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOWN = 120
+SHOWN = 300
 STALE = 30 * 86400
 TLD = {"fr": "fr", "de": "de", "es": "es", "it": "it", "nl": "nl", "pt": "pt", "jp": "ja"}
 
@@ -57,6 +57,21 @@ def load(folder=HERE):
             if row and not row.startswith("#"):
                 url, _, theme = row.partition(" ")
                 add(url, "", theme.strip() or "Autres", "")
+    # The podcasts of the directory: "feed | title | author | about | language" under "# Category" and "## Sub-category".
+    try:
+        with open(os.path.join(folder, "podcasts-directory.txt"), encoding="utf-8") as f: lines = f.read().splitlines()
+    except OSError: lines = []
+    top = sub = ""
+    for line in lines:
+        line = line.strip()
+        if line.startswith("## "): sub = line[3:]
+        elif line.startswith("# "): top, sub = line[2:], ""
+        elif line.count("|") >= 4 and top and line.startswith("http"):
+            url, name, author, about, lang = (x.strip() for x in line.split("|", 4))
+            key = hashlib.sha256(url.encode()).hexdigest()[:10]
+            if key in seen: continue
+            seen.add(key)
+            entries.append({"id": key, "url": url, "name": name, "cat": top, "sub": sub, "kind": "podcast", "author": author, "about": about, "lang": lang})
     return entries
 
 
@@ -70,11 +85,13 @@ def language_of(page):
 
 def look(entry):
     """What is learnt of a site by reading its page: {lang, ok, paid, feed, at}."""
-    out = {"lang": "", "ok": False, "paid": sources.known_paid(entry["url"]), "feed": "", "at": time.time()}
+    out = {"lang": "", "ok": False, "paid": sources.known_paid(entry["url"]), "feed": "", "about": "", "at": time.time()}
     try:
         page, final = sources.text_of(entry["url"])
         out["ok"] = True
         out["lang"] = language_of(page)
+        meta = sources.parse(page).meta
+        out["about"] = " ".join((meta.get("og:description") or meta.get("description") or "").split())[:180]
         declared = sources.parse(page).feeds
         out["feed"] = urllib.parse.urljoin(final, declared[0]) if declared else ""
         if not out["paid"]: out["paid"] = bool(sources.paywalled(page)) if re.search(r"isAccessibleForFree", page) else False
@@ -92,13 +109,14 @@ class Explorer:
     def run(self):
         """In the background: every site looked at once (again after a month)."""
         while True:
-            todo = [e for e in self.entries if time.time() - self.info.data["info"].get(e["id"], {}).get("at", 0) > STALE]
+            todo = [e for e in self.entries if e["kind"] == "site" and (time.time() - self.info.data["info"].get(e["id"], {}).get("at", 0) > STALE
+                                                                         or "about" not in self.info.data["info"][e["id"]])]
             for entry, result in zip(todo, self.pool.map(look, todo)):
                 self.info.update(lambda d, e=entry, r=result: d["info"].__setitem__(e["id"], r))
             time.sleep(6 * 3600 if not todo else 60)
 
     def pending(self):
-        return sum(1 for e in self.entries if e["id"] not in self.info.data["info"])
+        return sum(1 for e in self.entries if e["kind"] == "site" and e["id"] not in self.info.data["info"])
 
     def lang(self, entry):
         got = self.info.data["info"].get(entry["id"], {}).get("lang")
@@ -109,25 +127,33 @@ class Explorer:
         return None if got is None else bool(got["ok"] and not got["paid"])
 
     def view(self, kind="site", cat="", sub="", lang="", readable=False, q="", followed=(), shows=()):
-        """{categories, items, languages, checking}. `followed`: hosts followed; `shows`: addresses of followed podcasts."""
+        """{categories, items, languages, checking, more}. The front page (no category, no words) has the
+        categories only. `followed`: hosts followed; `shows`: addresses of followed podcasts."""
         q = q.strip().lower()[:100]
-        if kind == "podcast":
-            items = self.podcasts(q or cat, lang, shows)
-            return {"categories": self.tree(), "items": items, "languages": [], "checking": 0}
-        pool = [e for e in self.entries if (not q or q in e["name"].lower() or q in host_of(e["url"]))]
-        langs = sorted({self.lang(e) for e in pool if self.lang(e)})
+        pod = kind == "podcast"
+        pool = [e for e in self.entries if e["kind"] == kind]
+        langs = sorted({(e.get("lang") if pod else self.lang(e)) for e in pool if (e.get("lang") if pod else self.lang(e))})
         items = []
-        for e in pool:
-            if cat and e["cat"] != cat or sub and e["sub"] != sub: continue
-            if lang and self.lang(e) != lang: continue
-            ok = self.readable(e)
-            if readable and ok is not True: continue
-            items.append({**e, "lang": self.lang(e), "readable": ok, "followed": host_of(e["url"]) in followed})
-        return {"categories": self.tree(), "items": items[:SHOWN], "languages": langs, "checking": self.pending()}
+        if cat or q:
+            for e in pool:
+                if q and not (q in e["name"].lower() or q in host_of(e["url"]) or q in (e.get("author") or "").lower() or q in (e.get("about") or "").lower()): continue
+                if cat and e["cat"] != cat or sub and e["sub"] != sub: continue
+                code = e.get("lang") if pod else self.lang(e)
+                if lang and code != lang: continue
+                ok = True if pod else self.readable(e)
+                if readable and ok is not True: continue
+                about = e.get("about", "") if pod else self.info.data["info"].get(e["id"], {}).get("about", "")
+                items.append({**e, "lang": code, "readable": ok, "about": about, "followed": (e["url"] in shows) if pod else host_of(e["url"]) in followed})
+        more = []
+        if pod and q:        # what the fyyd directory knows beyond ours: only the typed words leave
+            known = {i["url"] for i in items}
+            more = [m for m in self.podcasts(q, lang, shows) if m["url"] not in known]
+        return {"categories": self.tree(kind), "items": items[:SHOWN], "more": more, "languages": langs, "checking": 0 if pod else self.pending(), "total": len(pool)}
 
-    def tree(self):
+    def tree(self, kind="site"):
         out = {}
         for e in self.entries:
+            if e["kind"] != kind: continue
             top = out.setdefault(e["cat"], {"name": e["cat"], "count": 0, "subs": {}})
             top["count"] += 1
             if e["sub"]: top["subs"][e["sub"]] = top["subs"].get(e["sub"], 0) + 1
@@ -137,5 +163,5 @@ class Explorer:
         if not words: return []
         try: found = podcasts.search(words, lang)
         except Exception: return []
-        return [{"id": ident(p["feed"]), "url": p["feed"], "name": p["title"], "about": p["author"], "cat": "", "sub": "", "kind": "podcast",
+        return [{"id": hashlib.sha256(p["feed"].encode()).hexdigest()[:10], "url": p["feed"], "name": p["title"], "about": p["author"], "cat": "", "sub": "", "kind": "podcast",
                  "lang": p["lang"], "readable": True, "followed": p["feed"] in shows} for p in found]

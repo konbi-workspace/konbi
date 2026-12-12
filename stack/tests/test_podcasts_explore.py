@@ -94,15 +94,26 @@ class Exploring(unittest.TestCase):
         self.assertGreater(len(self.ex.entries), 200)
         self.assertEqual(len({e["id"] for e in self.ex.entries}), len(self.ex.entries))
 
+    def test_the_front_page_has_categories_only_and_the_podcasts_a_tree_of_their_own(self):
+        self.assertEqual(self.ex.view()["items"], [])
+        shows = [e for e in self.ex.entries if e["kind"] == "podcast"]
+        self.assertTrue(shows)
+        self.assertTrue(all(e["url"].startswith("http") and e["cat"] for e in shows))
+        tree = self.ex.view(kind="podcast")["categories"]
+        self.assertEqual(sum(c["count"] for c in tree), len(shows))
+        first = shows[0]
+        got = self.ex.view(kind="podcast", cat=first["cat"], shows={first["url"]})["items"]
+        self.assertTrue(next(i for i in got if i["id"] == first["id"])["followed"])
+
     def test_filters_by_category_language_and_readability(self):
         first, second = self.ex.entries[0], self.ex.entries[1]
         self.ex.info.data["info"][first["id"]] = {"lang": "en", "ok": True, "paid": False, "feed": "", "at": 1}
         self.ex.info.data["info"][second["id"]] = {"lang": "fr", "ok": True, "paid": True, "feed": "", "at": 1}
-        got = self.ex.view(lang="en")["items"]
+        got = self.ex.view(cat=first["cat"], lang="en")["items"]
         self.assertEqual([i["id"] for i in got], [first["id"]])
-        self.assertEqual([i["id"] for i in self.ex.view(readable=True)["items"]], [first["id"]])   # the paid one and the unknown ones are out
+        self.assertEqual([i["id"] for i in self.ex.view(cat=first["cat"], readable=True)["items"]], [first["id"]])   # the paid one and the unknown ones are out
         self.assertEqual(self.ex.view(cat=first["cat"], sub=first["sub"])["items"][0]["id"], first["id"])
-        followed = self.ex.view(followed={explore.host_of(first["url"])})["items"][0]
+        followed = self.ex.view(cat=first["cat"], followed={explore.host_of(first["url"])})["items"][0]
         self.assertTrue(followed["followed"])
 
 

@@ -534,8 +534,13 @@ Called Feed since bulwark-news 2.0.0 (ids, services and paths keep the name `new
   address or by name in the fyyd directory (a German, free directory without a key): only the typed words leave.
 - **Explore** (`news-service/explore.py`): a directory in categories and sub-categories (`directory.txt`, then
   the lists `catalog.txt` and `feeds.txt`), filtered by language, kind (sites, podcasts) and "readable here" (free
-  and not only excerpts). Each site is looked at once in the background (language, feed, paywall) and kept for
-  everyone. "Follow" adds a source, or a podcast.
+  and not only excerpts). Each site is looked at once in the background (language, feed, paywall, the page's own
+  description) and kept for everyone. "Follow" adds a source, or a podcast. Shown like the web's early directories:
+  the front page lists the categories with their sub-categories as links, a category page lists its sites with a line
+  about each. The podcasts have their own directory, `podcasts-directory.txt` ("feed | title | author | about |
+  language" under "# Category" and "## Sub-category"), made once by looking the shows up by name (iTunes search, then
+  each feed's own description: the server never asks iTunes); the typed search adds what fyyd knows.
+  Article pictures: up to 12 MB are read (a larger hero image is made small here), not 2 MB.
 - Kept two weeks: articles (Miniflux) and what was read. Saved with the nightly backup (BACKUP.md).
 - Memory: `news-service` takes about 900 MB with its sorting model and up to 300 MB more with two
   translation models. Count it before putting it on a 4 GB server.

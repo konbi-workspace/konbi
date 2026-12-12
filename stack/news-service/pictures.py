@@ -15,10 +15,11 @@ def key(url):
     return hashlib.sha256(url.encode()).hexdigest()[:24]
 
 
-def shrink(url, side=360, wide=120, high=80, most=2_000_000):
+def shrink(url, side=360, wide=120, high=80, most=12_000_000):
     try:
         image = Image.open(io.BytesIO(sources.fetch(url, most)[0]))
         if image.width < wide or image.height < high: return None
+        image.draft("RGB", (side * 2, side * 2))                 # a big JPEG is read at a fraction of its size
         image.thumbnail((side, side))
         out = io.BytesIO()
         image.convert("RGB").save(out, "JPEG", quality=78)
@@ -83,7 +84,7 @@ def get(k):
     with lock:
         found, url = small.get(k) or large.get(k), asked.get(k)
     if found or not url: return found
-    found = shrink(url, 900, 60, 40, 8_000_000)
+    found = shrink(url, 900, 60, 40, 16_000_000)
     if found:
         with lock:
             large[k] = found
