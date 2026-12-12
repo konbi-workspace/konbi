@@ -274,7 +274,7 @@ export function NotificationBell({ placement, className }: { placement: "side" |
         data-notification-bell=""
       >
         {idle
-          ? <IdleGlyphFace glyph={idle} iconClassName={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />
+          ? <IdleGlyphFace glyph={idle} />
           : <Bell className={placement === "side" ? "w-[18px] h-[18px]" : "w-5 h-5"} />}
         {unread > 0 && (
           <span

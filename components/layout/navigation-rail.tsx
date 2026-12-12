@@ -489,7 +489,7 @@ export function NavigationRail({
             data-idle-glyph-link=""
             className="flex items-center justify-center min-h-[44px] grow shrink-0 basis-[52px] text-muted-foreground"
           >
-            <IdleGlyphFace glyph={glyph} iconClassName="w-5 h-5" />
+            <IdleGlyphFace glyph={glyph} />
           </Link>
         )}
         {[...barItems.map((item) => {

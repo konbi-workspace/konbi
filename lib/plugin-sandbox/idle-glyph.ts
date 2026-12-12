@@ -1,5 +1,5 @@
 // konbi: what a plugin shows where the notification bell sits, while nothing plays and
-// nothing is unread (the weather): an icon and a short text, taking turns.
+// nothing is unread (the weather): an icon and a short text under it.
 
 export interface IdleGlyph {
   pluginId: string;
