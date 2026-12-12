@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.72.0 (2026-12-12)
+
+- A click on the app bar's music bars pauses the song (webmail konbi70).
+
 ## 0.71.1 (2026-12-12)
 
 - The widget on the webmail's Home page is removed.

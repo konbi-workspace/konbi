@@ -113,7 +113,9 @@ function wave() {
 
 function tell() {
   if (!api?.ui.setPlayer || !state.path) return;
-  void Promise.resolve(api.ui.setPlayer({ page: PAGE_ID, path: pagePath(state.path), title: title(), playing: !!el && !el.paused, wave: wave() })).catch(() => {});
+  // The answer is 'pause' after a click on the app bar's bars (konbi70).
+  void Promise.resolve(api.ui.setPlayer({ page: PAGE_ID, path: pagePath(state.path), title: title(), playing: !!el && !el.paused, wave: wave() }))
+    .then((asked) => { if (asked === 'pause') el?.pause(); }).catch(() => {});
 }
 
 function beating() {

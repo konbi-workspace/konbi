@@ -27,4 +27,12 @@ describe('the player (F41)', () => {
     music.close();
     expect(told.at(-1)).toBe(null);
   });
+  it('pauses when the app bar answers so', async () => {
+    let paused = 0;
+    HTMLMediaElement.prototype.play = () => Promise.resolve(); HTMLMediaElement.prototype.pause = () => { paused++; };
+    music.setPlayerApi({ ui: { setPlayer: async (v) => (v ? 'pause' : undefined) }, storage: { get: async () => null, set: async () => {} } });
+    music.open({ client, path: '/a.mp3', name: 'a.mp3', url: 'blob:a', auto: true });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(paused).toBeGreaterThan(0);
+  });
 });
