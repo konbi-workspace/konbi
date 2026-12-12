@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -29,6 +29,15 @@
         "type": "header",
         "name": "x-api-key",
         "prefix": ""
+      }
+    },
+    "memos": {
+      "label": "Memos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
       }
     }
   },
@@ -257,7 +266,11 @@
       "connect.error.wrong_server": "That's not the Photos server your administrator set.",
       "connect.error.no_signin": "This Photos server has no connect page.",
       "connect.error.bad_answer": "Photos answered oddly. Try again.",
-      "connect.error.unreachable": "Photos couldn't be reached."
+      "connect.error.unreachable": "Photos couldn't be reached.",
+      "memo.publish": "Publish to Memos",
+      "memo.published": "{count} saved in your memos.",
+      "memo.first": "The first {count} were saved in your memos.",
+      "memo.failed": "The memo couldn't be saved."
     },
     "fr": {
       "page.title": "Photos",
@@ -474,7 +487,11 @@
       "connect.error.wrong_server": "Ce n'est pas le serveur Photos défini par votre administrateur.",
       "connect.error.no_signin": "Ce serveur Photos n'a pas de page de connexion.",
       "connect.error.bad_answer": "Photos a répondu de façon inattendue. Réessayez.",
-      "connect.error.unreachable": "Photos est injoignable."
+      "connect.error.unreachable": "Photos est injoignable.",
+      "memo.publish": "Publier dans Memos",
+      "memo.published": "{count} ajoutée(s) à vos mémos.",
+      "memo.first": "Les {count} premières ont été ajoutées à vos mémos.",
+      "memo.failed": "Le mémo n'a pas pu être enregistré."
     },
     "de": {
       "page.title": "Fotos",
@@ -691,7 +708,11 @@
       "connect.error.wrong_server": "Das ist nicht der vom Administrator eingetragene Fotos-Server.",
       "connect.error.no_signin": "Dieser Fotos-Server hat keine Verbindungsseite.",
       "connect.error.bad_answer": "Fotos hat unerwartet geantwortet. Versuch es erneut.",
-      "connect.error.unreachable": "Fotos ist nicht erreichbar."
+      "connect.error.unreachable": "Fotos ist nicht erreichbar.",
+      "memo.publish": "In Memos speichern",
+      "memo.published": "{count} in Ihren Memos gespeichert.",
+      "memo.first": "Die ersten {count} wurden in Ihren Memos gespeichert.",
+      "memo.failed": "Das Memo konnte nicht gespeichert werden."
     }
   }
 }

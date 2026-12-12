@@ -19,6 +19,7 @@ import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './d
 import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
+import { hasMemos, publishPhotos } from '../lib/memo.js';
 import { AppsView } from './apps-view.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
@@ -224,7 +225,16 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
       }
     } catch (err) { api.toast.error(err.status === 413 || /large|too_large/i.test(err.message) ? t('sel.tooLargeDownload') : err.message); }
   };
+  const [memos, setMemos] = useState(false);
+  useEffect(() => { let live = true; void hasMemos(api).then((has) => { if (live) setMemos(has); }); return () => { live = false; }; }, [api]);
+  const memo = async (assetIds) => {
+    try {
+      const count = await publishPhotos(api, immich, assetIds);
+      api.toast.success(t(assetIds.length > count ? 'memo.first' : 'memo.published', { count }));
+    } catch { api.toast.error(t('memo.failed')); }
+  };
   const actions = {
+    memo: memos ? memo : undefined,
     origin: hasSite(origin) ? origin : null,
     changed,
     albumId: kind === 'album' ? route.id : undefined,   // an edited copy goes there too
@@ -251,6 +261,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
           actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
+          actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', onClick: () => void memo(ids), 'data-testid': 'sel-memo' }, t('memo.publish')) : null,
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
           h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
         ]) : null;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0
+
+- Photos can be published to Memos (one private memo, up to ten pictures), from a photo or a selection.
+
 ## 1.12.1 (2026-12-12)
 
 - Left menu 256 px wide, as Mail and Calendar.

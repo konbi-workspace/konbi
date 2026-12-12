@@ -140,6 +140,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
         actions?.share && !trash ? tool(t('sel.share'), icon('link'), () => actions.share([asset.id])) : null,
         actions?.attach && !trash ? tool(t('sel.attach'), icon('mail'), () => actions.attach([asset.id])) : null,
         actions?.download ? tool(t('sel.download'), icon('download'), () => actions.download([asset.id])) : null,
+        actions?.memo && !trash ? tool(t('memo.publish'), icon('notebook'), () => actions.memo([asset.id])) : null,
         trash ? tool(t('sel.restore'), icon('arrow-back-up'), restore, { 'data-testid': 'viewer-restore' }) : tool(t('sel.delete'), icon('trash'), del, { 'data-testid': 'viewer-delete' }),
         tool(t('viewer.close'), icon('x'), onClose)),
       nav(t('viewer.prev'), 'left', index - 1),
