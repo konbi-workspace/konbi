@@ -6,7 +6,7 @@ import { Icon, Input, ToolbarButton } from '@plugin-host/ui';
 import { LanguageSelect } from './language.js';
 import { HEADER, line, muted } from './common.js';
 
-const WIDTH = 232;
+const WIDTH = 256;
 // Icon colours like Mail's sidebar (theme chart tokens at 80%), as the other apps do.
 const tint = (token) => `color-mix(in srgb, var(${token}) 80%, transparent)`;
 
