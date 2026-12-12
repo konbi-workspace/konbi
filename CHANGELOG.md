@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 (2026-12-12)
+
+- The list of categories in the left menu folds, with a chevron on its title.
+
 ## 2.0.2 (2026-12-12)
 
 - Left menu 256 px wide, as Mail and Calendar.
