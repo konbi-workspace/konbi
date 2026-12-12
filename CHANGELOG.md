@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 (2026-12-12)
+
+- A widget on the webmail's Home page: how one's backup went.
+
 ## 2.3.0 (2026-12-12)
 
 - A mail follows each backup, done or failed, in the webmail's language (backup-service 1.2.0).

@@ -1,7 +1,7 @@
 {
   "id": "backup",
   "name": "Backups",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "author": "konbi",
   "description": "Your data (mail, files, photos, contacts, calendars) backed up to a server of your choice, kept by Zerobyte, inside Bulwark.",
   "type": "ui-extension",
@@ -26,6 +26,8 @@
   },
   "locales": {
     "en": {
+      "home.none": "No backup destination yet",
+      "home.title": "Backups",
       "page.title": "Backups",
       "app.loading": "Loading…",
       "app.none": "Backups aren't available for your account.",
@@ -119,6 +121,8 @@
       "dest.noneMine": "Choose a server of your own that accepts SFTP, or S3 storage: a NAS reachable from the Internet works."
     },
     "fr": {
+      "home.none": "Aucune destination de sauvegarde",
+      "home.title": "Sauvegardes",
       "page.title": "Sauvegardes",
       "app.loading": "Chargement…",
       "app.none": "Les sauvegardes ne sont pas disponibles pour votre compte.",
