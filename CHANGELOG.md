@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.69.3 (2026-12-12)
+
+- Left menu 256 px wide, as Mail and Calendar.
+
 ## 0.69.2 (2026-12-12)
 
 - The left menu is 232 px wide, as Photos and Feed (it was 256).
