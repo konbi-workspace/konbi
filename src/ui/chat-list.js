@@ -53,7 +53,7 @@ export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], lin
       // On a phone the app already names the page above.
       tabs ?? (narrow ? h('span', { style: { flex: 1 } }) : h('h2', { style: { flex: 1, margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Chats'))),
       actions,
-      menu.length ? h(ToolbarButton, { icon: 'dots-vertical', label: tr('Menu'), compact: true, onClick: (e) => setAnchor(e.currentTarget) }) : null,
+      menu.length ? h(ToolbarButton, { icon: 'edit', label: tr('Menu'), compact: true, onClick: (e) => setAnchor(e.currentTarget) }) : null,
       anchor ? h(Popup, { anchor, label: tr('Menu'), onClose: () => setAnchor(null), items: menu }) : null),
     h('div', { role: 'group', 'aria-label': tr('Filter'), style: { display: 'flex', gap: 6, padding: '10px 12px 8px', flexWrap: 'wrap' } },
       FILTERS.map(([id]) => h('button', { key: id, type: 'button', 'aria-pressed': filter === id, onClick: () => setFilter(id),
