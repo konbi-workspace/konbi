@@ -786,6 +786,12 @@ class Reader:
         found = []
         strip = lambda blocks: article.clean(article.tidy(blocks, title), own_lines)
         if entry:
+            # What the feed itself gave comes first and is one quick call: when it is a whole article, the
+            # page is not fetched (that is what made opening slow). A video's page has no text to read.
+            own = []
+            try: own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}")["content"], url))
+            except Exception: pass
+            if article.length(own) >= WHOLE or video_of(url): return own
             # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
             if sources.public(url):
                 try: found = strip(declared_blocks(url))          # what the site says is the article
@@ -793,10 +799,7 @@ class Reader:
             if article.length(found) < 200 and sources.public(url):
                 try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}/fetch-content?update_content=false")["content"], url))
                 except Exception as e: print("not scraped", type(e).__name__, flush=True)
-            try:
-                own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}")["content"], url))
-                if article.length(own) > article.length(found): found = own
-            except Exception: pass
+            if article.length(own) > article.length(found): found = own
         else:                                    # a source without a feed: Miniflux has no such article
             try: found = strip(page_blocks(url))
             except Exception as e: print("not read", type(e).__name__, flush=True)
@@ -832,10 +835,15 @@ class Reader:
         if article.length(own) >= 200: found = own          # not when next to nothing would be left
         if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
         whole = article.length(found) >= WHOLE
+        film = video_of(url)
+        if film:                                   # a video: its picture, and a way to play it
+            found = [{"type": "img", "src": f"https://i.ytimg.com/vi/{film}/hqdefault.jpg"}, *[b for b in found if b["type"] != "img"]]
+            whole = True
         found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
         said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
                 "blocks": found, "whole": whole}
-        if whole:          # a page that failed is asked for again next time
+        if film: said["video"] = film
+        if whole or found:          # a page that failed (nothing read) is asked for again next time
             self.opened[url] = said
             while len(self.opened) > 100: self.opened.pop(next(iter(self.opened)), None)
         return said
@@ -904,6 +912,17 @@ def excerpts(whole):
 def page_blocks(url):
     page, final = sources.text_of(url)
     return article.blocks(article.declared(page) or page, final, whole_page=True)
+
+
+def video_of(url):
+    """The YouTube video an address points to, or None."""
+    p = urllib.parse.urlparse(url)
+    host = (p.hostname or "").removeprefix("www.").removeprefix("m.")
+    if host == "youtube.com" and p.path == "/watch":
+        v = urllib.parse.parse_qs(p.query).get("v", [""])[0]
+    elif host == "youtu.be": v = p.path.strip("/")
+    else: return None
+    return v if re.fullmatch(r"[\w-]{6,20}", v) else None
 
 
 def declared_blocks(url):

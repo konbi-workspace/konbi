@@ -6,7 +6,7 @@ Port 8001: POST /provision, which Bulwark calls (signed with NEWS_PROVISION_SECR
 Miniflux collects the feeds, one account per person, whose password is derived here. A person's
 news is worked on only while they use the app (seen in the last week).
 """
-import hashlib, hmac, json, os, re, secrets, threading, time, urllib.parse
+import base64, hashlib, hmac, json, os, re, secrets, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pictures
@@ -303,6 +303,11 @@ def api_handler(news):
                     found = pictures.get(image[1])
                     if not found: raise Refused(404, "not found")
                     return self.send(200, found, "image/jpeg")
+                if self.command == "GET" and path == "/images":
+                    # Many small pictures in one answer: a request has a cost of its own through the webmail's proxy.
+                    keys = [k for k in (args.get("keys") or "").split(",") if re.fullmatch(r"[0-9a-f]{24}", k)][:24]
+                    got = {k: pictures.kept(k) for k in keys}
+                    return self.send(200, {k: base64.b64encode(v).decode() for k, v in got.items() if v})
                 if path.startswith("/podcast"):
                     return self.podcast(podcasts.Podcasts(news.reader(self.person), os.path.join(news.folder, "podcasts")), route, path, args, data)
                 r = news.use(self.person)

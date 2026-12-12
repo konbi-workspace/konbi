@@ -92,6 +92,11 @@ def get(k):
     return found
 
 
+def kept(k):
+    """A picture that is already made, or None; never fetches (get() may, for a picture inside an article)."""
+    with lock: return small.get(k) or large.get(k)
+
+
 def have_large(url):
     """The key of the large version of an article's picture, once the small one is there."""
     address = came_from.get(key(url))
