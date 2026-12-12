@@ -1131,3 +1131,49 @@ With a webmail from konbi50 and an app that shows it (Chat), a button under the 
 ### F41 The player, on its own (0.68.0)
 
 The audio element lives as long as the plugin's frame (lib/player.js), kept loaded by the webmail while Drive is away. The preview takes it into itself while a song is on screen and gives it back after: folders, other files and other apps don't stop it. It goes on to the next song of the folder it was started in, and a video silences it. The page follows the player only while it is on screen. With a webmail from konbi51 (`ui.setPlayer`), five small bars (low to high sounds, 0.69.0) replace the notification bell in the app bar while a song is loaded, low when paused; a click opens the song. Closing the player (the cross under it) takes the oscilloscope away.
+
+### F42 Tags (konbi; wiki decision 236). Not built yet
+
+Asked by lip: tags that work across konbi's apps and in Drive, personal and for the team, towards projects. Drive is the first app; the common rules are in the wiki page **Tags**.
+
+- **What it is.** I put coloured tags on files and folders and list everything that carries one, wherever it lies. **A tag gives no access:** I see a tagged item only if I could already open it.
+- **Two kinds.** *Mine*: only I see it. *A team's*: it belongs to one of my LLDAP groups; its members see it, set it and manage it.
+- **Who may set one.** My own tag, on anything I can see. A team's tag, any member of that group, on anything they can see. The file is not changed, so read-only access is enough.
+
+**Where in the interface** (computer and phone):
+- **Tags…** in a row's menu and in the selection bar: the tags with a box each (mixed state for a selection), a search field, and **New tag** (name, colour, *Mine* or a group).
+- Chips after the name in the list (two, then "+n"), all of them in the file's details.
+- Left menu **Tags**, under Shared with people: *Mine*, then each group. A click opens `/~tags/<id>`: the tagged items with their folder, like search results; open, show in folder, remove the tag.
+- A tag's own menu: rename, colour, delete. Deleting says how many items carry it and removes the tag, never the files.
+
+**Following a file.** An item is known by what it is on disk (device and inode, as F34) with its path, size and date. When a tag is read:
+1. The same item is at the recorded path: fine.
+2. Else it is found elsewhere in the data (renamed or moved by SFTP or WebDAV; inode, with the same name or the same size and date): the link follows, the path is updated.
+3. Else something of the same kind is at the recorded path (saved by replacing the file: editors, Syncthing, overwriting uploads, a restored backup): the link takes it.
+4. Else the item is marked missing, hidden, and dropped after 30 days.
+
+- Drive tells the service about its own moves (`moveItem`), which also covers a move between two folders that copies and deletes.
+- In the trash, a tagged item is hidden; restored, its tags are back. A copy carries no tags.
+- The search for moved items runs when a tag's list finds one missing, and every hour; it never runs for the folder listing.
+
+**Not in this version.** Network folders (their files are on another server), tags in the search box, rules that tag by themselves, mail and the other apps (stages T2 to T4).
+
+**Limits.** 200 tags per person or group, 20 tags per item, 5000 tagged items per person or group; a name is 1 to 40 characters.
+
+**The service** (konbi/infra, `sftpgo-hooks/tags.py`; routes to add in `key_routes.py`):
+
+| Route | Does |
+|---|---|
+| `GET /drive/tags` | my tags and my groups', with the count of items I can open |
+| `POST /drive/tags` | `{name, color, group?}` creates |
+| `POST /drive/tags/<id>` · `DELETE` | renames or recolours · deletes |
+| `POST /drive/tags/apply` | `{paths, add, remove}` |
+| `GET /drive/tags/in?path=` | the tags of what is in one folder |
+| `GET /drive/tags/items?tag=` | the items of a tag, at my own paths |
+| `POST /drive/tags/moved` | `{from, to}` after Drive moved something |
+
+Paths are the person's own Drive paths; the service turns them into places on disk through their SFTPGo user, as search does, and back. It refuses a path the person may not list. Neither names nor paths are logged.
+
+**To check.** Service (`infra/stack/tests/test_tags.py`): another person never sees a personal tag; a non-member never sees a team's; a tag shows no item outside one's folders or permissions; each of the four cases above; trash and restore; limits. Drive (`test/tags.test.mjs`): the dialog on one and several items, chips, the tag's page, a move keeps the tag, a key from an older service hides the whole feature.
+
+**Order of building.** (a) the service and its tests; (b) Drive's dialog, chips and tag page; (c) move and trash, checked on mail.konbi.cc.
