@@ -445,6 +445,21 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Remote support (RustDesk)
+
+A [RustDesk](https://rustdesk.com) server (`rustdesk-id` = hbbs, `rustdesk-relay` = hbbr, 1.1.14, AGPL-3.0)
+for remote control between the team's devices, **through the VPN only**: it listens on the VPN's own
+address and publishes no port.
+
+- **In the RustDesk app** (Settings > Network > ID/Relay server), on each device, connected to the VPN:
+  ID server `10.13.13.1`, relay `10.13.13.1`, key: the line in
+  `id_ed25519.pub` of the `rustdesk-data` volume (the image has no shell).
+- **Traffic:** VPN devices don't reach each other, so every session goes through the server.
+- **Opening to people outside the VPN (later):** publish `21115:21115`, `21116:21116`, `21116:21116/udp`
+  and `21117:21117` on `wg-portal`, change hbbs's `-r` to `mail.<domain>`, and give clients that name.
+- **Limits of the free server:** no accounts (no LLDAP), no web page. The key is what keeps others out.
+- **Backup:** `rustdesk-data` is in the nightly export; losing it changes the key on every client.
+
 ## Settings and the directory
 
 The accounts live in LLDAP, so the webmail runs with `MANAGED_ACCOUNTS=true`: Settings has no
