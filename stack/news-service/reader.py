@@ -270,12 +270,11 @@ class Reader:
         try: items = feed_items(bridge.fetch(feed) if bridge.ours(feed) else sources.fetch(feed)[0])
         except Exception: items = []
         if bridge.ours(feed) and len(items) < enough: return None
-        video = is_video_feed(feed)                # a channel's videos have no text: not judged as articles
-        share, read = (0, {}) if video else sources.paid_share([i[3] for i in items if i[3].startswith("http")])
+        share, read = sources.paid_share([i[3] for i in items if i[3].startswith("http")])
         if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
         try: made = self.miniflux("POST", "/v1/feeds", {"feed_url": feed, "category_id": self.category(theme)})
         except Exception: return {"result": "already" if any(f["feed_url"] == feed for f in self.feeds()) else "refused"}
-        if not video and excerpts(self.readable(self.newest(made["feed_id"]))):
+        if excerpts(self.readable(self.newest(made["feed_id"]))):
             self.miniflux("DELETE", f"/v1/feeds/{made['feed_id']}")
             return {"result": "excerpt"}
         self.store.update(lambda s: feed in s["removed"] and s["removed"].remove(feed))
@@ -418,7 +417,6 @@ class Reader:
             read = [self.shared.paid.data["paid"].get(e["url"]) for e in entries]
             read = [r for r in read if r is not None]
             why = "paid" if len(read) >= 4 and sum(read) / len(read) >= sources.PAID else None
-            if is_video_feed(url): continue
             if sources.known_paid(f["site_url"]) or sources.known_paid(url): why = "paid"
             # one article or two don't tell enough about a source to remove it
             if not why and len(entries) >= 3 and excerpts(self.readable([(e["url"], e["id"], e["title"]) for e in entries[:SAMPLE]])): why = "excerpt"
@@ -789,11 +787,11 @@ class Reader:
         strip = lambda blocks: article.clean(article.tidy(blocks, title), own_lines)
         if entry:
             # What the feed itself gave comes first and is one quick call: when it is a whole article, the
-            # page is not fetched (that is what made opening slow). A video's page has no text to read.
+            # page is not fetched (that is what made opening slow).
             own = []
             try: own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}")["content"], url))
             except Exception: pass
-            if article.length(own) >= WHOLE or video_of(url): return own
+            if article.length(own) >= WHOLE: return own
             # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
             if sources.public(url):
                 try: found = strip(declared_blocks(url))          # what the site says is the article
@@ -837,15 +835,10 @@ class Reader:
         if article.length(own) >= 200: found = own          # not when next to nothing would be left
         if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
         whole = article.length(found) >= WHOLE
-        film = video_of(url)
-        if film:                                   # a video: played in the article
-            found = [b for b in found if b["type"] != "img"]       # the player is there: no picture of the video as well
-            whole = True
         found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
         said = {"title": a["title"], "url": url, "source": a["feed"], "lang": a.get("lang"), "site": site_of(url), "at": int(a["at"]), "theme": a["theme"],
                 "blocks": found, "whole": whole}
-        if film: said["video"] = film
-        if not film and a.get("id") and self.sound_of(a["id"]): said["audio"] = a["id"]       # an episode: Feed plays it
+        if a.get("id") and self.sound_of(a["id"]): said["audio"] = a["id"]       # an episode: Feed plays it
         if whole or found:          # a page that failed (nothing read) is asked for again next time
             self.opened[url] = said
             while len(self.opened) > 100: self.opened.pop(next(iter(self.opened)), None)
@@ -924,22 +917,6 @@ def excerpts(whole):
 def page_blocks(url):
     page, final = sources.text_of(url)
     return article.blocks(article.declared(page) or page, final, whole_page=True)
-
-
-def is_video_feed(feed):
-    return feed.startswith(("https://www.youtube.com/feeds/videos.xml", "https://youtube.com/feeds/videos.xml"))
-
-
-def video_of(url):
-    """The YouTube video an address points to, or None."""
-    p = urllib.parse.urlparse(url)
-    host = (p.hostname or "").removeprefix("www.").removeprefix("m.")
-    if host == "youtube.com" and p.path == "/watch":
-        v = urllib.parse.parse_qs(p.query).get("v", [""])[0]
-    elif host == "youtube.com" and re.fullmatch(r"/(shorts|live|embed)/[\w-]+", p.path): v = p.path.split("/")[2]
-    elif host == "youtu.be": v = p.path.strip("/")
-    else: return None
-    return v if re.fullmatch(r"[\w-]{6,20}", v) else None
 
 
 def declared_blocks(url):
