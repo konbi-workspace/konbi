@@ -489,12 +489,9 @@ export async function proxy(request: NextRequest) {
 
   // konbi: TALK's meeting server, framed by the webmail's own pages only.
   const meet = meetOrigin();
-  // konbi: Feed's videos play in the webmail's own small window (privacy-enhanced embed); a plugin frame is sandboxed and cannot frame it.
-  // (a redirect to YouTube's own consent page, as in Europe, must be allowed too: CSP follows redirects)
-  const video = isSandboxPath ? [] : ["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://consent.youtube.com"];
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
-  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...video, ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
+  for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
     const key = origin.toLowerCase();
     if (seenFrameOrigins.has(key)) continue;
     seenFrameOrigins.add(key);

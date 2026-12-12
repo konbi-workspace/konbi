@@ -93,7 +93,6 @@ import { wkdAllowed } from '../outgoing-hosts';
 import { noThirdPartyTraffic } from '../third-party-mode';
 import { openExternalLink } from '../plugin-hook-result';
 import { isMeetingUrl } from '../meetings';
-import { useVideoStore } from '@/stores/video-store';
 import { useMeetingStore } from '@/stores/meeting-store';
 import { ASSISTANT_PERMS, NOT_MINE, dispatchAssistant } from './assistant';
 import { KEYSTORE_METHODS, KEYSTORE_PERMS, doKeystoreCall } from './host-api-keystore';
@@ -242,8 +241,6 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   // konbi: a meeting of the operator's own meeting server, and of no other
   // address, in the webmail's meeting window.
   'ui.openMeeting': null,
-  // konbi: a YouTube video (by its id) in the webmail's own small player window.
-  'ui.playVideo': null,
   // Print a page the plugin made (sanitised, no scripts, no network), or a
   // PDF through the file preview; 3 a minute.
   'ui.print': null,
@@ -2441,13 +2438,6 @@ export async function dispatchApiCall(
       // Used by crypto plugins after they change decryption state s
       // so the preview or others properties re-decrypts without a full reload.
       window.dispatchEvent(new CustomEvent('plugin:rerender-fetched-emails'));
-      return undefined;
-    }
-    case 'ui.playVideo': {
-      const o = (args[0] ?? {}) as Record<string, unknown>;
-      if (o.id === null || o.id === undefined) { useVideoStore.getState().stop(); return undefined; }
-      if (typeof o.id !== 'string' || !/^[\w-]{6,20}$/.test(o.id)) throw new Error('ui.playVideo: not a video id');
-      useVideoStore.getState().play({ id: o.id, title: typeof o.title === 'string' ? o.title.slice(0, 160) : '', close: typeof o.close === 'string' ? o.close.slice(0, 40) : 'Close' });
       return undefined;
     }
     case 'ui.openMeeting': {

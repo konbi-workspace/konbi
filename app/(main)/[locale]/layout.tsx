@@ -17,7 +17,6 @@ import { ImpersonationReconciler } from "@/components/impersonation/impersonatio
 import { PluginDialogHost } from "@/components/plugins/plugin-dialog-host";
 import { PluginNoticeHost } from "@/components/plugins/plugin-notice-host";
 import { MeetingWindow } from "@/components/meetings/meeting-window";
-import { VideoWindow } from "@/components/meetings/video-window";
 import { PluginFileViewerHost } from "@/components/plugins/plugin-file-viewer-host";
 import { ExternalRecipientConfirmHost } from "@/components/email/external-recipient-confirm";
 import { PhishingReportHost } from "@/components/email/phishing-report-host";
@@ -140,7 +139,6 @@ export default async function LocaleLayout({
                   <PluginNoticeHost />
                   {/* konbi: TALK's meeting window. */}
                   {!IS_LITE && <MeetingWindow />}
-                  {!IS_LITE && <VideoWindow />}
                   {/* After PluginDialogHost: a file a plugin opens from its dialog has the
                       dialog's z-index and is painted over it by coming later. */}
                   {!IS_LITE && <PluginFileViewerHost />}
