@@ -946,6 +946,8 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Opens an http/https URL in a new tab via host `window.open`. */
       openExternalUrl: (url: string, target?: string) =>
         callApi('ui.openExternalUrl', [url, target]) as Promise<void>,
+      /** konbi: plays a YouTube video (its id) in the webmail's own small window; `{ id: null }` closes it. */
+      playVideo: (video: { id: string | null; title?: string; close?: string }) => callApi('ui.playVideo', [video]) as Promise<void>,
       /** konbi: opens a meeting of the operator's meeting server in the webmail's window. */
       openMeeting: (meeting: { url: string; invite: string; title?: string; labels?: Record<string, string>; beside?: { page: string; width: number } }) =>
         callApi('ui.openMeeting', [meeting]) as Promise<void>,

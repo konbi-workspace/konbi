@@ -489,8 +489,8 @@ export async function proxy(request: NextRequest) {
 
   // konbi: TALK's meeting server, framed by the webmail's own pages only.
   const meet = meetOrigin();
-  // konbi: Feed plays a YouTube video in its own page (privacy-enhanced embed, loaded on a click).
-  const video = isSandboxPath ? ["https://www.youtube-nocookie.com"] : [];
+  // konbi: Feed's videos play in the webmail's own small window (privacy-enhanced embed); a plugin frame is sandboxed and cannot frame it.
+  const video = isSandboxPath ? [] : ["https://www.youtube-nocookie.com"];
   const frameOrigins: string[] = [];
   const seenFrameOrigins = new Set<string>();
   for (const origin of [...(privilegedFrameOrigin ? [privilegedFrameOrigin] : []), ...pluginFrameOrigins, ...managedAppFrameOrigins, ...(meet ? [meet] : []), ...video, ...appFrameOrigins, ...wopiOrigins, ...(ownHosts?.other ?? [])]) {
