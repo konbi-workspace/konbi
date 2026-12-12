@@ -699,14 +699,37 @@ async function showChat(accountLabel) {
     return;
   }
   const language = String((self.navigator && self.navigator.language) || "").slice(0, 2);
-  const body = { fr: "Nouveau message", de: "Neue Nachricht" }[language] || "New message";
-  await self.registration.showNotification("Chat", {
-    body,
-    tag: "konbi-chat",
+  const generic = { fr: "Nouveau message", de: "Neue Nachricht" }[language] || "New message";
+  // What it says and where it goes come from this server, never through the relay.
+  // Signed out, offline or slow: the bare notification, which opens Chat.
+  let note = null;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 6000);
+  try {
+    const query = new URLSearchParams();
+    if (accountLabel) query.set("login", accountLabel);
+    if (await appLockHidesContent()) query.set("locked", "1");
+    const qs = query.toString();
+    const res = await fetch(`${BASE_PATH}/api/push/chat${qs ? `?${qs}` : ""}`, {
+      credentials: "include",
+      signal: stop.signal,
+    });
+    if (res.ok) note = await res.json();
+  } catch (_) {
+    note = null;
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = (value) => (note && typeof note[value] === "string" ? note[value] : "");
+  const more = note && Number.isInteger(note.more) && note.more > 0 ? ` (+${note.more})` : "";
+  await self.registration.showNotification(text("title") || "Chat", {
+    body: (text("body") || generic) + more,
+    // One per conversation, so that each click leads to its own.
+    tag: text("room") ? `konbi-chat:${text("room")}` : "konbi-chat",
     renotify: true,
     icon: `${BASE_PATH}/api/pwa-icon/192`,
     badge: NOTIFICATION_BADGE,
-    data: { kind: "konbi-chat" },
+    data: { kind: "konbi-chat", path: text("path") },
   });
 }
 
@@ -1655,7 +1678,11 @@ function getReusableClientScore(state) {
 
 function buildClickUrl(data, reply) {
   if (!data) return `${BASE_PATH}/`;
-  if (data.kind === "konbi-chat") return `${BASE_PATH}/apps/chat`;
+  if (data.kind === "konbi-chat") {
+    // A room's address below Chat, as chat-service writes it, and nothing else.
+    const path = typeof data.path === "string" && /^r(\/[A-Za-z0-9_-]+)+$/.test(data.path) ? `/${data.path}` : "";
+    return `${BASE_PATH}/apps/chat${path}`;
+  }
   if (data.kind === "calendar-reminder") {
     // The page's address, with its language. Only ever a path on this origin: the address
     // is resolved as a browser would, and opened only when it stays here.

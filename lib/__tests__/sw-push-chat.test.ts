@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 const SW = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8');
 
 // konbi: a Chat signal sent through the relay shows without any content.
-function worker(quiet: boolean) {
+function worker(quiet: boolean, note?: Record<string, unknown>) {
   const listeners = new Map<string, (event: unknown) => void>();
   const shown: Array<{ title: string; options: Record<string, unknown> }> = [];
   const self = {
@@ -19,7 +19,7 @@ function worker(quiet: boolean) {
   };
   const caches = { open: async () => ({ match: async () => (quiet ? { json: async () => ({ me: true }) } : undefined), put: async () => {} }) };
   // eslint-disable-next-line no-new-func
-  new Function('self', 'caches', 'fetch', SW)(self, caches, async () => ({ ok: false }));
+  new Function('self', 'caches', 'fetch', SW)(self, caches, async () => (note ? { ok: true, json: async () => note } : { ok: false }));
   return async () => {
     const waits: Promise<unknown>[] = [];
     listeners.get('push')!({
@@ -36,6 +36,10 @@ describe('Chat push', () => {
     const shown = await worker(false)();
     expect(shown).toHaveLength(1);
     expect(shown[0]).toMatchObject({ title: 'Chat', options: { body: 'Nouveau message', data: { kind: 'konbi-chat' } } });
+  });
+  it('names who writes, and leads to the message', async () => {
+    const shown = await worker(false, { title: 'Ada', body: 'Lunch?', path: 'r/abc/m/def', room: 'abc', more: 2 })();
+    expect(shown[0]).toMatchObject({ title: 'Ada', options: { body: 'Lunch? (+2)', tag: 'konbi-chat:abc', data: { path: 'r/abc/m/def' } } });
   });
   it('stays silent under do not disturb', async () => {
     const shown = await worker(true)();
