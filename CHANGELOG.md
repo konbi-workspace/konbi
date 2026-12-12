@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.2 (2026-12-12)
+
+- Chat's list of rooms, Meetings and Memos: the menu column is 256 px wide, as Drive's (it was 340).
+
 ## 0.15.1 (2026-12-12)
 
 - Chat and Memos: the menu has the sidebar colour of the other apps, and a line under its header (56 px, as Drive and Feed).
