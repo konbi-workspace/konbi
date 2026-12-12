@@ -8,7 +8,7 @@ import { openAccessibilityPanel } from "@/components/accessibility/accessibility
 import { AccountSwitcher } from "./account-switcher";
 import { ACCOUNT_DOT, AccountMenuEntries, useAccountMenus } from "./account-menu-entries";
 import { iconForName } from "@/components/icons";
-import { homeLayoutOf, phoneApps } from "@/lib/home/layout";
+import { HOME_ONLY, homeLayoutOf, phoneApps } from "@/lib/home/layout";
 import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { useConfig } from "@/hooks/use-config";
 import { useThemeStore } from "@/stores/theme-store";
@@ -320,7 +320,7 @@ export function NavigationRail({
   // removes the user's, so a pinned set still shows when custom apps are off.
   const resolvedSidebarApps = useResolvedSidebarApps();
   // Pages plugins added (api.ui.setPages); listed after the built-in apps.
-  const allPluginPages = usePluginPages();
+  const allPluginPages = usePluginPages().filter((p) => !HOME_ONLY.includes(pageKey(p)));
   // konbi: one bar for every app. Vault (a page on SECU) sits at the bottom, by Settings.
   const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu' && shownHere(pageKey(p)));
   // A phone's bar has no bottom of its own: everything scrolls together there.

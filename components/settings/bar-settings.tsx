@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp } from "@/components/icons";
 import { SettingItem, SettingsSection, ToggleSwitch } from "./settings-section";
 import { useHomeApps } from "@/components/home/use-home-apps";
 import { useSettingsStore } from "@/stores/settings-store";
-import { homeLayoutOf, MAX_PHONE_APPS, phoneApps, type HomeLayout } from "@/lib/home/layout";
+import { HOME_ONLY, homeLayoutOf, MAX_PHONE_APPS, phoneApps, type HomeLayout } from "@/lib/home/layout";
 
 export function BarSection() {
   const t = useTranslations("home");
@@ -14,7 +14,7 @@ export function BarSection() {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const layout = homeLayoutOf(stored);
   const save = (patch: Partial<HomeLayout>) => updateSetting("homeLayout", { ...layout, ...patch });
-  const apps = useHomeApps().filter((a) => a.id !== "mail" && a.id !== "settings");
+  const apps = useHomeApps().filter((a) => a.id !== "mail" && a.id !== "settings" && !HOME_ONLY.includes(a.id));
   const inBar = phoneApps(layout, apps.map((a) => a.id));
   const ordered = [...inBar.map((id) => apps.find((a) => a.id === id)!), ...apps.filter((a) => !inBar.includes(a.id))];
 

@@ -13,6 +13,9 @@ export interface HomeLayout {
 /** Mail and Home are always there; this many others fit a phone's bar. */
 export const MAX_PHONE_APPS = 5;
 
+/** Never in a bar, on a phone or a computer: reached from Home only. */
+export const HOME_ONLY = ['weather/weather'];
+
 /** Not in a phone's bar unless chosen. */
 const BEHIND_HOME = ['contacts', 'vault/vault', 'chat/meetings', 'chat/memos'];
 
