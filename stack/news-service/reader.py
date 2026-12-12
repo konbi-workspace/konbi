@@ -270,11 +270,12 @@ class Reader:
         try: items = feed_items(bridge.fetch(feed) if bridge.ours(feed) else sources.fetch(feed)[0])
         except Exception: items = []
         if bridge.ours(feed) and len(items) < enough: return None
-        share, read = sources.paid_share([i[3] for i in items if i[3].startswith("http")])
+        video = is_video_feed(feed)                # a channel's videos have no text: not judged as articles
+        share, read = (0, {}) if video else sources.paid_share([i[3] for i in items if i[3].startswith("http")])
         if share >= sources.PAID: return {"result": "paid", "share": round(share * 100)}
         try: made = self.miniflux("POST", "/v1/feeds", {"feed_url": feed, "category_id": self.category(theme)})
-        except Exception: return {"result": "refused"}
-        if excerpts(self.readable(self.newest(made["feed_id"]))):
+        except Exception: return {"result": "already" if any(f["feed_url"] == feed for f in self.feeds()) else "refused"}
+        if not video and excerpts(self.readable(self.newest(made["feed_id"]))):
             self.miniflux("DELETE", f"/v1/feeds/{made['feed_id']}")
             return {"result": "excerpt"}
         self.store.update(lambda s: feed in s["removed"] and s["removed"].remove(feed))
@@ -417,6 +418,7 @@ class Reader:
             read = [self.shared.paid.data["paid"].get(e["url"]) for e in entries]
             read = [r for r in read if r is not None]
             why = "paid" if len(read) >= 4 and sum(read) / len(read) >= sources.PAID else None
+            if is_video_feed(url): continue
             if sources.known_paid(f["site_url"]) or sources.known_paid(url): why = "paid"
             # one article or two don't tell enough about a source to remove it
             if not why and len(entries) >= 3 and excerpts(self.readable([(e["url"], e["id"], e["title"]) for e in entries[:SAMPLE]])): why = "excerpt"
@@ -922,6 +924,10 @@ def excerpts(whole):
 def page_blocks(url):
     page, final = sources.text_of(url)
     return article.blocks(article.declared(page) or page, final, whole_page=True)
+
+
+def is_video_feed(feed):
+    return feed.startswith(("https://www.youtube.com/feeds/videos.xml", "https://youtube.com/feeds/videos.xml"))
 
 
 def video_of(url):
