@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1 (2026-12-12)
+
+- Adding a YouTube channel is no longer refused as 'excerpts only'; an already followed feed says so.
+
 ## 2.5.0 (2026-12-12)
 
 - A podcast episode in the news has a Listen button: the sound is fetched in pieces and played in the article.
