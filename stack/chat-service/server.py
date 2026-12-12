@@ -6,6 +6,7 @@
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
         chat/memos     a Memos token of the person (memos.py)
+        news/memos     another one, for Feed's "Publish to Memos"; photos/memos for Photos'
 8005  POST /ticket     Authorization: Bearer <chat/tickets key>       -> {ticket}
       POST /meet       the same key, {room?, name?}                   -> {url, invite, room} (meet.py)
       POST /people     the same key                                   -> {people: {uid: mail}, web}
@@ -67,7 +68,9 @@ class Provision(Handler):
             return self.send(200, signals.latest(uid))
         kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
         issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN),
-                 "chat/memos": (memos.issue, memos.URL)}.get(kind)
+                 "chat/memos": (memos.issue, memos.URL),
+                 "news/memos": (lambda uid: memos.issue(uid, "feed"), memos.URL),     # Feed publishes there
+                 "photos/memos": (lambda uid: memos.issue(uid, "photos"), memos.URL)}    # and Photos.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
         uid = directory.signed_in(req.get("username"))
         if not uid: return self.send(403, {"error": "no access"})

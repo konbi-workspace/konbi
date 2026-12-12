@@ -528,7 +528,8 @@ Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`,
 Memos are Memos (`memos`), with no public address: the webmail's Memos page is the way in.
 `chat-service` makes each member's account on first use (`memos.py`), the webmail's proxy
 holds a token of theirs, and the account of someone who leaves is archived. A memo is the
-person's own or the team's.
+person's own or the team's. Feed publishes articles there and Photos pictures, each as a private
+memo, with a token of its own (`news/memos`, `photos/memos`).
 
 **Chat on closed devices:** the push relay brings the webmail's worker
 `{"@type":"StateChange","changed":{"chat":{"ChatMessage":"1"}}}` on a person's subscription (the

@@ -77,8 +77,9 @@ def ensure(person):
     _put(uid, record)
     return record
 
-def issue(uid):
-    """A new token of the person's; the one given before stops working."""
+def issue(uid, name=TOKEN):
+    """A new token of the person's under this name (one per plugin that asks); the one given
+    before under it stops working."""
     person = directory.lookup(uid)
     if not person or not person.member: raise Error("no access", 403)
     with accounts.locked(uid):
@@ -86,8 +87,8 @@ def issue(uid):
         session = sign_in(uid, record["password"])
         mine = f"/api/users/{urllib.parse.quote(uid)}/personalAccessTokens"
         for old in api("GET", mine, token=session).get("personalAccessTokens", []):
-            if old.get("description") == TOKEN: api("DELETE", f"/api/{old['name']}", token=session)
-        return api("POST", mine, {"parent": f"users/{uid}", "description": TOKEN}, session)["token"]
+            if old.get("description") == name: api("DELETE", f"/api/{old['name']}", token=session)
+        return api("POST", mine, {"parent": f"users/{uid}", "description": name}, session)["token"]
 
 def sync_once():
     """Archives the accounts of those who no longer have Chat."""
