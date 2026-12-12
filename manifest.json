@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.70.1",
+  "version": "0.71.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -24,6 +24,7 @@
   "minAppVersion": "1.20.0",
   "locales": {
     "en": {
+      "home.empty": "Your Drive is empty",
       "connect.checking": "Checking your Drive connection…",
       "connect.approving": "Confirm the server in the dialog.",
       "connect.title": "Drive isn't connected",
@@ -668,6 +669,7 @@
       "people.from": "From {owner}"
     },
     "fr": {
+      "home.empty": "Votre Drive est vide",
       "connect.checking": "Vérification de la connexion à Drive…",
       "connect.approving": "Confirmez le serveur dans la fenêtre.",
       "connect.title": "Drive n'est pas connecté",
@@ -1312,6 +1314,7 @@
       "people.from": "De {owner}"
     },
     "de": {
+      "home.empty": "Ihr Drive ist leer",
       "connect.checking": "Drive-Verbindung wird geprüft …",
       "connect.approving": "Bestätige den Server im Dialog.",
       "connect.title": "Drive ist nicht verbunden",

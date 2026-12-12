@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.71.0 (2026-12-12)
+
+- A widget on the webmail's Home page: what changed last at the top of the Drive.
+
 ## 0.70.1 (2026-12-12)
 
 - The list takes the focus when the page loads and each time it comes into view, so that the / key always reaches the search.
