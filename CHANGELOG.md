@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1 (2026-12-12)
+
+- Chat, Calls and Memos menus are 232 px wide, as Photos and Feed.
+
 ## 0.16.0 (2026-12-12)
 
 - Meetings are called Calls (tab, page, texts in French and German), with a telephone handset icon.

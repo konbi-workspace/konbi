@@ -44,7 +44,7 @@ export function MeetingsPage() {
   // A room's meeting goes back to the same room: the server knows it by its full name.
   const again = (m) => open({ name: m.room }, m.title);
 
-  const column = h('nav', { 'aria-label': tr('Calls'), style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
+  const column = h('nav', { 'aria-label': tr('Calls'), style: { width: narrow ? '100%' : 232, flex: narrow ? 1 : '0 0 232px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 60, flex: 'none', padding: '0 8px' } }, h(ChatTabs, { on: 'meetings' })),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       h(Action, { icon: 'phone', label: tr('New call'), hint: tr('Start now'), onClick: () => open({}, tr('Meeting')) }),

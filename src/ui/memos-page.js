@@ -224,7 +224,7 @@ export function MemosPage() {
   h('span', { style: { display: 'flex', color: TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
   const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full' });
 
-  const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
+  const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 232px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 16px', borderBottom: line } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Memos'))),
     h('div', { style: { padding: '10px 12px 8px' } }, searchBox),
     h('div', { style: { flex: 1, overflowY: 'auto' } },

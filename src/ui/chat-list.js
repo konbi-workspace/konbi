@@ -47,7 +47,7 @@ export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], lin
   const keep = FILTERS.find(([id]) => id === filter)[1];
   const shown = rows.filter((r) => keep(r) || r.active);
   const names = { all: tr('All'), unread: tr('Unread'), rooms: tr('Rooms'), direct: tr('Direct') };
-  return h('nav', { 'aria-label': 'Chat', style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', background: side, borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
+  return h('nav', { 'aria-label': 'Chat', style: { width: narrow ? '100%' : 232, flex: narrow ? 1 : '0 0 232px', display: 'flex', flexDirection: 'column', background: side, borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 8px 0 16px', borderBottom: line } },
       narrow && onClose ? h(ToolbarButton, { icon: 'x', label: tr('Close'), compact: true, onClick: onClose }) : null,
       // On a phone the app already names the page above.
