@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 (2026-12-12)
+
+- Left menu 256 px wide, as Mail and Calendar.
+
 ## 1.3.0 (2026-12-11)
 
 - Vault's settings show what to type in a Bitwarden app (server address, email), where the server lets those apps in.

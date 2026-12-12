@@ -5,7 +5,7 @@ import { createElement as h, useState } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
 import { NavRow, Rule, SectionLabel, inputStyle, tint } from './parts.js';
 
-const WIDTH = 232;
+const WIDTH = 256;
 const TYPE_ROWS = [['login', 'key', '--color-chart-1'], ['card', 'credit-card', '--color-chart-2'], ['identity', 'user', '--color-chart-4'], ['note', 'file-text', '--color-chart-5']];
 
 /** The shared vaults and their collections, with the way to their management. */
