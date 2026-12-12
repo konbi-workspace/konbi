@@ -1,7 +1,7 @@
 // The Chat app (SPEC 7): the person's rooms and the open conversation, live, in the
 // accepted design.
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Button, EmptyState, InfoBar, Loading, ToolbarButton } from '@plugin-host/ui';
+import { Button, EmptyState, InfoBar, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { openSettings } from '../lib/settings-link.js';
 import { Problem, useServer } from './server.js';
@@ -204,11 +204,8 @@ export function ChatPage({ path }) {
   const make = data.makes.length ? { icon: 'users-group', label: tr('New room'), onClick: () => show(newRoomPath()) } : null;
   const menuColumn = h(ChatList, {
     narrow, query, onQuery: setQuery, rows, links, tabs: meets ? h(ChatTabs, { on: 'chats' }) : null, onClose: open || route.view || outside ? () => setMenu(false) : undefined,
-    actions: [
-      h(ToolbarButton, { key: 'notifications', icon: data.attention ? 'bell-ringing' : 'bell', label: data.attention ? tr('Notifications ({0})', data.attention) : tr('Notifications'), compact: true, active: route.view === 'notifications', onClick: () => show(notificationsPath()) }),
-      data.maySend ? h(ToolbarButton, { key: 'new', icon: 'edit', label: tr('New message'), compact: true, active: route.view === 'new', onClick: () => show('new') }) : null,
-    ],
     menu: [
+      data.maySend ? { icon: 'edit', label: tr('New message'), onClick: () => show('new') } : null,
       make,
       { icon: 'list-search', label: tr('Browse rooms'), onClick: () => show('browse') },
       { icon: 'search', label: tr('Search'), onClick: () => show('search') },

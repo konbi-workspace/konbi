@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 (2026-12-12)
+
+- Chat's menu column: no notifications button, no icon on the Calls tab, and New message is in the three-dot menu with the rest.
+
+## 0.16.2 (2026-12-12)
+
+- Left menu 256 px wide, as Mail and Calendar.
+
 ## 0.16.1 (2026-12-12)
 
 - Chat, Calls and Memos menus are 232 px wide, as Photos and Feed.
