@@ -1069,4 +1069,6 @@ export default {
   '{0} KB': '{0} KB',
   '{0} MB': '{0} MB',
   '1 reply': '1 Antwort',
+  'Previous': 'Zurück',
+  'Next': 'Weiter',
 };

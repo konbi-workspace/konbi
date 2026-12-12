@@ -13,6 +13,7 @@ import { useWidth, NARROW } from './hooks.js';
 import { Menu as Popup } from './popover.js';
 import { Face, line, mix, muted, plainButton } from './parts.js';
 import { MessageStyles } from './styles.js';
+import { MemosCalendar } from './memos-calendar.js';
 import { tr } from '../lib/i18n.js';
 
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
@@ -165,11 +166,14 @@ export function MemosPage() {
   const [search, setSearch] = useState('');
   const [list, setList] = useState(null);                 // null: being read; false: not read
   const [more, setMore] = useState('');
+  const [all, setAll] = useState(null);                       // every memo of the view (the calendar's), once read
+  const [day, setDay] = useState(null);                     // the calendar's chosen day
   const [tags, setTags] = useState([]);
   const [share, setShare] = useState(null);               // { memo, anchor }
   const [, redraw] = useState(0);
   const people = useRef(new Map());
   const turn = useRef(0);
+  const everything = useRef(0);
 
   const who = useMemo(() => ({
     of: (name) => people.current.get(name) ?? { name: name?.split('/')[1] ?? '?', email: name ?? '' },
@@ -191,17 +195,26 @@ export function MemosPage() {
       redraw((n) => n + 1);
     }).catch(() => { if (mine === turn.current) setList(false); });
   }, [me, view, tag, search]);
+  const readAll = useCallback(() => {
+    if (!me) return;
+    const mine = ++everything.current;
+    memos.all({ view, tag, search, me: me.name }).then(async (found) => {
+      await Promise.all([...new Set(found.map((m) => m.creator))].map((name) => who.load(name).catch(() => {})));
+      if (mine === everything.current) { setAll(found); redraw((n) => n + 1); }
+    }).catch(() => { if (mine === everything.current) setAll([]); });
+  }, [me, view, tag, search]);
+  useEffect(() => { const timer = setTimeout(() => readAll(), search ? 300 : 0); return () => clearTimeout(timer); }, [readAll]);
   // Words are looked for once the typing pauses.
   useEffect(() => { const timer = setTimeout(() => read(), search ? 300 : 0); return () => clearTimeout(timer); }, [read]);
   useEffect(() => { readTags(); }, [readTags]);
 
-  const changed = (next) => { setList((l) => l && l.map((m) => (m.name === next.name ? next : m))); readTags(); };
-  const gone = (name) => { setList((l) => l && l.filter((m) => m.name !== name)); readTags(); };
+  const changed = (next) => { setList((l) => l && l.map((m) => (m.name === next.name ? next : m))); setAll((l) => l && l.map((m) => (m.name === next.name ? next : m))); readTags(); };
+  const gone = (name) => { setList((l) => l && l.filter((m) => m.name !== name)); setAll((l) => l && l.filter((m) => m.name !== name)); readTags(); };
   const create = async (content, visibility, files) => {
     const made = await memos.create(content, visibility);
     for (const file of files) await memos.attach(made.name, file).catch(failed(tr('{0} couldn’t be attached.', file.name)));
-    setView('all'); setTag(''); setSearch('');
-    read(); readTags();
+    setView('all'); setTag(''); setSearch(''); setDay(null);
+    read(); readAll(); readTags();
   };
 
   const rooms = () => (server?.roomList.rooms ?? []).filter((r) => r.viewerIsMember).map((r) => ({
@@ -212,6 +225,9 @@ export function MemosPage() {
     },
   }));
 
+  const sameDay = (m) => { const d = new Date(m.createTime); return d.getFullYear() === day.getFullYear() && d.getMonth() === day.getMonth() && d.getDate() === day.getDate(); };
+  const visible = day && all ? all.filter(sameDay) : list;
+  const calendar = h(MemosCalendar, { locale: getApi().i18n?.locale || undefined, stamps: (all ?? []).map((m) => new Date(m.createTime)), value: day, onChange: setDay });
   const views = VIEWS();
   // Memos counts one's own tags only; those of the team's memos on screen are listed too.
   const shown = new Map((list || []).flatMap((m) => (m.tags ?? []).map((t) => [t, null])));
@@ -227,6 +243,7 @@ export function MemosPage() {
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 16px', borderBottom: line } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Memos'))),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
+      calendar,
       views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
       allTags.length ? h('div', { style: { padding: '14px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } }, tr('Tags')) : null,
       allTags.map(([name, count]) => row(`#${name}`, 'hash', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count))));
@@ -241,16 +258,16 @@ export function MemosPage() {
     column,
     h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
     h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
-      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2]),
+      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
       narrow ? null : h('div', { style: { flex: '0 1 320px', minWidth: 160 } }, searchBox)),
     h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,
         view === 'archived' ? null : h(Editor, { label: tr('New memo'), onSave: create }),
-        list === null ? h(Loading, { label: tr('Loading') })
-          : list === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('The memos couldn’t be read.'), actions: h(Button, { icon: 'refresh', onClick: () => read() }, tr('Retry')) })
-            : !list.length ? h(EmptyState, { icon: 'notes', title: search || tag || view !== 'all' ? tr('Nothing here.') : tr('No memos yet'), compact: true })
-              : list.map((m) => h(Memo, { key: m.name, memos, memo: m, mine: m.creator === me?.name, who, onChange: changed, onGone: gone, onTag: (t) => { setView('all'); setTag(t); }, onShare: server && services ? (memo, anchor) => setShare({ memo, anchor }) : undefined })),
-        list && more ? h(Button, { variant: 'outline', onClick: () => read(more) }, tr('Show more')) : null))),
+        visible === null ? h(Loading, { label: tr('Loading') })
+          : visible === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('The memos couldn’t be read.'), actions: h(Button, { icon: 'refresh', onClick: () => read() }, tr('Retry')) })
+            : !visible.length ? h(EmptyState, { icon: 'notes', title: search || tag || day || view !== 'all' ? tr('Nothing here.') : tr('No memos yet'), compact: true })
+              : visible.map((m) => h(Memo, { key: m.name, memos, memo: m, mine: m.creator === me?.name, who, onChange: changed, onGone: gone, onTag: (t) => { setView('all'); setTag(t); }, onShare: server && services ? (memo, anchor) => setShare({ memo, anchor }) : undefined })),
+        list && more && !day ? h(Button, { variant: 'outline', onClick: () => read(more) }, tr('Show more')) : null))),
     share ? h(Popup, { anchor: share.anchor, label: tr('Send to a conversation'), onClose: () => setShare(null), items: rooms() }) : null);
 }

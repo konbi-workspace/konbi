@@ -43,6 +43,8 @@ export function memosApi(api) {
   return {
     me: async () => (await call('GET', '/api/auth/me')).user,
     list: ({ view, tag, search, me, pageToken } = {}) => call('GET', `/api/memos?${query({ pageSize: PAGE, pageToken, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`),
+    /** Everything a view holds, in one go (up to 1000): the calendar's dots and a chosen day's memos. */
+    all: ({ view, tag, search, me } = {}) => call('GET', `/api/memos?${query({ pageSize: 1000, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`).then((r) => r.memos ?? []),
     comments: async (name) => ((await call('GET', `/api/memos?${query({ pageSize: 100, filter: `parent == ${quoted(name)}`, orderBy: 'create_time asc' })}`)).memos ?? []),
     create: (content, visibility = 'PRIVATE', more = {}) => call('POST', '/api/memos', { content, visibility, state: 'NORMAL', ...more }),
     /** `fields` named as Memos names them: content, visibility, pinned, state. */

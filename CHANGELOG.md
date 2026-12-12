@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0 (2026-12-12)
+
+- Memos: the calendar is back, drawn like Calendar's own mini calendar (month with chevrons, months and years to pick from, today filled, dots under the days that have memos). A click on a day shows that day's memos, another click lets it go. It follows the view, the tag and the search.
+
 ## 0.17.4 (2026-12-12)
 
 - Calls: the menu column has the sidebar colour, and the page beside it the plain background, as Chat.
