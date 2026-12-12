@@ -14,7 +14,9 @@ import { getStore } from '@/lib/shared-store';
  * the login is refused.
  */
 
-const MAX_ATTEMPTS = 5;
+// konbi: 30, not 5. Installing plugins signs in once per run, and a person doing it by hand blocked
+// themselves. Wrong passwords are still slowed down.
+const MAX_ATTEMPTS = 30;
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
 /**
@@ -25,7 +27,7 @@ const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
  * otherwise buy unlimited guesses. 50 per window still leaves room for a
  * few admins mistyping at once.
  */
-const GLOBAL_MAX_ATTEMPTS = 50;
+const GLOBAL_MAX_ATTEMPTS = 300;
 
 const GLOBAL_KEY = 'admin-login:all';
 

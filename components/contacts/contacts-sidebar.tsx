@@ -812,7 +812,7 @@ function SidebarRow({
       onContextMenu={onContextMenu}
       className={cn(
         // 32px rows, 44px on touch (R1).
-        "group w-full flex items-center ps-5 pe-1 text-sm transition-colors select-none min-h-8 pointer-coarse:min-h-11",
+        "group relative w-full flex items-center ps-5 pe-1 text-sm transition-colors select-none min-h-8 pointer-coarse:min-h-11",
         isActive ? "bg-accent text-accent-foreground font-medium" : "text-foreground hover:bg-muted",
         isDragOver && "bg-primary/20 ring-2 ring-primary/50",
       )}
@@ -840,7 +840,8 @@ function SidebarRow({
           label={menuLabel}
           aria-haspopup="menu"
           onClick={(e) => onOpenMenu(e.currentTarget)}
-          className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+          // Over the row's end, not beside the count: every count keeps its place at the right.
+          className="absolute end-1 top-1/2 -translate-y-1/2 bg-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <MoreVertical />
         </IconButton>

@@ -95,13 +95,13 @@ describe('refused admin sign-ins and the audit log', () => {
 
   it('writes one line per refused password, then one for the client once it is rate limited', async () => {
     for (let i = 0; i < REQUESTS; i++) await post({ password: 'guess' }, '203.0.113.7');
-    expect(actions()).toEqual([...Array(5).fill('admin.login_failed'), 'admin.login_blocked']);
+    expect(actions()).toEqual([...Array(30).fill('admin.login_failed'), 'admin.login_blocked']);
   });
 
   it('keeps a flood of wrong passwords from many addresses to the global limit and a few blocked lines', async () => {
     for (let i = 0; i < REQUESTS; i++) await post({ password: 'guess' }, address(i));
     const lines = actions();
-    expect(lines.filter((a) => a === 'admin.login_failed')).toHaveLength(50);
+    expect(lines.filter((a) => a === 'admin.login_failed')).toHaveLength(300);
     expect(lines.filter((a) => a === 'admin.login_blocked').length).toBeLessThanOrEqual(10);
   });
 
@@ -109,7 +109,7 @@ describe('refused admin sign-ins and the audit log', () => {
     mailbox.signedIn = true;
     for (let i = 0; i < REQUESTS; i++) await post({ stalwartAuth: true }, address(i));
     const lines = actions();
-    expect(lines.filter((a) => a === 'admin.login_failed')).toHaveLength(50);
+    expect(lines.filter((a) => a === 'admin.login_failed')).toHaveLength(300);
     expect(lines.length).toBeLessThanOrEqual(60);
   });
 

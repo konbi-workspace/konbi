@@ -1,5 +1,10 @@
 # Changelog
 
+## konbi53
+
+- Contacts: the counts in the menu line up on the right (the row's menu button no longer sits beside them).
+- The admin sign-in allows 30 attempts per address in 15 minutes (it was 5), 300 in all, so installing plugins no longer blocks itself.
+
 ## konbi52
 
 - What plays shows as five small bars in place of the line.

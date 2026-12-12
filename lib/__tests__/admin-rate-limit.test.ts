@@ -20,9 +20,9 @@ describe('admin login rate limit', () => {
     vi.useRealTimers();
   });
 
-  it('allows five attempts per address', async () => {
+  it('allows thirty attempts per address', async () => {
     const { checkRateLimit } = await load();
-    for (let i = 0; i < 5; i++) expect((await checkRateLimit('203.0.113.1')).allowed).toBe(true);
+    for (let i = 0; i < 30; i++) expect((await checkRateLimit('203.0.113.1')).allowed).toBe(true);
     expect((await checkRateLimit('203.0.113.1')).allowed).toBe(false);
     expect((await checkRateLimit('203.0.113.2')).allowed).toBe(true);
   });
@@ -30,16 +30,16 @@ describe('admin login rate limit', () => {
   it('stops rotating forged addresses at the global ceiling', async () => {
     const { checkRateLimit } = await load();
     let allowed = 0;
-    for (let i = 0; i < 200; i++) {
-      if ((await checkRateLimit(`198.51.100.${i}`)).allowed) allowed++;
+    for (let i = 0; i < 600; i++) {
+      if ((await checkRateLimit(`198.51.${Math.floor(i / 250)}.${i % 250}`)).allowed) allowed++;
     }
-    expect(allowed).toBe(50);
+    expect(allowed).toBe(300);
     expect((await checkRateLimit('192.0.2.77')).allowed).toBe(false);
   });
 
   it('opens again after the window', async () => {
     const { checkRateLimit } = await load();
-    for (let i = 0; i < 60; i++) await checkRateLimit(`198.51.100.${i}`);
+    for (let i = 0; i < 400; i++) await checkRateLimit(`198.51.${Math.floor(i / 250)}.${i % 250}`);
     vi.advanceTimersByTime(15 * 60 * 1000 + 1);
     expect((await checkRateLimit('192.0.2.77')).allowed).toBe(true);
   });
