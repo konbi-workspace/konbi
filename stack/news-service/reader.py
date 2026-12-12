@@ -930,6 +930,7 @@ def video_of(url):
     host = (p.hostname or "").removeprefix("www.").removeprefix("m.")
     if host == "youtube.com" and p.path == "/watch":
         v = urllib.parse.parse_qs(p.query).get("v", [""])[0]
+    elif host == "youtube.com" and re.fullmatch(r"/(shorts|live|embed)/[\w-]+", p.path): v = p.path.split("/")[2]
     elif host == "youtu.be": v = p.path.strip("/")
     else: return None
     return v if re.fullmatch(r"[\w-]{6,20}", v) else None
