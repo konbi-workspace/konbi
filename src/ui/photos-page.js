@@ -20,6 +20,7 @@ import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { hasMemos, publishPhotos } from '../lib/memo.js';
+import { memosMark } from './memos-mark.js';
 import { AppsView } from './apps-view.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
@@ -227,14 +228,27 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   };
   const [memos, setMemos] = useState(false);
   useEffect(() => { let live = true; void hasMemos(api).then((has) => { if (live) setMemos(has); }); return () => { live = false; }; }, [api]);
+  // The upload takes seconds: the button and a progress note say so, then that it is done.
+  const [publishing, setPublishing] = useState(null);          // { key: the pictures, done }
+  const sending = useRef(false);
+  const memoState = (assetIds) => (publishing?.key !== assetIds.join(',') ? null : publishing.done ? 'done' : 'busy');
   const memo = async (assetIds) => {
+    if (sending.current || memoState(assetIds)) return;
+    sending.current = true;
+    const key = assetIds.join(',');
+    setPublishing({ key, done: false });
+    let note;
+    try { note = await api.toast.progress(t('memo.publishing')); } catch { /* the button says it too */ }
     try {
       const count = await publishPhotos(api, immich, assetIds);
+      setPublishing({ key, done: true });
       api.toast.success(t(assetIds.length > count ? 'memo.first' : 'memo.published', { count }));
-    } catch { api.toast.error(t('memo.failed')); }
+    } catch { setPublishing(null); api.toast.error(t('memo.failed')); }
+    finally { sending.current = false; if (note) void api.toast.dismiss(note); }
   };
   const actions = {
     memo: memos ? memo : undefined,
+    memoState,
     origin: hasSite(origin) ? origin : null,
     changed,
     albumId: kind === 'album' ? route.id : undefined,   // an edited copy goes there too
@@ -261,7 +275,8 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
           actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
-          actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', onClick: () => void memo(ids), 'data-testid': 'sel-memo' }, t('memo.publish')) : null,
+          actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', busy: memoState(ids) === 'busy', icon: memoState(ids) === 'done' ? 'check' : undefined, disabled: memoState(ids) === 'done', onClick: () => void memo(ids), 'data-testid': 'sel-memo' },
+            memoState(ids) ? null : memosMark(), t(memoState(ids) === 'busy' ? 'memo.publishing' : memoState(ids) === 'done' ? 'memo.done' : 'memo.publish')) : null,
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
           h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
         ]) : null;

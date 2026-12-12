@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -268,6 +268,8 @@
       "connect.error.bad_answer": "Photos answered oddly. Try again.",
       "connect.error.unreachable": "Photos couldn't be reached.",
       "memo.publish": "Publish to Memos",
+      "memo.publishing": "Publishing to Memos…",
+      "memo.done": "In your memos",
       "memo.published": "{count} saved in your memos.",
       "memo.first": "The first {count} were saved in your memos.",
       "memo.failed": "The memo couldn't be saved."
@@ -489,6 +491,8 @@
       "connect.error.bad_answer": "Photos a répondu de façon inattendue. Réessayez.",
       "connect.error.unreachable": "Photos est injoignable.",
       "memo.publish": "Publier dans Memos",
+      "memo.publishing": "Publication dans Memos…",
+      "memo.done": "Dans vos mémos",
       "memo.published": "{count} ajoutée(s) à vos mémos.",
       "memo.first": "Les {count} premières ont été ajoutées à vos mémos.",
       "memo.failed": "Le mémo n'a pas pu être enregistré."
@@ -710,6 +714,8 @@
       "connect.error.bad_answer": "Fotos hat unerwartet geantwortet. Versuch es erneut.",
       "connect.error.unreachable": "Fotos ist nicht erreichbar.",
       "memo.publish": "In Memos speichern",
+      "memo.publishing": "Wird in Memos gespeichert…",
+      "memo.done": "In Ihren Memos",
       "memo.published": "{count} in Ihren Memos gespeichert.",
       "memo.first": "Die ersten {count} wurden in Ihren Memos gespeichert.",
       "memo.failed": "Das Memo konnte nicht gespeichert werden."

@@ -4,13 +4,14 @@
 // edit (F17), add to album, share, download, archive, delete (or restore in the trash).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Icon, Text } from '@plugin-host/ui';
+import { Icon, Text, Spinner } from '@plugin-host/ui';
 import { MAX_BUFFERED_BYTES } from '../lib/immich.js';
 import { formatBytes } from '../lib/format.js';
 import { saveEdited } from '../lib/edited.js';
 import { PhotoEditor } from '../../shared/photo-editor/src/editor.js';
 import { photoText } from '../../shared/photo-editor/src/locales.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
+import { memosMark } from './memos-mark.js';
 
 // The theme's own colours (the Aurora/Neon skins included), not fixed greys; the icons are the
 // kit's (Tabler), like the rest of the app.
@@ -121,6 +122,12 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   }, icon(side === 'left' ? 'chevron-left' : 'chevron-right'));
   const tool = (label, text, onClick, extra = {}) => h('button', { type: 'button', 'aria-label': label, title: label, onClick, style: btn, ...extra }, text);
 
+  const memoTool = () => {
+    const state = actions.memoState?.([asset.id]);
+    const face = state === 'busy' ? h(Spinner, { size: 'sm' }) : state === 'done' ? icon('check', 'var(--color-success)') : memosMark();
+    return tool(t(state === 'busy' ? 'memo.publishing' : state === 'done' ? 'memo.done' : 'memo.publish'), face, () => actions.memo([asset.id]), { 'data-testid': 'viewer-memo', disabled: !!state });
+  };
+
   return h('div', {
     role: 'dialog', 'aria-modal': 'true', 'data-testid': 'photo-viewer',
     style: { position: 'fixed', inset: 0, zIndex: 50, background: 'var(--color-background)', color: 'var(--color-foreground)', display: 'flex' },
@@ -140,7 +147,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
         actions?.share && !trash ? tool(t('sel.share'), icon('link'), () => actions.share([asset.id])) : null,
         actions?.attach && !trash ? tool(t('sel.attach'), icon('mail'), () => actions.attach([asset.id])) : null,
         actions?.download ? tool(t('sel.download'), icon('download'), () => actions.download([asset.id])) : null,
-        actions?.memo && !trash ? tool(t('memo.publish'), icon('notebook'), () => actions.memo([asset.id])) : null,
+        actions?.memo && !trash ? memoTool() : null,
         trash ? tool(t('sel.restore'), icon('arrow-back-up'), restore, { 'data-testid': 'viewer-restore' }) : tool(t('sel.delete'), icon('trash'), del, { 'data-testid': 'viewer-delete' }),
         tool(t('viewer.close'), icon('x'), onClose)),
       nav(t('viewer.prev'), 'left', index - 1),

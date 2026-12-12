@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0
+
+- Publish to Memos shows its progress and when it is done, and wears the Memos logo.
+
 ## 1.13.0
 
 - Photos can be published to Memos (one private memo, up to ten pictures), from a photo or a selection.
