@@ -174,6 +174,19 @@ export function MemosPage() {
   const people = useRef(new Map());
   const turn = useRef(0);
   const everything = useRef(0);
+  const searchSlot = useRef(null);
+  // As in Mail: "/" (and Ctrl+E) go to the search box; Escape there clears it and leaves.
+  useEffect(() => {
+    const onKey = (e) => {
+      const field = searchSlot.current?.querySelector('input');
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable;
+      if (field && ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'e'))) {
+        e.preventDefault(); field.focus(); field.select?.();
+      } else if (e.key === 'Escape' && field && e.target === field) { setSearch(''); field.blur(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const who = useMemo(() => ({
     of: (name) => people.current.get(name) ?? { name: name?.split('/')[1] ?? '?', email: name ?? '' },
@@ -259,7 +272,7 @@ export function MemosPage() {
     h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } },
     h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
       h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
-      narrow ? null : h('div', { style: { flex: '0 1 320px', minWidth: 160 } }, searchBox)),
+      narrow ? null : h('div', { ref: searchSlot, style: { flex: '0 1 360px', minWidth: 160, fontWeight: 400, fontSize: 14 } }, searchBox)),
     h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.1 (2026-12-12)
+
+- Memos: the search box is not bold any more, and works as Mail's: / or Ctrl+E goes to it, Escape clears it and leaves.
+
 ## 0.18.0 (2026-12-12)
 
 - Memos: the calendar is back, drawn like Calendar's own mini calendar (month with chevrons, months and years to pick from, today filled, dots under the days that have memos). A click on a day shows that day's memos, another click lets it go. It follows the view, the tag and the search.
