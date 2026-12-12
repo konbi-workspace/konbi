@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet"
 
 plugins=
-for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto; do
+for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather; do
   zip=$(pwd)/../../$name/$name.zip
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }
   plugins="$plugins $zip"
