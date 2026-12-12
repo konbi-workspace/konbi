@@ -34,7 +34,7 @@ describe('the Backups app', () => {
     const api = host(() => ({ files: [] }));
     await backupsClient(api, 'server').files('abc', '/ram');
     await backupsClient(api).overview();
-    expect(api.proxy.fetch.mock.calls.map((c) => c[1])).toEqual(['http://backup-service:8000/snapshots/abc/files?path=%2Fram&scope=server', 'http://backup-service:8000/me']);
+    expect(api.proxy.fetch.mock.calls.map((c) => c[1])).toEqual(['http://backup-service:8000/snapshots/abc/files?path=%2Fram&scope=server', 'http://backup-service:8000/me?lang=en']);
   });
 
   it('turns the local time into UTC and back', () => {

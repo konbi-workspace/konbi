@@ -39,7 +39,8 @@ export function backupsClient(api, scope = 'mine') {
 
   const at = (id, what, path) => `/snapshots/${encodeURIComponent(id)}/${what}?path=${encodeURIComponent(path)}`;
   return {
-    overview: () => call('GET', '/me'),
+    // The language goes along: that of the mail sent after each backup.
+    overview: () => call('GET', `/me?lang=${encodeURIComponent(api.i18n?.getLocale?.() ?? api.i18n?.locale ?? 'en')}`),
     run: () => call('POST', '/run', {}),
     sshKey: async () => (await call('GET', '/ssh-key')).key,
     hostKey: (host, port) => call('POST', '/host-key', { host, port }),

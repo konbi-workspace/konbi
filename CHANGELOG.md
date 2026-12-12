@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 (2026-12-12)
+
+- A mail follows each backup, done or failed, in the webmail's language (backup-service 1.2.0).
+
 ## 2.2.0 (2026-12-11)
 
 - Backups is a panel of Settings: no icon of its own in the app bar.
