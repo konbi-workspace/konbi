@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1 (2026-12-12)
+
+- The widget on the webmail's Home page is removed.
+
 ## 2.4.0 (2026-12-12)
 
 - A widget on the webmail's Home page: how one's backup went.
