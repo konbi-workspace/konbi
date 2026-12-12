@@ -78,7 +78,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi64}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi65}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -679,7 +679,7 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.6.0
+    image: konbi-chat-service:0.7.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}

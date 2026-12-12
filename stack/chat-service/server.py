@@ -2,6 +2,7 @@
 
 8003  POST /provision  Bulwark's plugin proxy (konbi patch, lib/plugin-secrets/provision.ts):
       {pluginId, credentialId, username, ts} signed with PROVISION_SECRET -> {secret, origin}
+      POST /latest     {username, ts}, signed the same way -> what a notification says (signals.py)
         chat/api       a Chatto access token of the person
         chat/tickets   the person's key for /ticket
         chat/memos     a Memos token of the person (memos.py)
@@ -51,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
 class Provision(Handler):
     """Calls signed with PROVISION_SECRET: Bulwark asking for a person's keys."""
     def answer(self, body):
-        if self.path != "/provision": return self.send(404, {"error": "not found"})
+        if self.path not in ("/provision", "/latest"): return self.send(404, {"error": "not found"})
         if len(PROVISION_SECRET) < 32: return self.send(503, {"error": "not configured"})
         want = hmac.new(PROVISION_SECRET, body, hashlib.sha256).hexdigest()
         if not hmac.compare_digest(want.encode(), self.headers.get("X-Provision-Signature", "").encode()):
@@ -60,6 +61,10 @@ class Provision(Handler):
         try: age = abs(time.time() - float(req["ts"]))
         except (KeyError, TypeError, ValueError): return self.send(400, {"error": "bad json"})
         if age > MAX_AGE: return self.send(401, {"error": "stale"})
+        if self.path == "/latest":                # the webmail, for the person it has signed in
+            uid = directory.signed_in(req.get("username"))
+            if not uid or not accounts.record(uid): return self.send(403, {"error": "no access"})
+            return self.send(200, signals.latest(uid))
         kind = f"{req.get('pluginId')}/{req.get('credentialId')}"
         issue = {"chat/api": (accounts.issue_api, chatto.URL), "chat/tickets": (accounts.issue_tickets_key, ORIGIN),
                  "chat/memos": (memos.issue, memos.URL)}.get(kind)

@@ -530,9 +530,12 @@ Memos are Memos (`memos`), with no public address: the webmail's Memos page is t
 holds a token of theirs, and the account of someone who leaves is archived. A memo is the
 person's own or the team's.
 
-**Chat on closed devices:** the webmail's worker shows "Chat: new message", without content,
-when the push relay brings `{"@type":"StateChange","changed":{"chat":{"ChatMessage":"1"}}}` to a
-person's subscription (the one mail uses). `chat-service` reads each person's Chat
+**Chat on closed devices:** the push relay brings the webmail's worker
+`{"@type":"StateChange","changed":{"chat":{"ChatMessage":"1"}}}` on a person's subscription (the
+one mail uses), with no content. The worker then asks the webmail (`/api/push/chat`, with the
+login's cookies), which asks `chat-service` (`/latest`): who wrote, where, the start of the
+message, and the address the click opens. Signed out, or under "Push without sender and
+subject" or the app lock, it only says "New message". `chat-service` reads each person's Chat
 notifications every 8 seconds (`signals.py`): what is still unread one pass later is
 signalled, at most every 25 seconds. That is Chatto's own choice of what deserves it (direct
 messages, mentions, replies, invitations, and the person's settings; not plain messages in a

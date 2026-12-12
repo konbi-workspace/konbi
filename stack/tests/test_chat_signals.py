@@ -34,4 +34,22 @@ class Watching(unittest.TestCase):
         self.assertFalse(self.watch.due(both, 124))
         self.assertTrue(self.watch.due(both, 134))
 
+class Saying(unittest.TestCase):
+    ROOM = {"id": "R1", "name": "général"}
+
+    def listed(self, kind, **ref):
+        return [{"id": "1", "unread": True, "actor": {"displayName": "Ada"},
+                 "signal": {kind: {"message": {"room": self.ROOM, "eventId": "E1", **ref}}}}, note("2")]
+
+    def test_a_direct_message(self):
+        said = signals.describe(self.listed("directMessageReceived"), lambda room, event: "Lunch?\n  Today")
+        self.assertEqual(said, {"title": "Ada", "body": "Lunch? Today", "path": "r/R1/m/E1", "room": "R1", "more": 1})
+
+    def test_a_mention_in_a_thread_names_the_room_and_is_cut(self):
+        said = signals.describe(self.listed("directMentionReceived", threadRootEventId="T1"), lambda *a: "x" * 500)
+        self.assertEqual((said["title"], said["path"], len(said["body"])), ("Ada · #général", "r/R1/t/T1/m/E1", 140))
+
+    def test_nothing_unread(self):
+        self.assertEqual(signals.describe([note("1", unread=False)], None), {})
+
 if __name__ == "__main__": unittest.main()

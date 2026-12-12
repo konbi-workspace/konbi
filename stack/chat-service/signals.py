@@ -13,6 +13,8 @@ EVERY = int(os.environ.get("CHAT_SIGNAL_SECONDS", "8"))
 APART = 25                                    # the relay takes one signal every 20 s per device
 QUIET = ("reactionReceived", "followedThreadActivity")
 LIST = "/api/connect/chatto.api.v1.NotificationService/ListNotificationOccurrences"
+MESSAGE = "/api/connect/chatto.api.v1.MessageService/GetMessage"
+TEXT = 140
 
 class Watch:
     """What one person has been told about. A notification counts when it is still unread a
@@ -21,8 +23,7 @@ class Watch:
     def __init__(self): self.seen, self.waiting, self.last = None, set(), 0.0
 
     def due(self, occurrences, now):
-        unread = {o["id"] for o in occurrences
-                  if o.get("unread") and not any(k in (o.get("signal") or {}) for k in QUIET)}
+        unread = {o["id"] for o in occurrences if ringing(o)}
         listed = {o["id"] for o in occurrences}
         if self.seen is None:
             self.seen = listed
@@ -36,6 +37,35 @@ class Watch:
         self.seen &= listed
         self.waiting = new
         return False
+
+def ringing(o):
+    return bool(o.get("unread")) and not any(k in (o.get("signal") or {}) for k in QUIET)
+
+def describe(listed, message):
+    """What the newest ringing notification says, and its address below Chat.
+    `message(room id, event id)` is that message's text."""
+    found = [o for o in listed if ringing(o)]                      # listed newest first
+    if not found: return {}
+    kind, what = next(iter((found[0].get("signal") or {}).items()), ("", {}))
+    ref = what.get("message") or what
+    room = ref.get("room") or {}
+    if not room.get("id"): return {}
+    actor = found[0].get("actor") or {}
+    who = actor.get("displayName") or actor.get("login") or "Chat"
+    name = room.get("name")
+    event, thread = ref.get("eventId"), ref.get("threadRootEventId")
+    path = f"r/{room['id']}" + (f"/t/{thread}" if event and thread else "") + (f"/m/{event}" if event else "")
+    text = " ".join(str(message(room["id"], event) or "").split()) if event else ""
+    return {"title": who if kind == "directMessageReceived" or not name else f"{who} · #{name}",
+            "body": text if len(text) <= TEXT else text[:TEXT - 1] + "…",
+            "path": path, "room": room["id"], "more": len(found) - 1}
+
+def latest(uid):
+    listed = occurrences(uid)
+    def message(room, event):
+        status, answer = chatto.api(MESSAGE, {"roomId": room, "eventId": event}, accounts.record(uid).get("token"))
+        return (answer.get("message") or {}).get("body") if status == 200 else ""
+    return describe(listed, message)
 
 def occurrences(uid):
     rec = accounts.record(uid)
