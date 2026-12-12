@@ -37,6 +37,7 @@ class FakeDirectory:
     def member(self, person): return person in self.team
     def mail(self, person): return person + "@example.test"
     def by_mail(self, address): return address.split("@")[0]
+    def admin_mails(self): return ["ada@example.test"]
 
 SFTP = {"kind": "sftp", "host": "93.184.216.34", "port": 22, "user": "bk", "path": "konbi", "hostKey": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA"}
 S3 = {"kind": "s3", "endpoint": "https://93.184.216.34", "bucket": "konbi", "accessKeyId": "id", "secretAccessKey": "secret"}
@@ -81,6 +82,33 @@ class Test(unittest.TestCase):
 
     def done(self):
         while not self.b.queue.empty(): self.b.work(self.b.queue.get(), wait=lambda s: None)
+
+    def test_a_mail_follows_each_backup_success_or_not(self):
+        sent = []
+        self.b.notify = lambda to, subject, text: sent.append((to, subject, text))
+        self.api("GET", "/me?lang=fr")
+        self.api("PUT", "/destination", SFTP)
+        self.api("POST", "/run", {}); self.done()
+        self.assertEqual((sent[-1][0], sent[-1][1]), ("alice@example.test", "Sauvegarde réussie (konbi)"))
+        plan = next(iter(self.zb.plans.values()))
+        plan.update(lastBackupStatus="error", lastBackupError="no route to host")
+        call = self.zb.call
+        self.zb.call = lambda method, path, body=None, limit=None: None if path.endswith("/run") else call(method, path, body, limit)
+        self.api("POST", "/run", {}); self.done()
+        self.assertEqual(sent[-1][1], "Échec de la sauvegarde (konbi)")
+        self.assertIn("no route to host", sent[-1][2])
+        self.zb.call = call
+        with open(self.status, "w") as f: f.write("failed: pg_dumpall\n")
+        self.api("PUT", "/destination?scope=server", SFTP, who="ada")
+        self.b.enqueue("server"); self.done()
+        self.assertEqual((sent[-1][0], sent[-1][1]), ("ada@example.test", "Backup of old data (konbi)"))
+
+    def test_a_mail_that_cannot_be_sent_changes_nothing(self):
+        def refuse(*a): raise OSError("down")
+        self.b.notify = refuse
+        self.api("PUT", "/destination", SFTP)
+        self.api("POST", "/run", {}); self.done()
+        self.assertEqual(self.api("GET", "/me")[1]["status"], "success")
 
     def test_the_team_only_and_the_whole_server_for_administrators(self):
         self.assertEqual(self.provision("eve")[0], 403)

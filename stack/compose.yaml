@@ -78,7 +78,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi59}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi60}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -486,7 +486,7 @@ services:
 
   backup-service:
     logging: *logs
-    image: konbi-backup-service:1.1.0
+    image: konbi-backup-service:1.2.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -499,6 +499,9 @@ services:
       BACKUP_MAIL_PASSWORD: ${BACKUP_MAIL_PASSWORD}               # reads mail as each person (backup-reader)
       IMMICH_BACKUP_API_KEY: ${IMMICH_BACKUP_API_KEY:-}           # lists accounts only (setup-immich.py)
       BACKUP_PRIVATE_HOSTS: ${BACKUP_PRIVATE_HOSTS:-}             # servers on private networks anyone may use
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      MAILER_USER: no-reply@${MAIL_DOMAIN}                        # the mail after each backup, through Stalwart
+      MAILER_PASSWORD: ${MAILER_PASSWORD}
     volumes:
       - backup-service-state:/state
       - backup-people:/people

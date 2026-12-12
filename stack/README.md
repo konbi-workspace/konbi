@@ -465,6 +465,10 @@ of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
   backup.
 - **When:** daily around 04:00 UTC by default, one backup at a time; 7 daily, 4 weekly and 6 monthly
   backups are kept. People's data is current at that moment; Drive and Photos files too.
+- **A mail after each backup,** done or failed: to the person, or to the administrators for the
+  server's (also when the nightly export is old or failed). Sent by `no-reply@` in the language the
+  app was last opened in; a phone with the webmail's notifications announces it. No mail at all
+  means the backup didn't run: the service or the server is down.
 - **Recovery key:** one per backup, downloaded from the app and kept away from the server.
 - **Looking inside:** browse a backup and download a file (25 MB at most). Restoring the whole
   server: BACKUP.md. A person's files are restored with Restic and their recovery key.
@@ -494,6 +498,11 @@ Memos are Memos (`memos`), with no public address: the webmail's Memos page is t
 `chat-service` makes each member's account on first use (`memos.py`), the webmail's proxy
 holds a token of theirs, and the account of someone who leaves is archived. A memo is the
 person's own or the team's.
+
+**Chat on the phone (trial):** the webmail's worker shows "Chat: new message", without content,
+when the push relay brings `{"@type":"StateChange","changed":{"chat":{"ChatMessage":"1"}}}` to a
+person's subscription. Nothing sends it by itself yet: `scripts/test-chat-push.py`, run on the
+server, sends one to someone's subscriptions.
 
 Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
 

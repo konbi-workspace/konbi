@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import export
+import notify as mails
 
 MAX_BODY = 32 * 1024
 MAX_FILE = 25 * 1024 * 1024    # the largest file the app downloads
@@ -211,11 +212,13 @@ def due_after(scope, moment):
 
 
 class Backups:
-    def __init__(self, zb, state, directory, status_file, mailserver, people, photos, allowed=()):
+    def __init__(self, zb, state, directory, status_file, mailserver, people, photos, allowed=(), notify=None):
         """directory: admin(person), member(person), mail(person), by_mail(address);
-        photos(address) → the folders of their Photos under the volume."""
+        photos(address) → the folders of their Photos under the volume. notify(to, subject, text)
+        sends the mail that follows each backup (then directory.admin_mails() too)."""
         self.zb, self.state, self.directory, self.status_file = zb, state, directory, status_file
         self.mailserver, self.people, self.photos, self.allowed = mailserver, people, photos, {h.lower() for h in allowed}
+        self.notify = notify
         self.changing = threading.Lock()
         self.queue = queue.Queue()
         self.busy = {}                      # scope → "queued" | "reading" | "sending"
@@ -363,8 +366,10 @@ class Backups:
             if due_after(scope, last) <= now: self.enqueue(name)
 
     def work(self, name, wait=time.sleep):
-        """One backup: read what must be read, say what to include, have Zerobyte send it, wait."""
+        """One backup: read what must be read, say what to include, have Zerobyte send it, wait,
+        then say by mail how it went."""
         scope = self.state.scope(name)
+        outcome = None
         try:
             with self.state.lock:
                 scope.update(tried=time.time(), error=None, missed=[])
@@ -400,13 +405,54 @@ class Backups:
             for _ in range(12 * 720):                                    # twelve hours at most
                 wait(5)
                 if (self._schedule(scope) or {}).get("lastBackupStatus") != "in_progress": break
+            outcome = self.result(name, scope)
         except Exception as e:
             print(f"backups: a backup failed to start: {type(e).__name__} {str(e)[:120]}", flush=True)
             with self.state.lock:
                 scope["error"] = getattr(e, "said", None) or "the backup couldn't be started"
                 self.state.save()
+            outcome = ("failed", scope["error"])
         finally:
             self.busy.pop(name, None)
+        if outcome: self.tell(name, scope, *outcome)
+
+    def result(self, name, scope):
+        """(kind, what Zerobyte said) of the run that just ended."""
+        schedule = self._schedule(scope) or {}
+        kind = {"success": "ok", "warning": "partial", "in_progress": "running"}.get(schedule.get("lastBackupStatus"), "failed")
+        if name == "server" and kind in ("ok", "partial") and not self.fresh(): kind = "stale"
+        return kind, schedule.get("lastBackupError")
+
+    def fresh(self):
+        """Whether the nightly export worked, less than 36 hours ago."""
+        said = self.prepared()
+        if not (said and said["ok"]): return False
+        try: at = datetime.fromisoformat(said["at"].replace("Z", "+00:00"))
+        except ValueError: return False
+        return datetime.now(timezone.utc) - at < timedelta(hours=36)
+
+    def tell(self, name, scope, kind, error):
+        """To the person whose backup it is; the server's goes to the administrators."""
+        if not self.notify: return
+        try:
+            to = self.directory.admin_mails() if name == "server" else [self.directory.mail(name[2:])]
+            subject, text = mails.message(scope.get("lang"), kind, name == "server", scope.get("where", "?"),
+                                          scope.get("missed") or (), error, os.environ.get("BRAND_NAME", "konbi"))
+        except Exception as e:
+            print(f"backups: no mail about a backup: {type(e).__name__}", flush=True)
+            return
+        for address in to:
+            try: self.notify(address, subject, text)
+            except Exception as e: print(f"backups: a mail about a backup was not sent: {type(e).__name__}", flush=True)
+
+    def remember_language(self, person, wanted, lang):
+        """The webmail's language, as the app last said it: that of the mails."""
+        if not (lang and re.fullmatch(r"[a-zA-Z]{2}([-_][A-Za-z]{2,4})?", lang)): return
+        scope = self.state.scope(self.scope_of(person, wanted))
+        with self.state.lock:
+            if scope.get("lang") != lang:
+                scope["lang"] = lang
+                self.state.save()
 
     # what
     def _snapshot(self, scope, snapshot):
@@ -505,7 +551,9 @@ def api_handler(backups):
                 who, scope = self.person, args.get("scope")
                 snap = re.fullmatch(r"/snapshots/([0-9a-f]+)/(files|file)", path)
                 route = (self.command, path)
-                if route == ("GET", "/me"): return self.send(200, backups.overview(who, scope))
+                if route == ("GET", "/me"):
+                    backups.remember_language(who, scope, args.get("lang"))
+                    return self.send(200, backups.overview(who, scope))
                 if route == ("GET", "/ssh-key"): return self.send(200, {"key": backups.state.ssh_key(backups.scope_of(who, scope))[1]})
                 if route == ("POST", "/host-key"): return self.send(200, backups.probe(who, data))
                 if route == ("PUT", "/destination"): backups.destination(who, scope, data); return self.send(200, {"ok": True})
@@ -575,6 +623,9 @@ class Directory:
     def admin(self, person): return any(self.admins in groups for _, _, groups in self._person(person))
     def member(self, person): return any(self.members in groups for _, _, groups in self._person(person))
 
+    def admin_mails(self):
+        return [mail.lower() for _, mail, groups in self._search("(mail=*)") if self.admins in groups]
+
     def mail(self, person):
         found = self._person(person)
         if len(found) != 1: raise RuntimeError("person not found")
@@ -623,7 +674,7 @@ def main():
                       export.Mailserver(os.environ.get("STALWART_URL", "http://stalwart:8080"), f"backup-reader@{domain}", os.environ["BACKUP_MAIL_PASSWORD"]),
                       os.environ.get("PEOPLE_DIR", "/people"),
                       immich_folders(os.environ.get("IMMICH_URL", "http://immich-server:2283"), os.environ.get("IMMICH_BACKUP_API_KEY", "")),
-                      os.environ.get("BACKUP_PRIVATE_HOSTS", "").replace(",", " ").split())
+                      os.environ.get("BACKUP_PRIVATE_HOSTS", "").replace(",", " ").split(), mails.mailer())
 
     def runner():
         while True: backups.work(backups.queue.get())
