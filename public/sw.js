@@ -655,6 +655,12 @@ async function handlePush(event) {
   const withNewMail = emailIds.length > 0 || !changed
     ? []
     : Object.keys(changed).filter((id) => changed[id] && typeof changed[id] === "object" && "EmailDelivery" in changed[id]);
+  // konbi: the stack's own word that Chat has something new, through the same relay as
+  // mail. It names a type mail servers don't have and carries no content.
+  if (changed && Object.values(changed).some((types) => types && typeof types === "object" && "ChatMessage" in types)) {
+    await showChat(accountLabel);
+    return;
+  }
   // A state change that names no EmailDelivery is not new mail: a subscription
   // the server filled in with every type (Stalwart before 1.0.3, #1650), or an
   // older one with broader types. A failed preview would turn it into a
@@ -684,6 +690,24 @@ async function handlePush(event) {
   }));
   // The push event lasts until they answer, so their cookies land.
   await Promise.allSettled(lingering);
+}
+
+async function showChat(accountLabel) {
+  // Do not disturb, as for mail: a browser still wants a notification for the push.
+  if (!(await showPreference(accountLabel))) {
+    await showWithoutAlert("konbi-chat");
+    return;
+  }
+  const language = String((self.navigator && self.navigator.language) || "").slice(0, 2);
+  const body = { fr: "Nouveau message", de: "Neue Nachricht" }[language] || "New message";
+  await self.registration.showNotification("Chat", {
+    body,
+    tag: "konbi-chat",
+    renotify: true,
+    icon: `${BASE_PATH}/api/pwa-icon/192`,
+    badge: NOTIFICATION_BADGE,
+    data: { kind: "konbi-chat" },
+  });
 }
 
 async function notifyAccount(accountId, emailIds, accountLabel, lingering = []) {
@@ -1631,6 +1655,7 @@ function getReusableClientScore(state) {
 
 function buildClickUrl(data, reply) {
   if (!data) return `${BASE_PATH}/`;
+  if (data.kind === "konbi-chat") return `${BASE_PATH}/apps/chat`;
   if (data.kind === "calendar-reminder") {
     // The page's address, with its language. Only ever a path on this origin: the address
     // is resolved as a browser would, and opened only when it stays here.
