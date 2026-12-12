@@ -40,6 +40,9 @@ policy = policy.get("policy", policy)
 changed = []
 if not policy["features"].get("pluginsEnabled"):
     policy["features"]["pluginsEnabled"] = True; changed.append("plugins turned on")
+# konbi: no "+" to add other apps (the rail and the top bar): the apps are the stack's.
+if policy["features"].get("sidebarAppsEnabled") is not False:
+    policy["features"]["sidebarAppsEnabled"] = False; changed.append("adding other apps off")
 # The calendar's own tasks (kept by Stalwart) are on: a default, never over a person's own
 # choice.
 defaults = policy.setdefault("defaults", {})
