@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4 (2026-12-12)
+
+- Calls: the menu column has the sidebar colour, and the page beside it the plain background, as Chat.
+
 ## 0.17.3 (2026-12-12)
 
 - Chat: the list's button is the pencil (write), not three dots; its menu still has New message first.

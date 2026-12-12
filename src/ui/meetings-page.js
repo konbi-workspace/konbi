@@ -44,7 +44,7 @@ export function MeetingsPage() {
   // A room's meeting goes back to the same room: the server knows it by its full name.
   const again = (m) => open({ name: m.room }, m.title);
 
-  const column = h('nav', { 'aria-label': tr('Calls'), style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
+  const column = h('nav', { 'aria-label': tr('Calls'), style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', background: 'var(--color-secondary, var(--color-background))', borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 8px', borderBottom: line } }, h(ChatTabs, { on: 'meetings' })),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       h(Action, { icon: 'phone', label: tr('New call'), hint: tr('Start now'), onClick: () => open({}, tr('Meeting')) }),
@@ -67,6 +67,6 @@ export function MeetingsPage() {
 
   return h('div', { 'data-testid': 'meetings', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     column,
-    narrow ? null : h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', background: mix('--color-muted', 45) } },
+    narrow ? null : h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' } },
       h(EmptyState, { icon: 'phone', title: tr('Video calls'), description: tr('Guests only need the link; they wait until one of you is there.') })));
 }
