@@ -826,19 +826,26 @@ export function Field({ label, hint, error, required = false, children }: { labe
   );
 }
 
-/** A search box like the Files toolbar's. */
-export function SearchInput({ value, onChange, placeholder, label, className }: { value: string; onChange: (value: string) => void; placeholder?: string; label?: string; className?: string }) {
+/** A search box like the Files toolbar's. `shortcut`: the key that focuses it (the plugin does it), shown as a key cap while the box is empty and not focused. The field carries `data-search-input`. */
+export function SearchInput({ value, onChange, placeholder, label, className, shortcut }: { value: string; onChange: (value: string) => void; placeholder?: string; label?: string; className?: string; shortcut?: string }) {
+  // A key cap only where there is a keyboard to press it on.
+  const keyboard = typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches;
   return (
-    <div className={cn('bk relative w-56 max-w-full', className)}>
+    <div className={cn('bk relative group/search w-56 max-w-full', className)}>
       <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
       <input
         type="search"
         value={value}
         placeholder={placeholder}
         aria-label={label ?? placeholder}
+        aria-keyshortcuts={shortcut && keyboard ? shortcut : undefined}
+        data-search-input
         onChange={(e) => onChange(e.target.value)}
-        className="w-full h-8 rounded-md border border-input bg-background ps-8 pe-8 text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        className="w-full h-8 rounded-md border border-input bg-background ps-8 pe-8 text-sm font-normal outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />
+      {shortcut && keyboard && !value && (
+        <kbd className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-sans text-[0.6875rem] leading-4 text-muted-foreground group-focus-within/search:invisible">{shortcut}</kbd>
+      )}
       {value && (
         <button type="button" onClick={() => onChange('')} aria-label={kitString('clear_search')} className="absolute end-1.5 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground">
           <X className="w-3.5 h-3.5" aria-hidden="true" />
