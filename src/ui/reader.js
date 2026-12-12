@@ -40,17 +40,6 @@ function Body({ api, client, blocks }) {
   return out.map((x) => (x.items ? h('ul', { key: x.key, style: { margin: '12px 0', paddingInlineStart: 22, listStyle: 'disc' } }, x.items) : x));
 }
 
-// A video plays in the webmail's own small window as soon as its article is open (this page's frame is
-// sandboxed, and a player inside it does not run).
-function Video({ api, id, title }) {
-  const t = api.i18n.t;
-  const play = () => { void Promise.resolve(api.ui.playVideo?.({ id, title, close: t('common.close') })).catch(() => {}); };
-  useEffect(() => { play(); }, [id]);
-  return h('div', { style: { marginBottom: 12, display: 'flex', gap: 8 } },
-    h(Button, { variant: 'primary', size: 'sm', icon: 'player-play', 'data-testid': 'watch', onClick: play }, t('pane.watch')),
-    h(Button, { variant: 'secondary', size: 'sm', icon: 'external-link', onClick: () => open(api, `https://www.youtube.com/watch?v=${id}`) }, t('pane.youtube')));
-}
-
 export function ArticlePane({ api, client, url, language, locale, single, onClose, read, onToggle }) {
   const t = api.i18n.t;
   const [found, setFound] = useState({});
@@ -89,7 +78,6 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
               h('span', null, t(article.original ? `language.in.${article.from}` : `language.from.${article.from}`)),
               h(Button, { variant: 'secondary', size: 'sm', onClick: () => { setOriginal(article.original ? null : url); setWanted(article.original ? url : null); } }, t(article.original ? 'language.translate' : 'language.seeOriginal'))) : null,
             article.whole ? null : h(Alert, { tone: 'info' }, t('pane.summary')),
-            article.video ? h(Video, { api, id: article.video, title: article.title }) : null,
             article.audio ? h(Episode, { api, client, id: article.audio }) : null,
             h(Body, { api, client, blocks: article.blocks }),
             article.whole ? null : h('div', null, site))),
