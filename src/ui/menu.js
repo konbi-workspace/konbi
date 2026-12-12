@@ -5,7 +5,7 @@ import { Group, NavRow, line, muted } from './parts.js';
 import { tr } from '../lib/i18n.js';
 
 export const side = 'var(--color-secondary, var(--color-background))';
-export const header = { display: 'flex', alignItems: 'center', gap: 6, height: 60, flex: 'none', boxSizing: 'border-box', padding: '0 10px 0 16px', borderBottom: line };
+export const header = { display: 'flex', alignItems: 'center', gap: 6, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 10px 0 16px', borderBottom: line };
 
 /**
  * `top`: rows above the groups. `sections`: [{ id, label, action, rows }], rows being

@@ -1,7 +1,7 @@
 // TALK's list of conversations, laid out as a messenger's: rooms and direct messages
 // together, the latest first, each with its face, its last message and what is unread.
 import { createElement as h, useState } from 'react';
-import { Icon, SearchInput, ToolbarButton } from '@plugin-host/ui';
+import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { line, mix, muted, plainButton, StatusMark } from './parts.js';
 import { Menu as Popup } from './popover.js';
 import { listTime } from '../lib/timeline.js';
@@ -55,7 +55,6 @@ export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], lin
       actions,
       menu.length ? h(ToolbarButton, { icon: 'dots-vertical', label: tr('Menu'), compact: true, onClick: (e) => setAnchor(e.currentTarget) }) : null,
       anchor ? h(Popup, { anchor, label: tr('Menu'), onClose: () => setAnchor(null), items: menu }) : null),
-    h('div', { style: { padding: '0 12px' } }, h(SearchInput, { value: query, onChange: onQuery, placeholder: tr('Jump to…'), label: tr('Jump to a room or person'), className: 'w-full' })),
     h('div', { role: 'group', 'aria-label': tr('Filter'), style: { display: 'flex', gap: 6, padding: '10px 12px 8px', flexWrap: 'wrap' } },
       FILTERS.map(([id]) => h('button', { key: id, type: 'button', 'aria-pressed': filter === id, onClick: () => setFilter(id),
         style: { ...plainButton, padding: '4px 12px', borderRadius: 16, fontSize: 13, fontWeight: 500, border: `1px solid ${filter === id ? 'transparent' : 'var(--color-border)'}`,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.2 (2026-12-12)
+
+- Chat: no "Jump to…" box in the list; the headers of the list, the conversation and Calls are all 56 px high, with their line.
+
 ## 0.17.1 (2026-12-12)
 
 - Memos: the search box is in the header on the right.
