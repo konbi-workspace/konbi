@@ -41,10 +41,10 @@ describe('one bar', () => {
     expect(container.querySelector('[data-tour="nav-settings"]')?.getAttribute('href')).toBe('/settings');
   });
 
-  it('has the apps on a phone too, Feed and Settings behind the +', () => {
+  it('has Feed and Chat in a phone\'s bar, Vault and Settings behind the +', () => {
     const { container } = render(<NavigationRail orientation="horizontal" />);
-    add('vault', 'secu'); add('news', 'news');
-    expect(links(container)).toEqual(['vault/vault']);
+    add('vault', 'secu'); add('news', 'news'); add('chat', 'talk');
+    expect(links(container)).toEqual(['news/news', 'chat/chat']);
     const plus = container.querySelector('[data-rail-plus]') as HTMLElement;
     expect(plus).not.toBeNull();
     expect(container.querySelector('[data-tour="nav-settings"]')).toBe(plus);

@@ -320,7 +320,7 @@ export function NavigationRail({
   // A phone's bar has no bottom of its own: everything scrolls together there.
   const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu');
   const visibleSidebarApps = resolvedSidebarApps;
-  const behindPlus = (page: { pluginId: string }) => page.pluginId === 'news' || page.pluginId === 'chat';
+  const behindPlus = (page: { pluginId: string; id: string }) => page.pluginId === 'vault' || (page.pluginId === 'chat' && page.id !== 'chat');
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();
@@ -360,7 +360,7 @@ export function NavigationRail({
   const appMenus = useAccountMenus();
   const appPresence = appMenus.find((menu) => menu.presence)?.presence;
   const appMenu = useContextMenu<null>();
-  // konbi: on a phone, Feed, Chat, Memos and Settings are behind a + at the end of the bar.
+  // konbi: on a phone, Contacts, Vault, Meetings, Memos and Settings are behind a + at the end of the bar.
   const moreMenu = useContextMenu<null>();
   const logoutMenuOpen = logoutMenu.contextMenu.isOpen;
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
@@ -433,8 +433,11 @@ export function NavigationRail({
     // say there is more. Sized by item count so all entries are equally wide.
     const barPages = pluginPages.filter((page) => !behindPlus(page));
     const plusPages = pluginPages.filter(behindPlus);
-    const plusActive = isSettingsActive || plusPages.some((page) => !activeAppId && isPluginPageActive(pathname, page));
-    const scrollingCount = visibleItems.length + barPages.length
+    const barItems = visibleItems.filter((item) => item.id !== "contacts");
+    const plusItems = visibleItems.filter((item) => item.id === "contacts");
+    const plusActive = isSettingsActive || plusItems.some((item) => getIsActive(item.href, item.id))
+      || plusPages.some((page) => !activeAppId && isPluginPageActive(pathname, page));
+    const scrollingCount = barItems.length + barPages.length
       + visibleSidebarApps.filter((app) => app.showOnMobile).length
       + (isStalwartAdmin || adminActive ? 1 : 0);
     const itemWidth = tabBarItemWidth(tabBarWidth, scrollingCount);
@@ -461,7 +464,7 @@ export function NavigationRail({
           }}
         >
         {player && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
-        {visibleItems.map((item) => {
+        {barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
           return (
@@ -623,7 +626,7 @@ export function NavigationRail({
 
         </div>
 
-        {/* konbi: Feed, Chat, Memos and Settings behind a + (the bar keeps the room for the main apps) */}
+        {/* konbi: Contacts, Vault, Meetings, Memos and Settings behind a + (the bar keeps the room for the main apps) */}
         <button
           type="button"
           data-tour="nav-settings"
@@ -647,6 +650,14 @@ export function NavigationRail({
           <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("more_apps")}</span>
         </button>
         <ContextMenu ref={moreMenu.menuRef} isOpen={moreMenu.contextMenu.isOpen} position={moreMenu.contextMenu.position} onClose={moreMenu.closeContextMenu} label={t("more_apps")}>
+          {plusItems.map((item) => (
+            <ContextMenuItem
+              key={item.id}
+              icon={item.icon}
+              label={t(item.labelKey)}
+              onClick={() => { moreMenu.closeContextMenu(); if (onNavigate && onNavigate(item.id as RailItemId) !== false) return; if (activeAppId) onCloseInlineApp?.(); router.push(item.href as never); }}
+            />
+          ))}
           {plusPages.map((page) => (
             <ContextMenuItem
               key={`${page.pluginId}:${page.id}`}
