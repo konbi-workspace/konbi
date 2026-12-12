@@ -1,4 +1,4 @@
-// Feed for Bulwark (konbi), once called News: each person's feeds and podcasts, sorted by the stack's news-service. The page sits
+// Feed for Bulwark (konbi), once called News: each person's feeds, sorted by the stack's news-service. The page sits
 // on the rail's NEWS side and is added only for who is given a key. See SPEC.md.
 import { getApi, setApi } from './lib/host.js';
 import { CREDENTIAL } from './lib/news.js';

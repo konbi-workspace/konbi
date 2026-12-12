@@ -1,4 +1,4 @@
-// The Feed app: the news, all or those of a tag, the sources, the podcasts, or Explore.
+// The Feed app: the news, all or those of a tag, or the sources.
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyState, Loading, Page, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -10,8 +10,6 @@ import { Help } from './shortcuts.js';
 import { Notice } from './common.js';
 import { Stories } from './stories.js';
 import { Sources } from './sources.js';
-import { Podcasts } from './podcasts.js';
-import { Explore } from './explore.js';
 import { Shell, useNarrow } from './shell.js';
 import { ArticlePane } from './reader.js';
 
@@ -158,8 +156,6 @@ export function NewsPage({ active = true, path = '' }) {
   }, [active]);
   useEffect(() => { if (active) { window.focus?.(); root.current?.focus?.({ preventScroll: true }); } }, [active, Boolean(data)]);
 
-  // The app bar's bars lead to the podcasts (lib/player.js); a link can name a view.
-  useEffect(() => { if (path === 'podcasts' || path === 'explore') { setSelected(null); setView(path); } }, [path]);
   const show = (next, value) => { setNotice(null); setSelected(null); setView(next); if (next === 'news') setTag(value); };
   if (failed) return h(Page, null, h(EmptyState, { icon: 'rss', title: t(failed) }));
   const actions = view === 'news' ? [
@@ -169,11 +165,9 @@ export function NewsPage({ active = true, path = '' }) {
   const pane = view === 'news' ? h(ArticlePane, { api, client, url: selected, language: data?.language?.to ?? null, locale, single, onClose: () => setSelected(null), read: selected ? order(data).read.has(selected) : false, onToggle: (r) => mark(selected, r) }) : null;
   return h('div', { ref: root, tabIndex: -1, style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, outline: 'none' } },
     help ? h(Help, { api, onClose: () => setHelp(false) }) : null,
-    h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: data?.total, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onPodcasts: () => show('podcasts'), onExplore: () => show('explore'), onAddTag: addTag },
+    h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: data?.total, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onAddTag: addTag },
     h(Notice, { notice: notice && { ...notice, busy: notice.busy || (!notice.failed && working), more: notice.busy ? '' : t('app.updating') } }),
-    view === 'podcasts' ? h(Podcasts, { api, client, notify: setNotice, onExplore: () => show('explore') })
-      : view === 'explore' ? h(Explore, { api, client, tags: data?.tags ?? [], notify: setNotice, onFollowed: () => { void load(); } })
-      : !shown ? h(Loading, { label: t('app.loading') })
+    !shown ? h(Loading, { label: t('app.loading') })
       : view === 'news' ? h(Stories, { api, client, data, locale, showRead, selected, onOpen: openArticle })
         : h(Sources, {
           api, client, onSaved: () => act(async () => {}, t('feed.saved')), data: sources, busy: adding, onAdd: addSource, onRemoveTag: removeTag,

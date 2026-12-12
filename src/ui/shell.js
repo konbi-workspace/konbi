@@ -42,7 +42,7 @@ function NavRow({ icon, color, label, count, active, onClick, testid }) {
 // The categories stay folded (or not) while the page moves around.
 let foldedTags = false;
 
-function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, onPick, onSources, onPodcasts, onExplore, onAddTag, onClose }) {
+function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, onPick, onSources, onAddTag, onClose }) {
   const t = api.i18n.t;
   const [naming, setNaming] = useState(null);
   const [folded, setFolded] = useState(() => foldedTags);
@@ -83,8 +83,6 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
   h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } },
-    h(NavRow, { icon: 'compass', color: tint('--color-chart-3'), label: t('view.explore'), active: view === 'explore', testid: 'nav-explore', onClick: onExplore }),
-    h(NavRow, { icon: 'headphones', color: tint('--color-chart-4'), label: t('view.podcasts'), active: view === 'podcasts', testid: 'nav-podcasts', onClick: onPodcasts }),
     h(NavRow, { icon: 'rss', color: 'var(--color-muted-foreground)', label: t('view.sources'), active: view === 'sources', testid: 'nav-sources', onClick: onSources }),
     language ? h('div', { 'data-testid': 'language', style: { ...muted, padding: '6px 12px 6px 14px' } },
       h('span', { style: { display: 'block', marginBottom: 4 } }, t('language.title')),
@@ -95,7 +93,7 @@ const LIST_WIDTH = 384;
 
 /** `pane`: what is beside the list, or null for a view without one. `reading`: it holds an
  * article, which on a narrow screen then hides the list. */
-export function Shell({ api, language, onLanguage, view, tag, tags, total, onPick, onSources, onPodcasts, onExplore, onAddTag, pane, reading, single, actions, children }) {
+export function Shell({ api, language, onLanguage, view, tag, tags, total, onPick, onSources, onAddTag, pane, reading, single, actions, children }) {
   const t = api.i18n.t;
   const narrow = useNarrow();
   const [menu, setMenu] = useState(false);
@@ -104,7 +102,7 @@ export function Shell({ api, language, onLanguage, view, tag, tags, total, onPic
   const split = pane !== null;
   const column = { display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%' };
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } },
-    !narrow || menu ? h(Sidebar, { api, language, onLanguage, narrow, view, tag, tags, total, onPick: then(onPick), onSources: then(onSources), onPodcasts: then(onPodcasts), onExplore: then(onExplore), onAddTag: then(onAddTag), onClose: () => setMenu(false) }) : null,
+    !narrow || menu ? h(Sidebar, { api, language, onLanguage, narrow, view, tag, tags, total, onPick: then(onPick), onSources: then(onSources), onAddTag: then(onAddTag), onClose: () => setMenu(false) }) : null,
     h('main', { style: { ...column, ...(split && !single ? { flex: `0 0 ${LIST_WIDTH}px`, width: LIST_WIDTH, borderInlineEnd: line } : { flex: 1 }), ...(split && single && reading ? { display: 'none' } : {}) } },
       h('header', { style: HEADER },
         narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: () => setMenu(true) }) : null,

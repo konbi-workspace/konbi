@@ -69,26 +69,9 @@ export function newsClient(api) {
     addSource: (url, theme, selector) => call('POST', '/sources', { url, theme, selector }),
     removeSource: (source) => call('DELETE', `/sources?${query({ feed: source.feed, page: source.page })}`),
     offer: (feed, action) => call('POST', '/offers', { feed, action }),
-    // Feed's podcasts (the shows are followed in Miniflux, the sound comes through the service).
-    podcasts: () => call('GET', '/podcasts'),
-    podcast: (id) => call('GET', `/podcast?${query({ id })}`),
-    addPodcast: (url) => call('POST', '/podcasts', { url }),
-    removePodcast: (id) => call('DELETE', `/podcasts?${query({ id })}`),
-    heard: (episode, pos, done) => call('POST', '/podcast/state', { episode, pos, done }),
-    /** A piece of an episode's sound: { bytes, total, type }. */
-    async audio(episode, from, to) {
-      const res = await call('GET', `/podcast/audio?${query({ episode })}`, undefined, true, { Range: `bytes=${from}-${to}` }, true);
-      const header = (name) => Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
-      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
-      return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || bytes.byteLength, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
-    },
-    cover(id) { return this.picture(`cover:${id}`); },
-    // Explore: the directory of sites and podcasts to follow.
-    explore: (params) => call('GET', `/explore?${query(params)}`),
-    follow: (url, kind, cat) => call('POST', '/explore/follow', { url, kind, cat }),
     picture(key) {
       if (!pictures.has(key)) {
-        const where = key.startsWith('cover:') ? `/podcast/cover?${query({ id: key.slice(6) })}` : `/image/${key}`;
+        const where = `/image/${key}`;
         pictures.set(key, inTurn(() => call('GET', where, undefined, true))
           .then((bytes) => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' })))
           .catch(() => { pictures.delete(key); return null; }));

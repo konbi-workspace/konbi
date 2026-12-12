@@ -42,16 +42,6 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
 
 Not yet: read later into Drive, share by mail, newsletters, morning summary.
 
-## Podcasts and Explore (2.0.0)
+## Podcasts and Explore (2.0.0, removed in 2.2.0)
 
-- The app is called **Feed**; its id, service and credential keep the name `news`.
-- **Podcasts** (left menu): follow a show by the address of its feed (or find it in Explore); the episodes to hear
-  across shows, then the shows, each with its episodes. An episode is fetched whole, in pieces, then played; where it
-  stopped is kept on the server (resumes there) and heard to the end marks it read. The next episode of the list follows.
-  The player is one audio element for the life of the frame: the page is kept loaded, so it goes on in the webmail's other apps,
-  and the app bar shows five small bars (`ui.setPlayer`, konbi51+) that lead back here. The shows are Miniflux feeds in
-  a category the news ignore.
-- **Explore** (left menu): the directory in categories and sub-categories, as Yahoo had it. Filters: search, language,
-  sites or podcasts, "readable here" (free, whole articles). Podcasts are looked up by name in fyyd: only the words typed leave the server.
-  "Follow" adds the source in its category when that is one of the person's, or the show.
-
+- lip asked on 2026-12-12 for both to be taken out of Feed: the left menu has the categories and Sources only. The server side (podcasts, Explore, `podcasts-directory.txt`) stays in news-service 1.2.0, unused by the app.

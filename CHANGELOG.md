@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.0 (2026-12-12)
+
+- Explore and Podcasts are removed from Feed (menu, pages, texts). The news and the sources stay.
+
 ## 2.1.0 (2026-12-12)
 
 - **Explore as a directory, in the style of the web's early ones**: the front page lists every category with its sub-categories as links and counts; a category page lists its sub-categories and then its sites, each with a line about it (the site's own description); a trail (Directory › Category › Sub-category) and a search that can stay in the category shown.
