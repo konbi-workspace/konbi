@@ -255,7 +255,7 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
           h('button', { type: 'button', 'aria-current': on ? 'true' : undefined, onClick: () => void play(song),
             style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 36, padding: '6px 10px', border: 0, borderRadius: 6, cursor: 'pointer', textAlign: 'start', font: 'inherit', color: 'inherit',
               background: on ? 'color-mix(in srgb, var(--color-primary) 14%, transparent)' : 'transparent', fontWeight: on ? 600 : 400 } },
-            trackNumber(tagsOf(song)) ? h('span', { 'data-testid': 'drive-track', style: { width: 20, flex: '0 0 20px', textAlign: 'end', color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, trackNumber(tagsOf(song))) : h(FileIcon, { name: song.name, size: 'sm' }),
+            trackNumber(tagsOf(song)) ? h('span', { 'data-testid': 'drive-track', style: { width: 20, flex: '0 0 20px', textAlign: 'end', color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, String(trackNumber(tagsOf(song))).padStart(2, '0')) : h(FileIcon, { name: song.name, size: 'sm' }),
             h('span', { title: song.name, style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label(song))));
       })) : null);
 }

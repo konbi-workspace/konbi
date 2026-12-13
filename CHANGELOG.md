@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.78.2
+
+- Track numbers on two digits.
+
 ## 0.78.1
 
 - Shorter buttons under a song: ID3, Close, Status.
