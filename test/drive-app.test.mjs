@@ -154,7 +154,7 @@ describe('Drive', () => {
     HTMLMediaElement.prototype.play = function play() { played.push(this.getAttribute('src')); return Promise.resolve(); };
     const { api, at } = start('~view/a.mp3', { dirs: { '/': ['a.mp3', 'b.mp3', 'c.mp3', 'd.mp3'] } });
     URL.createObjectURL = () => `blob:${++made}`;
-    const got = () => api.calls('proxy.fetch').filter((c) => c.args[1].includes('/user/files?')).map((c) => new URL(c.args[1]).searchParams.get('path'));
+    const got = () => api.calls('proxy.fetch').filter((c) => c.args[1].includes('/user/files?') && !JSON.stringify(c.args).includes('bytes=')).map((c) => new URL(c.args[1]).searchParams.get('path'));   // not the list's reading of tags
     const player = await screen.findByTestId('drive-audio');
     await waitFor(() => expect(got()).toEqual(expect.arrayContaining(['/b.mp3', '/c.mp3'])));
     expect(got()).not.toContain('/d.mp3');

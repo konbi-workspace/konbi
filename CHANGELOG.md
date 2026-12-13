@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.77.0
+
+- The player shows what a song’s tags say (title, artist, album) instead of the file’s name, in the list of songs and on the lock screen too. A file without tags keeps its name.
+
 ## 0.76.0 (2026-12-13)
 
 - Select all: a box at the head of the list, or Ctrl+A.

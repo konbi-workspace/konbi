@@ -38,14 +38,15 @@ function resync(b) {
 
 const unreadable = () => new Error('unreadable tag');
 
-/** The tag at the start of the file: {version, frames, length}; length 0 when there is none. */
-function parse(bytes) {
+/** The tag at the start of the file: {version, frames, length}; length 0 when there is none.
+ *  `partial`: these are only the file's first bytes, so the frames held whole are given. */
+function parse(bytes, partial = false) {
   if (bytes.length < 10 || ascii(bytes, 0, 3) !== 'ID3') return { version: 3, frames: [], length: 0 };
   const version = bytes[3], flags = bytes[5];
   if (![2, 3, 4].includes(version) || (version === 2 && flags & 0x40)) throw unreadable();
   const size = synchsafe(bytes, 6);
   const length = 10 + size + (version === 4 && flags & 0x10 ? 10 : 0);       // and its footer
-  if (length > bytes.length) throw unreadable();
+  if (length > bytes.length && !partial) throw unreadable();
   let b = bytes.subarray(10, 10 + size);
   if (version < 4 && flags & 0x80) b = resync(b);                           // 2.4 does it frame by frame
   let at = 0;
@@ -55,14 +56,31 @@ function parse(bytes) {
   while (at + head <= b.length && b[at] !== 0) {
     const id = ascii(b, at, idLength);
     const n = version === 2 ? (b[at + 3] << 16) | (b[at + 4] << 8) | b[at + 5] : version === 4 ? synchsafe(b, at + 4) : u32(b, at + 4);
+    if (partial && at + head + n > b.length) return { version, frames, length };
     if (!/^[A-Z0-9]+$/.test(id) || at + head + n > b.length) throw unreadable();
     const frameFlags = version === 2 ? [] : [b[at + 8], b[at + 9] | (version === 4 && flags & 0x80 ? 0x02 : 0)];
     frames.push({ id, flags: frameFlags, data: b.subarray(at + head, at + head + n) });
     at += head + n;
   }
-  if (b.subarray(at).some((x) => x !== 0)) throw unreadable();              // only padding may follow
+  if (!partial && b.subarray(at).some((x) => x !== 0)) throw unreadable();              // only padding may follow
   return { version, frames, length };
 }
+
+/** For a file's first bytes that stop inside a frame (a cover written first): where the next
+ *  frame starts in the file, else 0. Not for an unsynchronised tag, whose offsets differ. */
+export function frameAfter(bytes) {
+  if (bytes.length < 20 || ascii(bytes, 0, 3) !== 'ID3' || ![3, 4].includes(bytes[3]) || bytes[5] & 0xc0) return 0;
+  const end = 10 + synchsafe(bytes, 6);
+  for (let at = 10; at + 10 <= bytes.length && bytes[at] !== 0;) {
+    const next = at + 10 + (bytes[3] === 4 ? synchsafe(bytes, at + 4) : u32(bytes, at + 4));
+    if (next > bytes.length) return next < end ? next : 0;
+    at = next;
+  }
+  return 0;
+}
+
+/** Those later bytes as the start of a file, for peekTags. */
+export const tagFrom = (first, later) => concat([first.subarray(0, 5), [0], toSynchsafe(later.length), later]);
 
 /** A frame's content as text can be read: not compressed or encrypted, unsynchronisation undone. */
 function content(version, frame) {
@@ -144,6 +162,19 @@ function writeV1(tag, changes) {
   if ('track' in changes) { b[125] = 0; b[126] = Math.min(255, parseInt(changes.track, 10) || 0); }
   if ('genre' in changes) b[127] = 255;                                     // v1 has numbers only
   return b;
+}
+
+/** The text fields held by a file's first bytes, for a list; {} when there are none. */
+export function peekTags(bytes) {
+  try {
+    const { version, frames } = parse(bytes, true);
+    const out = {};
+    for (const key of FIELDS) {
+      const frame = frames.find((f) => f.id === IDS[version][key]);
+      if (frame) out[key] = decode(content(version, frame));
+    }
+    return out;
+  } catch { return {}; }
 }
 
 /** What the file says about the song: every field of FIELDS as text, and the cover or null.

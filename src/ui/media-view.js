@@ -9,6 +9,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, FileIcon } from '@plugin-host/ui';
 import { coverBlob } from '../lib/cover.js';
+import { headTags, songInfo } from '../lib/song-info.js';
 import * as music from '../lib/player.js';
 import { getApi } from '../lib/host.js';
 import { parentPath } from '../lib/paths.js';
@@ -108,6 +109,28 @@ function useCover(bytes) {
   return cover;
 }
 
+/** The tags of the list's songs, one file's start after the other (kept for the next visit). */
+const heads = new Map();
+const headKey = (song) => `${song.path}\n${song.modified}\n${song.size}`;
+function useListTags(client, songs) {
+  const [, again] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      for (const song of songs) {
+        if (!live) return;
+        if (!/\.mp3$/i.test(song.name) || heads.has(headKey(song))) continue;
+        let tags = {};
+        try { tags = await headTags(client, song); } catch { continue; }   // asked again next time
+        heads.set(headKey(song), tags);
+        if (live) again((n) => n + 1);
+      }
+    })();
+    return () => { live = false; };
+  }, [client, songs]);
+  return (song) => heads.get(headKey(song));
+}
+
 const BARS = 32;
 
 /** Bars that follow the sound; nothing moves while paused. */
@@ -174,7 +197,10 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
   const slot = useRef(null);
   const current = useRef(null);
   const [edited, setEdited] = useState(null);           // {path, bytes}: the file as saved from the form
-  const cover = useCover(edited?.path === path ? edited.bytes : bytes);
+  const held = edited?.path === path ? edited.bytes : bytes;
+  const cover = useCover(held);
+  const info = songInfo(name, held);
+  const tagsOf = useListTags(client, songs);
   const [editingPath, setEditing] = useState(null);     // the song whose info is being edited (F38)
   const editing = editingPath === path;
   useLayoutEffect(() => music.attach(slot.current), []);
@@ -186,6 +212,11 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
   useEffect(() => { music.hold(editing); return () => music.hold(false); }, [editing]);
   useEffect(() => { music.setSongs(songs); }, [songs, state.path]);
   useEffect(() => { current.current?.scrollIntoView?.({ block: 'nearest' }); }, [songs, path]);
+  // A song of the list: "Title — Artist", else the file's name. The open one is read whole.
+  const label = (song) => {
+    const tags = song.path === path ? info : tagsOf(song);
+    return tags?.title && (song.path !== path || tags.title !== name.replace(/\.[^.]+$/, '')) ? [tags.title, tags.artist].filter(Boolean).join(' — ') : song.name;
+  };
   const route = (to) => void openRoute(api, (inPane ? pagePath : viewPath)(to));
   // The player went on by itself: the page follows, while it is the one on screen.
   useEffect(() => {
@@ -203,7 +234,9 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
       cover
         ? h('img', { src: cover, alt: '', 'data-testid': 'drive-cover', style: { width: 'min(220px, 50vw)', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.28)' } })
         : h(FileIcon, { name, size: 'lg' }),
-      h('div', { style: { overflowWrap: 'anywhere', maxWidth: 520 } }, name),
+      h('div', { 'data-testid': 'drive-song-info', title: name, style: { overflowWrap: 'anywhere', maxWidth: 520 } },
+        h('div', { style: { fontSize: 18, fontWeight: 600 } }, info.title),
+        info.artist || info.album ? h('div', { style: { color: 'var(--color-muted-foreground)' } }, [info.artist, info.album && info.year ? `${info.album} (${info.year.slice(0, 4)})` : info.album].filter(Boolean).join(' · ')) : null),
       h(Bars),
       h('div', { ref: slot, style: { width: '100%', display: 'flex', justifyContent: 'center' } }),
       !editing ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' } },
@@ -219,6 +252,6 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
             style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 36, padding: '6px 10px', border: 0, borderRadius: 6, cursor: 'pointer', textAlign: 'start', font: 'inherit', color: 'inherit',
               background: on ? 'color-mix(in srgb, var(--color-primary) 14%, transparent)' : 'transparent', fontWeight: on ? 600 : 400 } },
             h(FileIcon, { name: song.name, size: 'sm' }),
-            h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, song.name)));
+            h('span', { title: song.name, style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label(song))));
       })) : null);
 }

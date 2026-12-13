@@ -6,7 +6,7 @@
 
 import { CACHE_EACH } from './cache.js';
 import { coverBlob } from './cover.js';
-import { readTags } from './id3.js';
+import { songInfo } from './song-info.js';
 import { imageKey as songKey } from './image-urls.js';
 import { parentPath } from './paths.js';
 import { pagePath, PAGE_ID } from './routes.js';
@@ -39,9 +39,8 @@ const changed = () => { for (const l of listeners) l(); };
 
 /** "Title — Artist" from the file's tags, else its name. */
 export function songTitle(name, bytes) {
-  let tags = null;
-  try { tags = bytes && /\.mp3$/i.test(name) ? readTags(bytes) : null; } catch { /* the name does */ }
-  return tags?.title ? [tags.title, tags.artist].filter(Boolean).join(' — ') : name.replace(/\.[^.]+$/, '');
+  const { title, artist } = songInfo(name, bytes);
+  return [title, artist].filter(Boolean).join(' — ');
 }
 
 export function element() {
@@ -252,7 +251,8 @@ function lockScreen() {
   if (state.cover) { URL.revokeObjectURL(state.cover); state.cover = null; }
   if (blob) state.cover = URL.createObjectURL(blob);
   try {
-    session.metadata = new MediaMetadata({ title: state.name.replace(/\.[^.]+$/, ''), artist: parentPath(state.path).split('/').filter(Boolean).pop() || '', artwork: state.cover ? [{ src: state.cover }] : [] });
+    const info = songInfo(state.name, state.bytes);
+    session.metadata = new MediaMetadata({ title: info.title, artist: info.artist || parentPath(state.path).split('/').filter(Boolean).pop() || '', album: info.album, artwork: state.cover ? [{ src: state.cover }] : [] });
   } catch { /* not supported */ }
   const set = (action, fn) => { try { session.setActionHandler(action, fn); } catch { /* not supported */ } };
   set('play', () => el?.play()?.catch?.(() => {}));

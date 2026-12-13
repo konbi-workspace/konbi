@@ -162,6 +162,15 @@ export function createClient(api, origin, opts = {}) {
       return cache.get(`${normalizePath(entry.path)}\n${entry.modified}\n${size}`, () => this.download(entry, { limit }));
     },
 
+    /** `length` bytes of a file from `from` (for a song's tags in a list). */
+    async head(entry, length, { signal, from = 0 } = {}) {
+      const url = `${base}/files?path=${encodeURIComponent(normalizePath(entry.path))}`;
+      const last = Math.min(from + length, Number(entry.size) || from + length) - 1;
+      const res = await sftpgoRequest(api, url, { responseType: 'arraybuffer', signal, headers: { Range: `bytes=${from}-${last}` } }, opts);
+      const bytes = res.body instanceof Uint8Array ? res.body : new Uint8Array(res.body ?? new ArrayBuffer(0));
+      return res.status === 206 ? bytes : bytes.subarray(from, last + 1);
+    },
+
     /** A zip of files and folders, made by SFTPGo (Uint8Array). */
     async zip(paths, { signal } = {}) {
       const res = await sftpgoRequest(api, `${base}/streamzip`, {
