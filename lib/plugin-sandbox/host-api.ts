@@ -312,6 +312,8 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setIdleGlyph': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
+  // konbi: another app's page, as a panel beside one app points at an item of another.
+  'ui.openAppPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
   // (the task view: ui:tasks or tasks:read; the others: ui:calendar-action
   // or calendar:read).
@@ -2236,6 +2238,7 @@ export async function dispatchApiCall(
     case 'ui.setPlayer': return setMiniPlayer(plugin.id, args[0]);
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
+    case 'ui.openAppPage': return requestPageNavigation(String(args[0] ?? ''), args[1], args[2]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
     case 'ui.openEmail': return requestOpenEmail(plugin, args[0]);

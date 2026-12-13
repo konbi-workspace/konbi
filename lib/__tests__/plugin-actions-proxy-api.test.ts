@@ -154,6 +154,19 @@ describe('day labels and pages', () => {
     await expect(dispatchApiCall(plugin({ permissions: ['ui:app-page'] }), 'ui.setPages', [[{ id: 'A B', title: 'x' }]])).rejects.toThrow(/id/);
   });
 
+  it('konbi: opens another app\'s page, and only a page there is', async () => {
+    const paged = plugin({ permissions: ['ui:app-page'] });
+    await dispatchApiCall(paged, 'ui.setPages', [[{ id: 'files', title: 'Drive' }]]);
+    const seen: string[] = [];
+    resetPageNavigation();
+    onPageNavigation((href) => { seen.push(href); });
+    const other = plugin({ id: 'p2', permissions: ['ui:app-page'] });
+    await expect(dispatchApiCall(other, 'ui.openAppPage', ['p1', 'files', 'a/b'])).resolves.toBe(true);
+    expect(seen).toEqual(['/apps/p1/files/a/b']);
+    await expect(dispatchApiCall(other, 'ui.openAppPage', ['p1', 'nothing'])).rejects.toThrow(/not a page/);
+    await expect(dispatchApiCall(plugin({ id: 'p3' }), 'ui.openAppPage', ['p1', 'files'])).rejects.toThrow(/lacks permission/);
+  });
+
   describe('ui.openPage', () => {
     const paged = plugin({ permissions: ['ui:app-page'] });
     const seen: string[] = [];
