@@ -55,7 +55,7 @@ function TagItems({ api, service, tag, changed }) {
     found.files.map((f) => line(f.path, f.dir ? 'folder' : 'file', f.name, () => void api.ui.openAppPage('drive', 'files', driveTarget(f)))),
     found.mails.map((m) => line(m.id, 'mail', m.subject || t('panel.noSubject'), () => void api.ui.openEmail({ id: m.id, accountId: m.accountId }))),
     found.events.map((e) => line(e.id, 'calendar', `${e.start.slice(0, 10)} · ${e.title || t('panel.noTitle')}`, () => void api.ui.openCalendar({ view: 'day', date: e.start.slice(0, 10) }))),
-    found.memos.map((m) => line(m.name, 'edit', m.text, () => void api.ui.openAppPage('chatto', 'memos', `tag/${m.tag}`))),
+    found.memos.map((m) => line(m.name, 'edit', m.text, () => void api.ui.openAppPage('chat', 'memos', `tag/${m.tag}`))),
     !found.files.length && !found.mails.length && !found.events.length && !found.memos.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null,
     !found.memos.length ? h('div', { style: { padding: '0 12px 6px 34px', fontSize: 12, color: muted } }, t('panel.memoHint', { tag: `#${hashtags(tag)[0]}` })) : null);
 }

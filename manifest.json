@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "konbi",
   "description": "Tags: the same tags as Drive's, in a panel beside every app, with their files, mails, events and memos.",
   "type": "ui-extension",

@@ -91,7 +91,7 @@ describe('the tags panel, events, memos and editing', () => {
     fireEvent.click(await screen.findByRole('button', { name: '2026-12-15 · Point' }));
     fireEvent.click(screen.getByRole('button', { name: 'Voir #projet' }));
     expect(api.calls).toContainEqual(['calendar', { view: 'day', date: '2026-12-15' }]);
-    expect(api.calls).toContainEqual(['page', 'chatto', 'memos', 'tag/projet']);
+    expect(api.calls).toContainEqual(['page', 'chat', 'memos', 'tag/projet']);
   });
   it('renames a tag, and deletes it only after a second press', async () => {
     const api = full();
