@@ -48,6 +48,11 @@ if policy["features"].get("sidebarAppsEnabled") is not False:
 defaults = policy.setdefault("defaults", {})
 for key in ("enableCalendarTasks", "showTasksOnCalendar"):
     if defaults.get(key) is not True: defaults[key] = True; changed.append(f"{key} on by default")
+# Tasks are an app of their own, never one of the calendar's views (lip): locked for everyone.
+restrictions = policy.setdefault("restrictions", {})
+tasks_app = {"locked": True, "value": True, "hidden": True}
+if restrictions.get("showTasksApp") != tasks_app:
+    restrictions["showTasksApp"] = tasks_app; changed.append("Tasks always an app of their own")
 # Nobody writes to the account that fills the team address book: not in the directory.
 hidden = policy.get("directoryHiddenLocalparts") or []
 if not {"directory-sync", "backup-reader", "booking"} <= set(hidden):
