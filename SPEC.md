@@ -71,7 +71,7 @@ settings (they stay in Immich, behind Authelia), duplicates, workflows.
 
 | Surface | Used for |
 |---|---|
-| `app-page` (fill), **Photos** in the app bar | The app: F1–F9 (left menu like Drive: Photos, Albums, Places, Favorites, Archive, Trash, Shared links) |
+| `app-page` (fill), **Photos** in the app bar | The app: F1–F9 (left menu like Drive: Photos, Albums with the list of albums folding under it (1.15.0), Places, Favorites, Archive, Trash, Shared links) |
 | `composer-attach-menu` | F11 **Attach from Photos** |
 | `composer-options-menu` | F12 **Share an album…** (a link in the message) |
 | `attachment-menu` / `attachment-actions` | F13 **Save to Photos** on image and video attachments |

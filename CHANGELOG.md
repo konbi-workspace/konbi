@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+
+- The menu lists the albums under Albums; the arrow beside it unfolds and folds the list, as you left it (folded at first).
+
 ## 1.14.0
 
 - Publish to Memos shows its progress and when it is done, and wears the Memos logo.

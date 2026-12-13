@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -272,7 +272,9 @@
       "memo.done": "In your memos",
       "memo.published": "{count} saved in your memos.",
       "memo.first": "The first {count} were saved in your memos.",
-      "memo.failed": "The memo couldn't be saved."
+      "memo.failed": "The memo couldn't be saved.",
+      "albums.fold": "Hide the albums",
+      "albums.unfold": "Show the albums"
     },
     "fr": {
       "page.title": "Photos",
@@ -495,7 +497,9 @@
       "memo.done": "Dans vos mémos",
       "memo.published": "{count} ajoutée(s) à vos mémos.",
       "memo.first": "Les {count} premières ont été ajoutées à vos mémos.",
-      "memo.failed": "Le mémo n'a pas pu être enregistré."
+      "memo.failed": "Le mémo n'a pas pu être enregistré.",
+      "albums.fold": "Replier les albums",
+      "albums.unfold": "Déplier les albums"
     },
     "de": {
       "page.title": "Fotos",
@@ -718,7 +722,9 @@
       "memo.done": "In Ihren Memos",
       "memo.published": "{count} in Ihren Memos gespeichert.",
       "memo.first": "Die ersten {count} wurden in Ihren Memos gespeichert.",
-      "memo.failed": "Das Memo konnte nicht gespeichert werden."
+      "memo.failed": "Das Memo konnte nicht gespeichert werden.",
+      "albums.fold": "Alben einklappen",
+      "albums.unfold": "Alben ausklappen"
     }
   }
 }

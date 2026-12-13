@@ -123,7 +123,9 @@ function App({ api, origin, user, path, onExpired }) {
       h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, nav.map((n, i) => (n
-      ? h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
+      ? n.kind === 'albums'
+        ? h(AlbumsNav, { key: n.kind, api, immich, go, route, refresh: `${path} ${listed?.version ?? ''}`, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, icon: n.icon, active: active === n.kind })
+        : h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
     h(PhotosUsage, { api, usage: figures.usage }));
 
@@ -142,6 +144,38 @@ function App({ api, origin, user, path, onExpired }) {
       // The view scrolls above the status bar, which stays in sight (F18).
       h('div', { style: { flex: 1, minHeight: 0, overflow: 'auto' } }, view),
       h(PhotosStatus, { api, stats: figures.stats, listed })));
+}
+
+const ALBUMS_OPEN = 'albumsOpen';
+
+/** "Albums" in the menu, with the albums under it, unfolded or not as the person left them. */
+function AlbumsNav({ api, immich, go, route, refresh, icon, color, active }) {
+  const t = api.i18n.t;
+  const [open, setOpen] = useState(false);
+  const [albums, setAlbums] = useState([]);
+  useEffect(() => { void Promise.resolve(api.storage.get(ALBUMS_OPEN)).then((v) => setOpen(v === true), () => {}); }, [api]);
+  // A list that cannot be read leaves the menu as it was: the Albums page says why.
+  useEffect(() => {
+    if (open) immich.albums().then((list) => setAlbums([...list].sort((a, b) => a.albumName.localeCompare(b.albumName))), () => {});
+  }, [open, refresh, immich]);
+  const toggle = () => {
+    setOpen(!open);
+    void api.storage.set(ALBUMS_OPEN, !open, { sync: true });
+  };
+  const current = route.kind === 'album' ? route.id : null;
+  const listed = open && albums.some((a) => a.id === current);
+  return h('div', null,
+    h('div', { style: { display: 'flex', alignItems: 'center' } },
+      h('div', { style: { flex: 1, minWidth: 0 } }, h(NavRow, { icon, color, label: t('nav.albums'), active: active && !listed, onClick: () => go('albums') })),
+      h('button', {
+        type: 'button', onClick: toggle, 'aria-expanded': open, 'aria-label': t(open ? 'albums.fold' : 'albums.unfold'), title: t(open ? 'albums.fold' : 'albums.unfold'),
+        'data-testid': 'albums-toggle', style: { display: 'flex', border: 0, background: 'none', cursor: 'pointer', padding: '7px 12px', color: 'var(--color-muted-foreground)' },
+      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'sm' }))),
+    open ? h('div', { 'data-testid': 'albums-list' }, albums.map((a) => h('button', {
+      key: a.id, type: 'button', title: a.albumName, onClick: () => go('album', a.id), 'aria-current': current === a.id ? 'page' : undefined,
+      style: { display: 'block', width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '5px 14px 5px 40px', font: 'inherit', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        color: current === a.id ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === a.id ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === a.id ? 500 : 400 },
+    }, a.albumName))) : null);
 }
 
 function NavRow({ icon, label, active, color, onClick }) {
