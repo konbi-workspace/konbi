@@ -11,7 +11,8 @@ import { renderMessage } from '../lib/markdown.js';
 import { direct, DM } from '../lib/rooms.js';
 import { listTime, timeLabel } from '../lib/timeline.js';
 import { useServer } from './server.js';
-import { useWidth, NARROW } from './hooks.js';
+import { useWidth, NARROW, useSubscription } from './hooks.js';
+import { person } from '../lib/view.js';
 import { Menu as Popup } from './popover.js';
 import { Face, line, mix, muted, plainButton, tagToken } from './parts.js';
 import { MessageStyles } from './styles.js';
@@ -184,6 +185,8 @@ const VIEWS = () => [['all', 'notes', tr('All memos')], ['mine', 'user', tr('Min
 // Each view's icon has its own colour, from the theme's tokens.
 const TINT = { notes: 'var(--color-primary)', user: 'var(--color-info, var(--color-primary))', users: 'var(--color-success)', checklist: 'var(--color-warning)', archive: muted, hash: 'var(--color-primary)' };
 
+const NOBODY = { subscribe: () => () => {} };
+
 export function MemosPage({ path } = {}) {
   const narrow = useWidth() < NARROW;
   const memos = useMemo(() => memosApi(getApi()), []);
@@ -248,10 +251,27 @@ export function MemosPage({ path } = {}) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
-  const who = useMemo(() => ({
-    of: (name) => people.current.get(name) ?? { name: name?.split('/')[1] ?? '?', email: name ?? '' },
-    load: (name) => memos.user(name).then((u) => { people.current.set(name, { name: u.displayName || u.username, email: u.email || u.username }); }),
-  }), [memos]);
+  // The same face as in Chat: its picture, name and colour, for the author Chat knows by the
+  // same login. Without Chat (or the person there), Memos' own name and initials.
+  const addresses = useSubscription(services?.people ?? NOBODY, () => services?.people.addresses);
+  useSubscription(services?.avatars ?? NOBODY, () => services?.avatars.version());
+  const inChat = (login) => {
+    if (!server || !login) return null;
+    const viewer = server.viewerUser;
+    const found = viewer?.login === login ? viewer
+      : (server.roomList.rooms ?? []).flatMap((r) => r.members ?? []).find((m) => m.login === login);
+    if (!found) return null;
+    const picture = services.avatars.address(found.id === viewer?.id ? viewer.avatarUrl : server.projection.users.get(found.id)?.user?.avatarUrl ?? found.avatarUrl);
+    return person(found.id, found, { addresses, picture });
+  };
+  const who = {
+    of: (name) => {
+      const own = people.current.get(name) ?? { name: name?.split('/')[1] ?? '?', email: name ?? '' };
+      const chat = inChat(own.login ?? name?.split('/')[1]);
+      return chat ? { name: chat.name, email: chat.email, src: chat.src } : own;
+    },
+    load: (name) => memos.user(name).then((u) => { people.current.set(name, { name: u.displayName || u.username, email: u.email || u.username, login: u.username }); }),
+  };
 
   useEffect(() => { memos.me().then(setMe).catch(() => setList(false)); }, []);
   const readTags = useCallback(() => { if (me) memos.tags(me.name).then(setTags).catch(() => {}); }, [me]);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.1
+
+- Memos show the same face as Chat: picture, name and colour.
+
 ## 0.24.0
 
 - On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
