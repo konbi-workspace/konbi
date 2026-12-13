@@ -1,0 +1,19 @@
+{
+  "name": "bulwark-booking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "package": "node scripts/package.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "jsdom": "31.0.1",
+    "jszip": "3.10.1",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "vitest": "4.1.11"
+  }
+}
