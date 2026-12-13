@@ -1045,8 +1045,10 @@ function buildCoreApi(manifest: PluginManifest) {
        * Resolves to false when the app could not take it, so the plugin can
        * open the page in a new tab with openExternalUrl instead.
        */
-      openPage: (pageId: string, path?: string) =>
-        callApi('ui.openPage', [pageId, path]) as Promise<boolean>,
+      openPage: (pageId: string, path?: string, options?: { replace?: boolean }) =>
+        callApi('ui.openPage', options ? [pageId, path, options] : [pageId, path]) as Promise<boolean>,
+      /** konbi: the browser's Back. */
+      goBack: () => callApi('ui.goBack', []) as Promise<boolean>,
       openAppPage: (pluginId: string, pageId: string, path?: string) =>
         callApi('ui.openAppPage', [pluginId, pageId, path]) as Promise<boolean>,
       /**

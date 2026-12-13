@@ -11,6 +11,10 @@ import { onPageNavigation } from '@/lib/plugin-sandbox/page-navigation';
 
 export function PluginPageNavigator(): null {
   const router = useRouter();
-  useEffect(() => onPageNavigation((href) => router.push(href as never)), [router]);
+  useEffect(() => onPageNavigation((href, how) => {
+    if (how === 'back') router.back();
+    else if (how === 'replace') router.replace(href as never);
+    else router.push(href as never);
+  }), [router]);
   return null;
 }

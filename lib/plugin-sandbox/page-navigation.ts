@@ -10,7 +10,8 @@ import { findPage, pagePath } from './pages';
 /** The longest path a plugin may pass. */
 export const MAX_PAGE_PATH_LENGTH = 2000;
 
-export type PageNavigationHandler = (href: string) => void;
+/** konbi: `replace` takes the current history entry's place; `back` goes back one (href unused). */
+export type PageNavigationHandler = (href: string, how?: 'replace' | 'back') => void;
 
 let handler: PageNavigationHandler | null = null;
 
@@ -36,8 +37,10 @@ export function pagePathHref(pluginId: string, pageId: unknown, path: unknown): 
 }
 
 /** Checks the request and moves the tab: true when it went, false when nothing could take it. */
-export function requestPageNavigation(pluginId: string, pageId: unknown, path: unknown): boolean {
-  return navigateInApp(pagePathHref(pluginId, pageId, path));
+export function requestPageNavigation(pluginId: string, pageId: unknown, path: unknown, options?: unknown): boolean {
+  const href = pagePathHref(pluginId, pageId, path);
+  // konbi: a view that takes another's place leaves no history entry behind.
+  return (options as { replace?: unknown } | undefined)?.replace === true ? navigateInApp(href, 'replace') : navigateInApp(href);
 }
 
 /** Whether something can move the tab now (the router is mounted). */
@@ -46,9 +49,9 @@ export function canNavigateInApp(): boolean {
 }
 
 /** Moves the tab to an in-app href the host built: false while nothing can. */
-export function navigateInApp(href: string): boolean {
+export function navigateInApp(href: string, how?: 'replace' | 'back'): boolean {
   if (!handler) return false;
-  handler(href);
+  if (how) handler(href, how); else handler(href);
   return true;
 }
 

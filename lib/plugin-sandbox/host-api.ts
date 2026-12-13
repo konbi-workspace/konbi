@@ -85,7 +85,7 @@ import { setSectionTitle } from './section-titles';
 import { setSidePanel } from './side-panels';
 import { closeNotice, showNotice } from './notices';
 import { requestPanel } from './panel-requests';
-import { requestPageNavigation } from './page-navigation';
+import { navigateInApp, requestPageNavigation } from './page-navigation';
 import { requestCalendarView } from './calendar-navigation';
 import { requestOpenTask } from './open-task';
 import { requestOpenEmail } from './open-email';
@@ -312,6 +312,7 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setIdleGlyph': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
   'ui.openPage': 'ui:app-page',
+  'ui.goBack': 'ui:app-page',
   // konbi: another app's page, as a panel beside one app points at an item of another.
   'ui.openAppPage': 'ui:app-page',
   // A view of the calendar; the view's own permission is checked per call
@@ -2237,7 +2238,9 @@ export async function dispatchApiCall(
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
     case 'ui.setPlayer': return setMiniPlayer(plugin.id, args[0]);
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
-    case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1]);
+    case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1], args[2]);
+    // konbi: the browser's Back, for a page's own close button.
+    case 'ui.goBack': return navigateInApp('', 'back');
     case 'ui.openAppPage': return requestPageNavigation(String(args[0] ?? ''), args[1], args[2]);
     case 'ui.openCalendar': return requestCalendarView(plugin, args[0]);
     case 'ui.openTask': return requestOpenTask(plugin, args[0]);
