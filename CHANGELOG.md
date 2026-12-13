@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- The next 24 hours wide and tall, with the sky and the wind each hour; the wind, the sun, the moon's phase and the zodiac signs below.
+
 ## 1.7.0
 
 - The page takes the whole width, and is compact enough to be seen at once on half a screen.

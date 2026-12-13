@@ -12,9 +12,9 @@ describe('Fuji under the weather', () => {
     expect(new Set(drawn).size).toBe(words.length);
     expect(renderToStaticMarkup(h(FujiScene, { word: 'rain', title: 'Rain' }))).toContain('data-scene="rain"');
   });
-  it('takes a day\'s hours, today from now on', () => {
-    const hours = Array.from({ length: 48 }, (_, i) => ({ time: `2026-12-${13 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`, temperature: i }));
-    expect(points(hours, '2026-12-14').map((p) => p.time.slice(11, 13))).toEqual(['00', '03', '06', '09', '12', '15', '18', '21']);
+  it('takes 24 hours, today from now on', () => {
+    const hours = Array.from({ length: 72 }, (_, i) => ({ time: `2026-12-${13 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`, temperature: i }));
+    expect(points(hours, '2026-12-14').map((p) => p.time.slice(8, 13))).toEqual(Array.from({ length: 24 }, (_, i) => `14T${String(i).padStart(2, '0')}`));
     expect(points(hours, '2026-12-13', '2026-12-13T15:45')[0].time).toBe('2026-12-13T15:00');
   });
 });

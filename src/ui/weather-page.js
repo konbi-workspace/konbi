@@ -6,6 +6,7 @@ import { getApi } from '../lib/host.js';
 import { degrees, findCity, forecast } from '../lib/weather.js';
 import { FujiScene } from './fuji.js';
 import { Hours } from './hours.js';
+import { Details } from './details.js';
 
 const muted = { fontSize: 12, color: 'var(--color-muted-foreground)' };
 
@@ -82,6 +83,7 @@ export function WeatherPage() {
       h('div', { style: { fontSize: 12.5, fontWeight: 600, padding: '4px 0', textTransform: 'capitalize' } }, day(d.date, 'short')),
       h(FujiScene, { word: d.word, small: true, title: t(`sky.${d.word}`) }),
       h('div', { style: { fontSize: 12.5, padding: '4px 0' } }, `${degrees(d.max)} `, h('span', { style: muted }, degrees(d.min)))))) : null,
-    city && weather && weather.hours.length ? h(Card, { title: t('hours.title') }, h(Hours, { hours: weather.hours, date: chosen.date, from: today ? weather.now.time : undefined, label: t('hours.title') })) : null,
+    city && weather && weather.hours.length ? h(Card, { title: t('hours.title') }, h(Hours, { hours: weather.hours, date: chosen.date, from: today ? weather.now.time : undefined, label: t('hours.title'), t })) : null,
+    city && weather ? h(Details, { day: chosen, now: today ? weather.now : null, t, clockOf: (time) => (time ? time.slice(11, 16) : '–') }) : null,
     h('div', { style: muted }, t('source')));
 }
