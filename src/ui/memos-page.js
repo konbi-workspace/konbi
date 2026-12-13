@@ -11,7 +11,7 @@ import { listTime, timeLabel } from '../lib/timeline.js';
 import { useServer } from './server.js';
 import { useWidth, NARROW } from './hooks.js';
 import { Menu as Popup } from './popover.js';
-import { Face, line, mix, muted, plainButton } from './parts.js';
+import { Face, line, mix, muted, plainButton, tagToken } from './parts.js';
 import { MessageStyles } from './styles.js';
 import { MemosCalendar } from './memos-calendar.js';
 import { tr } from '../lib/i18n.js';
@@ -138,7 +138,7 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare }) {
       h('span', { title: memo.visibility === 'PRIVATE' ? tr('Private') : tr('Team'), style: { display: 'flex', color: muted } }, h(Icon, { name: memo.visibility === 'PRIVATE' ? 'lock' : 'users', size: 'sm' }))),
     h(Text, { content: memo.content, onToggle: mine && !archived ? (n) => change({ content: toggleTask(memo.content, n) }) : undefined }),
     files.map((f) => h(PICTURE.test(f.type) ? Picture : File, { key: f.name, memos, file: f })),
-    memo.tags?.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 } }, memo.tags.map((t) => h('button', { key: t, type: 'button', onClick: () => onTag(t), style: { ...plainButton, fontSize: 12.5, color: 'var(--color-primary)', background: mix('--color-primary', 10), borderRadius: 10, padding: '1px 8px' } }, `#${t}`))) : null,
+    memo.tags?.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 } }, memo.tags.map((t) => h('button', { key: t, type: 'button', onClick: () => onTag(t), style: { ...plainButton, fontSize: 12.5, color: `var(${tagToken(t)})`, background: mix(tagToken(t), 12), borderRadius: 10, padding: '1px 8px' } }, `#${t}`))) : null,
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, marginTop: 6 } },
       h('button', { type: 'button', 'aria-expanded': open, onClick: () => setOpen(!open), style: { ...plainButton, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 6px', fontSize: 12.5, color: muted } },
         h(Icon, { name: 'message-circle', size: 'sm' }), answers ? (answers === 1 ? tr('1 reply') : tr('{0} replies', answers)) : tr('Reply')),
@@ -261,9 +261,9 @@ export function MemosPage() {
   if (tag && !shown.has(tag)) shown.set(tag, null);
   const allTags = [...shown].sort((a, b) => a[0].localeCompare(b[0]));
   const pick = (id) => { setView(id); setTag(''); };
-  const row = (key, icon, label, active, onClick, extra) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
+  const row = (key, icon, label, active, onClick, extra, color) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
     style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '8px 16px', background: active ? mix('--color-muted', 100) : 'transparent', fontWeight: active ? 600 : 400 } },
-  h('span', { style: { display: 'flex', color: TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
+  h('span', { style: { display: 'flex', color: color ?? TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
   const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full', shortcut: '/' });
 
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
@@ -272,10 +272,10 @@ export function MemosPage() {
       calendar,
       views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
       allTags.length ? h('div', { style: { padding: '14px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } }, tr('Tags')) : null,
-      allTags.map(([name, count]) => row(`#${name}`, 'hash', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count))));
+      allTags.map(([name, count]) => row(`#${name}`, 'hash', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, mix(tagToken(name), 80)))));
 
   const chips = narrow ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, searchBox,
-    h('div', { style: { display: 'flex', gap: 6, overflowX: 'auto' } }, [...views.map(([id, , label]) => [id, label, view === id && !tag, () => pick(id)]), ...allTags.map(([name]) => [`#${name}`, `#${name}`, tag === name, () => { setView('all'); setTag(name); }])]
+    h('div', { style: { display: 'flex', gap: 6, overflowX: 'auto' } }, [...views.map(([id, , label]) => [id, label, view === id && !tag, () => pick(id)]), ...allTags.map(([name]) => [`#${name}`, [h('span', { key: 'h', style: { color: `var(${tagToken(name)})`, fontWeight: 700 } }, '#'), name], tag === name, () => { setView('all'); setTag(name); }])]
       .map(([id, label, active, onClick]) => h('button', { key: id, type: 'button', 'aria-pressed': active, onClick, style: { ...plainButton, flex: 'none', padding: '4px 12px', borderRadius: 16, fontSize: 13, border: `1px solid ${active ? 'transparent' : 'var(--color-border)'}`, background: active ? mix('--color-success', 22) : 'transparent' } }, label)))) : null;
 
   return h('div', { 'data-testid': 'memos', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },

@@ -6,6 +6,13 @@ import { tr } from '../lib/i18n.js';
 
 export const mix = (token, percent) => `color-mix(in srgb, var(${token}) ${percent}%, transparent)`;
 export const muted = 'var(--color-muted-foreground)';
+const TAG_TOKENS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4', '--color-chart-5', '--color-warning', '--color-info'];
+/** A memo tag's own colour, the same from visit to visit. */
+export function tagToken(name) {
+  let sum = 0;
+  for (const c of String(name).toLowerCase()) sum = (sum * 31 + c.codePointAt(0)) >>> 0;
+  return TAG_TOKENS[sum % TAG_TOKENS.length];
+}
 /** The column under the faces, where a row's time stands. */
 export const gutter = { width: 32, flex: 'none', fontSize: 11, color: muted, textAlign: 'center', whiteSpace: 'nowrap' };
 export const line = '1px solid var(--color-border)';

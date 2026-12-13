@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0 (2026-12-13)
+
+- Memos: each tag has its own colour, in the menu, on the chips of a phone and on the memos.
+
 ## 0.19.2 (2026-12-12)
 
 - The bar over a message (react, reply) hangs over that message again, not at the top of the window.
