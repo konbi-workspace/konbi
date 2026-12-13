@@ -1202,6 +1202,14 @@ export function EventModal({
         }
       }
 
+      // konbi: a plugin's keywords (a tag) go into the same save.
+      const wanted = Object.entries(pluginPatch?.keywords ?? {}).filter(([key]) => /^[A-Za-z0-9._-]{1,64}$/.test(key));
+      if (wanted.length > 0) {
+        const keywords: Record<string, boolean> = { ...event?.keywords };
+        for (const [key, value] of wanted) { if (value) keywords[key] = true; else delete keywords[key]; }
+        data.keywords = keywords;
+      }
+
       const shouldSendScheduling = userIsOrganizer && effectiveAttendees.length > 0 && sendInvitations;
       // Invitations are mail too: newly invited people outside the
       // organisation get the same confirm as a message (Back keeps the

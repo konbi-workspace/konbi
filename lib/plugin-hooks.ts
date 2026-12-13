@@ -627,6 +627,8 @@ export const calendarHooks = {
 /** What onCalendarEventFormSave handlers may set on the event being saved. */
 export interface CalendarEventFormSavePatch {
   virtualLocation?: string;
+  /** konbi: keywords set (`true`) or removed (`null`) on the event being saved. */
+  keywords?: Record<string, true | null>;
 }
 
 export const calendarFormHooks = {
