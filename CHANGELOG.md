@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.18.0
+## 1.18.1
 
 - Fixed: choosing a tag shows its photos (the view stayed empty).
 - Drag photos, one or the whole selection, onto a tag of the menu to tag them.
