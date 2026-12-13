@@ -31,6 +31,7 @@ import { BUNDLE_KEY_META, FRAME_BUNDLE_SIGNATURE_PREFIX, HOST_ORIGIN_META } from
 import { themeSnapshotToCSS, type ThemeSnapshot } from './host-theme';
 import { applyHostSkin } from './theme-skin';
 import { backgroundReactDom, backgroundUiKit } from './ui-kit/background-kit';
+import { setTeamPhotoResolver } from './ui-kit/team-photo';
 import { initFloatingDropdownBridge, dispatchFloatingDropdownEvent } from './ui-kit/floating-dropdown-bridge';
 import { interpolate, lookup, textDirection, type LocaleTables } from './plugin-i18n';
 import { isFillableSlot, isInlineSlot, MAX_INLINE_SLOT_WIDTH } from './slot-layout';
@@ -1512,6 +1513,9 @@ function buildCoreApi(manifest: PluginManifest) {
  * The host injects the per-plugin API as `@plugin-host`, so plugin code can
  * `const api = require('@plugin-host')` in both background and slot modes.
  */
+// konbi: the kit's Avatar asks the host for the photo set in Settings.
+setTeamPhotoResolver((email) => callApi('ui.teamPhoto', [email]));
+
 export function makePluginRequire(api: ReturnType<typeof buildPluginApi> | null, renderer: Renderer | null = null): (name: string) => unknown {
   const reactDom = renderer?.ReactDOM ?? backgroundReactDom;
   const known: Record<string, unknown> = {

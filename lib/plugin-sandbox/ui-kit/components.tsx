@@ -15,6 +15,7 @@
 // against.
 
 import * as React from 'react';
+import { useTeamPhoto } from './team-photo';
 import { cn } from '@/lib/cn';
 import { Button as AppButton } from '@/components/ui/button';
 import { Input as AppInput } from '@/components/ui/input';
@@ -62,7 +63,9 @@ export function Avatar({ name, email, src, size = 'md', presence, presenceLabel,
   presenceLabel?: string; ring?: 'background' | 'secondary'; className?: string;
 }) {
   const [failed, setFailed] = React.useState<string | null>(null);
-  const photo = src && src !== failed ? src : undefined;
+  // konbi: the photo from Settings comes before the one a plugin gives.
+  const own = useTeamPhoto(email);
+  const photo = [own, src].find((s): s is string => !!s && s !== failed);
   const color = avatarColor(name, email);
   return (
     <span className={cn('bk relative inline-flex flex-shrink-0', className)}>
