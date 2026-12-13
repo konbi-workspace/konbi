@@ -215,6 +215,20 @@ import /etc/caddy/extra/*.caddy
 	}
 }
 
+# Grist (README, "Grist"): only where GRIST_URL names it. Grist believes the Remote-Email header,
+# so what a browser sends under that name is dropped before Authelia is asked.
+{$GRIST_SITE} {
+	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
+	route {
+		request_header -Remote-User
+		request_header -Remote-Groups
+		request_header -Remote-Email
+		request_header -Remote-Name
+		import authelia
+		reverse_proxy grist:8484
+	}
+}
+
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {

@@ -748,6 +748,35 @@ Unit tests of `sftpgo-hooks`, each run as
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are
 open, and the menu returns to the same place.
 
+## Grist
+
+Tables, forms and checklists (Grist, `gristlabs/grist-oss`, Apache 2.0), on a name of its own and
+shown inside the webmail. Off until turned on:
+
+1. a DNS record for `grist.<domain>` pointing at the server;
+2. in `.env`: `COMPOSE_PROFILES=grist`, `GRIST_URL=https://grist.<domain>` (and `GRIST_OWNER` if the
+   site's owner is not the administrator);
+3. `scripts/up.sh`: the first time it also makes the templates, and pins Grist in the webmail.
+
+**Signing in.** Grist's open edition no longer supports OpenID Connect on new installs, so Caddy
+asks Authelia and passes the account's address in `Remote-Email`. Grist trusts that header: keep
+it reachable from Caddy only (its network is shared with Caddy and has no way out).
+
+**Formulas** are Python and run in gVisor, without network or access to the documents' folder.
+
+**Templates** (`scripts/grist-templates.py`, workspace "Franchise restaurant", in French): an empty
+restaurant and one with invented data. Four checklists (opening, lunch, evening, closing), with
+temperatures checked against their limits and points left unticked reported; deliveries and
+incidents. Each has a form; the table "Formulaires" holds the links. Anyone signed in may fill a
+form in without access to the document. `Restaurants` shows which lists are done today (nothing
+reminds yet).
+
+**Who sees what.** Add people to the `Equipe` table (the account's address, restaurant, role), then
+share the document with them as editors: a restaurant's people see and add their own rows only, the
+role "Siège" sees every restaurant, and only an owner changes tables, formulas or rules.
+
+The nightly backup keeps the accounts and the documents.
+
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this

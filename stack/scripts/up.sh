@@ -52,6 +52,10 @@ retry curl -fsS -o /dev/null "https://mail.$BASE_DOMAIN/api/health"
 entry=$(grep -o 'path /static/js/index\.[A-Za-z0-9_-]*\.js' caddy/Caddyfile | grep -o 'index\..*')
 docker compose exec -T caddy wget -qO- http://authelia:9091/ 2>/dev/null | grep -qF "$entry" \
   || echo "warning: the sign-in page's script is no longer $entry (caddy/Caddyfile): it shows plain Authelia" >&2
+# konbi's templates in Grist, once (README, "Grist").
+if docker compose ps --services 2>/dev/null | grep -qx grist; then
+  retry sh -c 'docker compose exec -T grist sh -c "GRIST_TEMPLATE_USER=\$GRIST_DEFAULT_EMAIL python3 -" < scripts/grist-templates.py'
+fi
 python3 -I scripts/install-plugins.py
 sh scripts/order-plugins.sh
 echo "stack up: https://mail.$BASE_DOMAIN"

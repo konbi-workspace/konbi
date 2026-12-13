@@ -1,0 +1,15 @@
+/* konbi's blue in place of Grist's green (README, "Grist"). */
+@layer grist-custom {
+  :root[data-grist-theme="GristLight"] {
+    --grist-theme-primary: #2563eb;
+    --grist-theme-primary-muted: #1d4ed8;
+    --grist-theme-primary-dim: #1e40af;
+    --grist-theme-primary-emphasis: #bfdbfe;
+  }
+  :root[data-grist-theme="GristDark"] {
+    --grist-theme-primary: #3b82f6;
+    --grist-theme-primary-muted: #60a5fa;
+    --grist-theme-primary-dim: #2563eb;
+    --grist-theme-primary-emphasis: #bfdbfe;
+  }
+}
