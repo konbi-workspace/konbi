@@ -114,6 +114,7 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare }) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(null);
+  const [menu, setMenu] = useState(null);               // the three dots' button, while their menu is open
   const author = who.of(memo.creator);
   const archived = memo.state === 'ARCHIVED';
   const change = (fields) => memos.update(memo.name, fields).then(onChange).catch(failed(tr('The change couldn’t be saved.')));
@@ -127,7 +128,17 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare }) {
   }
   const answers = count ?? memo.commentCount ?? 0;
   const files = memo.attachments ?? [];
-  const tool = (icon, label, onClick, active) => h(ToolbarButton, { icon, label, compact: true, active, onClick });
+  const secret = memo.visibility === 'PRIVATE';
+  const save = (fields) => memos.update(memo.name, fields).then(() => onGone(memo.name)).catch(failed(tr('The change couldn’t be saved.')));
+  // Everything that can be done to the memo; its author also says who sees it.
+  const items = [
+    onShare ? { icon: 'send', label: tr('Send to a conversation'), onClick: () => onShare(memo, menu) } : null,
+    mine ? { icon: secret ? 'users' : 'lock', label: secret ? tr('Show to the team') : tr('Make private'), onClick: () => change({ visibility: secret ? 'PROTECTED' : 'PRIVATE' }) } : null,
+    mine && !archived ? { icon: memo.pinned ? 'pinned-off' : 'pin', label: memo.pinned ? tr('Unpin') : tr('Pin'), onClick: () => change({ pinned: !memo.pinned }) } : null,
+    mine && !archived ? { icon: 'pencil', label: tr('Edit'), onClick: () => setEditing(true) } : null,
+    mine ? { icon: archived ? 'archive-off' : 'archive', label: archived ? tr('Restore') : tr('Archive'), onClick: () => save({ state: archived ? 'NORMAL' : 'ARCHIVED' }) } : null,
+    mine ? { icon: 'trash', label: tr('Delete'), danger: true, onClick: remove } : null,
+  ].filter(Boolean);
   return h('article', { 'data-memo': memo.name, style: { ...card, padding: '12px 14px 6px' } },
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 } },
       h(Face, { person: author, size: 'sm' }),
@@ -135,19 +146,15 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare }) {
       h('span', { style: { fontSize: 12, color: muted, flex: 'none' } }, when(memo.createTime)),
       h('span', { style: { flex: 1 } }),
       memo.pinned ? h('span', { title: tr('Pinned.'), style: { display: 'flex', color: 'var(--color-primary)' } }, h(Icon, { name: 'pinned', size: 'sm' })) : null,
-      h('span', { title: memo.visibility === 'PRIVATE' ? tr('Private') : tr('Team'), style: { display: 'flex', color: muted } }, h(Icon, { name: memo.visibility === 'PRIVATE' ? 'lock' : 'users', size: 'sm' }))),
+      h('span', { title: secret ? tr('Private') : tr('Team'), style: { display: 'flex', color: muted } }, h(Icon, { name: secret ? 'lock' : 'users', size: 'sm' })),
+      items.length ? h(ToolbarButton, { icon: 'dots', label: tr('Actions'), compact: true, onClick: (e) => setMenu(menu ? null : e.currentTarget) }) : null,
+      menu ? h(Popup, { anchor: menu, label: tr('Actions'), onClose: () => setMenu(null), items }) : null),
     h(Text, { content: memo.content, onToggle: mine && !archived ? (n) => change({ content: toggleTask(memo.content, n) }) : undefined }),
     files.map((f) => h(PICTURE.test(f.type) ? Picture : File, { key: f.name, memos, file: f })),
     memo.tags?.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 } }, memo.tags.map((t) => h('button', { key: t, type: 'button', onClick: () => onTag(t), style: { ...plainButton, fontSize: 12.5, color: `var(${tagToken(t)})`, background: mix(tagToken(t), 12), borderRadius: 10, padding: '1px 8px' } }, `#${t}`))) : null,
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, marginTop: 6 } },
       h('button', { type: 'button', 'aria-expanded': open, onClick: () => setOpen(!open), style: { ...plainButton, display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 6px', fontSize: 12.5, color: muted } },
-        h(Icon, { name: 'message-circle', size: 'sm' }), answers ? (answers === 1 ? tr('1 reply') : tr('{0} replies', answers)) : tr('Reply')),
-      h('span', { style: { flex: 1 } }),
-      onShare ? tool('send', tr('Send to a conversation'), (e) => onShare(memo, e.currentTarget)) : null,
-      mine && !archived ? tool(memo.pinned ? 'pinned-off' : 'pin', memo.pinned ? tr('Unpin') : tr('Pin'), () => change({ pinned: !memo.pinned })) : null,
-      mine && !archived ? tool('pencil', tr('Edit'), () => setEditing(true)) : null,
-      mine ? tool(archived ? 'archive-off' : 'archive', archived ? tr('Restore') : tr('Archive'), () => memos.update(memo.name, { state: archived ? 'NORMAL' : 'ARCHIVED' }).then(() => onGone(memo.name)).catch(failed(tr('The change couldn’t be saved.')))) : null,
-      mine ? tool('trash', tr('Delete'), remove) : null),
+        h(Icon, { name: 'message-circle', size: 'sm' }), answers ? (answers === 1 ? tr('1 reply') : tr('{0} replies', answers)) : tr('Reply'))),
     open ? h(Comments, { memos, memo, who, onCount: setCount }) : null);
 }
 

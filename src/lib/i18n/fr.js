@@ -10,6 +10,8 @@ export default {
   'Private': 'Privé',
   'Team': 'Équipe',
   'Answer…': 'Répondre…',
+  'Show to the team': 'Montrer à l’équipe',
+  'Make private': 'Rendre privé',
   'Delete this memo?': 'Supprimer ce mémo ?',
   'It disappears with its answers and files. This can’t be undone.': 'Il disparaît avec ses réponses et ses fichiers. C’est définitif.',
   'The memo couldn’t be deleted.': 'Impossible de supprimer le mémo.',

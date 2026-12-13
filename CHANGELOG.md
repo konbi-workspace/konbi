@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0 (2026-12-13)
+
+- Memos: everything that can be done to a memo is behind its three dots. Its author also changes there who sees it (private or the team).
+
 ## 0.20.1 (2026-12-13)
 
 - The four filters of Chat (All, Unread, Rooms, Direct) stand on one line.

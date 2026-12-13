@@ -10,6 +10,8 @@ export default {
   'Private': 'Privat',
   'Team': 'Team',
   'Answer…': 'Antworten…',
+  'Show to the team': 'Dem Team zeigen',
+  'Make private': 'Privat machen',
   'Delete this memo?': 'Diese Notiz löschen?',
   'It disappears with its answers and files. This can’t be undone.': 'Sie verschwindet mit Antworten und Dateien. Das lässt sich nicht rückgängig machen.',
   'The memo couldn’t be deleted.': 'Die Notiz konnte nicht gelöscht werden.',
