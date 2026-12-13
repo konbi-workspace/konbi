@@ -56,7 +56,7 @@ const NARROW = '(max-width: 640px)';
 const TIGHT = '(max-width: 1100px)';   // the toolbar has no room for another label
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
-export function FilesPage({ path = '', active = true }) {
+export function FilesPage({ path = '', active = true, headerPress }) {
   const api = getApi();
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn.origin) : null), [connection.conn?.origin]);
@@ -71,11 +71,11 @@ export function FilesPage({ path = '', active = true }) {
         : connection.status === 'waiting' ? h(Button, { variant: 'secondary', onClick: () => connection.cancel() }, t('common.cancel')) : null,
     }));
   }
-  return h(App, { api, client, connection, path, active });
+  return h(App, { api, client, connection, path, active, headerPress });
 }
 
 /** The menu on the left, the place on the right. */
-function App({ api, client, connection, path, active }) {
+function App({ api, client, connection, path, active, headerPress }) {
   const narrow = useNarrow(NARROW);
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
@@ -140,7 +140,7 @@ function App({ api, client, connection, path, active }) {
   const usage = useUsage(api, listing, reloadKey);
   const tags = useTags(api, reloadKey);
   const main = route.kind === 'view' || route.kind === 'edit'
-    ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
+    ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey, headerPress }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'sync'

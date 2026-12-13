@@ -246,8 +246,7 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
         previous: at > 0 ? () => void play(songs[at - 1]) : undefined,
         next: at >= 0 && at < songs.length - 1 ? () => void play(songs[at + 1]) : undefined,
         onStop: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } },
-        !editing && canEditTags(name) ? h(Button, { variant: 'ghost', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null,
-        !editing && state.offered ? h(Button, { variant: state.share ? 'primary' : 'ghost', size: 'sm', icon: state.share ? 'check' : 'mood-smile', 'aria-pressed': state.share, onClick: () => music.setShare(!state.share) }, api.i18n.t(state.share ? 'share.songOn' : 'share.song')) : null)),
+        !editing && canEditTags(name) ? h(Button, { variant: 'ghost', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null)),
     editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); music.setBytes(path, made); setEditing(null); onChanged?.(); } })
     : songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
       songs.map((song) => {

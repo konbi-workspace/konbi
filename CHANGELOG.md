@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.81.0
+
+- A song on a phone has one header: the webmail’s shows back, the scrolling line and the file’s actions in its ⋮ (needs konbi86).
+- “Show in my status” moved from the player bar to ⋮.
+
 ## 0.80.1
 
 - No previous / next arrows in a song’s top bar; its line scrolls only when it does not fit.

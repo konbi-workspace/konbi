@@ -1,7 +1,9 @@
 // What can be done with a file (or zipped and shared folder), wherever it is open: the
 // list's bar, the reading pane, the full view. Moved here from files-page.js.
 
-import { createElement as h, useState } from 'react';
+import * as music from '../lib/player.js';
+import { previewKind } from '../lib/preview.js';
+import { createElement as h, useState, useEffect } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { attachable } from '../lib/attach.js';
@@ -29,6 +31,9 @@ export function openTags(api, entries) {
  * a deleted file; `changed()` lists again. Without a client (not connected) nothing runs.
  */
 export function useFileActions({ api, client, connection, open, gone, changed, canTag = () => false }) {
+  // The status entry follows the player.
+  const [, played] = useState(0);
+  useEffect(() => music.subscribe(() => played((n) => n + 1)), []);
   const t = api.i18n.t;
   const [busy, setBusy] = useState(null);
   const [shared, setShared] = useState(0);              // links made here, so they show
@@ -121,16 +126,9 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
   const rename = (entry) => { if (!unsaved()) void run('rename', async () => { const to = await renameEntry(api, client, entry); if (to) { await open(to); changed(); } }); };
   const remove = (entry) => { if (!unsaved()) void run('delete', async () => { if (await deleteEntry(api, client, entry)) { api.toast.success(t('files.deleted', { name: entry.name })); await gone(parentPath(entry.path)); changed(); } }); };
 
-  /** The toolbar buttons of a file; `small` leaves out labels, `tight` puts Download in the menu. */
-  const buttons = (file, small, tight = false) => (!file ? null : [
-    isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
-    isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
-    canDownload(file) && !tight ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void download(file) }) : null,
-    h(NewMenu, {
-      key: 'more',
-      label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
-      items: [
+  /** The entries of a file's ⋮; a song's can put it in the status. */
+  const menuItems = (file, tight = true) => [
+        ...(previewKind(file.name) === 'audio' && music.playerState().offered ? [{ id: 'status', icon: music.playerState().share ? 'check' : 'mood-smile', label: t('share.song'), onSelect: () => music.setShare(!music.playerState().share) }] : []),
         ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
@@ -142,8 +140,19 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
         ...(isPdf(file) ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => { if (!unsaved()) void shrink(file); } }] : []),
         { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => rename(file) },
         { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => remove(file) },
-      ],
+  ];
+
+  /** The toolbar buttons of a file; `small` leaves out labels, `tight` puts Download in the menu. */
+  const buttons = (file, small, tight = false) => (!file ? null : [
+    isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
+    isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
+    canDownload(file) && !tight ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void download(file) }) : null,
+    h(NewMenu, {
+      key: 'more',
+      label: t('files.fileActions'),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      items: menuItems(file, tight),
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, share, people, tags, download, attach, buttons };
+  return { busy, shared, run, unsaved, compress, share, people, tags, download, attach, buttons, menuItems };
 }
