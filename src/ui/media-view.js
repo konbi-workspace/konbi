@@ -18,7 +18,7 @@ import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { sortList } from '../lib/sort.js';
 import { useSort } from './use-sort.js';
 import { canEditTags, TagEditor } from './tag-editor.js';
-import { PlayerButton } from './song-bar.js';
+import { PlayerBar } from './song-bar.js';
 
 // Arrow keys go through the files; the one that comes up is not started (a click, Enter or a
 // chosen song starts it). The last arrow key's moment is kept to tell the two apart.
@@ -241,14 +241,13 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
         ? h('img', { src: cover, alt: '', 'data-testid': 'drive-cover', style: { width: 'min(220px, 50vw)', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.28)' } })
         : h(FileIcon, { name, size: 'lg' }),
       h(Bars),
-      h('div', { style: { width: '100%', maxWidth: 660, display: 'flex', alignItems: 'center', gap: 4 } },
-        h(PlayerButton, { kind: 'previous', label: api.i18n.t('player.previous'), disabled: at < 1, onClick: () => void play(songs[at - 1]) }),
-        h('div', { ref: slot, style: { flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' } }),
-        h(PlayerButton, { kind: 'next', label: api.i18n.t('player.next'), disabled: at < 0 || at >= songs.length - 1, onClick: () => void play(songs[at + 1]) }),
-        h(PlayerButton, { kind: 'stop', label: api.i18n.t('player.stop'), onClick: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } })),
-      !editing ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' } },
-        canEditTags(name) ? h(Button, { variant: 'secondary', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null,
-        state.offered ? h(Button, { variant: state.share ? 'primary' : 'secondary', size: 'sm', icon: state.share ? 'check' : 'mood-smile', 'aria-pressed': state.share, onClick: () => music.setShare(!state.share) }, api.i18n.t(state.share ? 'share.songOn' : 'share.song')) : null) : null),
+      h('div', { ref: slot, hidden: true }),            // the audio element, unseen
+      h(PlayerBar, { t: (key) => api.i18n.t(key),
+        previous: at > 0 ? () => void play(songs[at - 1]) : undefined,
+        next: at >= 0 && at < songs.length - 1 ? () => void play(songs[at + 1]) : undefined,
+        onStop: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } },
+        !editing && canEditTags(name) ? h(Button, { variant: 'ghost', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null,
+        !editing && state.offered ? h(Button, { variant: state.share ? 'primary' : 'ghost', size: 'sm', icon: state.share ? 'check' : 'mood-smile', 'aria-pressed': state.share, onClick: () => music.setShare(!state.share) }, api.i18n.t(state.share ? 'share.songOn' : 'share.song')) : null)),
     editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); music.setBytes(path, made); setEditing(null); onChanged?.(); } })
     : songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
       songs.map((song) => {

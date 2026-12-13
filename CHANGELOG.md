@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.80.0
+
+- One player bar of our own holds everything: time, previous, play, stop, next, sound, ID3 and Status.
+
 ## 0.79.0
 
 - Previous, next and stop buttons beside the player; stop replaces Close.

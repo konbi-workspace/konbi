@@ -58,11 +58,9 @@ export function element() {
 /** Out of every view: in the frame's body, unseen. */
 function park() { el.style.display = 'none'; el.controls = false; document.body.appendChild(el); }
 
-/** Into `container`, with the browser's controls; returns what gives it back. */
+/** Into `container`, unseen: the view draws its own bar (ui/song-bar.js). Returns what gives it back. */
 export function attach(container) {
   const e = element();
-  e.controls = true;
-  Object.assign(e.style, { display: '', width: '100%', maxWidth: '520px' });
   container.appendChild(e);                             // a move, in one go: playing goes on
   return () => { if (e.parentNode === container) park(); };
 }

@@ -1,5 +1,5 @@
 // The player's own pieces: the song's tags scrolling across the top bar, in the file name's
-// place, and the previous / stop / next buttons beside the browser's player.
+// place, and the one bar holding the time and every button.
 
 import { createElement as h, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as music from '../lib/player.js';
@@ -34,12 +34,57 @@ export function SongTicker({ path, name, bytes }) {
 
 const SHAPES = {
   previous: ['M6 5h2v14H6z', 'M19 5v14l-10-7z'],
+  play: ['M7 4l13 8-13 8z'],
+  pause: ['M7 5h4v14H7z', 'M13 5h4v14h-4z'],
   stop: ['M6 6h12v12H6z'],
   next: ['M16 5h2v14h-2z', 'M5 5l10 7-10 7z'],
+  sound: ['M4 9h4l5-4v14l-5-4H4z', 'M15 8.5a5 5 0 010 7v-2a3 3 0 000-3z'],
+  muted: ['M4 9h4l5-4v14l-5-4H4z', 'M15 10l1.2-1.2 2 2 2-2L21.4 10l-2 2 2 2-1.2 1.2-2-2-2 2L15 14l2-2z'],
 };
 
-export function PlayerButton({ kind, label, disabled = false, onClick }) {
+function BarButton({ kind, label, disabled = false, onClick }) {
   return h('button', { type: 'button', onClick, disabled, title: label, 'aria-label': label, 'data-testid': `drive-${kind}`,
     style: { display: 'flex', flex: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, padding: 0, border: 0, borderRadius: 20, background: 'transparent', color: 'inherit', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.35 : 1 } },
     h('svg', { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true }, SHAPES[kind].map((d) => h('path', { key: d, d }))));
+}
+
+export const clock = (seconds) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const s = Math.floor(seconds), m = Math.floor(s / 60), two = (n) => String(n).padStart(2, '0');
+  return m < 60 ? `${m}:${two(s % 60)}` : `${Math.floor(m / 60)}:${two(m % 60)}:${two(s % 60)}`;
+};
+
+/** Where the song is and whether it plays, as the audio element says. */
+function useElement() {
+  const [, again] = useState(0);
+  useEffect(() => {
+    const el = music.element();
+    const redraw = () => again((n) => n + 1);
+    const events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata', 'volumechange', 'emptied'];
+    for (const e of events) el.addEventListener(e, redraw);
+    redraw();
+    return () => { for (const e of events) el.removeEventListener(e, redraw); };
+  }, []);
+  return music.element();
+}
+
+/** The one bar of the player: the song's time, then every button. `children` end the row. */
+export function PlayerBar({ t, previous, next, onStop, children }) {
+  const el = useElement();
+  const length = Number.isFinite(el.duration) ? el.duration : 0;
+  const playing = !el.paused && !el.ended;
+  const time = { flex: 'none', minWidth: 36, fontSize: 12, fontVariantNumeric: 'tabular-nums', color: 'var(--color-muted-foreground)' };
+  return h('div', { 'data-testid': 'drive-player-bar', style: { width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column', gap: 2, padding: '8px 10px', borderRadius: 16, border: '1px solid var(--color-border)', background: 'var(--color-secondary, transparent)', boxSizing: 'border-box' } },
+    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } },
+      h('span', { style: time }, clock(el.currentTime)),
+      h('input', { type: 'range', min: 0, max: length || 1, step: 'any', value: Math.min(el.currentTime || 0, length || 1), disabled: !length, 'aria-label': t('player.seek'), 'aria-valuetext': clock(el.currentTime),
+        onChange: (e) => { el.currentTime = Number(e.target.value); }, style: { flex: 1, minWidth: 0, accentColor: 'var(--color-primary)' } }),
+      h('span', { style: { ...time, textAlign: 'end' } }, clock(length))),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2 } },
+      h(BarButton, { kind: 'previous', label: t('player.previous'), disabled: !previous, onClick: previous }),
+      h(BarButton, { kind: playing ? 'pause' : 'play', label: t(playing ? 'player.pause' : 'player.play'), onClick: () => { if (playing) el.pause(); else el.play()?.catch?.(() => {}); } }),
+      h(BarButton, { kind: 'stop', label: t('player.stop'), onClick: onStop }),
+      h(BarButton, { kind: 'next', label: t('player.next'), disabled: !next, onClick: next }),
+      h(BarButton, { kind: el.muted ? 'muted' : 'sound', label: t(el.muted ? 'player.unmute' : 'player.mute'), onClick: () => { el.muted = !el.muted; } }),
+      children));
 }
