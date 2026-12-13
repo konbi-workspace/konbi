@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 0.5.1
 
 - The bar at the right edge is gone (lip): tags are set from each app, and gathered in the Tags app.

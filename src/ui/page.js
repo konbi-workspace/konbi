@@ -1,5 +1,6 @@
 // The Tags app: the tags on the left, and the chosen one's things, app by app. Its address is
 // /apps/tags, then tag/<id>; on a phone the two sides are two screens.
+import { ShellBar, useShellEvents } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Icon, Input, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -58,7 +59,8 @@ function PhotoSection({ api, title, photos }) {
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, padding: 12 } }, photos.map((p) => h(Photo, { key: p.id, api, photo: p, open: () => openPhotos(api, p) }))));
 }
 
-export function TagsPage({ path = '', active = true } = {}) {
+export function TagsPage({ path = '', active = true, headerPress, menuTick } = {}) {
+  useShellEvents(headerPress, menuTick);
   const api = getApi();
   const t = api.i18n.t;
   const locale = api.i18n.locale || undefined;
@@ -113,7 +115,7 @@ export function TagsPage({ path = '', active = true } = {}) {
   if (!tags) return h(Loading, { label: t('panel.loading') });
 
   const list = !narrow || !tag ? h('nav', { 'aria-label': t('panel.title'), style: { display: 'flex', flexDirection: 'column', width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', minWidth: 0, borderInlineEnd: narrow ? 0 : line, background: 'var(--color-secondary, var(--color-background))' } },
-    h('div', { style: header }, t('panel.title')),
+    h(ShellBar, { on: narrow, title: t('panel.title'), lead: 'none', bar: 'div', barProps: { style: header } }, t('panel.title')),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } },
       tags.map((x) => h('button', { key: x.id, type: 'button', 'data-testid': 'nav-tag', 'aria-current': tag?.id === x.id ? 'page' : undefined, onClick: () => pick(x.id),
         style: { ...plain, display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 14px', fontSize: 14, ...(tag?.id === x.id ? { fontWeight: 500, background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' } : {}) } },
@@ -135,7 +137,7 @@ export function TagsPage({ path = '', active = true } = {}) {
   ] : [];
 
   const view = tag ? h('main', { style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 } },
-    h('div', { style: header },
+    h(ShellBar, { on: narrow, title: tag.name, lead: 'back', onBack: back, bar: 'div', barProps: { style: header }, actions: h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), onClick: () => setEditing(!editing) }) },
       narrow ? h(ToolbarButton, { icon: 'arrow-left', label: t('page.back'), compact: true, onClick: back }) : null,
       mark(tag.color, 'tag', 'md'), h('h1', { 'data-testid': 'title', style: { ...clip, flex: 1, margin: 0, fontSize: 15, fontWeight: 600 } }, tag.name),
       h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), compact: true, onClick: () => setEditing(!editing) })),
