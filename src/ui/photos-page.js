@@ -187,6 +187,7 @@ export function TagsNav({ api, go, route, refresh }) {
   const t = api.i18n.t;
   const [open, setOpen] = useState(true);
   const [tags, setTags] = useState(null);                    // null: no tags here, or not read yet
+  const [over, setOver] = useState(null);                    // the tag photos are held over
   useEffect(() => { void Promise.resolve(api.storage.get(TAGS_FOLDED)).then((v) => setOpen(v !== true), () => {}); }, [api]);
   useEffect(() => {
     let live = true;
@@ -197,7 +198,6 @@ export function TagsNav({ api, go, route, refresh }) {
   const toggle = () => { setOpen(!open); void api.storage.set(TAGS_FOLDED, open, { sync: true }); };
   const current = route.kind === 'tag' ? route.id : null;
   // Photos dragged onto a tag take it.
-  const [over, setOver] = useState(null);
   const drop = (tag) => ({
     onDragOver: (e) => { if (!isPhotoDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(tag.id); },
     onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },

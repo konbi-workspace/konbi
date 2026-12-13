@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.2
+
+- Fixed: Photos crashed as soon as the menu had tags to list.
+
 ## 1.18.1
 
 - Fixed: choosing a tag shows its photos (the view stayed empty).
