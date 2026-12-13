@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443", "8443:8443"]      # 8443: meetings, until they have a name of their own
     environment:
-      MEET_SITE: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      MEET_SITE: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # also the redirect of old /rdv/ links
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
@@ -708,7 +708,7 @@ services:
     mem_limit: 256m
 
   # Appointments (booking-service/, the bulwark-booking plugin; README, "Appointments"): the public
-  # pages under mail.<domain>/rdv/, and each person's busy times through booking@ (`impersonate`).
+  # pages under the meeting address (MEET_URL, meet.<domain>)/rdv/, and each person's busy times through booking@ (`impersonate`).
   booking-service:
     logging: *logs
     image: konbi-booking-service:1.0.0
@@ -720,7 +720,7 @@ services:
       BOOKING_GROUP: mail                                        # who takes appointments: every mail account
       BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}
       BOOKING_MAIL_PASSWORD: ${BOOKING_MAIL_PASSWORD}             # acts on calendars as each person
-      BOOKING_PUBLIC_URL: https://mail.${BASE_DOMAIN}/rdv
+      BOOKING_PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}/rdv
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       MAILER_USER: no-reply@${MAIL_DOMAIN}

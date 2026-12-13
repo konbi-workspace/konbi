@@ -4,7 +4,7 @@
 8005  POST /api         Authorization: Bearer <that key>   {op, zone?, lang?, ...}     the plugin, internal network only
         view -> {link, zone, types, bookings, meetings}; save {types}; renew; cancel {token}
         (each then answers as view); join {token} -> {url, invite, title}
-8006  GET  /rdv/<handle>[/<type>[?at=]]   the public pages (Caddy: mail.<domain>/rdv/*)
+8006  GET  /rdv/<handle>[/<type>[?at=]]   the public pages (Caddy: meet.<domain>/rdv/*)
       POST /rdv/<handle>/<type>           takes the appointment
       GET  /rdv/c/<token>                 the guest's appointment; POST cancels it
 """

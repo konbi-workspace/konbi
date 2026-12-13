@@ -472,7 +472,7 @@ mail (with `DIRECTORY=private`, to the members of their groups only).
 
 ## Appointments
 
-Each person has a public link, `https://mail.<domain>/rdv/<username>-<code>`, where anyone books a
+Each person has a public link, `https://meet.<domain>/rdv/<username>-<code>`, where anyone books a
 free time: with a TALK video meeting or not. The webmail's Appointments page (plugin
 `bulwark-booking`, its SPEC.md) sets the types and lists what is booked. `booking-service` computes
 the free times from the person's calendars, writes the event and mails both sides.

@@ -64,9 +64,9 @@ mail.{$BASE_DOMAIN} {
 	import icon /icon-maskable-light-512x512.png maskable-light-512.png
 	import icon /icon-maskable-dark-192x192.png maskable-dark-192.png
 	import icon /icon-maskable-dark-512x512.png maskable-dark-512.png
-	# Appointments' public pages (booking-service, port 8006).
+	# Appointments' public pages were here: links given out before go on working.
 	handle /rdv/* {
-		reverse_proxy booking-service:8006
+		redir {$MEET_SITE}{uri} 308
 	}
 	# The pages of admin-service (port 8006): behind an invitation link, choose a password;
 	# and "I forgot my password" (the sign-in page's Reset password goes there).
@@ -206,7 +206,13 @@ import /etc/caddy/extra/*.caddy
 		not query lang=*
 	}
 	redir @de {path}?lang=de
-	reverse_proxy meet-web:8000
+	# Appointments' public pages (booking-service, port 8006), with their own stricter policy.
+	handle /rdv/* {
+		reverse_proxy booking-service:8006
+	}
+	handle {
+		reverse_proxy meet-web:8000
+	}
 }
 
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
