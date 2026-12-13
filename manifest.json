@@ -1,15 +1,17 @@
 {
   "id": "news",
   "name": "Feed",
-  "version": "2.11.0",
+  "version": "2.12.0",
   "author": "konbi",
-  "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark.",
+  "description": "Feed: your own sources and podcasts, sorted on your server by a small model, with a directory to explore, inside Bulwark, with your city's weather.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
     "ui:app-page",
     "ui:settings-section",
-    "ui:download-file"
+    "ui:download-file",
+    "http:fetch",
+    "ui:calendar-action"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -172,7 +174,26 @@
       "language.in.ja": "Original, in Japanese",
       "memo.publish": "Publish to Memos",
       "memo.published": "Saved in your memos.",
-      "memo.failed": "The memo couldn't be saved."
+      "memo.failed": "The memo couldn't be saved.",
+      "view.weather": "Weather",
+      "weather.search.label": "City",
+      "weather.search.button": "Search",
+      "weather.search.none": "No city by that name.",
+      "weather.app.loading": "Loading…",
+      "weather.app.unreachable": "The weather service can't be reached. Try again in a moment.",
+      "weather.empty.title": "Where?",
+      "weather.empty.text": "Type a city to see its weather.",
+      "weather.now.feels": "Feels like {value}",
+      "weather.now.wind": "Wind {value} km/h",
+      "weather.days.title": "Next 7 days",
+      "weather.source": "Weather data by Open-Meteo.com. The city you search and your address are sent to that service.",
+      "weather.sky.clear": "Clear",
+      "weather.sky.cloudy": "Cloudy",
+      "weather.sky.fog": "Fog",
+      "weather.sky.drizzle": "Drizzle",
+      "weather.sky.rain": "Rain",
+      "weather.sky.snow": "Snow",
+      "weather.sky.storm": "Thunderstorm"
     },
     "fr": {
       "page.title": "Feed",
@@ -312,7 +333,26 @@
       "language.in.ja": "Original, en japonais",
       "memo.publish": "Publier dans Memos",
       "memo.published": "Ajouté à vos mémos.",
-      "memo.failed": "Le mémo n'a pas pu être enregistré."
+      "memo.failed": "Le mémo n'a pas pu être enregistré.",
+      "view.weather": "Météo",
+      "weather.search.label": "Ville",
+      "weather.search.button": "Chercher",
+      "weather.search.none": "Aucune ville de ce nom.",
+      "weather.app.loading": "Chargement…",
+      "weather.app.unreachable": "Le service météo est injoignable. Réessayez dans un instant.",
+      "weather.empty.title": "Où ça ?",
+      "weather.empty.text": "Tapez une ville pour voir son temps.",
+      "weather.now.feels": "Ressenti {value}",
+      "weather.now.wind": "Vent {value} km/h",
+      "weather.days.title": "Les 7 prochains jours",
+      "weather.source": "Données météo : Open-Meteo.com. La ville cherchée et votre adresse sont envoyées à ce service.",
+      "weather.sky.clear": "Dégagé",
+      "weather.sky.cloudy": "Nuageux",
+      "weather.sky.fog": "Brouillard",
+      "weather.sky.drizzle": "Bruine",
+      "weather.sky.rain": "Pluie",
+      "weather.sky.snow": "Neige",
+      "weather.sky.storm": "Orage"
     },
     "de": {
       "page.title": "Feed",
@@ -452,7 +492,30 @@
       "language.in.ja": "Original auf Japanisch",
       "memo.publish": "In Memos speichern",
       "memo.published": "In Ihren Memos gespeichert.",
-      "memo.failed": "Das Memo konnte nicht gespeichert werden."
+      "memo.failed": "Das Memo konnte nicht gespeichert werden.",
+      "view.weather": "Weather",
+      "weather.search.label": "City",
+      "weather.search.button": "Search",
+      "weather.search.none": "No city by that name.",
+      "weather.app.loading": "Loading…",
+      "weather.app.unreachable": "The weather service can't be reached. Try again in a moment.",
+      "weather.empty.title": "Where?",
+      "weather.empty.text": "Type a city to see its weather.",
+      "weather.now.feels": "Feels like {value}",
+      "weather.now.wind": "Wind {value} km/h",
+      "weather.days.title": "Next 7 days",
+      "weather.source": "Weather data by Open-Meteo.com. The city you search and your address are sent to that service.",
+      "weather.sky.clear": "Clear",
+      "weather.sky.cloudy": "Cloudy",
+      "weather.sky.fog": "Fog",
+      "weather.sky.drizzle": "Drizzle",
+      "weather.sky.rain": "Rain",
+      "weather.sky.snow": "Snow",
+      "weather.sky.storm": "Thunderstorm"
     }
-  }
+  },
+  "httpOrigins": [
+    "https://api.open-meteo.com",
+    "https://geocoding-api.open-meteo.com"
+  ]
 }
