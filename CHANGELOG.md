@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- The page takes the whole width, and is compact enough to be seen at once on half a screen.
+
 ## 1.6.1
 
 - No ground line under Fuji: the logo stands as it is.

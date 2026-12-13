@@ -1,6 +1,6 @@
 // The Weather page: a city to type, what it is like there now, and the week.
 import { createElement as h, useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, EmptyState, Input, Loading, Page, PageHeader } from '@plugin-host/ui';
+import { Alert, Button, Card, EmptyState, Input, Loading } from '@plugin-host/ui';
 import { KEY, showOnCalendar } from '../lib/calendar.js';
 import { getApi } from '../lib/host.js';
 import { degrees, findCity, forecast } from '../lib/weather.js';
@@ -55,28 +55,28 @@ export function WeatherPage() {
   const chosen = weather?.days[shown];
   const today = shown === 0;
   const word = weather && (today ? (weather.now.night && ['clear', 'cloudy'].includes(weather.now.word) ? 'night' : weather.now.word) : chosen.word);
-  return h(Page, null,
-    h(PageHeader, { title: t('page.title') }),
-    h('form', { onSubmit: search, style: { display: 'flex', gap: 8 } },
+  // The whole width, and tight enough that half a screen shows it all.
+  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, padding: 12, width: '100%', boxSizing: 'border-box' } },
+    h('form', { onSubmit: search, style: { display: 'flex', gap: 8, maxWidth: 420 } },
       h('div', { style: { flex: 1 } }, h(Input, { value: typed, 'aria-label': t('search.label'), placeholder: t('search.label'), onChange: (e) => setTyped(e.target.value) })),
       h(Button, { type: 'submit', variant: 'secondary', icon: 'search', disabled: !typed.trim() }, t('search.button'))),
     problem ? h(Alert, { tone: 'warning' }, t(problem)) : null,
     !city ? h(EmptyState, { icon: 'sun', title: t('empty.title'), description: t('empty.text') }) : null,
     city && !weather && !problem ? h(Loading, { label: t('app.loading') }) : null,
-    city && weather ? h('div', { 'data-testid': 'weather-hero', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, border: '1px solid var(--color-border)', borderRadius: 16, padding: 16, flex: 'none', width: '100%', maxWidth: 720, boxSizing: 'border-box' } },
-      h('div', { style: { flex: '1 1 180px' } },
+    city && weather ? h('div', { 'data-testid': 'weather-hero', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, border: '1px solid var(--color-border)', borderRadius: 16, padding: '10px 16px' } },
+      h('div', { style: { flex: '0 1 230px' } },
         h('div', { style: { fontSize: 16, fontWeight: 600 } }, city.name),
         h('div', { style: muted }, today ? city.region : day(chosen.date)),
-        h('div', { style: { fontSize: 52, fontWeight: 700, lineHeight: 1.15 } }, degrees(today ? weather.now.temperature : chosen.max)),
-        h('div', { style: { fontSize: 15, marginBottom: 6 } }, t(`sky.${today ? weather.now.word : chosen.word}`)),
-        h('div', { style: muted },
-          today ? h('div', null, t('now.feels', { value: degrees(weather.now.feels) })) : h('div', null, `${degrees(chosen.max)} / ${degrees(chosen.min)}`),
-          Number.isFinite(chosen.rain) ? h('div', null, t('now.rain', { value: chosen.rain })) : null,
-          today ? h('div', null, t('now.wind', { value: weather.now.wind })) : null,
-          today && Number.isFinite(weather.now.humidity) ? h('div', null, t('now.humidity', { value: weather.now.humidity })) : null)),
-      h('div', { style: { flex: '2 1 260px', minWidth: 0 } },
-        h(FujiScene, { word, title: t(`sky.${today ? weather.now.word : chosen.word}`) }))) : null,
-    city && weather ? h('div', { role: 'tablist', 'aria-label': t('days.title'), style: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(92px, 1fr)', gap: 8, overflowX: 'auto', flex: 'none', padding: 2, maxWidth: 720 } },
+        h('div', { style: { fontSize: 'clamp(38px, 5vw, 60px)', fontWeight: 700, lineHeight: 1.15 } }, degrees(today ? weather.now.temperature : chosen.max)),
+        h('div', { style: { fontSize: 15, marginBottom: 4 } }, t(`sky.${today ? weather.now.word : chosen.word}`)),
+        h('div', { style: { ...muted, display: 'flex', flexWrap: 'wrap', columnGap: 10 } },
+          today ? h('span', null, t('now.feels', { value: degrees(weather.now.feels) })) : h('span', null, `${degrees(chosen.max)} / ${degrees(chosen.min)}`),
+          Number.isFinite(chosen.rain) ? h('span', null, t('now.rain', { value: chosen.rain })) : null,
+          today ? h('span', null, t('now.wind', { value: weather.now.wind })) : null,
+          today && Number.isFinite(weather.now.humidity) ? h('span', null, t('now.humidity', { value: weather.now.humidity })) : null)),
+      h('div', { style: { flex: '1 1 220px', minWidth: 0 } },
+        h(FujiScene, { word, title: t(`sky.${today ? weather.now.word : chosen.word}`), style: { height: 'clamp(130px, 22vw, 320px)' } }))) : null,
+    city && weather ? h('div', { role: 'tablist', 'aria-label': t('days.title'), style: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(64px, 1fr)', gap: 8, overflowX: 'auto', flex: 'none', padding: 2 } },
       weather.days.map((d, i) => h('button', { key: d.date, type: 'button', role: 'tab', 'aria-selected': i === shown, onClick: () => setPicked(i), title: day(d.date),
         style: { padding: 0, borderRadius: 12, overflow: 'hidden', cursor: 'pointer', font: 'inherit', color: 'inherit', background: 'transparent', border: `2px solid ${i === shown ? 'var(--color-primary)' : 'var(--color-border)'}` } },
       h('div', { style: { fontSize: 12.5, fontWeight: 600, padding: '4px 0', textTransform: 'capitalize' } }, day(d.date, 'short')),

@@ -17,7 +17,7 @@ export function Hours({ hours, date, from, label }) {
   const y = (v) => 70 - ((v - low) / span) * 42;
   const line = list.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p.temperature)}`).join('');
   const text = (key, tx, ty, value, extra) => h('text', { key, x: tx, y: ty, textAnchor: 'middle', fontSize: 13, fill: 'currentColor', ...extra }, value);
-  return h('svg', { viewBox: '0 0 600 120', role: 'img', 'aria-label': `${label}: ${list.map((p) => `${p.time.slice(11, 16)} ${degrees(p.temperature)}`).join(', ')}`, style: { display: 'block', width: '100%' } },
+  return h('svg', { viewBox: '0 0 600 120', role: 'img', 'aria-label': `${label}: ${list.map((p) => `${p.time.slice(11, 16)} ${degrees(p.temperature)}`).join(', ')}`, style: { display: 'block', width: '100%', maxHeight: 160 } },     // a wide page doesn't make it tall
     h('path', { d: `${line}L${x(list.length - 1)} 82L${x(0)} 82Z`, fill: 'var(--color-warning, #f59e0b)', opacity: 0.14 }),
     h('path', { d: line, fill: 'none', stroke: 'var(--color-warning, #f59e0b)', strokeWidth: 2.5, strokeLinejoin: 'round' }),
     list.flatMap((p, i) => [
