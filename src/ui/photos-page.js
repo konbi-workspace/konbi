@@ -25,7 +25,7 @@ import { hasMemos, publishPhotos } from '../lib/memo.js';
 import { AppsView } from './apps-view.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
-export function PhotosPage({ path = '' }) {
+export function PhotosPage({ path = '', menuTick }) {
   const api = getApi();
   const t = api.i18n.t;
   const [state, setState] = useState({ status: 'loading' });
@@ -51,7 +51,7 @@ export function PhotosPage({ path = '' }) {
 
   if (state.status === 'loading') return h(Page, null, h(Loading, { label: t('app.loading') }));
   if (state.status === 'notSet') return h(Page, null, h(Alert, { tone: 'warning' }, t('app.notSet')));
-  if (state.status === 'connected') return h(App, { api, origin: state.conn.origin, user: state.conn.username, path, onExpired: () => setState({ status: 'expired', server: state.server }) });
+  if (state.status === 'connected') return h(App, { api, origin: state.conn.origin, user: state.conn.username, path, menuTick, onExpired: () => setState({ status: 'expired', server: state.server }) });
   const waiting = state.status === 'waiting';
   return h(Page, null, h('div', { style: { maxWidth: 480, margin: '12vh auto', display: 'flex', flexDirection: 'column', gap: 16 }, 'data-testid': 'photos-connect' },
     h(Text, { size: 'lg', weight: 'semibold' }, t(waiting ? 'connect.waitingTitle' : state.status === 'expired' ? 'connect.expiredTitle' : 'connect.title')),
@@ -77,7 +77,7 @@ const NAV = [
 ];
 const NAV_FOR = { album: 'albums', place: 'places' };
 
-function App({ api, origin, user, path, onExpired }) {
+function App({ api, origin, user, path, menuTick, onExpired }) {
   const t = api.i18n.t;
   const site = hasSite(origin);
   // Shared links and the phone app need a site of their own (lib/connection.js).
@@ -96,6 +96,9 @@ function App({ api, origin, user, path, onExpired }) {
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
+  // The webmail's header holds the menu button on phones: each press counts up.
+  const pressed = useRef(menuTick ?? 0);
+  useEffect(() => { if ((menuTick ?? 0) > pressed.current) setMenu(true); pressed.current = menuTick ?? 0; }, [menuTick]);
   const go = (kind, id) => void openRoute(api, kind, id);
   // Upload (menu header, like Drive): into the open timeline or album, else the timeline.
   const uploadRef = useRef(null);

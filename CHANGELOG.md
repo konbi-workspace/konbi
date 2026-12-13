@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.1
+
+- On a phone, one header: the webmail’s shows the view’s title, its count and the menu button (needs konbi85).
+
 ## 1.19.0
 
 - Tags look as in the other apps: the tags icon for the section, each tag its own icon in its colour.
