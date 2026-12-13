@@ -55,8 +55,7 @@ export function WeatherPage() {
   const chosen = weather?.days[shown];
   const today = shown === 0;
   const word = weather && (today ? (weather.now.night && ['clear', 'cloudy'].includes(weather.now.word) ? 'night' : weather.now.word) : chosen.word);
-  // The paintings go from paper white to night: the figures stand on a slip of paper of their own.
-  const over = { color: '#1c1a18', background: 'rgb(242 236 223 / 0.82)', borderRadius: 10, padding: '6px 10px' };
+  const over = { color: '#fff', textShadow: '0 1px 4px rgb(0 0 0 / 0.55)' };
   return h(Page, null,
     h(PageHeader, { title: t('page.title') }),
     h('form', { onSubmit: search, style: { display: 'flex', gap: 8 } },
@@ -81,7 +80,7 @@ export function WeatherPage() {
       weather.days.map((d, i) => h('button', { key: d.date, type: 'button', role: 'tab', 'aria-selected': i === shown, onClick: () => setPicked(i), title: day(d.date),
         style: { padding: 0, borderRadius: 12, overflow: 'hidden', cursor: 'pointer', font: 'inherit', color: 'inherit', background: 'transparent', border: `2px solid ${i === shown ? 'var(--color-primary)' : 'var(--color-border)'}` } },
       h('div', { style: { fontSize: 12.5, fontWeight: 600, padding: '4px 0', textTransform: 'capitalize' } }, day(d.date, 'short')),
-      h(FujiScene, { word: d.word, small: true, title: t(`sky.${d.word}`), style: { aspectRatio: '320 / 150' } }),
+      h(FujiScene, { word: d.word, title: t(`sky.${d.word}`), style: { aspectRatio: '320 / 150' } }),
       h('div', { style: { fontSize: 12.5, padding: '4px 0' } }, `${degrees(d.max)} `, h('span', { style: muted }, degrees(d.min)))))) : null,
     city && weather && weather.hours.length ? h(Card, { title: t('hours.title') }, h(Hours, { hours: weather.hours, date: chosen.date, from: today ? weather.now.time : undefined, label: t('hours.title') })) : null,
     h('div', { style: muted }, t('source')));

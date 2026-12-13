@@ -11,7 +11,4 @@ commercial konbi needs its paid plan or another source.
 
 `npm test`, `npm run package`.
 
-The day chosen is shown large, Mount Fuji under its sky, with the week under it and the
-temperature hour by hour. The sixteen pictures (`src/art/`, eight skies, large and small) are
-ink paintings made by `art/fuji_ink.py` with the `inkpaint` library of
-[claude-drawing-skill](https://github.com/cloveric/claude-drawing-skill) (MIT).
+The day chosen is drawn large, Mount Fuji under its sky (`src/ui/fuji.js`, one scene per kind of weather and one for a clear night), with the week under it and the temperature hour by hour.

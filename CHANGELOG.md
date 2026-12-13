@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.5.0
+## 1.5.1
 
-- Mount Fuji is painted in ink wash, with bolder versions for the week's small tiles.
+- The ink paintings of 1.5.0 are taken out again (not liked): the flat drawings of 1.4.0 are back.
 
 ## 1.4.0
 
