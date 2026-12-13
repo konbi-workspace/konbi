@@ -1,4 +1,5 @@
 // Chat's menu and a room's header (SPEC 7.1), for the app and for the design page.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h } from 'react';
 import { SearchInput, ToolbarButton, ToolbarSpacer, Icon } from '@plugin-host/ui';
 import { Group, NavRow, line, muted } from './parts.js';
@@ -28,7 +29,7 @@ export function Menu({ narrow, query, onQuery, actions, top = [], sections, empt
 
 /** A room's header: its sign (# or a face), name, topic, and the buttons given. */
 export function RoomHeader({ narrow, onMenu, lead, icon, title, topic, children }) {
-  return h('header', { style: { ...header, paddingInlineStart: narrow ? 8 : 16 } },
+  return h(ShellBar, { on: narrow, title, lead: 'menu', onMenu, extras: true, actions: children, keepStyle: { display: 'contents' }, bar: 'header', barProps: { style: { ...header, paddingInlineStart: narrow ? 8 : 16 } } },
     narrow ? h(ToolbarButton, { icon: 'menu-2', label: tr('Menu'), compact: true, onClick: onMenu }) : null,
     lead ?? h('span', { style: { display: 'flex', color: muted } }, h(Icon, { name: icon })),
     h('div', { style: { minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, marginInlineStart: 4 } },

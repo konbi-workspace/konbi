@@ -1,5 +1,6 @@
 // TALK's list of conversations, laid out as a messenger's: rooms and direct messages
 // together, the latest first, each with its face, its last message and what is unread.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useState } from 'react';
 import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { line, mix, muted, plainButton, StatusMark } from './parts.js';
@@ -48,7 +49,7 @@ export function ChatList({ narrow, query, onQuery, rows, actions, menu = [], lin
   const shown = rows.filter((r) => keep(r) || r.active);
   const names = { all: tr('All'), unread: tr('Unread'), rooms: tr('Rooms'), direct: tr('Direct') };
   return h('nav', { 'aria-label': 'Chat', style: { width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', display: 'flex', flexDirection: 'column', background: side, borderInlineEnd: narrow ? 0 : line, minWidth: 0 } },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 2, height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 8px 0 16px', borderBottom: line } },
+    h(ShellBar, { on: narrow, title: 'Chat', lead: onClose ? 'back' : 'none', onBack: onClose, actions: [tabs, actions, { props: { items: menu.filter(Boolean).map((item) => ({ ...item, onSelect: () => item.onClick?.() })) } }], bar: 'div', barProps: { style: { display: 'flex', alignItems: 'center', gap: 2, height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 8px 0 16px', borderBottom: line } } },
       narrow && onClose ? h(ToolbarButton, { icon: 'x', label: tr('Close'), compact: true, onClick: onClose }) : null,
       // On a phone the app already names the page above.
       tabs ?? (narrow ? h('span', { style: { flex: 1 } }) : h('h2', { style: { flex: 1, margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Chats'))),

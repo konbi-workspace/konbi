@@ -1,5 +1,6 @@
 // TALK's memos page: write one, find it again by tag or words, tick its tasks, discuss it,
 // and send it to a conversation. The memos are Memos' (lib/memos.js); the page is ours.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, EmptyState, Icon, Loading, SearchInput, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -341,7 +342,7 @@ export function MemosPage({ path } = {}) {
     h('style', null, CSS),
     column,
     h('div', { ref: rightColumn, tabIndex: -1, 'data-testid': 'memos-right', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', outline: 'none' } },
-    h('header', { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } },
+    h(ShellBar, { on: narrow, lead: 'none', title: [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · '), bar: 'header', barProps: { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } } },
       h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
       narrow ? null : h('div', { ref: searchSlot, style: { flex: '0 1 360px', minWidth: 160, fontWeight: 400, fontSize: 14 } }, searchBox)),
     h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },

@@ -1,5 +1,6 @@
 // A thread beside its room, on a phone in its place (SPEC 7.1): the first message, the
 // answers, following, and a message box. Keyed by thread.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useMemo, useState } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -29,7 +30,7 @@ export function Thread({ server, services, roomId, threadId, at, narrow, onClose
       .catch(() => { setChosen(!next); getApi().toast.error(tr('That couldn’t be saved.')); });
   };
   return h('aside', { 'aria-label': tr('Thread'), style: { width: narrow ? '100%' : 360, flex: narrow ? 1 : '0 0 360px', display: 'flex', flexDirection: 'column', borderInlineStart: narrow ? 0 : line, minWidth: 0, minHeight: 0 } },
-    h('div', { style: header },
+    h(ShellBar, { on: narrow, title: tr('Thread'), lead: 'back', onBack: onClose, actions: h(ToolbarButton, { icon: following ? 'bell' : 'bell-off', label: following ? tr('Stop following') : tr('Follow'), onClick: follow }), bar: 'div', barProps: { style: header } },
       narrow ? h(ToolbarButton, { icon: 'arrow-left', label: tr('Back'), compact: true, onClick: onClose }) : null,
       h('span', { style: { flex: 1, fontWeight: 600, fontSize: 15 } }, tr('Thread')),
       h(ToolbarButton, { icon: following ? 'bell' : 'bell-off', label: following ? tr('Stop following') : tr('Follow'), active: following, compact: true, onClick: follow }),

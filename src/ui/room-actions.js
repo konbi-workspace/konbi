@@ -1,5 +1,6 @@
 // The buttons in a conversation's header (SPEC 7.1): pinned messages, members, and the
 // rest in a menu.
+import { useShellExtras } from '../lib/shell-header.js';
 import { createElement as h, useState } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
 import { adminPath, panelPath, pathFor } from '../lib/route.js';
@@ -22,6 +23,16 @@ export function RoomActions({ server, services, row, route, show, onLeave, onMee
     channel && rules?.configure ? { icon: 'settings', label: tr('Room settings'), onClick: () => show(adminPath('room', row.id)) } : null,
     onLeave ? { icon: 'logout', label: tr('Leave room'), danger: true, onClick: onLeave } : null,
   ].filter(Boolean);
+  const shown = [
+    onMeet ? h(ToolbarButton, { icon: 'video', label: tr('Meeting'), onClick: onMeet }) : null,
+    h(ToolbarButton, { icon: 'search', label: tr('Search here'), onClick: () => show(`search/in/${encodeURIComponent(row.id)}`) }),
+    other ? h(ToolbarButton, { icon: 'user-circle', label: tr('Profile'), onClick: () => toggle('who', other) })
+      : h(ToolbarButton, { icon: 'users', label: tr('Members'), onClick: () => toggle('members') }),
+    { props: { items: items.map((item) => ({ ...item, onSelect: () => item.onClick() })) } },
+  ];
+  // On a phone these are in the webmail's header (lib/shell-header.js).
+  const inShell = useShellExtras(shown);
+  if (inShell) return channel ? h(PinsButton, { key: `pins ${row.id}`, server, services, roomId: row.id, active: route.panel === 'pins', onClick: () => toggle('pins') }) : null;
   return [
     onMeet ? h(ToolbarButton, { key: 'meet', icon: 'video', label: tr('Meeting'), compact: true, onClick: onMeet }) : null,
     h(ToolbarButton, { key: 'search', icon: 'search', label: tr('Search here'), compact: true, onClick: () => show(`search/in/${encodeURIComponent(row.id)}`) }),

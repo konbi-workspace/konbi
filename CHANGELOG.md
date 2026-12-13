@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 0.23.1
 
 - On a phone, Memos’ five views fit on one line, without scrolling; the tags wrap under them.

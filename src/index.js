@@ -1,4 +1,5 @@
 // Chat for Bulwark (konbi). See SPEC.md.
+import { useShellEvents } from './lib/shell-header.js';
 import { MemosPage } from './ui/memos-page.js';
 import { hasMemos, memosApi } from './lib/memos.js';
 import { fromMail } from './lib/memo-text.js';
@@ -50,7 +51,8 @@ export const hooks = {
 };
 
 /** The app; below it, the design reference (/apps/chat/design) and the M0 test page. */
-function AppPage({ pageId, path }) {
+function AppPage({ pageId, path, headerPress, menuTick }) {
+  useShellEvents(headerPress, menuTick);
   if (pageId === 'meetings') return h(MeetingsPage);
   if (pageId === 'memos') return h(MemosPage, { path });
   // Meetings: Chat's other tab, in the same frame as the conversations.

@@ -1,4 +1,5 @@
 // A room's pinned messages, beside it. A press on one shows it in its place.
+import { useShellExtras } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Button, EmptyState, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -33,6 +34,8 @@ function usePins(server, services, roomId) {
 export function PinsButton({ server, services, roomId, active, onClick }) {
   const pins = usePins(server, services, roomId);
   const unseen = useReactive(() => !!pins?.hasUnseen, [pins]);
+  const inShell = useShellExtras(h(ToolbarButton, { icon: 'pin', label: unseen ? tr('Pinned messages (new)') : tr('Pinned messages'), onClick }));
+  if (inShell) return null;
   return h('span', { style: { position: 'relative', display: 'inline-flex' } },
     h(ToolbarButton, { icon: 'pin', label: unseen ? tr('Pinned messages (new)') : tr('Pinned messages'), compact: true, active, onClick }),
     unseen && !active ? h('span', { 'data-testid': 'new-pins', 'aria-hidden': true, style: { position: 'absolute', top: 4, insetInlineEnd: 4, width: 7, height: 7, borderRadius: 4, background: 'var(--color-primary)', pointerEvents: 'none' } }) : null);
