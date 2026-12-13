@@ -29,12 +29,14 @@ export async function findCity(api, name, language) {
 export async function forecast(api, city) {
   const data = await json(api, FORECAST, {
     latitude: String(city.latitude), longitude: String(city.longitude), timezone: 'auto', forecast_days: '7',
-    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+    hourly: 'temperature_2m,precipitation_probability',
   });
   const now = data.current;
   return {
-    now: { temperature: now.temperature_2m, feels: now.apparent_temperature, wind: Math.round(now.wind_speed_10m), ...sky(now.weather_code) },
-    days: data.daily.time.map((date, i) => ({ date, max: data.daily.temperature_2m_max[i], min: data.daily.temperature_2m_min[i], ...sky(data.daily.weather_code[i]) })),
+    now: { temperature: now.temperature_2m, feels: now.apparent_temperature, wind: Math.round(now.wind_speed_10m), humidity: now.relative_humidity_2m, night: now.is_day === 0, time: now.time, ...sky(now.weather_code) },
+    days: data.daily.time.map((date, i) => ({ date, max: data.daily.temperature_2m_max[i], min: data.daily.temperature_2m_min[i], rain: data.daily.precipitation_probability_max?.[i], ...sky(data.daily.weather_code[i]) })),
+    hours: (data.hourly?.time ?? []).map((time, i) => ({ time, temperature: data.hourly.temperature_2m[i], rain: data.hourly.precipitation_probability?.[i] })),
   };
 }

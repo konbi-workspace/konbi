@@ -1,9 +1,11 @@
 // The Weather page: a city to type, what it is like there now, and the week.
 import { createElement as h, useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, EmptyState, Icon, Input, ListRow, Loading, Page, PageHeader } from '@plugin-host/ui';
+import { Alert, Button, Card, EmptyState, Input, Loading, Page, PageHeader } from '@plugin-host/ui';
 import { KEY, showOnCalendar } from '../lib/calendar.js';
 import { getApi } from '../lib/host.js';
 import { degrees, findCity, forecast } from '../lib/weather.js';
+import { FujiScene } from './fuji.js';
+import { Hours } from './hours.js';
 
 const muted = { fontSize: 12, color: 'var(--color-muted-foreground)' };
 
@@ -15,6 +17,7 @@ export function WeatherPage() {
   const [weather, setWeather] = useState(null);
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState(null);
+  const [picked, setPicked] = useState(0);                  // the day shown large: today at first
 
   useEffect(() => {
     void Promise.resolve(api.storage.get(KEY)).then((kept) => {
@@ -41,13 +44,18 @@ export function WeatherPage() {
     try {
       const found = await findCity(api, typed.trim(), language);
       if (!found) return setProblem('search.none');
-      setTyped(''); setWeather(null); setCity(found);
+      setTyped(''); setWeather(null); setPicked(0); setCity(found);
       await api.storage.set(KEY, found, { sync: true });     // the same city on every device
     } catch { setProblem('app.unreachable'); }
   };
 
-  const day = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday: 'long', day: 'numeric' });
+  const day = (date, weekday = 'long') => new Date(`${date}T12:00:00`).toLocaleDateString(language, { weekday, ...(weekday === 'long' ? { day: 'numeric', month: 'long' } : {}) });
   if (city === undefined) return h(Loading, { label: t('app.loading') });
+  const shown = weather && (weather.days[picked] ? picked : 0);
+  const chosen = weather?.days[shown];
+  const today = shown === 0;
+  const word = weather && (today ? (weather.now.night && ['clear', 'cloudy'].includes(weather.now.word) ? 'night' : weather.now.word) : chosen.word);
+  const over = { color: '#fff', textShadow: '0 1px 4px rgb(0 0 0 / 0.55)' };
   return h(Page, null,
     h(PageHeader, { title: t('page.title') }),
     h('form', { onSubmit: search, style: { display: 'flex', gap: 8 } },
@@ -56,18 +64,24 @@ export function WeatherPage() {
     problem ? h(Alert, { tone: 'warning' }, t(problem)) : null,
     !city ? h(EmptyState, { icon: 'sun', title: t('empty.title'), description: t('empty.text') }) : null,
     city && !weather && !problem ? h(Loading, { label: t('app.loading') }) : null,
-    city && weather ? h(Card, { title: city.region ? `${city.name} — ${city.region}` : city.name },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 16 } },
-        h(Icon, { name: weather.now.icon, className: 'w-12 h-12' }),
-        h('div', { style: { fontSize: 44, fontWeight: 600, lineHeight: 1 } }, degrees(weather.now.temperature)),
-        h('div', null,
-          h('div', { style: { fontSize: 15 } }, t(`sky.${weather.now.word}`)),
-          h('div', { style: muted }, t('now.feels', { value: degrees(weather.now.feels) })),
-          h('div', { style: muted }, t('now.wind', { value: weather.now.wind }))))) : null,
-    city && weather ? h(Card, { title: t('days.title') },
-      h('div', { role: 'list' }, weather.days.map((d) => h(ListRow, {
-        key: d.date, title: day(d.date), subtitle: t(`sky.${d.word}`), icon: h(Icon, { name: d.icon }),
-        actions: h('span', { style: { fontSize: 14 } }, `${degrees(d.max)} `, h('span', { style: muted }, degrees(d.min))),
-      })))) : null,
+    city && weather ? h('div', { 'data-testid': 'weather-hero', style: { position: 'relative', borderRadius: 16, overflow: 'hidden', flex: 'none', width: '100%', maxWidth: 720 } },
+      h(FujiScene, { word, title: t(`sky.${today ? weather.now.word : chosen.word}`), style: { aspectRatio: '320 / 150', minHeight: 180 } }),
+      h('div', { style: { position: 'absolute', insetInlineStart: 16, top: 12, ...over } },
+        h('div', { style: { fontSize: 16, fontWeight: 600 } }, city.name),
+        h('div', { style: { fontSize: 12.5 } }, today ? city.region : day(chosen.date)),
+        h('div', { style: { fontSize: 52, fontWeight: 700, lineHeight: 1.1 } }, degrees(today ? weather.now.temperature : chosen.max)),
+        h('div', { style: { fontSize: 15 } }, t(`sky.${today ? weather.now.word : chosen.word}`))),
+      h('div', { style: { position: 'absolute', insetInlineEnd: 12, bottom: 8, textAlign: 'end', fontSize: 12.5, ...over } },
+        today ? h('div', null, t('now.feels', { value: degrees(weather.now.feels) })) : h('div', null, `${degrees(chosen.max)} / ${degrees(chosen.min)}`),
+        Number.isFinite(chosen.rain) ? h('div', null, t('now.rain', { value: chosen.rain })) : null,
+        today ? h('div', null, t('now.wind', { value: weather.now.wind })) : null,
+        today && Number.isFinite(weather.now.humidity) ? h('div', null, t('now.humidity', { value: weather.now.humidity })) : null)) : null,
+    city && weather ? h('div', { role: 'tablist', 'aria-label': t('days.title'), style: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(92px, 1fr)', gap: 8, overflowX: 'auto', flex: 'none', padding: 2, maxWidth: 720 } },
+      weather.days.map((d, i) => h('button', { key: d.date, type: 'button', role: 'tab', 'aria-selected': i === shown, onClick: () => setPicked(i), title: day(d.date),
+        style: { padding: 0, borderRadius: 12, overflow: 'hidden', cursor: 'pointer', font: 'inherit', color: 'inherit', background: 'transparent', border: `2px solid ${i === shown ? 'var(--color-primary)' : 'var(--color-border)'}` } },
+      h('div', { style: { fontSize: 12.5, fontWeight: 600, padding: '4px 0', textTransform: 'capitalize' } }, day(d.date, 'short')),
+      h(FujiScene, { word: d.word, title: t(`sky.${d.word}`), style: { aspectRatio: '320 / 150' } }),
+      h('div', { style: { fontSize: 12.5, padding: '4px 0' } }, `${degrees(d.max)} `, h('span', { style: muted }, degrees(d.min)))))) : null,
+    city && weather && weather.hours.length ? h(Card, { title: t('hours.title') }, h(Hours, { hours: weather.hours, date: chosen.date, from: today ? weather.now.time : undefined, label: t('hours.title') })) : null,
     h('div', { style: muted }, t('source')));
 }

@@ -10,3 +10,5 @@ city searched and the usual connection address. Its free service is for non-comm
 commercial konbi needs its paid plan or another source.
 
 `npm test`, `npm run package`.
+
+The day chosen is drawn large, Mount Fuji under its sky (`src/ui/fuji.js`, one scene per kind of weather and one for a clear night), with the week under it and the temperature hour by hour.

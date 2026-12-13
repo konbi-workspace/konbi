@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Mount Fuji, under the sky of each day: a large scene for the day chosen, the week as small ones, and the temperature hour by hour with the chance of rain.
+
 ## 1.3.0
 - Weather is inside Calendar; the last city searched is kept with the account.
 

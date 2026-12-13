@@ -1,7 +1,7 @@
 {
   "id": "weather",
   "name": "Weather",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "konbi",
   "description": "Weather: a city's weather now and for the week, inside Calendar and on its days.",
   "type": "ui-extension",
@@ -36,7 +36,10 @@
       "sky.drizzle": "Drizzle",
       "sky.rain": "Rain",
       "sky.snow": "Snow",
-      "sky.storm": "Thunderstorm"
+      "sky.storm": "Thunderstorm",
+      "now.rain": "Rain {value}%",
+      "now.humidity": "Humidity {value}%",
+      "hours.title": "Hour by hour"
     },
     "fr": {
       "page.title": "Météo",
@@ -57,7 +60,10 @@
       "sky.drizzle": "Bruine",
       "sky.rain": "Pluie",
       "sky.snow": "Neige",
-      "sky.storm": "Orage"
+      "sky.storm": "Orage",
+      "now.rain": "Pluie {value} %",
+      "now.humidity": "Humidité {value} %",
+      "hours.title": "Heure par heure"
     }
   }
 }
