@@ -3,6 +3,7 @@
 // Each person's own Immich key comes from konbi's provisioning service; "Connect Photos"
 // only shows where Bulwark has none.
 
+import { ShellBar, useShellEvents } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Icon, Loading, Page, Text, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -25,7 +26,8 @@ import { hasMemos, publishPhotos } from '../lib/memo.js';
 import { AppsView } from './apps-view.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
-export function PhotosPage({ path = '', menuTick }) {
+export function PhotosPage({ path = '', menuTick, headerPress }) {
+  useShellEvents(headerPress, menuTick);
   const api = getApi();
   const t = api.i18n.t;
   const [state, setState] = useState({ status: 'loading' });
@@ -51,7 +53,7 @@ export function PhotosPage({ path = '', menuTick }) {
 
   if (state.status === 'loading') return h(Page, null, h(Loading, { label: t('app.loading') }));
   if (state.status === 'notSet') return h(Page, null, h(Alert, { tone: 'warning' }, t('app.notSet')));
-  if (state.status === 'connected') return h(App, { api, origin: state.conn.origin, user: state.conn.username, path, menuTick, onExpired: () => setState({ status: 'expired', server: state.server }) });
+  if (state.status === 'connected') return h(App, { api, origin: state.conn.origin, user: state.conn.username, path, onExpired: () => setState({ status: 'expired', server: state.server }) });
   const waiting = state.status === 'waiting';
   return h(Page, null, h('div', { style: { maxWidth: 480, margin: '12vh auto', display: 'flex', flexDirection: 'column', gap: 16 }, 'data-testid': 'photos-connect' },
     h(Text, { size: 'lg', weight: 'semibold' }, t(waiting ? 'connect.waitingTitle' : state.status === 'expired' ? 'connect.expiredTitle' : 'connect.title')),
@@ -77,7 +79,7 @@ const NAV = [
 ];
 const NAV_FOR = { album: 'albums', place: 'places' };
 
-function App({ api, origin, user, path, menuTick, onExpired }) {
+function App({ api, origin, user, path, onExpired }) {
   const t = api.i18n.t;
   const site = hasSite(origin);
   // Shared links and the phone app need a site of their own (lib/connection.js).
@@ -96,9 +98,6 @@ function App({ api, origin, user, path, menuTick, onExpired }) {
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
-  // The webmail's header holds the menu button on phones: each press counts up.
-  const pressed = useRef(menuTick ?? 0);
-  useEffect(() => { if ((menuTick ?? 0) > pressed.current) setMenu(true); pressed.current = menuTick ?? 0; }, [menuTick]);
   const go = (kind, id) => void openRoute(api, kind, id);
   // Upload (menu header, like Drive): into the open timeline or album, else the timeline.
   const uploadRef = useRef(null);
@@ -121,10 +120,10 @@ function App({ api, origin, user, path, menuTick, onExpired }) {
     'aria-label': t('app.title'), 'data-testid': 'photos-nav',
     style: { width: 256, flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: '1px solid var(--color-border)', background: 'var(--color-secondary, var(--color-background))', height: '100%', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 40, width: '100%' } : {}) },
   },
-    h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } },
+    h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
+    h(ShellBar, { on: narrow, title: t('app.title'), lead: 'back', onBack: () => setMenu(false), actions: h(ToolbarButton, { icon: 'upload', label: t('upload.button'), onClick: () => fileRef.current?.click() }), keepStyle: { display: 'contents' }, bar: 'div', barProps: { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, padding: '0 12px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15 } } },
       h('span', { style: { flex: 1 } }, t('app.title')),
       h(ToolbarButton, { icon: 'upload', label: t('upload.button'), compact: true, onClick: () => fileRef.current?.click(), 'data-testid': 'photos-upload' }),
-      h('input', { ref: fileRef, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-input', onChange: pickFiles }),
       narrow ? h('button', { type: 'button', onClick: () => setMenu(false), 'aria-label': t('viewer.close'), style: { border: 0, background: 'none', fontSize: 20, cursor: 'pointer', color: 'inherit' } }, '×') : null),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, nav.map((n, i) => (n
       ? n.kind === 'albums'

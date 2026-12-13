@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 1.19.1
 
 - On a phone, one header: the webmail’s shows the view’s title, its count and the menu button (needs konbi85).
