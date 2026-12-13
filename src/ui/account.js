@@ -1,6 +1,7 @@
 // The account itself: master password, two-step sign-in, the address it is under, the
 // person's phrase and deleting the vault (SPEC 9, M5). Each change asks for the master
 // password again.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Field, Input, Loading, Page, Row, Select, Text, Toolbar, ToolbarButton } from '@plugin-host/ui';
 import { MASTER_MINIMUM, masterProblem } from '../model/password.js';
@@ -172,7 +173,7 @@ export function Account({ api, narrow, data, actions, onMenu }) {
   const load = useCallback(() => actions.account.info().then(setInfo, () => setInfo(false)), []);
   useEffect(() => { void load(); }, [load]);
   return h('section', { 'data-testid': 'vault-account', style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%' } },
-    h(Toolbar, null,
+    h(ShellBar, { on: narrow, title: t('nav.account'), lead: 'menu', onMenu, bar: Toolbar },
       narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: onMenu }) : null,
       h('div', { style: { padding: '0 8px' } }, h(Text, { weight: 'medium' }, t('nav.account')))),
     h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } },

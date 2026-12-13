@@ -1,5 +1,6 @@
 // Tools of the open vault: password check, import, export, and deleting the vault
 // (SPEC 9, M3). Everything is worked out in this browser.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Field, Input, ListRow, Icon, Page, Row, Text, Toolbar, ToolbarButton } from '@plugin-host/ui';
 import { health } from '../model/health.js';
@@ -143,7 +144,7 @@ function Export({ api, actions }) {
 export function Tools({ api, narrow, data, actions, onMenu, onOpenItem }) {
   const t = api.i18n.t;
   return h('section', { 'data-testid': 'vault-tools', style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%' } },
-    h(Toolbar, null,
+    h(ShellBar, { on: narrow, title: t('nav.tools'), lead: 'menu', onMenu, bar: Toolbar },
       narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: onMenu }) : null,
       h('div', { style: { padding: '0 8px' } }, h(Text, { weight: 'medium' }, t('nav.tools')))),
     h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } },

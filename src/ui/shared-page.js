@@ -1,5 +1,6 @@
 // Shared vaults: setting one up, waiting to be confirmed, and for its owners the people,
 // the collections and what someone who left could open (SPEC 9, M4).
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Checkbox, Field, Input, ListRow, Loading, Page, Row, Segmented, Select, Switch, Text, Toolbar, ToolbarButton, Icon } from '@plugin-host/ui';
 import { ACCEPTED, CONFIRMED, OWNERS_NEEDED, ROLES, confirmedOwners, isOwner, openTo, roleOf } from '../model/shared.js';
@@ -13,7 +14,7 @@ const box = { ...column, padding: '12px 14px', margin: '8px 0', borderRadius: 10
 
 function Frame({ api, narrow, title, onMenu, children }) {
   return h('section', { 'data-testid': 'vault-shared', style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, height: '100%' } },
-    h(Toolbar, null,
+    h(ShellBar, { on: narrow, title, lead: 'menu', onMenu, bar: Toolbar },
       narrow ? h(ToolbarButton, { icon: 'menu-2', label: api.i18n.t('nav.menu'), compact: true, onClick: onMenu }) : null,
       h('div', { style: { padding: '0 8px' } }, h(Text, { weight: 'medium' }, title))),
     h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } }, h(Page, null, children)));

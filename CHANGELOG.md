@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 1.3.2 (2026-12-13)
 
 - The Vault's icon in the app bar is an open padlock while the vault is unlocked.

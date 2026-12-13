@@ -1,6 +1,7 @@
 // The app's frame, laid out like Bulwark's other apps: a left menu (views, types, folders,
 // Trash, Lock at the foot) and the content on the right. On phones the menu covers the page
 // while open.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useState } from 'react';
 import { ToolbarButton } from '@plugin-host/ui';
 import { NavRow, Rule, SectionLabel, inputStyle, tint } from './parts.js';
@@ -50,7 +51,7 @@ export function Sidebar({ api, narrow, view, data, counts, folders, folderCounts
       ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: WIDTH, flex: `0 0 ${WIDTH}px` }),
     },
   },
-  h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', padding: '0 8px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15, color: 'var(--color-foreground)' } },
+  h(ShellBar, { on: narrow, title: t('page.title'), lead: 'back', onBack: onClose, bar: 'div', barProps: { style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', padding: '0 8px 0 14px', borderBottom: '1px solid var(--color-border)', fontWeight: 600, fontSize: 15, color: 'var(--color-foreground)' } } },
     narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) : null,
     h('span', { style: { flex: 1 } }, t('page.title'))),
   h('div', { style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0' } },

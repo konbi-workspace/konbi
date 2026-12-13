@@ -1,5 +1,6 @@
 // The Vault app: which screen to show, locking, and keeping the open vault fresh
 // (SPEC 5, 6.2).
+import { useShellEvents } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, EmptyState, Loading, Page } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -16,7 +17,8 @@ const DATA = ['items', 'folders', 'organisations', 'collections', 'waiting', 'cr
 const dataOf = (result) => Object.fromEntries(DATA.map((k) => [k, result[k]]).filter(([, v]) => v !== undefined));
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
-export function VaultPage({ active = true }) {
+export function VaultPage({ active = true, headerPress, menuTick }) {
+  useShellEvents(headerPress, menuTick);
   const api = getApi();
   const t = api.i18n.t;
   const narrow = useNarrow();

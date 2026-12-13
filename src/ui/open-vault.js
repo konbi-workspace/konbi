@@ -1,5 +1,6 @@
 // The unlocked vault: menu, list, and the selected item beside it, as Mail shows the open
 // email (SPEC 8).
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Button, EmptyState, ListRow, Icon, SearchInput, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { TYPES } from '../model/items.js';
@@ -80,7 +81,13 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
     'aria-label': t('list.label'), 'data-testid': 'vault-list',
     style: { display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%', ...(narrow ? { flex: 1 } : { flex: `0 0 ${LIST_WIDTH}px`, width: LIST_WIDTH, borderInlineEnd: '1px solid var(--color-border)' }) },
   },
-  h(Toolbar, null,
+  h(ShellBar, { on: narrow, title: t('page.title'), lead: 'menu', onMenu: () => setMenu(true), bar: Toolbar, actions: [
+    h('div', { style: { flex: 1, minWidth: 0, display: 'flex' } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: t('list.search'), className: 'w-full' })),
+    folder ? h(Menu, { icon: 'dots', label: t('folder.actions'), testid: 'folder-menu', items: [
+      { id: 'rename', label: t('folder.rename'), icon: 'pencil', onSelect: () => setRenaming(folder.name) },
+      { id: 'delete', label: t('folder.delete'), icon: 'trash', onSelect: () => setConfirm('folder') },
+    ] }) : null,
+    view === 'trash' || ((kind === 'org' || kind === 'col') && !here) ? null : h(Menu, { icon: 'plus', label: t('list.new'), testid: 'new-menu', items: NEW.map(([type, icon]) => ({ id: type, icon, label: t(`new.${type}`), onSelect: () => create(type) })) })] },
     narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: () => setMenu(true) }) : null,
     h('div', { style: { flex: 1, minWidth: 0, display: 'flex' } }, h(SearchInput, { value: query, onChange: setQuery, placeholder: t('list.search'), className: 'w-full' })),
     folder ? h(Menu, { icon: 'dots', label: t('folder.actions'), testid: 'folder-menu', items: [
@@ -119,18 +126,27 @@ export function OpenVault({ api, narrow, data, actions, settings, onLock }) {
   let bar = null;
   let body = null;
   if (editing) {
-    bar = h(Toolbar, null, back, title(editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`)), h(ToolbarSpacer, null),
+    bar = h(ShellBar, { on: narrow, title: editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`), lead: 'back', onBack: () => setEditing(null), bar: Toolbar }, back, title(editing.id ? editing.name : t(`new.${NEW.find(([type]) => TYPES[type] === editing.type)[0]}`)), h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: 'x', label: t('common.cancel'), compact: true, onClick: () => setEditing(null) }));
     body = h(ItemEdit, { key: editing.id ?? `new-${editing.type}`, api, item: editing, folders: data.folders, data, generatorDefaults: settings.generator, onSave: save, onCancel: () => setEditing(null) });
   } else if (item && item.reprompt === 1 && approved !== item.id) {
     // Bitwarden's "ask for the master password again": nothing of the item before the answer.
-    bar = h(Toolbar, null, back, title(item.name), h(ToolbarSpacer, null),
+    bar = h(ShellBar, { on: narrow, title: item.name, lead: 'back', onBack: close, bar: Toolbar }, back, title(item.name), h(ToolbarSpacer, null),
       narrow ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: close }));
     body = h(Reprompt, { key: item.id, api, onConfirm: actions.checkMaster, onDone: () => setApproved(item.id) });
   } else if (item) {
     const trashed = !!item.deletedDate;
     const fixed = item.raw?.edit === false;           // shared with this person to read only
-    bar = h(Toolbar, null, back, title(item.unreadable ? t('list.unreadable') : item.name), h(ToolbarSpacer, null),
+    bar = h(ShellBar, { on: narrow, title: item.unreadable ? t('list.unreadable') : item.name, lead: 'back', onBack: close, bar: Toolbar, actions: [
+      fixed ? null : trashed ? [
+        h(ToolbarButton, { key: 'restore', icon: 'restore', label: t('item.restore'), onClick: () => void actions.restore(item.id) }),
+        h(ToolbarButton, { key: 'remove', icon: 'trash-x', label: t('item.deleteForever'), compact: true, danger: true, onClick: () => setConfirm('item') }),
+      ] : [
+        item.editable ? h(ToolbarButton, { key: 'star', icon: item.favorite ? 'star-filled' : 'star', label: t(item.favorite ? 'item.unfavourite' : 'item.favourite'), compact: true, active: item.favorite, onClick: () => void actions.save({ ...item, favorite: !item.favorite }) }) : null,
+        item.editable ? h(ToolbarButton, { key: 'edit', icon: 'pencil', label: t('item.edit'), onClick: () => setEditing(item) }) : null,
+        h(ToolbarButton, { key: 'trash', icon: 'trash', label: t('item.trash'), compact: true, onClick: async () => { if (await actions.trash(item.id)) close(); } }),
+      ],
+      narrow ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: close })] }, back, title(item.unreadable ? t('list.unreadable') : item.name), h(ToolbarSpacer, null),
       fixed ? null : trashed ? [
         h(ToolbarButton, { key: 'restore', icon: 'restore', label: t('item.restore'), onClick: () => void actions.restore(item.id) }),
         h(ToolbarButton, { key: 'remove', icon: 'trash-x', label: t('item.deleteForever'), compact: true, danger: true, onClick: () => setConfirm('item') }),
