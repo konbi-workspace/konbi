@@ -476,6 +476,15 @@ encryption keys, masked addresses, server name or account export. The **Account*
 **Security**. The picture is LLDAP's `avatar` attribute; the webmail shows it beside the person's
 mail (with `DIRECTORY=private`, to the members of their groups only).
 
+## The team's week
+
+Calendar has a **Team** page (`/calendar/team`): one row per person, a week across. People's own
+calendars share **free/busy only** (no titles) with the team group when they sign in
+(`install-plugins.py` sets `organisation.calendars.freeBusyGroup`, again if emptied); titles
+show for calendars shared with the team for reading. "+" in a cell starts an event with that
+person invited. Made-up colleagues to try it: `python3 -I scripts/demo-team.py` on the server
+(`… remove` deletes the accounts).
+
 ## Appointments
 
 Each person has a public link, `https://meet.<domain>/rdv/<username>-<code>`, where anyone books a

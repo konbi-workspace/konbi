@@ -57,6 +57,13 @@ if restrictions.get("showTasksApp") != tasks_app:
 hidden = policy.get("directoryHiddenLocalparts") or []
 if not {"directory-sync", "backup-reader", "booking"} <= set(hidden):
     policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader", "booking"}); changed.append("service accounts left out of the directory")
+# The team sees when its people are busy (the calendar's Team page): each one's own calendar
+# shares free/busy, without titles, with the team when they sign in.
+calendars = (policy.get("organisation") or {}).get("calendars") or {}
+if not calendars.get("freeBusyGroup"):
+    group = f"{env.get('TEAM_NAME') or 'konbi'}@{env['MAIL_DOMAIN']}"
+    policy.setdefault("organisation", {})["calendars"] = {**calendars, "freeBusyGroup": group}
+    changed.append(f"free/busy shared with {group}")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
