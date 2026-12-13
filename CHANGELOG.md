@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.80.1
+
+- No previous / next arrows in a song’s top bar; its line scrolls only when it does not fit.
+
 ## 0.80.0
 
 - One player bar of our own holds everything: time, previous, play, stop, next, sound, ID3 and Status.

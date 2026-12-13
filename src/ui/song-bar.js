@@ -13,7 +13,7 @@ export function songLine(name, bytes) {
 
 const SPEED = 45;                                       // pixels a second
 
-/** The line comes in from the end side and goes out the other; still when motion is unwelcome. */
+/** Still when it fits; else it goes round, coming back from the end side (unless motion is unwelcome). */
 export function SongTicker({ path, name, bytes }) {
   const [, again] = useState(0);
   useEffect(() => music.subscribe(() => again((n) => n + 1)), []);
@@ -21,13 +21,26 @@ export function SongTicker({ path, name, bytes }) {
   const line = songLine(name, playing.path === path && playing.bytes ? playing.bytes : bytes);   // the tags just saved
   const box = useRef(null);
   const text = useRef(null);
+  const [width, setWidth] = useState(0);              // the room it has, which a turned phone changes
   useLayoutEffect(() => {
-    const el = text.current, width = box.current?.clientWidth, length = el?.scrollWidth;
-    if (!el?.animate || !width || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const run = el.animate([{ transform: `translateX(${width}px)` }, { transform: `translateX(${-length}px)` }],
-      { duration: ((width + length) / SPEED) * 1000, iterations: Infinity });
+    const measure = () => setWidth(box.current?.clientWidth ?? 0);
+    measure();
+    if (typeof ResizeObserver === 'undefined' || !box.current) return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = text.current, length = el?.scrollWidth;
+    if (!el?.animate || !width || length <= width || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    // First readable from its start, then out, and back in from the other side.
+    const total = width + length, ms = (total / SPEED) * 1000 + 2000, pause = 2000 / ms;
+    const run = el.animate([{ transform: 'translateX(0)', offset: 0 }, { transform: 'translateX(0)', offset: pause },
+      { transform: `translateX(${-length}px)`, offset: pause + (1 - pause) * (length / total) },
+      { transform: `translateX(${width}px)`, offset: pause + (1 - pause) * (length / total) },
+      { transform: 'translateX(0)', offset: 1 }], { duration: ms, iterations: Infinity });
     return () => run.cancel();
-  }, [line]);
+  }, [line, width]);
   return h('div', { ref: box, title: name, 'data-testid': 'drive-song-info', style: { flex: '1 1 0', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', fontWeight: 600 } },
     h('span', { ref: text, style: { display: 'inline-block' } }, line));
 }

@@ -79,7 +79,8 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
   useAhead(client, ordered ?? NONE, kind === 'view' ? path : null, only);
 
   const small = narrow || (width > 0 && width < PANE_LIST.both);
-  const place = kind === 'view' && ordered ? position(ordered, path, only) : null;
+  // A song has its previous and next in the player's bar: none in the top bar.
+  const place = kind === 'view' && ordered && previewKind(path) !== 'audio' ? position(ordered, path, only) : null;
   const arrow = (icon, label, by) => h(ToolbarButton, { key: label, icon, label: t(label), compact: true, disabled: !beside(by), onClick: () => step(by) });
   const extra = [
     place && place.of > 1 ? arrow('chevron-left', 'view.previous', -1) : null,
