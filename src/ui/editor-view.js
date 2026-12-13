@@ -3,6 +3,7 @@
 // (/apps/drive/files/~edit/<path>).
 // The file stays in SFTPGo: loaded from there, saved back there (Save or Ctrl+S).
 
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { UPLOAD_LIMIT } from '../lib/client.js';
@@ -125,7 +126,7 @@ export function EditorView({ api, client, connection, path, entry = null, editor
     h(ToolbarButton, { key: 'save', icon: 'device-floppy', label: t('editor.save'), compact: !!head, busy: status === 'saving', disabled: status !== 'ready', onClick: () => void save() }),
   ];
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    head ? head(state, buttons) : h(Toolbar, null,
+    head ? head(state, buttons) : h(ShellBar, { title: baseName(path), note: state, lead: 'back', onBack: close, actions: buttons, bar: Toolbar, barProps: null },
       lead,
       h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
       h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),

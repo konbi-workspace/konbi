@@ -4,7 +4,8 @@
 // any other file shows its details (file-info.js). Nothing goes through SFTPGo's own web
 // pages.
 
-import { SongTicker, useSongHeader } from './song-bar.js';
+import { ShellBar } from '../lib/shell-header.js';
+import { songLine, SongTicker } from './song-bar.js';
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { DOWNLOAD_LIMIT } from '../lib/client.js';
@@ -28,7 +29,7 @@ import { usePdfReader } from './pdf-reader.js';
 // `entry`: the file as listed. `head(state, buttons)`: in the reading pane, whose bar shows
 // the name and the way out and takes these; `extra` and `onBack`: the full view's. A
 // picture's or PDF's controls go on a second bar. `actions`: for the details (FileInfo).
-export function ViewerView({ api, client, connection, path, entry, actions = null, drawUrl, lead = null, onChanged, head = null, extra = null, onBack, headerPress }) {
+export function ViewerView({ api, client, connection, path, entry, actions = null, drawUrl, lead = null, onChanged, head = null, extra = null, onBack }) {
   const t = api.i18n.t;
   const name = baseName(path);
   const kind = previewKind(name);
@@ -131,9 +132,6 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     : null;
   // While the next song is on its way, the player stays, with the one before.
   const playing = kind === 'audio' ? (song?.path === path ? song : peekSong(imageKey({ path, size, modified: entry?.modified })) ?? song) : null;
-  // On a phone, the webmail's header takes the place of this view's top bar (konbi86).
-  const inShell = useSongHeader({ api, song: !head && playing && !unplayable ? { path: playing.path, name: baseName(playing.path), bytes: playing.bytes } : null,
-    items: () => actions.menuItems(entry ?? { path, name, size }), press: headerPress, onBack: close });
   const ticker = playing && !unplayable ? h(SongTicker, { path: playing.path, name: baseName(playing.path), bytes: playing.bytes }) : null;
   let body;
   if (none) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: none, actions });
@@ -151,7 +149,8 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
     head
       ? h('div', { style: { flex: 'none' } }, head(status, saveButton, ticker))
-      : inShell ? null : h(Toolbar, null,
+      // On a phone the webmail's header is this bar (lib/shell-header.js).
+      : h(ShellBar, { title: playing && !unplayable ? songLine(baseName(playing.path), playing.bytes) : name, scroll: true, note: status, lead: 'back', onBack: close, actions: [saveButton, extra], bar: Toolbar },
         lead,
         h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
         ticker ?? h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),

@@ -1,6 +1,7 @@
 // "Sync" (Drive, SPEC F33): this server's ID and address, my devices, my synced folders.
 // Syncthing does the work; this page only shows it. No QR code and no link to Syncthing's page.
 
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useState } from 'react';
 import { Alert, Badge, Button, Field, Icon, Input, List, ListRow, Loading, Row, RowAction, Stack, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
 import { chooseFolder } from './selection.js';
@@ -119,7 +120,7 @@ export function SyncView({ api, lead, reloadKey, onChanged }) {
         h(Text, { tone: 'muted', size: 'sm' }, t('sync.foldersHint'))));
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Toolbar, null, lead, h(Text, { weight: 'semibold' }, t('sync.title')), h(Badge, { tone: 'warning' }, t('sync.beta')), h(ToolbarSpacer, null)),
+    h(ShellBar, { on: !!lead, title: t('sync.title'), note: t('sync.beta'), lead: 'menu', onMenu: lead?.props.onClick, bar: Toolbar, barProps: null }, lead, h(Text, { weight: 'semibold' }, t('sync.title')), h(Badge, { tone: 'warning' }, t('sync.beta')), h(ToolbarSpacer, null)),
     h('div', { 'data-testid': 'drive-sync', style: { flex: 1, overflowY: 'auto', padding: 16 } },
       h('div', { style: { maxWidth: 640 } }, body)));
 }

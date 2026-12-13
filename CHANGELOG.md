@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.82.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 0.81.0
 
 - A song on a phone has one header: the webmail’s shows back, the scrolling line and the file’s actions in its ⋮ (needs konbi86).

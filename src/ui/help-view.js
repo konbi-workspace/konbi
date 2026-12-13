@@ -2,6 +2,7 @@
 // FTP addresses (from the admin settings; only those this server offers), your user name,
 // and tools for each system. Passwords: the person's konbi password (SFTPGo checks LLDAP).
 
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h } from 'react';
 import { Button, Text, Toolbar, ToolbarSpacer } from '@plugin-host/ui';
 
@@ -48,7 +49,7 @@ export function HelpView({ api, config, username, lead }) {
   const offered = new Set(points.map((p) => p.id));
   const dav = points.find((p) => p.id === 'webdav');
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Toolbar, null, lead, h(Text, { weight: 'semibold' }, t('help.title')), h(ToolbarSpacer, null)),
+    h(ShellBar, { on: !!lead, title: t('help.title'), lead: 'menu', onMenu: lead?.props.onClick, bar: Toolbar, barProps: null }, lead, h(Text, { weight: 'semibold' }, t('help.title')), h(ToolbarSpacer, null)),
     h('div', { 'data-testid': 'drive-help', style: { flex: 1, overflowY: 'auto', padding: 16 } },
       h('div', { style: { maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 16 } },
         h(Text, { tone: 'muted' }, t('help.intro')),

@@ -3,6 +3,7 @@
 // (SPEC F11), Links with share and upload links, the space used at the bottom (F32))
 // and the content on the right. On phones the menu folds behind a button.
 
+import { ShellBar, useShellMerged } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
@@ -315,7 +316,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
     h(NavRow, { icon: 'plus', label: t('labels.new'), onClick: () => void newTag() })) : null;
 
   const sidebar = h('nav', { style: narrow ? { ...styles.side, ...styles.sideOverlay } : styles.side, 'aria-label': t('app.menu') },
-    h('div', { style: styles.header },
+    h(ShellBar, { on: narrow, title: t('page.title'), lead: 'back', onBack: () => setMenu(false), actions: onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), onClick: () => { setMenu(false); onUpload(); } }) : null, bar: 'div', barProps: { style: styles.header } },
       narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => setMenu(false) }) : null,
       h('span', { style: { flex: 1 } }, t('page.title')),
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
@@ -343,5 +344,6 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
 
 /** The button that opens the menu on phones; views put it first in their toolbar. */
 export function MenuButton({ api, onClick }) {
+  if (useShellMerged()) return null;                    // the webmail's header has the ☰
   return h(ToolbarButton, { icon: 'menu-2', label: api.i18n.t('app.menu'), compact: true, onClick });
 }

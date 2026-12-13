@@ -6,6 +6,7 @@
 // folder, refresh; on a file: download, attach to a new message, rename,
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
+import { ShellBar, useShellEvents } from '../lib/shell-header.js';
 import { isFixedFolder, moveTarget } from '../lib/dnd.js';
 import { moveInto } from '../lib/transfer.js';
 import { projectsClient } from '../lib/projects.js';
@@ -56,7 +57,7 @@ const NARROW = '(max-width: 640px)';
 const TIGHT = '(max-width: 1100px)';   // the toolbar has no room for another label
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
-export function FilesPage({ path = '', active = true, headerPress }) {
+export function FilesPage({ path = '', active = true, headerPress, menuTick }) {
   const api = getApi();
   const connection = useConnection(api);
   const client = useMemo(() => (connection.conn ? createClient(api, connection.conn.origin) : null), [connection.conn?.origin]);
@@ -71,11 +72,12 @@ export function FilesPage({ path = '', active = true, headerPress }) {
         : connection.status === 'waiting' ? h(Button, { variant: 'secondary', onClick: () => connection.cancel() }, t('common.cancel')) : null,
     }));
   }
-  return h(App, { api, client, connection, path, active, headerPress });
+  return h(App, { api, client, connection, path, active, headerPress, menuTick });
 }
 
 /** The menu on the left, the place on the right. */
-function App({ api, client, connection, path, active, headerPress }) {
+function App({ api, client, connection, path, active, headerPress, menuTick }) {
+  useShellEvents(headerPress, menuTick);
   const narrow = useNarrow(NARROW);
   const route = useMemo(() => parseRoute(path), [path]);
   const [reloadKey, setReloadKey] = useState(0);
@@ -140,7 +142,7 @@ function App({ api, client, connection, path, active, headerPress }) {
   const usage = useUsage(api, listing, reloadKey);
   const tags = useTags(api, reloadKey);
   const main = route.kind === 'view' || route.kind === 'edit'
-    ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey, headerPress }))
+    ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
     ? h(HelpView, { api, config: config || {}, username: connection.conn?.username, lead })
     : route.kind === 'sync'
@@ -150,7 +152,7 @@ function App({ api, client, connection, path, active, headerPress }) {
     : route.kind === 'tags'
     ? h(TagsView, { api, id: route.id, tags, narrow, lead, reloadKey, onChanged: changed })
     : route.kind === 'files'
-    ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
+    ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, openMenu: () => setMenu(true), config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
   return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, onTagDrop: tagDropped, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
 }
@@ -195,7 +197,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), sharedFolders = [], canSearch = false, bulkMove = null, usage = null, onListed, tags = { available: false, tags: [], groups: [] } }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, openMenu, config = null, onMove, appKey, sharedPaths = new Set(), sharedFolders = [], canSearch = false, bulkMove = null, usage = null, onListed, tags = { available: false, tags: [], groups: [] } }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -510,7 +512,20 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       }));
   } else {
     const [crumbs, filter] = browserBar({ api, browser, path: folder, onNavigate: (p) => void go(p), sharedRoot, boxLabel });
-    toolbar = h(Toolbar, null,
+    // On a phone the webmail's header is this bar (lib/shell-header.js): ☰, the folder's
+    // name, up, search, and everything else in its ⋮.
+    const folderMenu = folder !== '/' ? h(NewMenu, { label: t('files.folderActions'), items: folderItems(false) }) : null;
+    toolbar = h(ShellBar, {
+      on: narrow, title: folder === '/' ? t('app.home') : baseName(folder), lead: 'menu', onMenu: openMenu, bar: Toolbar,
+      actions: [
+        h(ToolbarButton, { icon: 'search', label: boxLabel, onClick: () => setFilterOpen(true) }),
+        folder !== '/' ? h(ToolbarButton, { icon: 'arrow-up', label: t('files.up'), onClick: () => void go(parentPath(folder)) }) : null,
+        newMenu(() => null),
+        projectAction({ api, project }) ? { props: { items: [{ icon: 'layout-kanban', label: projectAction({ api, project }).label, onSelect: projectAction({ api, project }).open }] } } : null,
+        folderMenu,
+        folder !== '/' && !networkRoot ? { props: { items: [{ icon: 'trash', label: t('files.deleteFolder'), danger: true, onSelect: () => void deleteFolder() }] } } : null,
+      ],
+    },
       lead,
       crumbs,
       h(ToolbarSpacer, null),

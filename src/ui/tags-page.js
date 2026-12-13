@@ -1,5 +1,6 @@
 // A tag's page (SPEC F42): what carries it, wherever it is in my Drive, with its folder.
 
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useState } from 'react';
 import { EmptyState, Icon, List, ListRow, Loading, Page, RowAction, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { formatDate, formatSize } from '../lib/format.js';
@@ -54,7 +55,10 @@ export function TagsView({ api, id, tags, narrow = false, lead = null, reloadKey
     } catch { fail(); }
   };
 
-  const toolbar = h(Toolbar, null,
+  const toolbar = h(ShellBar, { on: narrow, title: tag?.name ?? t('labels.title'), lead: 'menu', onMenu: lead?.props.onClick, actions: tag ? { props: { items: [
+      { icon: 'pencil', label: t('labels.edit'), onSelect: () => void edit() },
+      { icon: 'trash', label: t('labels.delete'), danger: true, separated: true, onSelect: () => void drop() },
+    ] } } : null, bar: Toolbar, barProps: null },
     lead,
     tag ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } }, h('span', { style: { display: 'flex', flex: 'none', color: tag.color } }, h(Icon, { name: 'tag', size: 'md' })), h(Text, { weight: 'medium', truncate: true }, tag.name), tag.group ? h(Text, { size: 'sm', tone: 'muted', truncate: true }, tag.group) : null) : null,
     h(ToolbarSpacer, null),

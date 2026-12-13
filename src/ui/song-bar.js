@@ -11,38 +11,6 @@ export function songLine(name, bytes) {
   return [title, artist, album, String(year).slice(0, 4)].filter(Boolean).join(' · ');
 }
 
-/**
- * A song on a phone: the webmail's header shows back, the scrolling line and the file's
- * actions in its ⋮. True once it does: the view then draws no bar of its own.
- */
-export function useSongHeader({ api, song, items, press, onBack }) {
-  const [, again] = useState(0);
-  useEffect(() => music.subscribe(() => again((n) => n + 1)), []);
-  const [shown, setShown] = useState(false);
-  const playing = music.playerState();
-  const title = song ? songLine(song.name, playing.path === song.path && playing.bytes ? playing.bytes : song.bytes) : '';
-  const list = song ? items() : [];
-  const sent = JSON.stringify(list.map(({ id, label, icon, danger, separated }) => ({ id, label, icon, danger, separated })));
-  useEffect(() => {
-    if (!song) return undefined;
-    let live = true;
-    void Promise.resolve(api.ui.setPhoneHeader?.({ title, lead: 'back', scroll: true, items: JSON.parse(sent) }))
-      .then((yes) => { if (live) setShown(yes === true); }, () => {});
-    return () => { live = false; };
-  }, [!!song, title, sent]);
-  useEffect(() => () => { void Promise.resolve(api.ui.setPhoneHeader?.(null)).catch(() => {}); setShown(false); }, [!!song]);
-  const seen = useRef(press?.n ?? 0);
-  useEffect(() => {
-    const n = press?.n ?? 0;
-    if (n > seen.current && song) {
-      if (press.id === 'back') void onBack();
-      else list.find((item) => item.id === press.id)?.onSelect();
-    }
-    seen.current = n;
-  }, [press?.n]);
-  return !!song && shown;
-}
-
 const SPEED = 45;                                       // pixels a second
 
 /** Still when it fits; else it goes round, coming back from the end side (unless motion is unwelcome). */

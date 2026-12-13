@@ -1,6 +1,7 @@
 // The link lists of the SFTPGo app: share links (/~shares) and upload links
 // (/~uploads), with copy, open and revoke. /~shares/<id> highlights one.
 
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Button, EmptyState, List, ListRow, Loading, Page, RowAction, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { createClient } from '../lib/client.js';
@@ -68,7 +69,7 @@ export function SharesView({ api, client, connection, scope = 1, selectedId, onC
     })));
   }
   return h(Page, { flush: true },
-    h(Toolbar, null,
+    h(ShellBar, { title: t(scope === 2 ? 'app.uploadLinks' : 'app.shareLinks'), lead: lead ? 'menu' : 'none', onMenu: lead?.props.onClick, on: !!lead, actions: h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), onClick: () => setReloadKey((k) => k + 1) }), bar: Toolbar, barProps: null },
       lead,
       h(Text, { weight: 'medium' }, t(scope === 2 ? 'app.uploadLinks' : 'app.shareLinks')),
       h(ToolbarSpacer, null),
