@@ -53,13 +53,16 @@ describe('one bar', () => {
     expect(container.querySelector('[data-tour="nav-settings"]')).toBe(home);
   });
 
-  it('shows the weather on a phone\'s Home button, and nowhere else in the bar', () => {
+  it('shows the weather in place of the icon of the app that gives it, on a phone', () => {
     const { container } = render(<NavigationRail orientation="horizontal" />);
-    act(() => setIdleGlyph('weather', { icon: 'sun', text: '12°', title: 'Paris', page: 'weather' }));
+    add('news', 'news'); add('chat', 'talk');
+    act(() => setIdleGlyph('news', { icon: 'sun', text: '12°', title: 'Paris', page: 'news' }));
     expect(container.querySelectorAll('[data-idle-glyph]')).toHaveLength(1);
-    const home = container.querySelector('[data-rail-home]') as HTMLElement;
-    expect(home.textContent).toBe('12°');
-    expect(home.getAttribute('href')).toBe('/home');
-    act(() => setIdleGlyph('weather', null));
+    const feed = container.querySelector('[data-plugin-page-link="news/news"]') as HTMLElement;
+    expect(feed.textContent).toBe('12°');
+    expect(feed.getAttribute('aria-label')).toContain('Paris 12°');
+    expect(container.querySelector('[data-rail-home] [data-idle-glyph]')).toBeNull();
+    act(() => setIdleGlyph('news', null));
+    expect(container.querySelector('[data-idle-glyph]')).toBeNull();
   });
 });
