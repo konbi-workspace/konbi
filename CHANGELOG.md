@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+- Photos are tagged with konbi’s tags: **Tags** on a selection or in the viewer. They appear under the tag in the Tags app.
+
 ## 1.15.0
 
 - The menu lists the albums under Albums; the arrow beside it unfolds and folds the list, as you left it (folded at first).

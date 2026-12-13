@@ -5,7 +5,7 @@
 //   'links'          my shared links     'apps'          phone app and tools
 
 export const PAGE_ID = 'photos';
-const SIMPLE = ['favorites', 'archive', 'trash', 'albums', 'places', 'links', 'apps'];
+const SIMPLE = ['favorites', 'archive', 'trash', 'albums', 'places', 'links', 'apps', 'tags'];
 
 export function parseRoute(path) {
   const p = String(path ?? '').replace(/^\/+|\/+$/g, '');
@@ -13,15 +13,16 @@ export function parseRoute(path) {
   const [first, ...rest] = p.split('/');
   const arg = rest.length ? decodeURIComponent(rest.join('/')) : null;
   if (!SIMPLE.includes(first)) return { kind: 'photos' };
-  if (arg && ['albums', 'places'].includes(first)) {
-    return { kind: { albums: 'album', places: 'place' }[first], id: arg };
+  if (arg && ['albums', 'places', 'tags'].includes(first)) {
+    return { kind: { albums: 'album', places: 'place', tags: 'tag' }[first], id: arg };
   }
+  if (first === 'tags') return { kind: 'photos' };
   return { kind: first };
 }
 
 export function routePath(kind, id) {
   if (kind === 'photos') return '';
-  const base = { album: 'albums', place: 'places' }[kind] || kind;
+  const base = { album: 'albums', place: 'places', tag: 'tags' }[kind] || kind;
   return id ? `${base}/${encodeURIComponent(id)}` : base;
 }
 

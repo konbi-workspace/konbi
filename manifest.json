@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -38,6 +38,24 @@
         "type": "header",
         "name": "Authorization",
         "prefix": "Bearer "
+      }
+    },
+    "tags": {
+      "label": "Tags",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "immich-tags": {
+      "label": "Photos: tags",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "x-api-key",
+        "prefix": ""
       }
     }
   },
@@ -274,7 +292,12 @@
       "memo.first": "The first {count} were saved in your memos.",
       "memo.failed": "The memo couldn't be saved.",
       "albums.fold": "Hide the albums",
-      "albums.unfold": "Show the albums"
+      "albums.unfold": "Show the albums",
+      "sel.tag": "Tags",
+      "tags.title": "Tags of {count} photo(s)",
+      "tags.none": "No tags yet: make one in the Tags app.",
+      "tags.close": "Close",
+      "tags.failed": "That didn’t work."
     },
     "fr": {
       "page.title": "Photos",
@@ -499,7 +522,12 @@
       "memo.first": "Les {count} premières ont été ajoutées à vos mémos.",
       "memo.failed": "Le mémo n'a pas pu être enregistré.",
       "albums.fold": "Replier les albums",
-      "albums.unfold": "Déplier les albums"
+      "albums.unfold": "Déplier les albums",
+      "sel.tag": "Étiquettes",
+      "tags.title": "Étiquettes de {count} photo(s)",
+      "tags.none": "Aucune étiquette : crées-en une dans l’app Étiquettes.",
+      "tags.close": "Fermer",
+      "tags.failed": "Cela n’a pas fonctionné."
     },
     "de": {
       "page.title": "Fotos",
@@ -724,7 +752,12 @@
       "memo.first": "Die ersten {count} wurden in Ihren Memos gespeichert.",
       "memo.failed": "Das Memo konnte nicht gespeichert werden.",
       "albums.fold": "Alben einklappen",
-      "albums.unfold": "Alben ausklappen"
+      "albums.unfold": "Alben ausklappen",
+      "sel.tag": "Schlagwörter",
+      "tags.title": "Schlagwörter von {count} Foto(s)",
+      "tags.none": "Noch keine Schlagwörter: lege eines in der App Schlagwörter an.",
+      "tags.close": "Schließen",
+      "tags.failed": "Das hat nicht geklappt."
     }
   }
 }

@@ -144,6 +144,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
         tool(t('viewer.info'), icon('info-circle'), () => setPanel((p) => !p), { 'data-testid': 'viewer-info' }),
         editable ? tool(photoText(api)('photo.edit'), icon(fetching ? 'loader-2' : 'adjustments-horizontal'), () => void edit(), { 'data-testid': 'viewer-edit', disabled: fetching }) : null,
         actions?.addToAlbum && !trash ? tool(t('sel.addToAlbum'), icon('plus'), () => actions.addToAlbum([asset.id])) : null,
+        actions?.tag && !trash ? tool(t('sel.tag'), icon('tag'), () => actions.tag([asset.id])) : null,
         actions?.share && !trash ? tool(t('sel.share'), icon('link'), () => actions.share([asset.id])) : null,
         actions?.attach && !trash ? tool(t('sel.attach'), icon('mail'), () => actions.attach([asset.id])) : null,
         actions?.download ? tool(t('sel.download'), icon('download'), () => actions.download([asset.id])) : null,

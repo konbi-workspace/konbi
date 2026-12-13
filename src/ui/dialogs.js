@@ -4,6 +4,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { Button, Checkbox, Input, Loading, Select, Text } from '@plugin-host/ui';
 import { expiryDate, linkUrl } from '../lib/format.js';
+import { carried, setTag, tagsForPhotos } from '../lib/tags.js';
 
 export function Modal({ title, children, onClose, width = 460, testid }) {
   useEffect(() => {
@@ -156,4 +157,36 @@ export function ShareAlbumDialog({ api, immich, album, onDone }) {
             : h(Button, { variant: 'secondary', size: 'sm', disabled: busy, onClick: () => void add(u), 'data-testid': 'album-share-add' }, t('albumShare.add')));
       })),
     footer(h(Button, { onClick: () => onDone(true) }, t('common.done'))));
+}
+
+/** The person's tags on the chosen photos: ticked where all of them carry it; a tick applies at once. */
+export function TagPicker({ api, ids, onDone }) {
+  const t = api.i18n.t;
+  const [tags, setTags] = useState(null);
+  const [on, setOn] = useState({});
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      try {
+        const found = await tagsForPhotos(api);
+        const sets = await Promise.all(found.map((x) => carried(api, x.photoId)));
+        if (!live) return;
+        setOn(Object.fromEntries(found.map((x, i) => [x.id, ids.every((id) => sets[i].has(id))])));
+        setTags(found);
+      } catch { if (live) { setTags([]); api.toast.error(t('tags.failed')); } }
+    })();
+    return () => { live = false; };
+  }, []);
+  const toggle = async (tag) => {
+    const next = !on[tag.id];
+    setOn((now) => ({ ...now, [tag.id]: next }));
+    try { await setTag(api, tag.photoId, ids, next); } catch { setOn((now) => ({ ...now, [tag.id]: !next })); api.toast.error(t('tags.failed')); }
+  };
+  return h(Modal, { title: t('tags.title', { count: ids.length }), onClose: () => onDone(), testid: 'photos-tags' },
+    !tags ? h(Loading, { label: t('app.loading') })
+      : !tags.length ? h(Text, null, t('tags.none'))
+        : h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } }, tags.map((tag) => h('button', { key: tag.id, type: 'button', 'aria-pressed': !!on[tag.id], onClick: () => void toggle(tag),
+          style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 14, cursor: 'pointer', font: 'inherit', fontSize: 13.5, color: 'inherit', border: `1px solid ${on[tag.id] ? tag.color : 'var(--color-border)'}`, background: on[tag.id] ? `color-mix(in srgb, ${tag.color} 22%, transparent)` : 'transparent' } },
+        h('span', { style: { width: 9, height: 9, borderRadius: 5, background: tag.color } }), tag.name, on[tag.id] ? ' ✓' : ''))),
+    footer(h(Button, { key: 'ok', onClick: () => onDone() }, t('tags.close'))));
 }

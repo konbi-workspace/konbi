@@ -15,7 +15,8 @@ import { uploadFiles } from '../lib/upload.js';
 import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
-import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog } from './dialogs.js';
+import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog, TagPicker } from './dialogs.js';
+import { hasTags, tagName } from '../lib/tags.js';
 import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
@@ -202,7 +203,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   const [upload, setUpload] = useState(null);       // { done, total, name }
   const [dragging, setDragging] = useState(false);
   const kind = route.kind;
-  const flat = kind === 'place';
+  const flat = kind === 'place' || kind === 'tag';
   const opts = kind === 'album' ? { albumId: route.id } : { view: kind };
   const changed = () => { selection.clear(); setReload((n) => n + 1); if (flat) void loadList(); };
 
@@ -217,7 +218,8 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     if (!flat) return;
     setList(null);
     try {
-      const res = await immich.metadataSearch({ city: route.id, withExif: true });
+      const res = await immich.metadataSearch(kind === 'tag' ? { tagIds: [route.id], withExif: true } : { city: route.id, withExif: true });
+      if (kind === 'tag') setSubject({ tagName: await tagName(api, route.id).catch(() => '') });
       const items = (res?.assets?.items || []).map(toItem);
       setList(items); setTotal(items.length);
     } catch (err) { if (!onError(err)) { api.toast.error(err.message); setList([]); } }
@@ -280,7 +282,10 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     } catch { setPublishing(null); api.toast.error(t('memo.failed')); }
     finally { sending.current = false; if (note) void api.toast.dismiss(note); }
   };
+  const [tagging, setTagging] = useState(false);
+  useEffect(() => { let live = true; void hasTags(api).then((has) => { if (live) setTagging(has); }); return () => { live = false; }; }, [api]);
   const actions = {
+    tag: tagging ? (assetIds) => setDialog({ type: 'tags', ids: assetIds }) : undefined,
     memo: memos ? memo : undefined,
     memoState,
     origin: hasSite(origin) ? origin : null,
@@ -307,6 +312,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           h(Button, { key: 'fav', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { isFavorite: kind !== 'favorites' }), kind === 'favorites' ? 'sel.unfavorited' : 'sel.favorited'), 'data-testid': 'sel-favorite' }, kind === 'favorites' ? t('sel.unfavorite') : t('sel.favorite')),
           h(Button, { key: 'alb', size: 'sm', variant: 'secondary', onClick: () => actions.addToAlbum(ids), 'data-testid': 'sel-album' }, t('sel.addToAlbum')),
           kind === 'album' && subject?.isOwner !== false ? h(Button, { key: 'rm', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.removeFromAlbum(route.id, ids), 'sel.removedFromAlbum') }, t('sel.removeFromAlbum')) : null,
+          actions.tag ? h(Button, { key: 'tags', size: 'sm', variant: 'secondary', onClick: () => actions.tag(ids), 'data-testid': 'sel-tags' }, t('sel.tag')) : null,
           actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
           actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', busy: memoState(ids) === 'busy', icon: memoState(ids) === 'done' ? 'check' : undefined, disabled: memoState(ids) === 'done', onClick: () => void memo(ids), 'data-testid': 'sel-memo' },
@@ -317,6 +323,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
 
   const title = kind === 'album' ? (subject?.albumName ?? '…')
     : kind === 'place' ? route.id
+    : kind === 'tag' ? `#${subject?.tagName || '…'}`
     : t(`nav.${kind}`);
   const canUpload = kind === 'photos' || (kind === 'album' && subject && subject.isOwner !== false);
   const uploadTo = useRef(null); uploadTo.current = doUpload;
@@ -359,6 +366,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     phoneUpload && !open ? h(PhoneUploadButton, { testid: 'photos-upload-button', above: STATUS_HEIGHT, label: t('upload.button'), disabled: !!upload, onClick: () => phoneFiles.current?.click() }) : null,
     phoneUpload ? h('input', { ref: phoneFiles, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-button-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) void doUpload(f); } }) : null,
     open ? h(Viewer, { api, immich, list: open.list, index: open.index, actions, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => { setOpen(null); setReload((n) => n + 1); } }) : null,
+    dialog?.type === 'tags' ? h(TagPicker, { api, ids: dialog.ids, onDone: () => { setDialog(null); if (kind === 'tag') void loadList(); } }) : null,
     dialog?.type === 'album' ? h(AlbumPicker, { api, immich, ids: dialog.ids, onDone: (id) => { setDialog(null); if (id) selection.clear(); } }) : null,
     dialog?.type === 'link' ? h(LinkDialog, { api, immich, origin, ids: dialog.ids, albumId: dialog.albumId, onDone: () => setDialog(null) }) : null,
     dialog?.type === 'albumShare' ? h(ShareAlbumDialog, { api, immich, album: dialog.album, onDone: () => { setDialog(null); void loadSubject(); } }) : null,
