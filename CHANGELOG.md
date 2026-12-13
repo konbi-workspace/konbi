@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- No ground line under Fuji: the logo stands as it is.
+
 ## 1.6.0
 
 - Mount Fuji is one line, the mountain of the konbi logo, with one sign for each sky; the figures stand beside it.

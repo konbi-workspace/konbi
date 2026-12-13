@@ -30,7 +30,6 @@ export function FujiScene({ word, title, small, style }) {
   const name = SKIES[word] ? word : 'cloudy';
   const width = small ? 7 : 3.4;
   return h('svg', { viewBox: '0 0 320 150', role: 'img', 'aria-label': title, 'data-scene': name, fill: 'none', stroke: 'var(--color-primary, #185aea)', strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block', width: '100%', ...style } },
-    path('M34 132H250', 'ground'),
     h('path', { d: FUJI, transform: `translate(${142 - 24 * K} ${132 - 41 * K}) scale(${K})`, strokeWidth: width / K }),
     ...SKIES[name]());
 }
