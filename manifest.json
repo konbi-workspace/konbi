@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "author": "konbi",
   "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
@@ -56,6 +56,15 @@
         "name": "x-api-key",
         "prefix": ""
       }
+    },
+    "news": {
+      "label": "Feed",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
     }
   },
   "locales": {
@@ -89,7 +98,9 @@
       "page.hint": "Tag from each app (side panel, Photos, Mail’s labels), or write {tag} in a memo or a chat message.",
       "page.chats": "Chat",
       "page.photos": "Photos",
-      "panel.photos": "{count} photos"
+      "panel.photos": "{count} photos",
+      "page.articles": "Articles",
+      "page.feed": "Feed"
     },
     "fr": {
       "panel.title": "Étiquettes",
@@ -121,7 +132,9 @@
       "page.hint": "Étiquette depuis chaque app (panneau latéral, Photos, étiquettes de Mail), ou écris {tag} dans un mémo ou un message de Chat.",
       "page.chats": "Chat",
       "page.photos": "Photos",
-      "panel.photos": "{count} photos"
+      "panel.photos": "{count} photos",
+      "page.articles": "Articles",
+      "page.feed": "Feed"
     },
     "de": {
       "panel.title": "Schlagwörter",
@@ -153,7 +166,9 @@
       "page.hint": "In jeder App markieren (Seitenleiste, Fotos, Mail-Labels) oder {tag} in ein Memo oder eine Chat-Nachricht schreiben.",
       "page.chats": "Chat",
       "page.photos": "Fotos",
-      "panel.photos": "{count} Fotos"
+      "panel.photos": "{count} Fotos",
+      "page.articles": "Artikel",
+      "page.feed": "Feed"
     }
   }
 }

@@ -8,7 +8,8 @@ import { tagService } from '../lib/service.js';
 import { hashtags } from '../lib/memos.js';
 import { offerInMail } from '../lib/mail.js';
 import { offerInPhotos, thumbnail } from '../lib/photos.js';
-import { gather, openChat, openEvent, openFile, openMail, openMemo, openPhotos } from '../lib/items.js';
+import { feedTags } from '../lib/news.js';
+import { gather, openArticle, openChat, openEvent, openFile, openMail, openMemo, openPhotos } from '../lib/items.js';
 import { Dots, Edit } from './panel.js';
 
 const muted = 'var(--color-muted-foreground)';
@@ -70,6 +71,7 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
   const [service, setService] = useState(undefined);
   const [tags, setTags] = useState(null);
   const [found, setFound] = useState(null);
+  const [themes, setThemes] = useState([]);              // Feed's own tags
   const [name, setName] = useState('');
   const [color, setColor] = useState('#2563eb');
   const [editing, setEditing] = useState(false);
@@ -86,8 +88,13 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
     void tagService(api).then((s) => { setService(s); if (s) read(s).catch(() => setTags(false)); else setTags(false); });
   }, [active, api, read]);
 
+  useEffect(() => { if (active) void feedTags(api).then(setThemes, () => {}); }, [active, api]);
+
+  // Feed's tags that no konbi tag already names: listed apart, with their articles only.
+  const feeds = themes.filter((n) => !tags?.some?.((x) => x.name.trim().toLocaleLowerCase() === n.trim().toLocaleLowerCase()))
+    .map((n) => ({ id: `feed:${encodeURIComponent(n)}`, name: n, color: 'var(--color-muted-foreground)', feed: true }));
   const wanted = /^tag\/(.+)$/.exec(at)?.[1];
-  const tag = tags ? tags.find((x) => x.id === wanted) ?? (narrow ? null : tags[0] ?? null) : null;
+  const tag = tags ? [...tags, ...feeds].find((x) => x.id === wanted) ?? (narrow ? null : tags[0] ?? feeds[0] ?? null) : null;
   useEffect(() => {
     setEditing(false);
     if (!active || !tag || !service) return undefined;
@@ -114,12 +121,16 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
   if (tags === false) return h('p', { style: { padding: 16, color: muted } }, t('panel.unavailable'));
   if (!tags) return h(Loading, { label: t('panel.loading') });
 
+  const row = (x) => h('button', { key: x.id, type: 'button', 'data-testid': 'nav-tag', 'aria-current': tag?.id === x.id ? 'page' : undefined, onClick: () => pick(x.id),
+    style: { ...plain, display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 14px', fontSize: 14, ...(tag?.id === x.id ? { fontWeight: 500, background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' } : {}) } },
+  mark(x.color, x.feed ? 'rss' : 'tag', 'md'), h('span', { style: { ...clip, flex: 1 } }, x.name), x.group ? h('span', { style: { fontSize: 12, color: muted } }, x.group) : null);
+
   const list = !narrow || !tag ? h('nav', { 'aria-label': t('panel.title'), style: { display: 'flex', flexDirection: 'column', width: narrow ? '100%' : 256, flex: narrow ? 1 : '0 0 256px', minWidth: 0, borderInlineEnd: narrow ? 0 : line, background: 'var(--color-secondary, var(--color-background))' } },
     h(ShellBar, { on: narrow, title: t('panel.title'), lead: 'none', bar: 'div', barProps: { style: header } }, t('panel.title')),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } },
-      tags.map((x) => h('button', { key: x.id, type: 'button', 'data-testid': 'nav-tag', 'aria-current': tag?.id === x.id ? 'page' : undefined, onClick: () => pick(x.id),
-        style: { ...plain, display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 14px', fontSize: 14, ...(tag?.id === x.id ? { fontWeight: 500, background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)' } : {}) } },
-      mark(x.color, 'tag', 'md'), h('span', { style: { ...clip, flex: 1 } }, x.name), x.group ? h('span', { style: { fontSize: 12, color: muted } }, x.group) : null)),
+      tags.map(row),
+      feeds.length ? h('div', { style: { padding: '10px 14px 4px', fontSize: 12, fontWeight: 600, color: muted } }, t('page.feed')) : null,
+      feeds.map(row),
       !tags.length ? h('p', { style: { padding: '0 14px', color: muted, fontSize: 13 } }, t('panel.none')) : null),
     h('form', { onSubmit: add, style: { padding: 12, borderTop: line, display: 'flex', flexDirection: 'column', gap: 8 } },
       h(Dots, { t, value: color, pick: setColor }),
@@ -129,6 +140,7 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
 
   const things = found && tag && found.id === tag.id ? found : null;
   const sections = things ? [
+    { id: 'articles', title: t('page.articles'), icon: 'rss', color: 'var(--color-chart-4, #ea580c)', rows: things.articles.map((a) => ({ key: a.url, icon: 'rss', name: a.title, detail: [a.source, day(a.at, locale)].filter(Boolean).join(' · '), open: () => openArticle(api, a) })) },
     { id: 'files', title: t('page.files'), icon: 'folder', color: 'var(--color-chart-1, #2563eb)', rows: things.files.map((f) => ({ key: f.path, icon: f.dir ? 'folder' : 'file', name: f.name, detail: f.path.split('/').slice(0, -1).join('/') || '/', open: () => openFile(api, f) })) },
     { id: 'mails', title: t('page.mails'), icon: 'mail', color: 'var(--color-chart-2, #16a34a)', rows: things.mails.map((m) => ({ key: m.id, icon: 'mail', name: m.subject || t('panel.noSubject'), detail: [m.from?.[0]?.name || m.from?.[0]?.email, day(m.receivedAt, locale)].filter(Boolean).join(' · '), open: () => openMail(api, m) })) },
     { id: 'events', title: t('page.events'), icon: 'calendar', color: 'var(--color-chart-4, #ca8a04)', rows: things.events.map((e) => ({ key: e.id, icon: 'calendar', name: e.title || t('panel.noTitle'), detail: day(e.start, locale), open: () => openEvent(api, e) })) },
@@ -137,17 +149,17 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
   ] : [];
 
   const view = tag ? h('main', { style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 } },
-    h(ShellBar, { on: narrow, title: tag.name, lead: 'back', onBack: back, bar: 'div', barProps: { style: header }, actions: h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), onClick: () => setEditing(!editing) }) },
+    h(ShellBar, { on: narrow, title: tag.name, lead: 'back', onBack: back, bar: 'div', barProps: { style: header }, actions: tag.feed ? null : h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), onClick: () => setEditing(!editing) }) },
       narrow ? h(ToolbarButton, { icon: 'arrow-left', label: t('page.back'), compact: true, onClick: back }) : null,
       mark(tag.color, 'tag', 'md'), h('h1', { 'data-testid': 'title', style: { ...clip, flex: 1, margin: 0, fontSize: 15, fontWeight: 600 } }, tag.name),
-      h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), compact: true, onClick: () => setEditing(!editing) })),
+      tag.feed ? null : h(ToolbarButton, { icon: 'pencil', label: t('panel.edit', { name: tag.name }), compact: true, onClick: () => setEditing(!editing) })),
     h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, padding: 14, maxWidth: 920, margin: '0 auto' } },
-        editing ? h(Edit, { key: tag.id, t, tag, save, remove, close: () => setEditing(false) }) : null,
+        editing && !tag.feed ? h(Edit, { key: tag.id, t, tag, save, remove, close: () => setEditing(false) }) : null,
         !things ? h(Loading, { label: t('panel.loading') }) : sections.map((s) => h(Section, { key: s.id, ...s })),
         things ? h(PhotoSection, { api, title: t('page.photos'), photos: things.photos }) : null,
         things && !things.photos.length && sections.every((s) => !s.rows.length) ? h('p', { style: { color: muted, textAlign: 'center', marginTop: 32 } }, t('panel.nothing')) : null,
-        things ? h('p', { style: { color: muted, fontSize: 12.5, margin: 0 } }, t('page.hint', { tag: `#${hashtags(tag)[0]}` })) : null))) : null;
+        things && !tag.feed ? h('p', { style: { color: muted, fontSize: 12.5, margin: 0 } }, t('page.hint', { tag: `#${hashtags(tag)[0]}` })) : null))) : null;
 
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } }, list, view);
 }

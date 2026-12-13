@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- Feed: a tag lists the articles of Feed's tag of the same name, and Feed's other tags are listed apart.
+
 ## 0.6.0
 
 - On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
