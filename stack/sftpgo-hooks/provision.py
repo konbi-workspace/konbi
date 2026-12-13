@@ -37,6 +37,7 @@ def backends():
     import drive_service as ds
     out["drive/projects"] = (ds.issue, lambda info: bool(info[1]), ds.ORIGIN)   # Drive: shared folders
     out["tags/service"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_PURPOSE), lambda info: bool(info[1]), ds.ORIGIN)   # the Tags panel
+    out["chat/tags"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_COLORS), lambda info: bool(info[1]), ds.ORIGIN)     # Memos: the tags' colours
     out["photos/tags"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_READ), lambda info: bool(info[1]), ds.ORIGIN)   # Photos: the list of tags
     import admin_keys
     from hooks import is_admin_dn
