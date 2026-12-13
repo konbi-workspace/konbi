@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0
+
+- The menu lists the tags under Favorites, to fold; a tag shows its photos.
+
 ## 1.16.0
 
 - Photos are tagged with konbi’s tags: **Tags** on a selection or in the viewer. They appear under the tag in the Tags app.

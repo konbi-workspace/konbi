@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -297,7 +297,9 @@
       "tags.title": "Tags of {count} photo(s)",
       "tags.none": "No tags yet: make one in the Tags app.",
       "tags.close": "Close",
-      "tags.failed": "That didn’t work."
+      "tags.failed": "That didn’t work.",
+      "tags.fold": "Fold the tags",
+      "tags.unfold": "Unfold the tags"
     },
     "fr": {
       "page.title": "Photos",
@@ -527,7 +529,9 @@
       "tags.title": "Étiquettes de {count} photo(s)",
       "tags.none": "Aucune étiquette : crées-en une dans l’app Étiquettes.",
       "tags.close": "Fermer",
-      "tags.failed": "Cela n’a pas fonctionné."
+      "tags.failed": "Cela n’a pas fonctionné.",
+      "tags.fold": "Replier les étiquettes",
+      "tags.unfold": "Déplier les étiquettes"
     },
     "de": {
       "page.title": "Fotos",
@@ -757,7 +761,9 @@
       "tags.title": "Schlagwörter von {count} Foto(s)",
       "tags.none": "Noch keine Schlagwörter: lege eines in der App Schlagwörter an.",
       "tags.close": "Schließen",
-      "tags.failed": "Das hat nicht geklappt."
+      "tags.failed": "Das hat nicht geklappt.",
+      "tags.fold": "Schlagwörter einklappen",
+      "tags.unfold": "Schlagwörter ausklappen"
     }
   }
 }

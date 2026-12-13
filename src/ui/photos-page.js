@@ -16,7 +16,7 @@ import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog, TagPicker } from './dialogs.js';
-import { hasTags, tagName } from '../lib/tags.js';
+import { hasTags, tagName, tagsForPhotos } from '../lib/tags.js';
 import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
@@ -126,7 +126,8 @@ function App({ api, origin, user, path, onExpired }) {
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } }, nav.map((n, i) => (n
       ? n.kind === 'albums'
         ? h(AlbumsNav, { key: n.kind, api, immich, go, route, refresh: `${path} ${listed?.version ?? ''}`, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, icon: n.icon, active: active === n.kind })
-        : h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) })
+        : [h(NavRow, { key: n.kind, icon: n.icon, color: `color-mix(in srgb, var(${n.color}) 80%, transparent)`, label: t(`nav.${n.kind}`), active: active === n.kind, onClick: () => go(n.kind) }),
+          n.kind === 'favorites' ? h(TagsNav, { key: 'tags', api, go, route, refresh: `${path} ${listed?.version ?? ''}` }) : null]
       : h('div', { key: `sep${i}`, style: { height: 1, background: 'var(--color-border)', margin: '6px 14px' } })))),
     h(PhotosUsage, { api, usage: figures.usage }));
 
@@ -177,6 +178,36 @@ function AlbumsNav({ api, immich, go, route, refresh, icon, color, active }) {
       style: { display: 'block', width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '5px 14px 5px 40px', font: 'inherit', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         color: current === a.id ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === a.id ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === a.id ? 500 : 400 },
     }, a.albumName))) : null);
+}
+
+const TAGS_FOLDED = 'tagsFolded';
+
+/** "Tags" in the menu, under Favorites: the person's own tags, each with its photos. */
+export function TagsNav({ api, go, route, refresh }) {
+  const t = api.i18n.t;
+  const [open, setOpen] = useState(true);
+  const [tags, setTags] = useState(null);                    // null: no tags here, or not read yet
+  useEffect(() => { void Promise.resolve(api.storage.get(TAGS_FOLDED)).then((v) => setOpen(v !== true), () => {}); }, [api]);
+  useEffect(() => {
+    let live = true;
+    void hasTags(api).then((has) => (has ? tagsForPhotos(api) : null)).then((list) => { if (live) setTags(list); }, () => {});
+    return () => { live = false; };
+  }, [api, refresh]);
+  if (!tags?.length) return null;
+  const toggle = () => { setOpen(!open); void api.storage.set(TAGS_FOLDED, open, { sync: true }); };
+  const current = route.kind === 'tag' ? route.id : null;
+  return h('div', null,
+    h('div', { style: { display: 'flex', alignItems: 'center' } },
+      h('div', { style: { flex: 1, minWidth: 0 } }, h(NavRow, { icon: 'tag', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('sel.tag'), active: !!current && !open, onClick: toggle })),
+      h('button', {
+        type: 'button', onClick: toggle, 'aria-expanded': open, 'aria-label': t(open ? 'tags.fold' : 'tags.unfold'), title: t(open ? 'tags.fold' : 'tags.unfold'),
+        'data-testid': 'tags-toggle', style: { display: 'flex', border: 0, background: 'none', cursor: 'pointer', padding: '7px 12px', color: 'var(--color-muted-foreground)' },
+      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'sm' }))),
+    open ? h('div', { 'data-testid': 'tags-list' }, tags.map((tag) => h('button', {
+      key: tag.id, type: 'button', title: tag.name, onClick: () => go('tag', tag.photoId), 'aria-current': current === tag.photoId ? 'page' : undefined,
+      style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '5px 14px 5px 40px', font: 'inherit', fontSize: 13.5,
+        color: current === tag.photoId ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === tag.photoId ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === tag.photoId ? 500 : 400 },
+    }, h('span', { style: { width: 9, height: 9, borderRadius: 5, flex: 'none', background: tag.color } }), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, tag.name)))) : null);
 }
 
 function NavRow({ icon, label, active, color, onClick }) {
