@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.75.0 (2026-12-13)
+
+- Each section of the left menu has its coloured icon; a tag shows a tag icon of its colour, in the menu and on its page.
+
 ## 0.74.1 (2026-12-13)
 
 - **Tags** is in the left menu from the start, with **New tag**; it only showed once a tag existed.

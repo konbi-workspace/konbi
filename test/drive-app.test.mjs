@@ -213,6 +213,13 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"]')).toBe(null));
     expect(within(screen.getByTestId('drive-list')).queryByText('NAS')).toBe(null);
   });
+  it('gives every section of the menu its coloured icon', async () => {
+    start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
+    await screen.findByRole('tree', { name: 'app.network' });
+    const icons = screen.getAllByTestId('section-icon');
+    expect(icons.map((i) => i.dataset.section)).toEqual(expect.arrayContaining(['home', 'server', 'link']));
+    expect(icons.every((i) => i.style.color.includes('--color-'))).toBe(true);
+  });
   it('opens the file full size on a click where there is no room for the pane', async () => {
     width = 380;
     const { at } = start('');

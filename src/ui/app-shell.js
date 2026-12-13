@@ -14,7 +14,6 @@ import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
-import { TagDot } from './tag-chips.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -27,6 +26,7 @@ export const ICON_COLORS = {
   uploads: tint('--color-info'),
   people: tint('--color-chart-4'),     // folders shared with people (F34)
   network: NETWORK_COLOR,              // a network folder (F23)
+  tags: tint('--color-chart-5'),       // tags (F42): the section; each tag keeps its own colour
 };
 
 const styles = {
@@ -69,7 +69,7 @@ function NavRow({ icon, label, count, active, indent, color, title, onClick }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, typeof icon === 'string' ? h(Icon, { name: icon, size: 'md' }) : icon),
+  h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })),
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
@@ -153,17 +153,20 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
     h('div', { role: 'group' }, rows.map(row)));
 }
 
-function Group({ label, open, onToggle, first = false, current = false, onLabel = null, dropTo = null, children }) {
+/** A section of the menu: its coloured icon, its title, what it holds. */
+function Group({ label, icon, color, open, onToggle, first = false, current = false, onLabel = null, dropTo = null, children }) {
   const [over, setOver] = useState(null);
   const style = { ...styles.group, ...(first ? styles.groupFirst : {}), ...(over ? { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' } : {}) };
   // With onLabel the title opens something (Home) and the chevron alone folds the group.
   const chevron = h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'xs' });
+  const mark = h('span', { 'data-testid': 'section-icon', 'data-section': icon, style: { display: 'flex', flex: 'none', color } }, h(Icon, { name: icon, size: 'md' }));
   return h('div', null,
     onLabel
       ? h('div', { style: { ...style, cursor: 'default' }, ...(dropTo ? dropTo(setOver) : {}) },
         h('button', { type: 'button', onClick: onToggle, 'aria-expanded': open, 'aria-label': label, style: styles.groupButton }, chevron),
+        mark,
         h('button', { type: 'button', onClick: onLabel, 'aria-current': current ? 'page' : undefined, style: { ...styles.groupButton, flex: 1, textAlign: 'start', color: current ? 'var(--color-primary)' : 'inherit' } }, label))
-      : h('button', { type: 'button', style, onClick: onToggle, 'aria-expanded': open }, chevron, label),
+      : h('button', { type: 'button', style, onClick: onToggle, 'aria-expanded': open }, chevron, mark, label),
     open ? children : null);
 }
 
@@ -287,7 +290,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
   // Tags (F42): mine, then each group's under its name.
-  const tagRow = (tag) => h(NavRow, { key: tag.id, icon: h(TagDot, { color: tag.color }), label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
+  const tagRow = (tag) => h(NavRow, { key: tag.id, icon: 'tag', color: tag.color, label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
   const tagGroups = (tags?.groups || []).map((g) => [g, tags.tags.filter((x) => x.group === g)]).filter(([, list]) => list.length);
   const newTag = async () => {
     setMenu(false);
@@ -295,10 +298,10 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
     if (result?.changed) onChanged();
   };
   // Always there with the service, so that the first tag can be made from here.
-  const tagMenu = tags?.available ? h(Group, { label: t('labels.title'), open: open.tags, onToggle: () => setOpen((o) => ({ ...o, tags: !o.tags })) },
+  const tagMenu = tags?.available ? h(Group, { icon: 'tags', color: ICON_COLORS.tags, label: t('labels.title'), open: open.tags, onToggle: () => setOpen((o) => ({ ...o, tags: !o.tags })) },
     tags.tags.filter((x) => !x.group).map(tagRow),
     tagGroups.map(([g, list]) => h('div', { key: g, role: 'group', 'aria-label': g },
-      h('div', { style: { padding: '8px 14px 2px', fontSize: 12, color: 'var(--color-muted-foreground)' } }, g),
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px 2px', fontSize: 12, color: 'var(--color-muted-foreground)' } }, h(Icon, { name: 'users', size: 'xs' }), g),
       list.map(tagRow))),
     h(NavRow, { icon: 'plus', label: t('labels.new'), onClick: () => void newTag() })) : null;
 
@@ -308,13 +311,13 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       h('span', { style: { flex: 1 } }, t('page.title')),
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
-      h(Group, { first: true, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
+      h(Group, { first: true, icon: 'home', color: ICON_COLORS.home, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
         h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths: elsewhere, network, synced })),
-      sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
+      sharedFolders.length ? h(Group, { icon: 'users', color: ICON_COLORS.people, label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
         h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
-      networkList.length ? h(Group, { label: t('app.network'), open: open.network, onToggle: () => setOpen((o) => ({ ...o, network: !o.network })) },
+      networkList.length ? h(Group, { icon: 'server', color: ICON_COLORS.network, label: t('app.network'), open: open.network, onToggle: () => setOpen((o) => ({ ...o, network: !o.network })) },
         h(FolderTree, { api, tree, shared: networkList, label: t('app.network'), active: networkCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
-      h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
+      h(Group, { icon: 'link', color: ICON_COLORS.shares, label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }),
         people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),

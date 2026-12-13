@@ -1,14 +1,13 @@
 // A tag's page (SPEC F42): what carries it, wherever it is in my Drive, with its folder.
 
 import { createElement as h, useEffect, useState } from 'react';
-import { EmptyState, List, ListRow, Loading, Page, RowAction, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { EmptyState, Icon, List, ListRow, Loading, Page, RowAction, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { formatDate, formatSize } from '../lib/format.js';
 import { parentPath } from '../lib/paths.js';
 import { paneAction } from '../lib/preview.js';
 import { projectsClient } from '../lib/projects.js';
 import { editPath, openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { NewMenu } from './new-menu.js';
-import { TagDot } from './tag-chips.js';
 
 export function TagsView({ api, id, tags, narrow = false, lead = null, reloadKey = 0, onChanged }) {
   const t = api.i18n.t;
@@ -57,7 +56,7 @@ export function TagsView({ api, id, tags, narrow = false, lead = null, reloadKey
 
   const toolbar = h(Toolbar, null,
     lead,
-    tag ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } }, h(TagDot, { color: tag.color }), h(Text, { weight: 'medium', truncate: true }, tag.name), tag.group ? h(Text, { size: 'sm', tone: 'muted', truncate: true }, tag.group) : null) : null,
+    tag ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 } }, h('span', { style: { display: 'flex', flex: 'none', color: tag.color } }, h(Icon, { name: 'tag', size: 'md' })), h(Text, { weight: 'medium', truncate: true }, tag.name), tag.group ? h(Text, { size: 'sm', tone: 'muted', truncate: true }, tag.group) : null) : null,
     h(ToolbarSpacer, null),
     tag ? h(NewMenu, {
       label: t('labels.actions'),

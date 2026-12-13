@@ -1132,6 +1132,10 @@ With a webmail from konbi50 and an app that shows it (Chat), a button under the 
 
 The audio element lives as long as the plugin's frame (lib/player.js), kept loaded by the webmail while Drive is away. The preview takes it into itself while a song is on screen and gives it back after: folders, other files and other apps don't stop it. It goes on to the next song of the folder it was started in, and a video silences it. The page follows the player only while it is on screen. With a webmail from konbi51 (`ui.setPlayer`), five small bars (low to high sounds, 0.69.0) replace the notification bell in the app bar while a song is loaded, low when paused; a click opens the song. Closing the player (the cross under it) takes the oscilloscope away.
 
+### Section icons (0.75.0, lip)
+
+Each section of the left menu (Home, Shared with me, Network folders, Links, Tags) has a coloured icon beside its title; a tag's row and page show a tag icon in the tag's colour.
+
 ### Network folders in the menu (0.74.0, lip)
 
 Network folders (F23) have their own section of the left menu, **Network folders**, with their trees, as **Shared with me** has for shared folders. They are no longer listed under Home, neither in the tree nor in the list of the folder they are attached to; search, the choosers and the folder's own page are unchanged.
