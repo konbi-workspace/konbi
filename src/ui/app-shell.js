@@ -74,12 +74,12 @@ function NavRow({ icon, label, count, active, indent, color, title, onClick }) {
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
 
-// The key of "Shared with me" in the tree: its folders are the shared ones.
+// The key of a section of its own in the tree ("Shared with me", "Network folders").
 const SHARED = '\u0000shared';
 
-// `shared`: the shared folders [{path, name}], to draw their tree; without it, one's own
-// folders, from Home, leaving the shared ones out.
-function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, synced = new Set(), shared = null }) {
+// `shared`: the folders [{path, name}] of such a section, to draw their tree under `label`;
+// without it, one's own folders, from Home, leaving out those of the sections (`sharedPaths`).
+function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, synced = new Set(), shared = null, label = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -149,7 +149,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
-  return h('div', { role: 'tree', 'aria-label': t(shared ? 'app.sharedWithMe' : 'app.home') },
+  return h('div', { role: 'tree', 'aria-label': label ?? t(shared ? 'app.sharedWithMe' : 'app.home') },
     h('div', { role: 'group' }, rows.map(row)));
 }
 
@@ -264,15 +264,23 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   // The shared folder the place is in, if any (the innermost, should they nest).
   const sharedRoot = target === null ? null : sharedFolders.map((folder) => folder.path)
     .filter((path) => target === path || target.startsWith(`${path}/`)).sort((a, b) => b.length - a.length)[0] ?? null;
+  // Network folders (F23) have a section of their own, as the shared ones.
+  const networkList = useMemo(() => [...network].filter((path) => !sharedPaths.has(path)).sort((a, b) => a.localeCompare(b))
+    .map((path) => ({ path, name: path.slice(path.lastIndexOf('/') + 1) })), [network, sharedPaths]);
+  const networkRoot = target === null ? null : networkList.map((folder) => folder.path)
+    .filter((path) => target === path || target.startsWith(`${path}/`)).sort((a, b) => b.length - a.length)[0] ?? null;
+  const elsewhere = useMemo(() => new Set([...sharedPaths, ...network]), [sharedPaths, network]);
   const viewing = route.kind === 'edit' || route.kind === 'view';
-  const tree = useFolderTree(client, reloadKey, target === null ? null : viewing ? parentPath(target) : target, sharedRoot);
-  const current = target === null ? null : viewing ? parentPath(target) : target === sharedRoot ? target : currentFolder(target, tree.branches);
-  const active = sharedRoot ? null : current;        // in one's own tree
-  const sharedCurrent = sharedRoot ? current : null; // under "Shared with me"
+  const root = sharedRoot ?? networkRoot;            // the section the place is in, if not Home
+  const tree = useFolderTree(client, reloadKey, target === null ? null : viewing ? parentPath(target) : target, root);
+  const current = target === null ? null : viewing ? parentPath(target) : target === root ? target : currentFolder(target, tree.branches);
+  const active = root ? null : current;                                    // in one's own tree
+  const sharedCurrent = sharedRoot ? current : null;                       // under "Shared with me"
+  const networkCurrent = !sharedRoot && networkRoot ? current : null;      // under "Network folders"
   // Look inside the current folder too, so its chevron shows only when it has subfolders.
   const known = current && current !== '/' && tree.branches.get(parentPath(current))?.folders?.some((f) => f.path === current);
   useEffect(() => { if (known && !tree.branches.has(current)) tree.load(current); }, [known, current, tree.branches]);
-  const [open, setOpen] = useState({ files: true, shared: true, links: true, tags: true });
+  const [open, setOpen] = useState({ files: true, shared: true, network: true, links: true, tags: true });
   const sync = useSync(api, reloadKey);
   const people = useShares(api, reloadKey);
   const go = (path) => { setMenu(false); void openRoute(api, path); };
@@ -294,9 +302,11 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { first: true, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths: elsewhere, network, synced })),
       sharedFolders.length ? h(Group, { label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
         h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
+      networkList.length ? h(Group, { label: t('app.network'), open: open.network, onToggle: () => setOpen((o) => ({ ...o, network: !o.network })) },
+        h(FolderTree, { api, tree, shared: networkList, label: t('app.network'), active: networkCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
       h(Group, { label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }),

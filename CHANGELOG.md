@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.74.0 (2026-12-13)
+
+- Network folders have their own section in the left menu, **Network folders**, as **Shared with me**; they are no longer listed among one's own folders.
+
 ## 0.73.0 (2026-12-13)
 
 - Tags (F42): coloured labels on files and folders, one's own or a group's, set from "Tags…" in a file's, a folder's or the selection's menu. Chips after the name, a Tags section in the left menu and a page per tag with what carries it. Tags follow a file that is renamed or moved. Network folders carry none. Needs konbi's Drive service with tags.

@@ -205,12 +205,13 @@ describe('Drive', () => {
       await waitFor(() => expect(screen.queryByTestId('photo-editor')).toBe(null));
     } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
   });
-  it('gives a network folder the same icon colour in the list as in the menu', async () => {
+  it('gives network folders a section of their own in the menu, out of one\'s own folders', async () => {
     start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
-    const icon = await screen.findByTestId('network-icon');
-    const menu = screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"] [data-icon="server"]').parentElement;
-    expect(icon.style.color).toBe(menu.style.color);
+    const tree = await screen.findByRole('tree', { name: 'app.network' });
+    const icon = tree.querySelector('[data-path="/NAS"] [data-icon="server"]').parentElement;
     expect(icon.style.color).toContain('--color-info');
+    await waitFor(() => expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"]')).toBe(null));
+    expect(within(screen.getByTestId('drive-list')).queryByText('NAS')).toBe(null);
   });
   it('opens the file full size on a click where there is no room for the pane', async () => {
     width = 380;

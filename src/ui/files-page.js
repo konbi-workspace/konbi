@@ -199,10 +199,12 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const networkRoot = networkFolders.has(folder);
   const inNetwork = [...networkFolders].some((p) => isInside(folder, p));
   useEffect(() => { onListed?.(browser.entries); }, [browser.entries]);   // files may have changed
-  const visibleBrowser = sharedPaths.size ? {
+  // Shared and network folders have their own sections of the menu: not among one's own.
+  const own = (entry) => !sharedPaths.has(entry.path) && !networkFolders.has(entry.path);
+  const visibleBrowser = sharedPaths.size || networkFolders.size ? {
     ...browser,
-    entries: browser.entries.filter((entry) => !sharedPaths.has(entry.path)),
-    shown: browser.shown.filter((entry) => !sharedPaths.has(entry.path)),
+    entries: browser.entries.filter(own),
+    shown: browser.shown.filter(own),
   } : browser;
 
   const selected = useMemo(() => {
