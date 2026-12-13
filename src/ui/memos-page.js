@@ -329,9 +329,12 @@ export function MemosPage({ path } = {}) {
       allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name))),
       h('p', { 'data-testid': 'memos-keys', style: { padding: '14px 16px', margin: 0, fontSize: 11.5, lineHeight: 1.6, color: muted } }, tr('Keys: j/k move · Enter edit · r reply · p pin · a archive · Del delete · n new · / search'))));
 
+  // On a phone: the five views fit one line, by their short names; the tags wrap under them.
+  const chip = (id, label, active, onClick, more) => h('button', { key: id, type: 'button', 'aria-pressed': active, onClick, style: { ...plainButton, padding: '4px 10px', borderRadius: 16, fontSize: 13, border: `1px solid ${active ? 'transparent' : 'var(--color-border)'}`, background: active ? mix('--color-success', 22) : 'transparent', ...more } }, label);
+  const short = { all: tr('All'), mine: tr('Mine'), team: tr('Team'), todo: tr('To do'), archived: tr('Archived') };
   const chips = narrow ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, searchBox,
-    h('div', { style: { display: 'flex', gap: 6, overflowX: 'auto' } }, [...views.map(([id, , label]) => [id, label, view === id && !tag, () => pick(id)]), ...allTags.map(([name]) => [`#${name}`, [h('span', { key: 'h', style: { display: 'inline-flex', verticalAlign: '-2px', marginInlineEnd: 4, color: colorOf(name) } }, h(Icon, { name: 'tag', size: 'xs' })), name], tag === name, () => { setView('all'); setTag(name); }])]
-      .map(([id, label, active, onClick]) => h('button', { key: id, type: 'button', 'aria-pressed': active, onClick, style: { ...plainButton, flex: 'none', padding: '4px 12px', borderRadius: 16, fontSize: 13, border: `1px solid ${active ? 'transparent' : 'var(--color-border)'}`, background: active ? mix('--color-success', 22) : 'transparent' } }, label)))) : null;
+    h('div', { 'data-testid': 'memo-views', style: { display: 'flex', gap: 4 } }, views.map(([id]) => chip(id, short[id], view === id && !tag, () => pick(id), { flex: '1 1 auto', minWidth: 0, padding: '4px 4px', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }))),
+    allTags.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, allTags.map(([name]) => chip(`#${name}`, [h('span', { key: 'h', style: { display: 'inline-flex', verticalAlign: '-2px', marginInlineEnd: 4, color: colorOf(name) } }, h(Icon, { name: 'tag', size: 'xs' })), name], tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }))) : null) : null;
 
   return h('div', { 'data-testid': 'memos', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
     h(MessageStyles),

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.1
+
+- On a phone, Memos’ five views fit on one line, without scrolling; the tags wrap under them.
+
 ## 0.23.0
 
 - Memos by keyboard: j/k or the arrows from memo to memo, Enter or e to edit, r to reply, p to pin, a to archive, Delete, n for a new one.
