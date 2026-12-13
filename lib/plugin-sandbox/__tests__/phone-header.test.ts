@@ -12,7 +12,7 @@ describe('the phone header a page asks for', () => {
     expect(setPhoneHeader('p', { title: 'Trash', note: '3' })).toBe(true);
     pressPhoneMenu('p');
     expect(setPhoneHeader('p', { title: 'Albums' })).toBe(true);
-    expect(phoneHeader('p')).toEqual({ title: 'Albums', note: '', lead: 'menu', scroll: false, items: [], menu: 1, press: { n: 0, id: '' } });
+    expect(phoneHeader('p')).toEqual({ title: 'Albums', note: '', lead: 'menu', scroll: false, buttons: [], items: [], menu: 1, press: { n: 0, id: '' } });
     setPhoneHeader('p', { title: 'Song', lead: 'back', scroll: true, items: [{ id: 'status', label: 'Set as status' }, { nope: 1 }] });
     pressPhoneHeader('p', 'status');
     expect(phoneHeader('p')).toMatchObject({ lead: 'back', scroll: true, items: [{ id: 'status' }], press: { n: 1, id: 'status' } });

@@ -217,11 +217,19 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
               title={header?.title ?? page?.title ?? ""}
               note={header?.note}
               scroll={header?.scroll}
-              leading={header ? (
+              leading={header && header.lead !== "none" ? (
                 <IconButton size="icon-lg" className="-ms-2" label={header.lead === "back" ? t("back") : page?.title ?? ""} title="" onClick={() => (header.lead === "back" ? pressPhoneHeader(pluginId!, "back") : pressPhoneMenu(pluginId!))}>
                   {header.lead === "back" ? <ArrowLeft /> : <Menu />}
                 </IconButton>
               ) : undefined}
+              trailing={header?.buttons.length ? header.buttons.map((button) => {
+                const Icon = iconForName(button.icon) ?? Puzzle;
+                return (
+                  <IconButton key={button.id} size="icon-lg" label={button.label} title="" onClick={() => pressPhoneHeader(pluginId!, button.id)}>
+                    <Icon />
+                  </IconButton>
+                );
+              }) : undefined}
               menuItems={header?.items.length ? (close) => header.items.map((item) => (
                 <Fragment key={item.id}>
                   {item.separated && <ContextMenuSeparator />}

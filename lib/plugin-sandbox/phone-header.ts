@@ -6,8 +6,10 @@ export interface PhoneHeaderItem { id: string; label: string; icon: string; dang
 export interface PhoneHeaderState {
   title: string;
   note: string;
-  /** The button before the title: the page's menu, or back. */
-  lead: 'menu' | 'back';
+  /** The button before the title: the page's menu, back, or none. */
+  lead: 'menu' | 'back' | 'none';
+  /** The page's buttons, shown before ⋮. */
+  buttons: PhoneHeaderItem[];
   /** A title too long for its room goes round instead of being cut. */
   scroll: boolean;
   /** The page's own entries in the header's ⋮. */
@@ -31,22 +33,24 @@ export function subscribePhoneHeader(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-/** `value`: {title, note?, lead?, scroll?, items?}, or null. Answers whether the shell shows it, on this screen. */
+const readItems = (value: unknown, most: number): PhoneHeaderItem[] => (Array.isArray(value) ? value.slice(0, most) : []).flatMap((raw: unknown) => {
+  const item = (raw ?? {}) as Record<string, unknown>;
+  return typeof item.id === 'string' && typeof item.label === 'string'
+    ? [{ id: item.id.slice(0, 64), label: item.label.slice(0, 100), icon: typeof item.icon === 'string' ? item.icon.slice(0, 40) : '', danger: item.danger === true, separated: item.separated === true }]
+    : [];
+});
+
+/** `value`: {title, note?, lead?, scroll?, buttons?, items?}, or null. Answers whether the shell shows it, on this screen. */
 export function setPhoneHeader(pluginId: string, value: unknown): boolean {
   if (value === null || value === undefined) { clearPhoneHeader(pluginId); return false; }
   const v = value as Record<string, unknown>;
   if (typeof v !== 'object' || typeof v.title !== 'string') throw new Error('setPhoneHeader: expected { title, note? } or null');
   if (typeof window === 'undefined' || window.self !== window.top || !window.matchMedia(PHONE).matches) return false;
   const before = states.get(pluginId);
-  const items = (Array.isArray(v.items) ? v.items.slice(0, 30) : []).flatMap((raw: unknown) => {
-    const item = (raw ?? {}) as Record<string, unknown>;
-    return typeof item.id === 'string' && typeof item.label === 'string'
-      ? [{ id: item.id.slice(0, 64), label: item.label.slice(0, 100), icon: typeof item.icon === 'string' ? item.icon.slice(0, 40) : '', danger: item.danger === true, separated: item.separated === true }]
-      : [];
-  });
   states.set(pluginId, {
     title: v.title.slice(0, 300), note: typeof v.note === 'string' ? v.note.slice(0, 60) : '',
-    lead: v.lead === 'back' ? 'back' : 'menu', scroll: v.scroll === true, items,
+    lead: v.lead === 'back' || v.lead === 'none' ? v.lead : 'menu', scroll: v.scroll === true,
+    buttons: readItems(v.buttons, 3), items: readItems(v.items, 40),
     menu: before?.menu ?? 0, press: before?.press ?? { n: 0, id: '' },
   });
   tell();

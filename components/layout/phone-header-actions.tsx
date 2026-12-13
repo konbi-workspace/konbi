@@ -143,6 +143,8 @@ export interface PhoneAppHeaderProps extends PhoneHeaderActionsProps {
   note?: string;
   /** A title too long for its room goes round instead of being cut. */
   scroll?: boolean;
+  /** The screen's own buttons, before the shared cluster. */
+  trailing?: ReactNode;
 }
 
 const SCROLL_SPEED = 45; // pixels a second
@@ -182,7 +184,7 @@ function ScrollingTitle({ title }: { title: string }) {
 }
 
 /** A whole phone header for a screen that has none of its own: title, then the shared cluster. */
-export function PhoneAppHeader({ title, leading, note, scroll, ...actions }: PhoneAppHeaderProps) {
+export function PhoneAppHeader({ title, leading, note, scroll, trailing, ...actions }: PhoneAppHeaderProps) {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
   const shown = (actions.below ?? "lg") === "md" ? isMobile : !isDesktop;
@@ -194,7 +196,8 @@ export function PhoneAppHeader({ title, leading, note, scroll, ...actions }: Pho
         ? <ScrollingTitle title={title} />
         : <h1 className="font-semibold text-lg truncate min-w-0" title={title}>{title}</h1>}
       {note && <span className="text-sm text-muted-foreground truncate min-w-0">{note}</span>}
-      <PhoneHeaderActions {...actions} />
+      {trailing && <div className="flex items-center ms-auto flex-shrink-0">{trailing}</div>}
+      <PhoneHeaderActions {...actions} className={trailing ? "ms-0" : actions.className} />
     </header>
   );
 }
