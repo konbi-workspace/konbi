@@ -115,4 +115,10 @@ describe('Sidebar shared tags', () => {
     const row = screen.getByTestId('compact-shared-mailbox');
     expect(await within(row).findByText('Team urgent')).toBeInTheDocument();
   });
+
+  it('konbi: gives each section of the sidebar its icon', () => {
+    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
+    const kinds = [...document.querySelectorAll('[data-section-icon]')].map((e) => e.getAttribute('data-section-icon'));
+    expect(kinds).toEqual(expect.arrayContaining(['shared', 'tags']));
+  });
 });

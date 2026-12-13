@@ -44,6 +44,8 @@ import {
   MailOpen,
   MoreHorizontal,
   MoreVertical,
+  Layers,
+  Tags,
 } from "@/components/icons";
 import { cn, buildMailboxTree, MailboxNode } from "@/lib/utils";
 import { FOLDER_CHEVRON_SLOT, FOLDER_ROW_PX_BASE, FolderRowsSkeleton } from "@/components/boot-skeleton/mail-skeleton";
@@ -276,6 +278,20 @@ const ROLE_ICON_COLOR: Record<string, string> = {
   scheduled: "text-info/80 [[data-cvd-palette=on]_&]:text-[#F0E442]",
   snoozed: "text-muted-foreground",
 };
+
+// konbi: each section of the sidebar has its icon, tinted as the roles are.
+const SECTION_ICON = {
+  all: { Icon: Layers, color: ROLE_ICON_COLOR.inbox },
+  folders: { Icon: Folder, color: ROLE_ICON_COLOR.important },
+  shared: { Icon: Users, color: ROLE_ICON_COLOR.junk },
+  tags: { Icon: Tags, color: ROLE_ICON_COLOR.drafts },
+} as const;
+
+function SectionIcon({ kind, small = false }: { kind: keyof typeof SECTION_ICON; small?: boolean }) {
+  const colorful = useSettingsStore(s => s.colorfulSidebarIcons);
+  const { Icon, color } = SECTION_ICON[kind];
+  return <Icon className={cn(small ? "w-3.5 h-3.5" : "w-4 h-4", "block", colorful ? color : "text-muted-foreground")} data-section-icon={kind} aria-hidden />;
+}
 
 function getIconClass(isSelected: boolean, isVirtual: boolean, colorful: boolean, roleKey?: string) {
   const base = "w-4 h-4 flex-shrink-0 transition-colors";
@@ -1282,6 +1298,7 @@ function SharedAccountTags({
       <div data-testid="shared-account-tags">
         <SidebarSectionHeader
           label={t('sidebar_heading')}
+          icon={<SectionIcon kind="tags" small />}
           expanded={expanded}
           onToggle={() => setExpanded((open) => !open)}
           onSettings={() => router.push(buildSettingsPath('organize', 'shared-tags'))}
@@ -2079,6 +2096,7 @@ function SidebarImpl({
       <div data-testid="section-your-folders" onContextMenu={active && !sub ? handleFoldersHeaderContextMenu : undefined}>
         <SidebarSectionHeader
           label={t("your_folders")}
+          icon={<SectionIcon kind="folders" small={sub} />}
           expanded={expanded}
           onToggle={() => toggleCustomFolders(key)}
           onAdd={active && onCreateFolder ? () => onCreateFolder() : undefined}
@@ -2136,6 +2154,7 @@ function SidebarImpl({
       <div data-testid={sub ? "section-shared-in-account" : undefined}>
         <SidebarSectionHeader
           label={t("shared")}
+          icon={<SectionIcon kind="shared" small={sub} />}
           expanded={expanded}
           onToggle={onToggle}
           isCollapsed={isCollapsed}
@@ -2304,6 +2323,7 @@ function SidebarImpl({
         {!mvFlat && (
           <SidebarSectionHeader
             label={t("tags")}
+            icon={<SectionIcon kind="tags" />}
             expanded={tagsExpanded}
             onToggle={toggleTags}
             onSettings={openKeywordSettings}
@@ -2829,6 +2849,7 @@ function SidebarImpl({
           <div>
             <SidebarSectionHeader
               label={t(crossAccountActive ? "all_accounts" : "unified_mailbox")}
+              icon={<SectionIcon kind="all" />}
               expanded={unifiedExpanded}
               onToggle={toggleUnified}
               isCollapsed={isCollapsed}
@@ -2972,6 +2993,7 @@ function SidebarImpl({
             {!mvFoldersHeadless && (
               <SidebarSectionHeader
                 label={t("folders")}
+                icon={<SectionIcon kind="folders" />}
                 expanded={foldersExpanded}
                 onToggle={toggleFolders}
                 onSettings={openFolderSettings}
