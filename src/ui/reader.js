@@ -1,5 +1,6 @@
 // The reading pane: one article, as the server read it. Only text and pictures of the
 // server's own come here, never HTML.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useState } from 'react';
 import { Alert, Button, EmptyState, Loading, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { when } from '../lib/format.js';
@@ -68,7 +69,13 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
   const { article, failed } = found.key === key ? found : {};
   const site = h(Button, { variant: 'secondary', size: 'sm', icon: 'external-link', onClick: () => open(api, url) }, t('pane.open'));
   return [
-    h('div', { key: 'bar', style: { ...HEADER, fontWeight: 400, padding: '0 8px' } },
+    h(ShellBar, { key: 'bar', on: single, title: article?.source ?? t('page.title'), lead: 'back', onBack: onClose, actions: [
+      h(ToolbarButton, { icon: read ? 'mail' : 'mail-opened', label: t(read ? 'read.unmark' : 'read.mark'), onClick: () => onToggle(!read) }),
+      memos && article && published !== url ? { props: { items: [{ icon: 'edit', label: t('memo.publish'), onSelect: () => {
+        setPublishing(url);
+        void publishMemo(api, article, url).then(() => { setPublished(url); api.toast.success(t('memo.published')); }, () => api.toast.error(t('memo.failed'))).finally(() => setPublishing(null));
+      } }] } } : null,
+      h(ToolbarButton, { icon: 'external-link', label: t('pane.open'), onClick: () => open(api, url) })], bar: 'div', barProps: { style: { ...HEADER, fontWeight: 400, padding: '0 8px' } } },
       single ? h(ToolbarButton, { icon: 'arrow-left', label: t('common.back'), compact: true, onClick: onClose }) : null,
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: read ? 'mail' : 'mail-opened', label: t(read ? 'read.unmark' : 'read.mark'), compact: true, onClick: () => onToggle(!read) }),

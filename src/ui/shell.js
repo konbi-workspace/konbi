@@ -1,6 +1,7 @@
 // The app's frame, laid out like Bulwark's other apps: a left menu (all the news, the categories,
 // the sources at the foot), the list under its header and, beside it, the article read. On
 // phones the menu covers the page while open, and the article takes the list's place.
+import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useState } from 'react';
 import { Icon, Input, ToolbarButton } from '@plugin-host/ui';
 import { LanguageSelect } from './language.js';
@@ -63,7 +64,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: WIDTH, flex: `0 0 ${WIDTH}px` }),
     },
   },
-  h('div', { style: HEADER },
+  h(ShellBar, { on: narrow, title: t('page.title'), lead: 'back', onBack: onClose, bar: 'div', barProps: { style: HEADER } },
     narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) : null,
     h('span', { style: { flex: 1 } }, t('page.title'))),
   h('div', { style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0' } },
@@ -106,7 +107,7 @@ export function Shell({ api, language, onLanguage, view, tag, tags, total, onPic
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } },
     !narrow || menu ? h(Sidebar, { api, language, onLanguage, narrow, view, tag, tags, total, onPick: then(onPick), onSources: then(onSources), onAddTag: then(onAddTag), onClose: () => setMenu(false) }) : null,
     h('main', { style: { ...column, ...(split && !single ? { flex: `0 0 ${LIST_WIDTH}px`, width: LIST_WIDTH, borderInlineEnd: line } : { flex: 1 }), ...(split && single && reading ? { display: 'none' } : {}) } },
-      h('header', { style: HEADER },
+      h(ShellBar, { on: narrow, title, lead: 'menu', onMenu: () => setMenu(true), actions, bar: 'header', barProps: { style: HEADER } },
         narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: () => setMenu(true) }) : null,
         h('h1', { 'data-testid': 'title', style: { margin: 0, fontSize: 15, fontWeight: 600, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 } }, title),
         actions),

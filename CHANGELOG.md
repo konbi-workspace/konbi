@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.0
+
+- On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
+
 ## 2.14.0
 
 - Every view has its address (a category, the sources, the open article): the browser's Back closes the article, then returns to the list before.

@@ -1,4 +1,5 @@
 // The Feed app: the news, all or those of a tag, or the sources.
+import { useShellEvents } from '../lib/shell-header.js';
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyState, Loading, Page, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
@@ -15,7 +16,8 @@ import { Sources } from './sources.js';
 import { Shell, useNarrow } from './shell.js';
 import { ArticlePane } from './reader.js';
 
-export function NewsPage({ active = true, path = '' }) {
+export function NewsPage({ active = true, path = '', headerPress, menuTick }) {
+  useShellEvents(headerPress, menuTick);
   const api = getApi();
   const t = api.i18n.t;
   const locale = api.i18n.locale || undefined;
