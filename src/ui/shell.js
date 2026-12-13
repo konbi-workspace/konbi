@@ -4,6 +4,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { Icon, Input, ToolbarButton } from '@plugin-host/ui';
 import { LanguageSelect } from './language.js';
+import { categoryMark } from './category-mark.js';
 import { HEADER, line, muted, plain } from './common.js';
 
 const WIDTH = 256;
@@ -70,7 +71,8 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 4, padding: '12px 8px 4px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' } },
       h('button', { type: 'button', 'data-testid': 'fold-tags', 'aria-expanded': !folded, onClick: fold,
         style: { ...plain, flex: 1, display: 'flex', alignItems: 'center', gap: 4, color: 'inherit', fontSize: 12 } },
-        h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }), t('tags.title')),
+        h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }),
+        h('span', { style: { display: 'flex', color: tint('--color-chart-5') } }, h(Icon, { name: 'tags', size: 'md' })), t('tags.title')),
       h(ToolbarButton, { icon: 'plus', label: t('tags.add'), compact: true, onClick: () => { setFolded(false); foldedTags = false; setNaming(''); } })),
     naming === null || folded ? null : h('form', { onSubmit: submit, style: { padding: '0 12px 6px 14px' } },
       h(Input, {
@@ -79,7 +81,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       }),
       h('p', { style: { ...muted, margin: '6px 0 0' } }, t('tags.privacy'))),
     folded ? null : tags.filter((x) => x.count > 0 || x.name === tag).map((x) => h(NavRow, {
-      key: x.name, icon: 'folder', color: tint('--color-warning'), label: x.name, count: x.count,
+      key: x.name, ...categoryMark(x.name), label: x.name, count: x.count,
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
   h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } },

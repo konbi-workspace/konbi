@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.13.0
+- Each category has its own coloured icon in the menu (by its name, else a folder).
+
 ## 2.12.1
 - The weather of 2.12.0 is taken out again: it belongs in Calendar (the Weather plugin, 1.3.0).
 
