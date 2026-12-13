@@ -212,7 +212,7 @@ export function TagsNav({ api, go, route, refresh }) {
   });
   return h('div', null,
     h('div', { style: { display: 'flex', alignItems: 'center' } },
-      h('div', { style: { flex: 1, minWidth: 0 } }, h(NavRow, { icon: 'tag', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('sel.tag'), active: !!current && !open, onClick: toggle })),
+      h('div', { style: { flex: 1, minWidth: 0 } }, h(NavRow, { icon: 'tags', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('sel.tag'), active: !!current && !open, onClick: toggle })),
       h('button', {
         type: 'button', onClick: toggle, 'aria-expanded': open, 'aria-label': t(open ? 'tags.fold' : 'tags.unfold'), title: t(open ? 'tags.fold' : 'tags.unfold'),
         'data-testid': 'tags-toggle', style: { display: 'flex', border: 0, background: 'none', cursor: 'pointer', padding: '7px 12px', color: 'var(--color-muted-foreground)' },
@@ -221,7 +221,7 @@ export function TagsNav({ api, go, route, refresh }) {
       key: tag.id, type: 'button', title: tag.name, onClick: () => go('tag', tag.photoId), ...drop(tag), 'aria-current': current === tag.photoId ? 'page' : undefined,
       style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '5px 14px 5px 40px', font: 'inherit', fontSize: 13.5,
         color: current === tag.photoId ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === tag.photoId ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === tag.photoId ? 500 : 400, ...(over === tag.id ? { outline: '2px solid var(--color-primary)', outlineOffset: -2 } : {}) },
-    }, h('span', { style: { width: 9, height: 9, borderRadius: 5, flex: 'none', background: tag.color } }), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, tag.name)))) : null);
+    }, h('span', { style: { display: 'flex', flex: 'none', color: tag.color } }, h(Icon, { name: 'tag', size: 'sm' })), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, tag.name)))) : null);
 }
 
 function NavRow({ icon, label, active, color, onClick }) {

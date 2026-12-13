@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.18.2",
+  "version": "1.19.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",

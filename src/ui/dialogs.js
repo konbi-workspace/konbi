@@ -2,7 +2,7 @@
 // shared link, share an album with members, confirm, ask for a name.
 
 import { createElement as h, useEffect, useState } from 'react';
-import { Button, Checkbox, Input, Loading, Select, Text } from '@plugin-host/ui';
+import { Button, Checkbox, Icon, Input, Loading, Select, Text } from '@plugin-host/ui';
 import { expiryDate, linkUrl } from '../lib/format.js';
 import { carried, setTag, tagsForPhotos } from '../lib/tags.js';
 
@@ -187,6 +187,6 @@ export function TagPicker({ api, ids, onDone }) {
       : !tags.length ? h(Text, null, t('tags.none'))
         : h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } }, tags.map((tag) => h('button', { key: tag.id, type: 'button', 'aria-pressed': !!on[tag.id], onClick: () => void toggle(tag),
           style: { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 14, cursor: 'pointer', font: 'inherit', fontSize: 13.5, color: 'inherit', border: `1px solid ${on[tag.id] ? tag.color : 'var(--color-border)'}`, background: on[tag.id] ? `color-mix(in srgb, ${tag.color} 22%, transparent)` : 'transparent' } },
-        h('span', { style: { width: 9, height: 9, borderRadius: 5, background: tag.color } }), tag.name, on[tag.id] ? ' ✓' : ''))),
+        h('span', { style: { display: 'flex', color: tag.color } }, h(Icon, { name: 'tag', size: 'sm' })), tag.name, on[tag.id] ? ' ✓' : ''))),
     footer(h(Button, { key: 'ok', onClick: () => onDone() }, t('tags.close'))));
 }

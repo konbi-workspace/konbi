@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0
+
+- Tags look as in the other apps: the tags icon for the section, each tag its own icon in its colour.
+
 ## 1.18.2
 
 - Fixed: Photos crashed as soon as the menu had tags to list.
