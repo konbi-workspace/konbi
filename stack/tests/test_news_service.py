@@ -250,7 +250,9 @@ class Mine(unittest.TestCase):
         self.assertEqual(list(self.r.s["done"]), ["https://a.test/0", "https://a.test/1"])
         self.r.mark(["https://a.test/0"], False)
         self.assertEqual(self.r.s["done"], {})
-        self.assertEqual(self.r.mark_all("Lyon"), 2)
+        self.assertEqual(self.r.mark_all("Lyon"), 1)                  # one story left there
+        self.assertEqual(self.r.mark_all(), 1)                        # only what was not read yet
+        self.assertEqual(self.r.mark_all(), 0)
 
     def test_unread_only_keeps_what_was_read_since_the_visit_began(self):
         for a in self.r.articles: a.update(title="t", feed="f", at=time.time(), score=1.0, img="", lead="")

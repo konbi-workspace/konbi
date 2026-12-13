@@ -679,17 +679,20 @@ class Reader:
         urls = [a["url"] for a in articles if a["story"] in stories]
         def change(s):
             for u in urls:
-                if read: s["done"][u] = time.time()
+                if read: s["done"].setdefault(u, time.time())     # read once: the first time stays
                 else: s["done"].pop(u, None)
             while len(s["done"]) > MAX_DONE: s["done"].pop(next(iter(s["done"])))
         if urls: self.store.update(change)
         return len(urls)
 
     def mark_all(self, tag=None):
-        """Everything under a tag, or everything, as read: the other tellings of its stories too."""
+        """Everything under a tag, or everything, as read: the other tellings of its stories too.
+        How many stories were left to read, so are newly marked: what the icon loses."""
         with self.lock: articles = list(self.articles)
         stories = {a["story"] for a in articles if tag is None or a["theme"] == tag}
-        return self.mark([a["url"] for a in articles if a["story"] in stories], True)
+        already = {a["story"] for a in articles if a["url"] in self.s["done"]}
+        self.mark([a["url"] for a in articles if a["story"] in stories], True)
+        return len(stories - already)
 
     def count(self):
         """The stories left to read: the number on the app's icon."""
