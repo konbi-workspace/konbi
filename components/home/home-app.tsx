@@ -5,6 +5,10 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
 import { NavigationRail } from "@/components/layout/navigation-rail";
+import { InlineAppView } from "@/components/layout/inline-app-view";
+import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
+import { useSidebarApps } from "@/hooks/use-sidebar-apps";
+import { useEmailStore } from "@/stores/email-store";
 import { Link } from "@/i18n/navigation";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useDocumentTitle } from "@/hooks/use-document-title";
@@ -32,6 +36,11 @@ export function HomeApp() {
   const signedIn = useSignedIn();
   useDocumentTitle(t("title"));
   const apps = useHomeApps();
+  // The rail's account, storage and sign out, as on every other page.
+  const logout = useAuthStore((s) => s.logout);
+  const { quota, isPushConnected } = useEmailStore();
+  const { showAppsModal, inlineApp, handleManageApps, handleInlineApp, closeInlineApp, closeAppsModal } = useSidebarApps();
+  const rail = { onManageApps: handleManageApps, onInlineApp: handleInlineApp, onCloseInlineApp: closeInlineApp, activeAppId: inlineApp?.id ?? null };
 
   if (!signedIn) return <div className="flex h-dvh items-center justify-center text-sm text-muted-foreground" aria-busy="true" />;
 
@@ -40,11 +49,12 @@ export function HomeApp() {
       <SkipLink>{tShell("skip_to_content")}</SkipLink>
       {!isMobile && (
         <div className="w-14 bg-secondary flex flex-col flex-shrink-0 border-e border-border">
-          <NavigationRail collapsed />
+          <NavigationRail collapsed quota={quota} isPushConnected={isPushConnected} onLogout={logout} {...rail} />
         </div>
       )}
       <div className="flex flex-col flex-1 min-w-0">
-        <AppMain className="flex-1 min-h-0 overflow-y-auto">
+        {inlineApp && <InlineAppView app={inlineApp} onClose={closeInlineApp} className="flex-1" />}
+        <AppMain className={inlineApp ? "hidden" : "flex-1 min-h-0 overflow-y-auto"}>
           <div className="mx-auto w-full max-w-5xl px-4 py-5">
             <h1 className="text-xl font-semibold mb-4">{t("title")}</h1>
             <nav aria-label={t("apps")} className="grid grid-cols-4 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
@@ -57,8 +67,9 @@ export function HomeApp() {
             </nav>
           </div>
         </AppMain>
-        {isMobile && <NavigationRail orientation="horizontal" />}
+        {isMobile && <NavigationRail orientation="horizontal" {...rail} />}
       </div>
+      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
     </div>
   );
 }

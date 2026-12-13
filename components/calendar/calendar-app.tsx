@@ -36,6 +36,8 @@ import { TaskToolbar } from "@/components/calendar/task-toolbar";
 import { TasksSidebarFilters } from "@/components/calendar/tasks-sidebar-filters";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { PluginTaskView, usePluginTaskView } from "@/components/plugins/plugin-task-view";
+import { CalendarPageEntries, CalendarPluginPage, calendarPageKey } from "@/components/calendar/calendar-plugin-page";
+import { useCalendarPages } from "@/hooks/use-plugin-pages";
 import { onOpenTask } from "@/lib/plugin-sandbox/open-task";
 import { TaskModal } from "@/components/calendar/task-modal";
 import { dueFor, type TaskDueChoice } from "@/components/calendar/task-context-menu";
@@ -2274,6 +2276,11 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
   // The plugin drawing the task view's list, if one offers it.
   const pluginTaskView = usePluginTaskView();
+  // konbi: a plugin's page open inside the calendar; going to a date or a view leaves it.
+  const calendarPages = useCalendarPages();
+  const [openPageKey, setOpenPageKey] = useState<string | null>(null);
+  const openPage = tasksSurface ? undefined : calendarPages.find((page) => calendarPageKey(page) === openPageKey);
+  useEffect(() => { setOpenPageKey(null); }, [viewMode, selectedDate]);
   const hiddenTaskListIds = useCalendarStore((s) => s.hiddenTaskListIds);
   // The tasks the task list shows; plugin buttons in its toolbar act on them.
   const listedTaskIds = useMemo(
@@ -2677,6 +2684,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       </div>
       )}
       {!tasksSurface && (
+        <CalendarPageEntries pages={calendarPages} openKey={openPageKey} onOpen={(key) => { setNarrowSidebarOpen(false); setOpenPageKey(key); }} />
+      )}
+      {!tasksSurface && (
         <PendingInvitations userEmailsFor={userEmailsFor} onOpen={handlePendingOpen} onRespond={handlePendingRespond} />
       )}
       <CalendarSidebarPanel
@@ -2835,6 +2845,11 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       )}
 
       <AppMain embedded={isEmbedded} label={appName} className="flex flex-col flex-1 min-w-0 min-h-0">
+        {openPage && (
+          <CalendarPluginPage page={openPage} onBack={() => setOpenPageKey(null)} onMenu={isNarrow ? () => setNarrowSidebarOpen(true) : undefined} />
+        )}
+        {/* konbi: the calendar stays mounted under a plugin's page */}
+        <div className={openPage ? "hidden" : "contents"}>
         {calendarToolbar}
 
         {/* isolate keeps the views' sticky headers (z-50) below the toolbar's
@@ -2934,6 +2949,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
           )}
 
           {sidePanel.panel}
+        </div>
         </div>
       </AppMain>
       </div>

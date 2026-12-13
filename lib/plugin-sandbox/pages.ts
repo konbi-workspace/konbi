@@ -24,6 +24,11 @@ export interface PluginPage {
   /** konbi: the rail's side the page is on; CORE when absent (lib/workspaces.ts). */
   workspace?: Exclude<Workspace, 'core'>;
   /**
+   * konbi: a page of the calendar (appointments): no entry in a bar or on Home, it is opened
+   * from the calendar's sidebar and fills the calendar's content area.
+   */
+  calendar?: boolean;
+  /**
    * konbi: the keys the page answers to (its frame hears them, not the app), listed on
    * a tab of its own in the keyboard shortcuts help. `keys` as the app writes them,
    * alternatives apart with " / "; `label` already in the person's language.
@@ -68,6 +73,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.workspace !== undefined) {
       if (!isSide(p.workspace)) throw new Error(`pages[${i}].workspace must be core, secu or news`);
       if (p.workspace !== 'core') out.workspace = p.workspace;
+    }
+    if (p.calendar !== undefined) {
+      if (typeof p.calendar !== 'boolean') throw new Error(`pages[${i}].calendar must be true or false`);
+      if (p.calendar) out.calendar = true;
     }
     if (p.shortcuts !== undefined) {
       const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;

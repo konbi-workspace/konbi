@@ -11,6 +11,17 @@ import { usePluginStore } from '@/stores/plugin-store';
  * by when each plugin called setPages.
  */
 export function usePluginPages(): RegisteredPage[] {
+  const all = useEveryPluginPage();
+  return useMemo(() => all.filter((p) => !p.calendar), [all]);          // konbi
+}
+
+/** konbi: the pages that belong inside the calendar. */
+export function useCalendarPages(): RegisteredPage[] {
+  const all = useEveryPluginPage();
+  return useMemo(() => all.filter((p) => p.calendar), [all]);
+}
+
+function useEveryPluginPage(): RegisteredPage[] {
   const pages = useSyncExternalStore(subscribePages, allPages, allPages);
   const plugins = usePluginStore((s) => s.plugins);
   // konbi: a new list when a kept page was left elsewhere, so links to it follow.
