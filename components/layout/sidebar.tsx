@@ -1182,7 +1182,7 @@ function TagItemRow({
   });
 
   const tagIcon = colorful ? (
-    <Tag className={cn("w-4 h-4 flex-shrink-0", palette.icon)} fill="currentColor" />
+    <Tag className={cn("w-4 h-4 flex-shrink-0", palette.icon)} />
   ) : (
     <span className={cn("w-3 h-3 rounded-full", palette.dot)} />
   );
