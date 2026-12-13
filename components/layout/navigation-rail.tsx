@@ -478,7 +478,7 @@ export function NavigationRail({
         >
         {/* konbi: on a phone what plays stands where its app's entry is (Drive's), else first. */}
         {player && !barPages.some((page) => page.pluginId === player.pluginId && page.id === player.page)
-          && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
+          && <MiniPlayer player={player} name={pluginPages.find((page) => page.pluginId === player.pluginId && page.id === player.page)?.title} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
         {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
@@ -523,7 +523,7 @@ export function NavigationRail({
         }),
         ...barPages.map((page) => {
           if (player && page.pluginId === player.pluginId && page.id === player.page) {
-            return <MiniPlayer key={`plugin-page:${page.pluginId}:${page.id}`} player={player} className="min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]" />;
+            return <MiniPlayer key={`plugin-page:${page.pluginId}:${page.id}`} player={player} name={page.title} className="min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]" />;
           }
           const isActive = !activeAppId && isPluginPageActive(pathname, page);
           const PageIcon = iconForName(page.icon) ?? Puzzle;
