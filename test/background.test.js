@@ -1,7 +1,7 @@
 // What runs while the webmail is open: the app bar count and the pop-ups.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotificationAttentionLevel as Level, NotificationSignalKind as Kind } from '@chatto/client/api/notifications';
-import { createWatcher, repeat, setBadge, startBackground } from '../src/lib/background.js';
+import { createWatcher, MAX_BODY, repeat, setBadge, startBackground } from '../src/lib/background.js';
 
 const at = (s) => `2026-11-28T10:00:${String(s).padStart(2, '0')}.000Z`;
 const note = (s, more = {}) => ({ id: `N${s}`, createdAt: at(s), actor: { id: 'U1', displayName: 'Alice' }, signalKind: Kind.DIRECT_MENTION, targetSupported: true,
@@ -31,6 +31,19 @@ describe('the watcher', () => {
     await poll(); await poll();
     expect(state.shown).toEqual([{ title: 'Alice mentioned you', body: '#general', tag: 'chat-N2', path: 'r/R1/m/E2' }]);
     expect(state.badges).toEqual([0, 1, 1, 1]);
+  });
+  it('says what was written, cut to what a pop-up holds', async () => {
+    const shown = [];
+    let occurrences = [];
+    const poll = createWatcher({
+      list: async () => ({ occurrences, importantUnreadCount: 1 }), badge: () => {}, show: (p) => { shown.push(p); }, quiet: () => false, pause: async () => {},
+      read: async (room, event) => (room === 'R1' && event === 'E2' ? `Bonjour\n${'x'.repeat(400)}` : ''),
+    });
+    await poll();
+    occurrences = [note(2)];
+    await poll();
+    expect(shown[0].body.startsWith('#general · Bonjour x')).toBe(true);
+    expect(shown[0].body).toHaveLength(MAX_BODY);
   });
   it('says nothing of what an open conversation read meanwhile', async () => {
     const { state, poll } = watch();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.1
+
+- A pop-up shows what was written (up to 300 characters), not only who wrote.
+
 ## 0.22.0
 
 - Memos can be opened on a tag, as the Tags panel does.

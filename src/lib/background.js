@@ -19,6 +19,7 @@ import { tr } from './i18n.js';
 export const POLL_MS = 15_000;
 export const SETTLE_MS = 3000;                            // time for an open conversation to read it
 export const MAX_POPUPS = 3;
+export const MAX_BODY = 300;                                // the webmail's limit for a pop-up's text
 const MOST_SKIPPED = 20;                                  // after failures: five minutes at most
 export { setBadge };
 
@@ -30,10 +31,11 @@ const TAG = /^[A-Za-z0-9._:-]{1,64}$/;
  *   list()    the newest page of notifications
  *   badge(n)  shows how many important ones are unread
  *   show({ title, body, tag, path })
+ *   read(roomId, eventId)   a message's text, '' where it can't be read
  *   quiet()   true while nothing may pop up
  * What was there at the first reading never pops up.
  */
-export function createWatcher({ list, badge, show, quiet, pause = () => new Promise((r) => setTimeout(r, SETTLE_MS)) }) {
+export function createWatcher({ list, badge, show, quiet, read = async () => '', pause = () => new Promise((r) => setTimeout(r, SETTLE_MS)) }) {
   let since = null;
   let made = 0;
   const news = (page, after) => page.occurrences.filter((o) => o.unread && important(o) && o.createdAt > after);
@@ -55,7 +57,10 @@ export function createWatcher({ list, badge, show, quiet, pause = () => new Prom
       const target = group.openTarget;
       made += 1;
       const id = `chat-${target.id}`;
-      await show({ title: summary(group.occurrences), body: target.room?.name ? `#${target.room.name}` : '', tag: TAG.test(id) ? id : `chat-n${made}`, path: targetPath(target) });
+      // What was written, after the conversation's name.
+      const said = target.room?.id && target.eventId ? String(await read(target.room.id, target.eventId).catch(() => '') || '').replace(/\s+/g, ' ').trim() : '';
+      const full = [target.room?.name ? `#${target.room.name}` : '', said].filter(Boolean).join(' · ');
+      await show({ title: summary(group.occurrences), body: full.length > MAX_BODY ? `${full.slice(0, MAX_BODY - 1)}…` : full, tag: TAG.test(id) ? id : `chat-n${made}`, path: targetPath(target) });
     }
     if (groups.length > MAX_POPUPS) await show({ title: tr('{0} more in Chat', groups.length - MAX_POPUPS), body: '', tag: 'chat-more', path: 'notifications' });
   };
@@ -127,6 +132,11 @@ export function startBackground(api, { scope = globalThis, retryMs = 5 * 60_000 
     playing = async (title) => { await song(title); await status.refresh(); };
     const watcher = createWatcher({
       list: () => notifications.listNotificationOccurrences(50),
+      // As the library's other calls: through the proxy, which adds the person's key.
+      read: async (roomId, eventId) => {
+        const res = await scope.fetch(`${config.baseUrl.replace(/\/+$/, '')}/chatto.api.v1.MessageService/GetMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId, eventId }) });
+        return res.ok ? (await res.json()).message?.body : '';
+      },
       badge: (n) => setBadge(api, n),
       // Until the choice is known, nothing pops up.
       quiet: () => !presence.preference.ready || presence.preference.status === DO_NOT_DISTURB,
