@@ -60,6 +60,9 @@ def drop_keys(token, name=KEY_NAME):
     for k in keys or []:
         if k.get("name") == name: immich("DELETE", f"/api-keys/{k['id']}", token=token)
 
+# What tagging photos needs.
+TAG_PERMISSIONS = ["tag.read", "tag.create", "tag.asset", "asset.read", "asset.view"]
+
 class ImmichBackend:
     public = os.environ.get("IMMICH_PUBLIC_ORIGIN", "").rstrip("/")
     def issue(self, uid, info, name=KEY_NAME, permissions=None):
@@ -76,3 +79,7 @@ class ImmichBackend:
             if status not in (200, 201) or not made.get("secret"): raise RuntimeError(f"create key: {status}")
             return made["secret"]
         return as_user(user["id"], email, make)
+
+    def issue_tags(self, name):
+        """As issue(), for a key called `name` that only reads and sets tags."""
+        return lambda uid, info: self.issue(uid, info, name, TAG_PERMISSIONS)

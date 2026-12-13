@@ -15,6 +15,7 @@
 import hashlib, hmac, json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import accounts, chatto, directory, meet, memos, signals
+import tagged
 
 PROVISION_SECRET = os.environ.get("PROVISION_SECRET", "").encode()
 RELAY_SECRET = os.environ.get("CHAT_RELAY_SECRET", "")
@@ -71,6 +72,7 @@ class Provision(Handler):
                  "chat/memos": (memos.issue, memos.URL),
                  "news/memos": (lambda uid: memos.issue(uid, "feed"), memos.URL),     # Feed publishes there
                  "photos/memos": (lambda uid: memos.issue(uid, "photos"), memos.URL),   # and Photos
+                 "tags/chat": (accounts.issue_tag_key, ORIGIN),                        # the Tags app finds messages
                  "tags/memos": (lambda uid: memos.issue(uid, "tags"), memos.URL)      # the Tags panel reads them
                  }.get(kind)
         if not issue: return self.send(404, {"error": "unknown credential"})
@@ -84,6 +86,9 @@ class Tickets(Handler):
         if self.path == "/meet":
             kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
             return self.send(200, meet.join(accounts.owner(key.strip() if kind == "Bearer" else ""), chatto.parse(body)))
+        if self.path == "/tagged":
+            kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
+            return self.send(200, tagged.messages(accounts.tag_owner(key.strip() if kind == "Bearer" else ""), chatto.parse(body).get("tag")))
         if self.path in ("/ticket", "/people"):
             kind, _, key = (self.headers.get("Authorization") or "").partition(" ")
             key = key.strip() if kind == "Bearer" else ""

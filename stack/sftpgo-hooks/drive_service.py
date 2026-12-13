@@ -30,6 +30,7 @@ import key_routes
 ORIGIN = "http://sftpgo-hooks:8004"
 PURPOSE = "drive-projects"          # the plugin's credential is drive/projects (bulwark-sftpgo)
 TAGS_PURPOSE = "tags"              # the Tags panel's, tags/service (bulwark-tags): tags only
+TAGS_READ = "tags-read"
 # The name dates from this service's first use; keys already handed out are in it.
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "caldav-keys.json")
 NO_PROJECTS = {"/project-folders": [], "/project-folder": {}}

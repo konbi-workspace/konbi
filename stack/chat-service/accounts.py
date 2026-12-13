@@ -228,7 +228,9 @@ def set_active(uid, rec, active):
         for key in ("token", "refresh", "expires"): rec.pop(key, None)
     with change() as state:
         state["people"][uid] = rec
-        if not active: state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+        if not active:
+            state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
+            state["tagkeys"] = {k: v for k, v in state.get("tagkeys", {}).items() if v != uid}
     if not active: drop_tickets(uid)
     log(f"chat account {uid}: {'enabled' if active else 'deactivated'}")
 
@@ -284,6 +286,20 @@ def issue_tickets_key(uid):
             state["keys"] = {k: v for k, v in state["keys"].items() if v != uid}
             state["keys"][_hash(key)] = uid
         return key
+
+def issue_tag_key(uid):
+    """A key for /tagged (the Tags app); only the newest one of a person works."""
+    with locked(uid):
+        ensure(_member(uid))
+        key = secrets.token_urlsafe(32)
+        with change() as state:
+            state["tagkeys"] = {**{k: v for k, v in state.get("tagkeys", {}).items() if v != uid}, _hash(key): uid}
+        return key
+
+def tag_owner(key):
+    uid = read().get("tagkeys", {}).get(_hash(key or ""))
+    if not uid: raise Error("unknown key", 401)
+    return _member(uid)
 
 def owner(key):
     """Whose tickets key this is: a member, still."""

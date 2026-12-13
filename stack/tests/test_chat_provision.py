@@ -6,10 +6,11 @@ SECRET = "s" * 32
 
 def load():
     """server.py with every neighbour replaced: no Chatto, no directory, no Memos."""
-    stubs = {name: types.ModuleType(name) for name in ("accounts", "chatto", "directory", "meet", "memos", "signals")}
+    stubs = {name: types.ModuleType(name) for name in ("accounts", "chatto", "directory", "meet", "memos", "signals", "tagged")}
     stubs["accounts"].log = lambda message: None
     stubs["accounts"].issue_api = lambda uid: f"api-{uid}"
     stubs["accounts"].issue_tickets_key = lambda uid: f"tickets-{uid}"
+    stubs["accounts"].issue_tag_key = lambda uid: f"tagged-{uid}"
     stubs["chatto"].URL = "http://chatto"
     stubs["chatto"].Error = type("Error", (Exception,), {})
     stubs["chatto"].parse = json.loads

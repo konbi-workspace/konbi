@@ -12,6 +12,7 @@ the signature and age, that the person may use the app (LLDAP), and answers
   account/service a key of the same service for one's own password (the Password page)
   admin/service   a key of the Admin service on port 8005 (admin_service.py), for members of lldap_admin only
 """
+import brand
 import hmac, hashlib, json, os, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -30,9 +31,13 @@ def backends():
         im = ImmichBackend()
         photos = lambda info: bool(info[2] and info[1])
         out["photos/immich"] = (im.issue, photos, im.public)
+        # Tags on photos: keys that may read and set Immich tags, and no more.
+        out["tags/immich"] = (im.issue_tags(f"Tags ({brand.NAME})"), photos, im.public)
+        out["photos/immich-tags"] = (im.issue_tags(f"Photos tags ({brand.NAME})"), photos, im.public)
     import drive_service as ds
     out["drive/projects"] = (ds.issue, lambda info: bool(info[1]), ds.ORIGIN)   # Drive: shared folders
     out["tags/service"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_PURPOSE), lambda info: bool(info[1]), ds.ORIGIN)   # the Tags panel
+    out["photos/tags"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_READ), lambda info: bool(info[1]), ds.ORIGIN)   # Photos: the list of tags
     import admin_keys
     from hooks import is_admin_dn
     out["account/service"] = (admin_keys.issue_account, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Password page: anyone with an account
