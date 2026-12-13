@@ -78,7 +78,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi71}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi72}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -545,7 +545,7 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
-    image: konbi-news-service:1.4.2
+    image: konbi-news-service:1.4.3
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}

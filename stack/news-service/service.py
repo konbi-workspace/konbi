@@ -318,6 +318,7 @@ def api_handler(news):
                 if path.startswith("/explore"):
                     return self.explore(r, route, args, data)
                 text = lambda name: str(data.get(name) or "")[:500]
+                if route == ("GET", "/count"): return self.send(200, r.count())
                 if route == ("GET", "/news"):
                     try: since = float(args.get("since") or 0)
                     except ValueError as e: raise Refused(400, "bad request") from e

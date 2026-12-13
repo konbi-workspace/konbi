@@ -691,6 +691,12 @@ class Reader:
         stories = {a["story"] for a in articles if tag is None or a["theme"] == tag}
         return self.mark([a["url"] for a in articles if a["story"] in stories], True)
 
+    def count(self):
+        """The stories left to read: the number on the app's icon."""
+        with self.lock: articles, ready = list(self.articles), self.ready
+        done = self.s["done"]
+        return {"ready": ready, "total": len({a["story"] for a in articles} - {a["story"] for a in articles if a["url"] in done})}
+
     def news(self, tag=None, unread=False, since=None):
         """The stories told by several sources first, then the rest, one tag after the other.
         `unread`: without what was read before `since` (a page's arrival), so that what is read
