@@ -56,17 +56,9 @@ if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
 
-# Apps that are no more (their zip is no longer sent): taken off a server that still has them.
-RETIRED = {"weather"}                                        # in Feed since bulwark-news 2.12.0
-installed = call("GET", "/api/admin/plugins")
-for plugin in (installed.get("plugins", []) if isinstance(installed, dict) else installed):
-    if plugin["id"] in RETIRED:
-        call("DELETE", "/api/admin/plugins", {"id": plugin["id"]})
-        print(f"plugin {plugin['id']}: removed")
-
 NEXT = os.path.join(HERE, "..", "..", "..")
 zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.zip")))
-        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-booking")])
+        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather", "bulwark-booking")])
 missing = [z for z in zips if not os.path.exists(z)]
 if missing: sys.exit(f"missing: {', '.join(missing)} (put the plugins' zips in stack/plugins)")
 def for_this_server(path):
