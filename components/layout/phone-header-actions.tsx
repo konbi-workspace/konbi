@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { MoreVertical, Terminal, Bell } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
@@ -141,10 +141,48 @@ export interface PhoneAppHeaderProps extends PhoneHeaderActionsProps {
   leading?: ReactNode;
   /** A few words after the title, such as a count. */
   note?: string;
+  /** A title too long for its room goes round instead of being cut. */
+  scroll?: boolean;
+}
+
+const SCROLL_SPEED = 45; // pixels a second
+
+/** Still when it fits; else it goes round, coming back from the end side (unless motion is unwelcome). */
+function ScrollingTitle({ title }: { title: string }) {
+  const box = useRef<HTMLHeadingElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setWidth(box.current?.clientWidth ?? 0);
+    measure();
+    if (typeof ResizeObserver === "undefined" || !box.current) return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    const el = text.current;
+    const length = el?.scrollWidth ?? 0;
+    if (!el?.animate || !width || length <= width || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const ms = ((width + length) / SCROLL_SPEED) * 1000 + 2000;
+    const still = 2000 / ms;
+    const gone = still + (1 - still) * (length / (width + length));
+    const run = el.animate([
+      { transform: "translateX(0)", offset: 0 }, { transform: "translateX(0)", offset: still },
+      { transform: `translateX(${-length}px)`, offset: gone }, { transform: `translateX(${width}px)`, offset: gone },
+      { transform: "translateX(0)", offset: 1 },
+    ], { duration: ms, iterations: Infinity });
+    return () => run.cancel();
+  }, [title, width]);
+  return (
+    <h1 ref={box} className="font-semibold text-base flex-1 min-w-0 overflow-hidden whitespace-nowrap" title={title}>
+      <span ref={text} className="inline-block">{title}</span>
+    </h1>
+  );
 }
 
 /** A whole phone header for a screen that has none of its own: title, then the shared cluster. */
-export function PhoneAppHeader({ title, leading, note, ...actions }: PhoneAppHeaderProps) {
+export function PhoneAppHeader({ title, leading, note, scroll, ...actions }: PhoneAppHeaderProps) {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
   const shown = (actions.below ?? "lg") === "md" ? isMobile : !isDesktop;
@@ -152,7 +190,9 @@ export function PhoneAppHeader({ title, leading, note, ...actions }: PhoneAppHea
   return (
     <header className="flex items-center gap-2 h-14 shrink-0 border-b border-border bg-background px-4">
       {leading}
-      <h1 className="font-semibold text-lg truncate min-w-0" title={title}>{title}</h1>
+      {scroll
+        ? <ScrollingTitle title={title} />
+        : <h1 className="font-semibold text-lg truncate min-w-0" title={title}>{title}</h1>}
       {note && <span className="text-sm text-muted-foreground truncate min-w-0">{note}</span>}
       <PhoneHeaderActions {...actions} />
     </header>

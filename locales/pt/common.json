@@ -7501,6 +7501,7 @@
     "back": "Voltar"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Carregando a página",
     "not_available_title": "Esta página não está disponível",
     "not_available_description": "O plugin que a adicionou está desativado ou não está mais instalado.",

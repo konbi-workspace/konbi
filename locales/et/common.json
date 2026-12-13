@@ -7500,6 +7500,7 @@
     "back": "Tagasi"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Lehe laadimine",
     "not_available_title": "See leht pole saadaval",
     "not_available_description": "Pistikprogramm, mis selle lisas, on välja lülitatud või enam paigaldamata.",

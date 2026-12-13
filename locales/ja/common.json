@@ -7501,6 +7501,7 @@
     "back": "戻る"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "ページを読み込んでいます",
     "not_available_title": "このページは利用できません",
     "not_available_description": "このページを追加したプラグインがオフになっているか、インストールされていません。",

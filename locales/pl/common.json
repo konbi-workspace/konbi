@@ -7501,6 +7501,7 @@
     "back": "Wstecz"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Wczytywanie strony",
     "not_available_title": "Ta strona jest niedostępna",
     "not_available_description": "Wtyczka, która ją dodała, jest wyłączona lub nie jest już zainstalowana.",

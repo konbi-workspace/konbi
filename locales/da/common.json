@@ -7501,6 +7501,7 @@
     "back": "Tilbage"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Indlæser side",
     "not_available_title": "Denne side er ikke tilgængelig",
     "not_available_description": "Det plugin, der tilføjede den, er slået fra eller ikke længere installeret.",

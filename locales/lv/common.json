@@ -7501,6 +7501,7 @@
     "back": "Atpakaļ"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Ielādē lapu",
     "not_available_title": "Šī lapa nav pieejama",
     "not_available_description": "Spraudnis, kas to pievienoja, ir izslēgts vai vairs nav instalēts.",

@@ -7501,6 +7501,7 @@
     "back": "返回"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "正在加载页面",
     "not_available_title": "此页面不可用",
     "not_available_description": "添加此页面的插件已关闭或已不再安装。",

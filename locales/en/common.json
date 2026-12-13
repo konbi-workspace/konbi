@@ -7500,6 +7500,7 @@
     "back": "Back"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Loading page",
     "not_available_title": "This page is not available",
     "not_available_description": "The plugin that added it is turned off or no longer installed.",

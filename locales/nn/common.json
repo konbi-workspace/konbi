@@ -7508,6 +7508,7 @@
     "back": "Tilbake"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Laster sida",
     "not_available_title": "Denne sida er ikkje tilgjengeleg",
     "not_available_description": "Appet som la til det er slått av eller ikkje lenger installert.",

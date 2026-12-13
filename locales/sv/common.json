@@ -7515,6 +7515,7 @@
     "back": "Bakåt"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Läser in sidan",
     "not_available_title": "Den här sidan är inte tillgänglig",
     "not_available_description": "Insticksprogrammet som lade till den är avstängt eller inte längre installerat.",

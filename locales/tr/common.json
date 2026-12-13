@@ -7501,6 +7501,7 @@
     "back": "Geri"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Sayfa yükleniyor",
     "not_available_title": "Bu sayfa kullanılamıyor",
     "not_available_description": "Bu sayfayı ekleyen eklenti kapalı veya artık yüklü değil.",

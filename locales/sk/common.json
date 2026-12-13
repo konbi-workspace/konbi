@@ -7501,6 +7501,7 @@
     "back": "Späť"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Načítava sa stránka",
     "not_available_title": "Táto stránka nie je k dispozícii",
     "not_available_description": "Doplnok, ktorý ju pridal, je vypnutý alebo už nie je nainštalovaný.",

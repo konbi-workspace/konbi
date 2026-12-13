@@ -7501,6 +7501,7 @@
     "back": "Zpět"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Načítání stránky",
     "not_available_title": "Tato stránka není k dispozici",
     "not_available_description": "Plugin, který ji přidal, je vypnutý nebo už není nainstalovaný.",

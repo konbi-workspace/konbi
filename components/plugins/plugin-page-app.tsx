@@ -3,7 +3,7 @@
 import { calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
 import { useRouter } from "@/i18n/navigation";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, Fragment } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Puzzle } from "@/components/icons";
@@ -13,8 +13,9 @@ import { usePluginStore } from "@/stores/plugin-store";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { PhoneAppHeader } from "@/components/layout/phone-header-actions";
 import { IconButton } from "@/components/ui/icon-button";
-import { Menu } from "@/components/icons";
-import { phoneHeader, pressPhoneMenu, subscribePhoneHeader } from "@/lib/plugin-sandbox/phone-header";
+import { ArrowLeft, Menu, iconForName } from "@/components/icons";
+import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
+import { phoneHeader, pressPhoneHeader, pressPhoneMenu, subscribePhoneHeader } from "@/lib/plugin-sandbox/phone-header";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { MvTopBar } from "@/components/layout/mv-top-bar";
@@ -215,11 +216,23 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
             <PhoneAppHeader
               title={header?.title ?? page?.title ?? ""}
               note={header?.note}
+              scroll={header?.scroll}
               leading={header ? (
-                <IconButton size="icon-lg" className="-ms-2" label={page?.title ?? ""} title="" onClick={() => pressPhoneMenu(pluginId!)}>
-                  <Menu />
+                <IconButton size="icon-lg" className="-ms-2" label={header.lead === "back" ? t("back") : page?.title ?? ""} title="" onClick={() => (header.lead === "back" ? pressPhoneHeader(pluginId!, "back") : pressPhoneMenu(pluginId!))}>
+                  {header.lead === "back" ? <ArrowLeft /> : <Menu />}
                 </IconButton>
               ) : undefined}
+              menuItems={header?.items.length ? (close) => header.items.map((item) => (
+                <Fragment key={item.id}>
+                  {item.separated && <ContextMenuSeparator />}
+                  <ContextMenuItem
+                    icon={iconForName(item.icon) ?? Puzzle}
+                    label={item.label}
+                    destructive={item.danger}
+                    onClick={() => { close(); pressPhoneHeader(pluginId!, item.id); }}
+                  />
+                </Fragment>
+              )) : undefined}
               below="md"
             />
           )}
@@ -239,7 +252,7 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
                 <PluginIframeSlot
                   pluginId={f.pluginId}
                   slot="app-page"
-                  extraProps={{ pageId: f.pageId, path: f.path, ...(f.keep ? { active: f.key === currentKey } : {}), ...(header && f.key === currentKey ? { menuTick: header.menu } : {}) }}
+                  extraProps={{ pageId: f.pageId, path: f.path, ...(f.keep ? { active: f.key === currentKey } : {}), ...(header && f.key === currentKey ? { menuTick: header.menu, headerPress: header.press } : {}) }}
                   fill={f.fill}
                 />
               </div>

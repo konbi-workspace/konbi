@@ -7502,6 +7502,7 @@
     "back": "חזרה"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "טוען את הדף",
     "not_available_title": "הדף הזה אינו זמין",
     "not_available_description": "התוסף שהוסיף אותו כבוי או שאינו מותקן עוד.",

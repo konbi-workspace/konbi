@@ -7501,6 +7501,7 @@
     "back": "Буцах"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Хуудсыг ачаалж байна",
     "not_available_title": "Энэ хуудас боломжгүй байна",
     "not_available_description": "Үүнийг нэмсэн залгаас унтарсан эсвэл суулгаагүй болсон байна.",

@@ -7501,6 +7501,7 @@
     "back": "رجوع"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "جارٍ تحميل الصفحة",
     "not_available_title": "هذه الصفحة غير متاحة",
     "not_available_description": "الإضافة التي أضافتها متوقفة أو لم تعد مثبتة.",

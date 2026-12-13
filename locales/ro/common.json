@@ -7501,6 +7501,7 @@
     "back": "Înapoi"
   },
   "plugin_pages": {
+    "back": "Back",
     "loading": "Se încarcă pagina",
     "not_available_title": "Această pagină nu este disponibilă",
     "not_available_description": "Pluginul care a adăugat-o este dezactivat sau nu mai este instalat.",
