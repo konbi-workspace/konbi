@@ -3,14 +3,13 @@
 // konbi: the team's week. One row per person, one column per day; each cell says when they
 // are taken, and by what where their calendar is shared for reading. "+" assigns.
 import { useEffect, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { addDays, addWeeks, isSameDay, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2, Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { usePolicyStore } from "@/stores/policy-store";
-import { useLocaleStore } from "@/stores/locale-store";
 import { membersOf, slotsOn, type Member } from "@/lib/team-week";
 import type { PrincipalAvailability } from "@/lib/jmap/types";
 import { cn } from "@/lib/utils";
@@ -25,7 +24,7 @@ interface Props {
 
 export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
   const t = useTranslations("calendar.team");
-  const locale = useLocaleStore((s) => s.locale);
+  const locale = useLocale();                                 // the language on screen
   const client = useAuthStore((s) => s.client);
   const hidden = usePolicyStore((s) => s.policy.directoryHiddenLocalparts);
   const events = useCalendarStore((s) => s.events);            // a saved event: look again
