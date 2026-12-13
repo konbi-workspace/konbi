@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { peekTags, writeTags } from '../src/lib/id3.js';
-import { headTags, songInfo } from '../src/lib/song-info.js';
+import { byTrack, headTags, songInfo } from '../src/lib/song-info.js';
 import { songTitle } from '../src/lib/player.js';
 
 const file = writeTags(new Uint8Array(4000), { title: 'Ménilmontant', artist: 'Trenet', album: 'Chansons', cover: { bytes: new Uint8Array(2000).fill(7), type: 'image/png' } });
@@ -18,5 +18,12 @@ describe('what the player says about a song', () => {
     expect(await headTags(client, {})).toMatchObject({ title: 'Ménilmontant', artist: 'Trenet' });
     expect(asked).toHaveLength(2);
     expect(peekTags(new Uint8Array(20))).toEqual({});
+  });
+});
+
+describe('the list’s order', () => {
+  it('is by album then track number, the others after', () => {
+    const tags = { c: { track: '1/12', album: 'B' }, a: { track: '10', album: 'A' }, b: { track: '2', album: 'A' } };
+    expect(byTrack(['x', 'c', 'a', 'b', 'y'], (s) => tags[s])).toEqual(['b', 'a', 'c', 'x', 'y']);
   });
 });

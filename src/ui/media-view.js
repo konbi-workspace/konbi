@@ -9,7 +9,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, FileIcon } from '@plugin-host/ui';
 import { coverBlob } from '../lib/cover.js';
-import { headTags, songInfo } from '../lib/song-info.js';
+import { byTrack, headTags, songInfo, trackNumber } from '../lib/song-info.js';
 import * as music from '../lib/player.js';
 import { getApi } from '../lib/host.js';
 import { parentPath } from '../lib/paths.js';
@@ -114,6 +114,7 @@ const heads = new Map();
 const headKey = (song) => `${song.path}\n${song.modified}\n${song.size}`;
 function useListTags(client, songs) {
   const [, again] = useState(0);
+  const [done, setDone] = useState(null);             // the list whose songs were all tried
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -125,10 +126,11 @@ function useListTags(client, songs) {
         heads.set(headKey(song), tags);
         if (live) again((n) => n + 1);
       }
+      if (live) setDone(songs);
     })();
     return () => { live = false; };
   }, [client, songs]);
-  return (song) => heads.get(headKey(song));
+  return { tagsOf: (song) => heads.get(headKey(song)), ready: done === songs };
 }
 
 const BARS = 32;
@@ -191,7 +193,7 @@ function usePlayer() {
 
 // The player's own element, taken into the page while the song is on screen (lib/player.js).
 function SongView({ api, client, path, name, url, player, bytes, inPane, onChanged }) {
-  const songs = useSongs(api, client, path);
+  const folder = useSongs(api, client, path);
   const state = usePlayer();
   const audio = useRef(music.element());
   const slot = useRef(null);
@@ -200,7 +202,9 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
   const held = edited?.path === path ? edited.bytes : bytes;
   const cover = useCover(held);
   const info = songInfo(name, held);
-  const tagsOf = useListTags(client, songs);
+  const { tagsOf, ready } = useListTags(client, folder);
+  // By track number once every song's tags are in, so that the list moves once.
+  const songs = useMemo(() => (ready ? byTrack(folder, tagsOf) : folder), [folder, ready]);
   const [editingPath, setEditing] = useState(null);     // the song whose info is being edited (F38)
   const editing = editingPath === path;
   useLayoutEffect(() => music.attach(slot.current), []);
@@ -251,7 +255,7 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
           h('button', { type: 'button', 'aria-current': on ? 'true' : undefined, onClick: () => void play(song),
             style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 36, padding: '6px 10px', border: 0, borderRadius: 6, cursor: 'pointer', textAlign: 'start', font: 'inherit', color: 'inherit',
               background: on ? 'color-mix(in srgb, var(--color-primary) 14%, transparent)' : 'transparent', fontWeight: on ? 600 : 400 } },
-            h(FileIcon, { name: song.name, size: 'sm' }),
+            trackNumber(tagsOf(song)) ? h('span', { 'data-testid': 'drive-track', style: { width: 20, flex: '0 0 20px', textAlign: 'end', color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, trackNumber(tagsOf(song))) : h(FileIcon, { name: song.name, size: 'sm' }),
             h('span', { title: song.name, style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label(song))));
       })) : null);
 }

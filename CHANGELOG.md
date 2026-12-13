@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.78.0
+
+- The player’s list shows track numbers and follows them (album by album); playing goes on in that order.
+
 ## 0.77.0
 
 - The player shows what a song’s tags say (title, artist, album) instead of the file’s name, in the list of songs and on the lock screen too. A file without tags keeps its name.
