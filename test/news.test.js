@@ -227,3 +227,30 @@ describe('the client', () => {
     await expect(client.removeTag('Lyon')).rejects.toEqual(new NewsError(409, 'last tag'));
   });
 });
+
+describe('the address', () => {
+  const article = { ...story(), site: 'https://a.test/', whole: true, blocks: [{ type: 'p', runs: [{ t: 'Text' }] }] };
+  it('takes a step for an open article, and Escape goes back over it', async () => {
+    const { api } = fake({ 'GET /news': [200, news], 'GET /article': [200, article] });
+    api.ui.openPage = vi.fn(async () => true);
+    api.ui.goBack = vi.fn(async () => true);
+    await show(api);
+    await act(async () => { holder.querySelector('[data-testid=story] button[type=button]').click(); });
+    expect(api.ui.openPage).toHaveBeenLastCalledWith('news', expect.stringMatching(/^read\/[\w-]+$/), undefined);
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(api.ui.goBack).toHaveBeenCalledTimes(1);
+    expect(holder.textContent).toContain('pane.nothing');
+  });
+  it('shows what the address names, and follows it when Back changes it', async () => {
+    const { api, calls } = fake({ 'GET /news': [200, news], 'GET /article': [200, article] });
+    setApi(api);
+    holder = document.createElement('div');
+    document.body.append(holder);
+    root = createRoot(holder);
+    await act(async () => { root.render(h(NewsPage, { path: 'tag/Lyon' })); });
+    expect(holder.querySelector('[data-testid=title]').textContent).toBe('Lyon');
+    expect(calls.some(([, url]) => url.includes('tag=Lyon'))).toBe(true);
+    await act(async () => { root.render(h(NewsPage, { path: '' })); });
+    expect(holder.querySelector('[data-testid=title]').textContent).toBe('tags.all');
+  });
+});

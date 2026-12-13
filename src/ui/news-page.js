@@ -6,6 +6,7 @@ import { newsClient } from '../lib/news.js';
 import { actionOf } from '../lib/keys.js';
 import { showCount } from '../lib/badge.js';
 import { marked, order, step } from '../lib/read.js';
+import { parseRoute, routePath } from '../lib/route.js';
 import { reveal } from './scroll.js';
 import { Help } from './shortcuts.js';
 import { Notice } from './common.js';
@@ -21,9 +22,16 @@ export function NewsPage({ active = true, path = '' }) {
   const holder = useRef(null);
   if (!holder.current) holder.current = newsClient(api);
   const client = holder.current;
-  const [view, setView] = useState('news');
-  const [tag, setTag] = useState(null);
-  const [selected, setSelected] = useState(null);      // the article read beside the list
+  // Where the page stands is in the address; shown at once, then the address follows.
+  const [at, setAt] = useState(path);
+  useEffect(() => { setAt(path); }, [path]);
+  const { view, tag, selected } = parseRoute(at);       // selected: the article read beside the list
+  const opened = useRef(false);                        // the article was opened from here: Back closes it
+  const go = useCallback((next, replace = false) => {
+    const to = routePath(next);
+    setAt(to);
+    void api.ui.openPage?.('news', to, replace ? { replace: true } : undefined);
+  }, [api]);
   const single = useNarrow('(max-width: 1000px)');      // not room for the list and an article
   const [data, setData] = useState(null);
   const [sources, setSources] = useState(null);
@@ -106,10 +114,10 @@ export function NewsPage({ active = true, path = '' }) {
   const added = (said) => ({ failed: said.result !== 'added' && said.result !== 'ignored', text: t(`result.${said.result}`, { share: said.share ?? 0 }) });
 
   const addTag = (name) => act(() => client.addTag(name), (said) => {
-    if (said.state !== 'refused') { setTag(said.name); setView('news'); }
+    if (said.state !== 'refused') go({ tag: said.name });
     return { failed: said.state === 'refused', text: t(`tags.${said.state}`, { name: said.name }) };
   });
-  const removeTag = (name) => { if (tag === name) setTag(null); return act(() => client.removeTag(name), t('tags.removed', { name }), (s) => ({ ...s, themes: s.themes.filter((x) => x !== name) })); };
+  const removeTag = (name) => { if (tag === name) go({ view }, true); return act(() => client.removeTag(name), t('tags.removed', { name }), (s) => ({ ...s, themes: s.themes.filter((x) => x !== name) })); };
   const addSource = async (url, theme, selector) => {
     setAdding(true);
     const adds = act(() => client.addSource(url, theme, selector), added);
@@ -130,8 +138,18 @@ export function NewsPage({ active = true, path = '' }) {
     setData((d) => marked(d, url, read));
     void client.mark([url], read).catch(() => setNotice({ failed: true, text: t('app.failed') }));
   };
+  // Opening an article adds one step to the history; reading on from it replaces that step, and
+  // closing it goes back over it.
+  const close = () => {
+    if (!selected) return;
+    if (opened.current && api.ui.goBack) { opened.current = false; setAt(routePath({ view, tag })); void api.ui.goBack(); } else go({ view, tag }, true);
+  };
   const openArticle = (url) => {
-    setSelected(url);
+    if (!url) { close(); return; }
+    if (url !== selected) {
+      if (!selected) opened.current = true;
+      go({ view, tag, selected: url }, Boolean(selected));
+    }
     if (url && order(data).read.has(url) === false) mark(url, true);
   };
   const markAll = () => act(async () => { const said = await client.markAll(tag); since.current = null; return said; }, (said) => ({ text: t('read.all', { count: said.count }) }));
@@ -144,15 +162,15 @@ export function NewsPage({ active = true, path = '' }) {
     if (!what) return;
     if (help) { if (what === 'close' || what === 'help') { event.preventDefault(); setHelp(false); } return; }
     const { urls, read } = order(data);
-    const go = (url) => {
+    const move = (url) => {
       openArticle(url);
       requestAnimationFrame(() => reveal(root.current?.querySelector('[data-selected=true]'), url === urls[0]));
     };
     if (what === 'help') setHelp(true);
     else if (view !== 'news') return;
-    else if (what === 'next' || what === 'previous') { if (urls.length) go(step(urls, selected, what === 'next' ? 1 : -1)); }
-    else if (what === 'open') { if (!selected && urls.length) go(urls[0]); }
-    else if (what === 'close') setSelected(null);
+    else if (what === 'next' || what === 'previous') { if (urls.length) move(step(urls, selected, what === 'next' ? 1 : -1)); }
+    else if (what === 'open') { if (!selected && urls.length) move(urls[0]); }
+    else if (what === 'close') close();
     else if (what === 'scroll') {
       const box = root.current?.querySelector('[data-testid=article]')?.parentElement;
       box?.scrollBy?.({ top: (event.shiftKey ? -0.8 : 0.8) * box.clientHeight, behavior: 'smooth' });
@@ -171,13 +189,13 @@ export function NewsPage({ active = true, path = '' }) {
   }, [active]);
   useEffect(() => { if (active) { window.focus?.(); root.current?.focus?.({ preventScroll: true }); } }, [active, Boolean(data)]);
 
-  const show = (next, value) => { setNotice(null); setSelected(null); setView(next); if (next === 'news') setTag(value); };
+  const show = (next, value) => { setNotice(null); opened.current = false; go(next === 'news' ? { tag: value } : { view: next }); };
   if (failed) return h(Page, null, h(EmptyState, { icon: 'rss', title: t(failed) }));
   const actions = view === 'news' ? [
     h(ToolbarButton, { key: 'read', icon: showRead ? 'eye' : 'eye-off', label: t(showRead ? 'read.onlyUnread' : 'read.showAll'), compact: true, active: showRead, onClick: () => setShowRead(!showRead) }),
     h(ToolbarButton, { key: 'all', icon: 'checks', label: t('read.markAll'), compact: true, onClick: () => void markAll() }),
   ] : null;
-  const pane = view === 'news' ? h(ArticlePane, { api, client, url: selected, language: data?.language?.to ?? null, locale, single, onClose: () => setSelected(null), read: selected ? order(data).read.has(selected) : false, onToggle: (r) => mark(selected, r) }) : null;
+  const pane = view === 'news' ? h(ArticlePane, { api, client, url: selected, language: data?.language?.to ?? null, locale, single, onClose: close, read: selected ? order(data).read.has(selected) : false, onToggle: (r) => mark(selected, r) }) : null;
   return h('div', { ref: root, tabIndex: -1, style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, outline: 'none' } },
     help ? h(Help, { api, onClose: () => setHelp(false) }) : null,
     h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: data?.total, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onAddTag: addTag },

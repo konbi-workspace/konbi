@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.14.0
+
+- Every view has its address (a category, the sources, the open article): the browser's Back closes the article, then returns to the list before.
+
 ## 2.13.0
 - Each category has its own coloured icon in the menu (by its name, else a folder).
 
