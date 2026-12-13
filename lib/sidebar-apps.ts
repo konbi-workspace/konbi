@@ -138,6 +138,7 @@ export function sanitizeDefaultSidebarApps(raw: unknown): AdminSidebarApp[] {
       ...(iconUrl ? { iconUrl } : {}),
       openMode,
       showOnMobile: app.showOnMobile === true,
+      ...(app.homeOnly === true ? { homeOnly: true } : {}),
       ...(allow.length > 0 ? { allow } : {}),
     });
     if (out.length >= MAX_DEFAULT_SIDEBAR_APPS) break;

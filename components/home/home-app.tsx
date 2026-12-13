@@ -1,6 +1,8 @@
 "use client";
 
 // konbi: the Home page: every app.
+const TILE = "flex flex-col items-center gap-1.5 rounded-xl p-2 hover:bg-muted min-w-0";
+const TILE_ICON = "flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
@@ -12,6 +14,8 @@ import { useEmailStore } from "@/stores/email-store";
 import { Link } from "@/i18n/navigation";
 import { useIsMobile } from "@/hooks/use-media-query";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useManagedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
+import { Globe, iconForName } from "@/components/icons";
 import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/auth-store";
 import { useHomeApps } from "./use-home-apps";
 
@@ -36,6 +40,8 @@ export function HomeApp() {
   const signedIn = useSignedIn();
   useDocumentTitle(t("title"));
   const apps = useHomeApps();
+  // The operator's apps kept off the bar (Grist) are opened from here.
+  const own = useManagedSidebarApps().filter((app) => app.homeOnly);
   // The rail's account, storage and sign out, as on every other page.
   const logout = useAuthStore((s) => s.logout);
   const { quota, isPushConnected } = useEmailStore();
@@ -58,12 +64,29 @@ export function HomeApp() {
           <div className="mx-auto w-full max-w-5xl px-4 py-5">
             <h1 className="text-xl font-semibold mb-4">{t("title")}</h1>
             <nav aria-label={t("apps")} className="grid grid-cols-4 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
-              {apps.map((app) => (
-                <Link key={app.id} href={app.href as never} data-home-app={app.id} className="flex flex-col items-center gap-1.5 rounded-xl p-2 hover:bg-muted min-w-0">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><app.icon className="w-6 h-6" /></span>
-                  <span className="text-xs font-medium truncate max-w-full">{app.title}</span>
-                </Link>
-              ))}
+              {apps.map((app) => {
+                const tile = (
+                  <Link key={app.id} href={app.href as never} data-home-app={app.id} className={TILE}>
+                    <span className={TILE_ICON}><app.icon className="w-6 h-6" /></span>
+                    <span className="text-xs font-medium truncate max-w-full">{app.title}</span>
+                  </Link>
+                );
+                if (app.id !== "settings") return tile;
+                // Settings stays last.
+                return [
+                  ...own.map((o) => {
+                    const Icon = iconForName(o.icon) ?? Globe;
+                    return (
+                      <button key={o.id} type="button" data-home-app={o.id} className={TILE}
+                        onClick={() => (o.openMode === "tab" ? window.open(o.url, "_blank", "noopener,noreferrer") : handleInlineApp(o.id, o.url, o.name))}>
+                        <span className={TILE_ICON}><Icon className="w-6 h-6" /></span>
+                        <span className="text-xs font-medium truncate max-w-full">{o.name}</span>
+                      </button>
+                    );
+                  }),
+                  tile,
+                ];
+              })}
             </nav>
           </div>
         </AppMain>

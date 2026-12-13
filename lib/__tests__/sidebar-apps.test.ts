@@ -254,3 +254,11 @@ describe('sidebar app frame rights', () => {
     expect(managedAppOriginsWith(undefined, 'camera')).toEqual([]);
   });
 });
+
+describe('konbi: apps kept on the Home page', () => {
+  it('keeps homeOnly only when it is true', () => {
+    const app = { name: 'Grist', url: 'https://grist.example.com', icon: 'Table', openMode: 'inline' };
+    expect(sanitizeDefaultSidebarApps([{ ...app, homeOnly: true }])[0].homeOnly).toBe(true);
+    expect(sanitizeDefaultSidebarApps([{ ...app, homeOnly: 'yes' }])[0]).not.toHaveProperty('homeOnly');
+  });
+});

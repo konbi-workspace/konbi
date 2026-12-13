@@ -151,7 +151,8 @@ export function MvTopBar({
   const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled("filesEnabled"));
   // The same gate the navigation rail puts on its "add app" button.
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled("sidebarAppsEnabled"));
-  const sidebarApps = useResolvedSidebarApps();
+  // konbi: an app may be on Home only.
+  const sidebarApps = useResolvedSidebarApps().filter((app) => !app.homeOnly);
   const pluginPages = usePluginPages();
   const isStalwartAdmin = useStalwartAdmin();
   const hasUpdate = useUpdateStore(selectHasUpdate);

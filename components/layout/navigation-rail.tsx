@@ -328,7 +328,8 @@ export function NavigationRail({
   const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu' && shownHere(pageKey(p)));
   // A phone's bar has no bottom of its own: everything scrolls together there.
   const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu' && shownHere(pageKey(p)));
-  const visibleSidebarApps = resolvedSidebarApps;
+  // konbi: an app may be on Home only.
+  const visibleSidebarApps = resolvedSidebarApps.filter((app) => !app.homeOnly);
   // Every signed-in account's inbox, as the favicon and the tab title count
   // it (mail-6), unless Notifications says to count the open one only.
   const inboxUnread = useAllInboxesUnread();

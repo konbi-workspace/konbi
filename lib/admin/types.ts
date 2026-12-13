@@ -197,6 +197,8 @@ export interface AdminSidebarApp {
   /** Open in a new browser tab, or embedded in an iframe. */
   openMode: 'tab' | 'inline';
   showOnMobile: boolean;
+  /** konbi: listed on the Home page only, not in the rail or the top bar. */
+  homeOnly?: boolean;
   /**
    * Browser features an inline app of the policy may use in its frame
    * (lib/sidebar-apps.ts, SIDEBAR_APP_FEATURES). Never honoured for a user's
