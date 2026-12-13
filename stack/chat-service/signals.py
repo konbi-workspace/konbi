@@ -14,7 +14,7 @@ APART = 25                                    # the relay takes one signal every
 QUIET = ("reactionReceived", "followedThreadActivity")
 LIST = "/api/connect/chatto.api.v1.NotificationService/ListNotificationOccurrences"
 MESSAGE = "/api/connect/chatto.api.v1.MessageService/GetMessage"
-TEXT = 140
+TEXT = 500                                   # of a message: a phone shows it all when pulled open
 
 class Watch:
     """What one person has been told about. A notification counts when it is still unread a

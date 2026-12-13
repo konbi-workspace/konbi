@@ -47,7 +47,7 @@ class Saying(unittest.TestCase):
 
     def test_a_mention_in_a_thread_names_the_room_and_is_cut(self):
         said = signals.describe(self.listed("directMentionReceived", threadRootEventId="T1"), lambda *a: "x" * 500)
-        self.assertEqual((said["title"], said["path"], len(said["body"])), ("Ada · #général", "r/R1/t/T1/m/E1", 140))
+        self.assertEqual((said["title"], said["path"], len(said["body"])), ("Ada · #général", "r/R1/t/T1/m/E1", signals.TEXT))
 
     def test_nothing_unread(self):
         self.assertEqual(signals.describe([note("1", unread=False)], None), {})
