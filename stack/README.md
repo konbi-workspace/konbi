@@ -383,6 +383,8 @@ A share follows the folder itself: if it is moved, renamed or deleted, or anothe
 
 **Tags…** in Drive puts coloured labels on files and folders, one's own or a group's, and **Tags** in its menu lists what carries each (wiki pages **Tags** and Decisions 236 and 241, Drive SPEC F42). A tag gives no access: each person is shown only items at a path of their own Drive which they may list. `sftpgo-hooks/tags.py` keeps them in `tags.db` in the state volume (saved by the nightly export with SQLite's online backup) and follows a renamed or moved file by its inode; Drive also reports its own moves, and an hourly pass marks what is gone and forgets it after 30 days. Network folders carry no tags. Checks: `tests/test_tags.py`.
 
+The **Tags** app (`bulwark-tags`) shows these tags in a panel beside every app of the webmail, with their files and mails. It has its own key (`tags/service`), which lists tags and their items and makes one, nothing more.
+
 ## Drive's search
 
 Drive searches a whole Drive by name through konbi's service (`GET /drive/search`,

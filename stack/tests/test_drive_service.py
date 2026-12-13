@@ -69,7 +69,7 @@ class Service(unittest.TestCase):
 class Provisioning(unittest.TestCase):
     def test_the_keys_handed_out(self):
         with mock.patch.dict(os.environ, {"IMMICH_URL": "http://immich-server:2283"}):
-            self.assertEqual(set(provision.backends()), {"drive/sftpgo", "drive/projects", "photos/immich", "account/service", "admin/service"})
+            self.assertEqual(set(provision.backends()), {"drive/sftpgo", "drive/projects", "tags/service", "photos/immich", "account/service", "admin/service"})
 
 if __name__ == "__main__":
     unittest.main()

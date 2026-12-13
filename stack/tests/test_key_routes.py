@@ -21,6 +21,12 @@ class KeyRoutes(unittest.TestCase):
             with self.subTest(call=call):
                 self.assertFalse(key_routes.allowed("drive-projects", *call.split()))
 
+    def test_the_tags_panel_gets_tags_and_nothing_else(self):
+        for call in ("GET /drive/tags", "POST /drive/tags", "GET /drive/tags/items"):
+            self.assertTrue(key_routes.allowed("tags", *call.split()), call)
+        for call in DRIVE + ["POST /drive/tags/apply", "DELETE /drive/tags/0123456789ab", "GET /drive/usage"]:
+            self.assertFalse(key_routes.allowed("tags", *call.split()), call)
+
     def test_only_drives_key_opens_anything(self):
         for purpose in ("", "tasks", "ai", "projects", "unknown"):
             for call in DRIVE:

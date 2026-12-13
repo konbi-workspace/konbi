@@ -29,6 +29,7 @@ import key_routes
 
 ORIGIN = "http://sftpgo-hooks:8004"
 PURPOSE = "drive-projects"          # the plugin's credential is drive/projects (bulwark-sftpgo)
+TAGS_PURPOSE = "tags"              # the Tags panel's, tags/service (bulwark-tags): tags only
 # The name dates from this service's first use; keys already handed out are in it.
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "caldav-keys.json")
 NO_PROJECTS = {"/project-folders": [], "/project-folder": {}}
@@ -42,10 +43,10 @@ def _save(d):
     with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: json.dump(d, f)
     os.replace(tmp, KEYS)
 
-def issue(uid, info):
-    """provision.py: a fresh key for uid; their older one stops working."""
+def issue(uid, info, purpose=PURPOSE):
+    """provision.py: a fresh key for uid; their older one of the same purpose stops working."""
     key = secrets.token_urlsafe(32)
-    tag = f"{uid}|{PURPOSE}"
+    tag = f"{uid}|{purpose}"
     with _lock:
         d = {k: v for k, v in _load().items() if v != tag}
         d[key] = tag; _save(d)

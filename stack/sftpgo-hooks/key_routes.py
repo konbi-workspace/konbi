@@ -19,6 +19,8 @@ ROUTES = {
                        ("GET POST", "/drive/mounts"), ("DELETE", r"/drive/mounts/[A-Za-z0-9._-]+"),
                        ("GET", "/drive/sync"), ("GET", "/drive/sync/paths"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/look"), ("POST", "/drive/sync/offers"), ("POST", "/drive/sync/folders"),
                        ("DELETE", r"/drive/sync/devices/[A-Z0-9-]+"), ("DELETE", r"/drive/sync/folders/[A-Za-z0-9._-]+")],
+    # The Tags panel, bulwark-tags ("tags/service"): Drive's tags, listed, their items, a new one.
+    "tags": [("GET POST", "/drive/tags"), ("GET", "/drive/tags/items")],
 }
 
 def allowed(purpose, method, path):

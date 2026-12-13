@@ -7,6 +7,7 @@ the signature and age, that the person may use the app (LLDAP), and answers
 {secret, origin, username} with a key for that person only:
   drive/sftpgo    a user-scope SFTPGo API key (connect.issue_key)
   drive/projects  a key of konbi's service for Drive on port 8004 (drive_service.py)
+  tags/service    another key of that service, for the Tags panel: tags only
   photos/immich   an Immich key with the Photos plugin's permissions (immich_connect)
   account/service a key of the same service for one's own password (the Password page)
   admin/service   a key of the Admin service on port 8005 (admin_service.py), for members of lldap_admin only
@@ -31,6 +32,7 @@ def backends():
         out["photos/immich"] = (im.issue, photos, im.public)
     import drive_service as ds
     out["drive/projects"] = (ds.issue, lambda info: bool(info[1]), ds.ORIGIN)   # Drive: shared folders
+    out["tags/service"] = (lambda uid, info: ds.issue(uid, info, ds.TAGS_PURPOSE), lambda info: bool(info[1]), ds.ORIGIN)   # the Tags panel
     import admin_keys
     from hooks import is_admin_dn
     out["account/service"] = (admin_keys.issue_account, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Password page: anyone with an account
