@@ -11,7 +11,6 @@ import { saveEdited } from '../lib/edited.js';
 import { PhotoEditor } from '../../shared/photo-editor/src/editor.js';
 import { photoText } from '../../shared/photo-editor/src/locales.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
-import { memosMark } from './memos-mark.js';
 
 // The theme's own colours (the Aurora/Neon skins included), not fixed greys; the icons are the
 // kit's (Tabler), like the rest of the app.
@@ -124,7 +123,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
 
   const memoTool = () => {
     const state = actions.memoState?.([asset.id]);
-    const face = state === 'busy' ? h(Spinner, { size: 'sm' }) : state === 'done' ? icon('check', 'var(--color-success)') : memosMark();
+    const face = state === 'busy' ? h(Spinner, { size: 'sm' }) : state === 'done' ? icon('check', 'var(--color-success)') : icon('edit');
     return tool(t(state === 'busy' ? 'memo.publishing' : state === 'done' ? 'memo.done' : 'memo.publish'), face, () => actions.memo([asset.id]), { 'data-testid': 'viewer-memo', disabled: !!state });
   };
 

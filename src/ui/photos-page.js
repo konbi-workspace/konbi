@@ -21,7 +21,6 @@ import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { hasMemos, publishPhotos } from '../lib/memo.js';
-import { memosMark } from './memos-mark.js';
 import { AppsView } from './apps-view.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
@@ -347,7 +346,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
           actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', busy: memoState(ids) === 'busy', icon: memoState(ids) === 'done' ? 'check' : undefined, disabled: memoState(ids) === 'done', onClick: () => void memo(ids), 'data-testid': 'sel-memo' },
-            memoState(ids) ? null : memosMark(), t(memoState(ids) === 'busy' ? 'memo.publishing' : memoState(ids) === 'done' ? 'memo.done' : 'memo.publish')) : null,
+            memoState(ids) ? null : h(Icon, { name: 'edit', size: 'sm' }), t(memoState(ids) === 'busy' ? 'memo.publishing' : memoState(ids) === 'done' ? 'memo.done' : 'memo.publish')) : null,
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
           h(Button, { key: 'del', size: 'sm', variant: 'destructive', onClick: () => void bulk(() => immich.remove(ids), 'sel.deleted'), 'data-testid': 'sel-delete' }, t('sel.delete')),
         ]) : null;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.1
+
+- Publish to Memos shows konbi's Memos icon, not Memos' own logo.
+
 ## 1.17.0
 
 - The menu lists the tags under Favorites, to fold; a tag shows its photos.
