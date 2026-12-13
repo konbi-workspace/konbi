@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { songLine } from '../src/ui/song-bar.js';
 import { peekTags, writeTags } from '../src/lib/id3.js';
 import { byTrack, headTags, songInfo } from '../src/lib/song-info.js';
 import { songTitle } from '../src/lib/player.js';
@@ -25,5 +26,13 @@ describe('the list’s order', () => {
   it('is by album then track number, the others after', () => {
     const tags = { c: { track: '1/12', album: 'B' }, a: { track: '10', album: 'A' }, b: { track: '2', album: 'A' } };
     expect(byTrack(['x', 'c', 'a', 'b', 'y'], (s) => tags[s])).toEqual(['b', 'a', 'c', 'x', 'y']);
+  });
+});
+
+describe('the top bar’s line', () => {
+  it('has the title, artist, album and year', () => {
+    const tagged = writeTags(new Uint8Array(100), { title: 'T', artist: 'A', album: 'B', year: '1938' });
+    expect(songLine('x.mp3', tagged)).toBe('T · A · B · 1938');
+    expect(songLine('x.mp3', new Uint8Array(10))).toBe('x');
   });
 });

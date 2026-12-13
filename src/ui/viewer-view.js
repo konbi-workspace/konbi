@@ -4,6 +4,7 @@
 // any other file shows its details (file-info.js). Nothing goes through SFTPGo's own web
 // pages.
 
+import { SongTicker } from './song-bar.js';
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { DOWNLOAD_LIMIT } from '../lib/client.js';
@@ -130,6 +131,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     : null;
   // While the next song is on its way, the player stays, with the one before.
   const playing = kind === 'audio' ? (song?.path === path ? song : peekSong(imageKey({ path, size, modified: entry?.modified })) ?? song) : null;
+  const ticker = playing && !unplayable ? h(SongTicker, { path: playing.path, name: baseName(playing.path), bytes: playing.bytes }) : null;
   let body;
   if (none) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: none, actions });
   else if (playing && !unplayable && state.status !== 'error') body = h(MediaView, { key: 'song', api, client, path: playing.path, kind, url: playing.url, name: baseName(playing.path), bytes: playing.bytes, inPane: !!head, onFail: () => setUnplayable(true), onChanged });
@@ -145,13 +147,13 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
 
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 } },
     head
-      ? h('div', { style: { flex: 'none' } }, head(status, saveButton))
+      ? h('div', { style: { flex: 'none' } }, head(status, saveButton, ticker))
       : h(Toolbar, null,
         lead,
         h(ToolbarButton, { icon: 'arrow-left', label: t('editor.close'), compact: true, onClick: () => void close() }),
-        h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),
+        ticker ?? h('div', { style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, name)),
         status ? h(Text, { tone: 'muted', size: 'sm' }, status) : null,
-        h(ToolbarSpacer, null),
+        ticker ? null : h(ToolbarSpacer, null),
         saveButton,
         extra),
     controls ? h(Toolbar, null, h(ToolbarSpacer, null), controls) : null,

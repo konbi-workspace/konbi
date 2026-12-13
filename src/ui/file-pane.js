@@ -23,9 +23,9 @@ export function FilePane({ api, client, connection, file, action, config, action
   const waits = fetches && file.size > PANE_AUTO_LIMIT && asked !== file.path;
   const full = () => void openRoute(api, (action === 'view' ? viewPath : editPath)(file.path));
   /** The pane's bar; the viewer or editor adds its state and buttons. */
-  const head = (state = '', buttons = null) => h(Toolbar, null,
+  const head = (state = '', buttons = null, title = null) => h(Toolbar, null,
     // The name gives way first: the buttons stay within reach in a narrow pane.
-    h('div', { 'data-testid': 'pane-name', title: file.name, style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, file.name)),
+    title ?? h('div', { 'data-testid': 'pane-name', title: file.name, style: { flex: '0 1 auto', minWidth: 40, overflow: 'hidden', whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium', truncate: true }, file.name)),
     state ? h('span', { 'data-testid': 'pane-state', style: { flex: 'none', whiteSpace: 'nowrap' } }, h(Text, { tone: 'muted', size: 'sm' }, state)) : null,
     h(ToolbarSpacer, null),
     buttons,

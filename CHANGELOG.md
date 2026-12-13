@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.79.0
+
+- Previous, next and stop buttons beside the player; stop replaces Close.
+- The song’s title, artist, album and year scroll across the top bar, in place of the file’s name.
+
 ## 0.78.2
 
 - Track numbers on two digits.

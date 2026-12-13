@@ -18,6 +18,7 @@ import { openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { sortList } from '../lib/sort.js';
 import { useSort } from './use-sort.js';
 import { canEditTags, TagEditor } from './tag-editor.js';
+import { PlayerButton } from './song-bar.js';
 
 // Arrow keys go through the files; the one that comes up is not started (a click, Enter or a
 // chosen song starts it). The last arrow key's moment is kept to tell the two apart.
@@ -221,6 +222,7 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
     const tags = song.path === path ? info : tagsOf(song);
     return tags?.title && (song.path !== path || tags.title !== name.replace(/\.[^.]+$/, '')) ? [tags.title, tags.artist].filter(Boolean).join(' — ') : song.name;
   };
+  const at = songs.findIndex((s) => s.path === path);
   const route = (to) => void openRoute(api, (inPane ? pagePath : viewPath)(to));
   // The player went on by itself: the page follows, while it is the one on screen.
   useEffect(() => {
@@ -238,14 +240,14 @@ function SongView({ api, client, path, name, url, player, bytes, inPane, onChang
       cover
         ? h('img', { src: cover, alt: '', 'data-testid': 'drive-cover', style: { width: 'min(220px, 50vw)', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, boxShadow: '0 6px 24px rgba(0,0,0,.28)' } })
         : h(FileIcon, { name, size: 'lg' }),
-      h('div', { 'data-testid': 'drive-song-info', title: name, style: { overflowWrap: 'anywhere', maxWidth: 520 } },
-        h('div', { style: { fontSize: 18, fontWeight: 600 } }, info.title),
-        info.artist || info.album ? h('div', { style: { color: 'var(--color-muted-foreground)' } }, [info.artist, info.album && info.year ? `${info.album} (${info.year.slice(0, 4)})` : info.album].filter(Boolean).join(' · ')) : null),
       h(Bars),
-      h('div', { ref: slot, style: { width: '100%', display: 'flex', justifyContent: 'center' } }),
+      h('div', { style: { width: '100%', maxWidth: 660, display: 'flex', alignItems: 'center', gap: 4 } },
+        h(PlayerButton, { kind: 'previous', label: api.i18n.t('player.previous'), disabled: at < 1, onClick: () => void play(songs[at - 1]) }),
+        h('div', { ref: slot, style: { flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center' } }),
+        h(PlayerButton, { kind: 'next', label: api.i18n.t('player.next'), disabled: at < 0 || at >= songs.length - 1, onClick: () => void play(songs[at + 1]) }),
+        h(PlayerButton, { kind: 'stop', label: api.i18n.t('player.stop'), onClick: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } })),
       !editing ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' } },
         canEditTags(name) ? h(Button, { variant: 'secondary', size: 'sm', icon: 'pencil', onClick: () => setEditing(path) }, api.i18n.t('tags.edit')) : null,
-        h(Button, { variant: 'secondary', size: 'sm', icon: 'x', onClick: () => { music.close(); void openRoute(api, pagePath(parentPath(path))); } }, api.i18n.t('player.close')),
         state.offered ? h(Button, { variant: state.share ? 'primary' : 'secondary', size: 'sm', icon: state.share ? 'check' : 'mood-smile', 'aria-pressed': state.share, onClick: () => music.setShare(!state.share) }, api.i18n.t(state.share ? 'share.songOn' : 'share.song')) : null) : null),
     editing ? h(TagEditor, { key: path, api, client, path, onClose: () => setEditing(null), onSaved: (made) => { setEdited({ path, bytes: made }); music.setBytes(path, made); setEditing(null); onChanged?.(); } })
     : songs.length > 1 ? h('ul', { 'data-testid': 'drive-songs', 'aria-label': api.i18n.t('view.songs'), style: { flex: 1, minHeight: 0, overflow: 'auto', margin: 0, padding: 4, listStyle: 'none', borderTop: '1px solid var(--color-border)' } },
