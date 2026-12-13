@@ -36,3 +36,31 @@ export function slotsOn(periods: BusyPeriod[], day: Date): Slot[] {
     .filter((s) => s.from < end && s.to > start)
     .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.from.getTime() - b.from.getTime());
 }
+
+/** The hours the day strips run over: 7 to 22, wider when something of the week starts earlier or ends later. */
+export function hoursOf(periods: BusyPeriod[], days: Date[]): { from: number; to: number } {
+  let from = 7;
+  let to = 22;
+  for (const day of days) {
+    for (const slot of slotsOn(periods, day)) {
+      if (slot.allDay) continue;
+      from = Math.min(from, slot.from < day ? 0 : slot.from.getHours());
+      const end = (slot.to.getTime() - localDay(day).getTime()) / 3_600_000;
+      to = Math.max(to, Math.min(24, Math.ceil(end)));
+    }
+  }
+  return { from, to };
+}
+
+/** Where a moment of `day` falls on its strip, in percent. */
+export function onStrip(at: Date, day: Date, hours: { from: number; to: number }): number {
+  const hour = (at.getTime() - localDay(day).getTime()) / 3_600_000;
+  return Math.max(0, Math.min(100, ((hour - hours.from) / (hours.to - hours.from)) * 100));
+}
+
+/** A slot's bar on the strip of `day`: from the left, and wide, in percent. */
+export function barOf(slot: Slot, day: Date, hours: { from: number; to: number }): { left: number; width: number } {
+  if (slot.allDay) return { left: 0, width: 100 };
+  const left = onStrip(slot.from, day, hours);
+  return { left, width: onStrip(slot.to, day, hours) - left };
+}

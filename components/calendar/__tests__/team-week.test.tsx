@@ -27,5 +27,7 @@ describe("the team's week on screen", () => {
     render(<TeamWeek weekStartsOn={1} hour12={false} onAssign={() => {}} />);
     expect(await screen.findByText("Inventaire")).toBeTruthy();
     expect(screen.getByText("Camille")).toBeTruthy();
+    expect(screen.getAllByTestId("day-strip")).toHaveLength(14);                 // two people, seven days
+    expect(parseFloat(screen.getByTestId("day-bar").style.width)).toBeCloseTo(100 / 15, 3);   // one hour of fifteen
   });
 });

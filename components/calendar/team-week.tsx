@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { usePolicyStore } from "@/stores/policy-store";
-import { membersOf, slotsOn, type Member } from "@/lib/team-week";
+import { barOf, hoursOf, membersOf, onStrip, slotsOn, type Member } from "@/lib/team-week";
 import type { PrincipalAvailability } from "@/lib/jmap/types";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +56,10 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
   const title = `${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(week)} – ${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(addDays(week, 6))}`;
   const ready = data && data.week === week.getTime();
   const today = new Date();
+  // Every strip of the week has the same hours, so they can be compared.
+  const hours = useMemo(() => hoursOf(Object.values(data?.answers ?? {}).flatMap((a) => ("error" in a ? [] : a.periods)), days), [data, days]);
+  const marks = [9, 12, 15, 18].filter((h) => h > hours.from && h < hours.to);
+  const at = (h: number) => `${((h - hours.from) / (hours.to - hours.from)) * 100}%`;
 
   return (
     <div className="flex flex-col gap-3 p-3" data-testid="team-week">
@@ -67,11 +71,18 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
       </div>
       {failed ? <p className="text-sm text-destructive">{t("failed")}</p> : !ready ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-label={t("loading")} /> : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
+          <table className="w-full min-w-[64rem] table-fixed border-collapse text-sm">
             <thead>
               <tr>
                 <th className="w-40 sticky start-0 bg-background p-2 text-start font-medium">{t("person")}</th>
-                {days.map((d) => <th key={d.getTime()} className={cn("p-2 text-start font-medium capitalize border-s border-border", isSameDay(d, today) && "text-primary")}>{day(d)}</th>)}
+                {days.map((d) => (
+                  <th key={d.getTime()} className={cn("p-1 pt-2 text-start font-medium capitalize border-s border-border", isSameDay(d, today) && "text-primary")}>
+                    {day(d)}
+                    <span aria-hidden="true" className="relative block h-3.5 text-[0.625rem] font-normal leading-none text-muted-foreground" data-testid="hour-marks">
+                      {marks.map((h) => <span key={h} className="absolute bottom-0 -translate-x-1/2" style={{ insetInlineStart: at(h) }}>{h}</span>)}
+                    </span>
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -90,11 +101,22 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
                       return (
                         <td key={d.getTime()} className="group border-s border-border p-1">
                           <div className="flex flex-col gap-1 min-h-10">
+                            {/* The day from left to right: what is taken, and what is free between. */}
+                            <div dir="ltr" className="relative h-3.5 overflow-hidden rounded bg-muted/60" data-testid="day-strip">
+                              {marks.map((h) => <span key={h} aria-hidden="true" className="absolute inset-y-0 w-px bg-border" style={{ left: at(h) }} />)}
+                              {slots.map((s, i) => {
+                                const bar = barOf(s, d, hours);
+                                return <span key={i} data-testid="day-bar" title={`${s.allDay ? t("all_day") : `${hour(s.from)} – ${hour(s.to)}`} ${s.title ?? t("busy")}`}
+                                  className={cn("absolute inset-y-0 rounded-sm border-e border-background", s.allDay ? "bg-warning/60" : s.title ? "bg-primary/80" : "bg-muted-foreground/60")}
+                                  style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />;
+                              })}
+                              {isSameDay(d, today) && <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-destructive" style={{ left: `${onStrip(today, d, hours)}%` }} />}
+                            </div>
                             {slots.map((s, i) => (
-                              <div key={i} className={cn("rounded px-1.5 py-1 text-xs leading-tight", s.title ? "bg-primary/10 text-foreground" : "bg-muted text-muted-foreground")}>
-                                <span className="block text-[0.6875rem] text-muted-foreground">{s.allDay ? t("all_day") : `${hour(s.from)} – ${hour(s.to)}`}</span>
-                                <span className="block truncate" title={s.title ?? undefined}>{s.title ?? t("busy")}</span>
-                              </div>
+                              <p key={i} className="text-[0.6875rem] leading-tight" title={s.title ?? undefined}>
+                                <span className="block text-muted-foreground">{s.allDay ? t("all_day") : `${hour(s.from)} – ${hour(s.to)}`}</span>
+                                <span className={cn("block truncate", !s.title && "text-muted-foreground")}>{s.title ?? t("busy")}</span>
+                              </p>
                             ))}
                             <button
                               type="button"
