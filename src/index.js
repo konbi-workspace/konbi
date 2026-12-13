@@ -3,6 +3,7 @@
 import { getApi, setApi } from './lib/host.js';
 import { TagsPanel } from './ui/panel.js';
 import { TagsPage } from './ui/page.js';
+import { EventDetailTags, EventFormTags, PENDING } from './ui/event-tags.js';
 
 const OPEN = 'openMail';                                   // the mail open in Mail, for the panel's frame
 
@@ -15,11 +16,20 @@ export async function activate(api) {
 }
 
 export const hooks = {
+  // What was chosen in the event's form goes into its save.
+  onCalendarEventFormSave: async (patch, event) => {
+    const kept = await getApi().storage.get(PENDING);
+    if (!kept || (kept.uid && kept.uid !== event?.uid)) return undefined;
+    await getApi().storage.remove(PENDING);
+    return { ...patch, keywords: kept.set };
+  },
   onEmailOpen: (email) => getApi().storage.set(OPEN, { id: email.id, accountId: email.accountId, subject: String(email.subject || '').slice(0, 200) }),
   onEmailClose: () => getApi().storage.remove(OPEN),
 };
 
 export const slots = {
+  'calendar-event-detail': { component: EventDetailTags },
+  'calendar-event-form': { component: EventFormTags },
   'app-page': { component: TagsPage, fill: true },
   'side-panel': { component: TagsPanel, fill: true },          // beside Mail and the apps' pages
   'app-side-panel': { component: TagsPanel, fill: true },      // beside Calendar, Contacts, Files, Settings

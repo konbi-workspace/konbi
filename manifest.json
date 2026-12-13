@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "author": "konbi",
   "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
@@ -15,7 +15,8 @@
     "settings:read",
     "settings:write",
     "calendar:read",
-    "calendar:write"
+    "calendar:write",
+    "ui:calendar-action"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",

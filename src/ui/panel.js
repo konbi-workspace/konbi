@@ -57,10 +57,11 @@ function TagItems({ api, service, tag, changed }) {
 }
 
 /** The chips of what is open: pressed where it carries the tag. */
-function Chips({ testid, caption, title, tags, on, toggle }) {
+export function Chips({ testid, caption, title, tags, on, toggle }) {
   return h('section', { 'data-testid': testid, style: { padding: '8px 12px 12px', borderBottom: '1px solid var(--color-border)' } },
     h('div', { style: { fontSize: 12, color: muted } }, caption),
-    h('div', { style: { ...clip, fontWeight: 500, marginBottom: 8 } }, title),
+    title ? h('div', { style: { ...clip, fontWeight: 500 } }, title) : null,
+    h('div', { style: { height: 8 } }),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, tags.map((tag) => h('button', { key: tag.id, type: 'button', 'aria-pressed': on(tag), onClick: () => void toggle(tag),
       style: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 9px', borderRadius: 12, cursor: 'pointer', font: 'inherit', fontSize: 12.5, color: 'inherit', border: `1px solid ${on(tag) ? tag.color : 'var(--color-border)'}`, background: on(tag) ? `color-mix(in srgb, ${tag.color} 18%, transparent)` : 'transparent' } },
     mark(tag.color, on(tag) ? 'check' : 'tag'), tag.name))));

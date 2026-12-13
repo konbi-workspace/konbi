@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Tags inside an event: in its details, and in the form of a new or edited event. Needs the webmail konbi78.
+
 ## 0.3.1
 
 - A mail labelled from Mail's own menu shows under the tag of the same name; every tag is offered in that menu.
