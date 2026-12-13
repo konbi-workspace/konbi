@@ -163,13 +163,15 @@ const VIEWS = () => [['all', 'notes', tr('All memos')], ['mine', 'user', tr('Min
 // Each view's icon has its own colour, from the theme's tokens.
 const TINT = { notes: 'var(--color-primary)', user: 'var(--color-info, var(--color-primary))', users: 'var(--color-success)', checklist: 'var(--color-warning)', archive: muted, hash: 'var(--color-primary)' };
 
-export function MemosPage() {
+export function MemosPage({ path } = {}) {
   const narrow = useWidth() < NARROW;
   const memos = useMemo(() => memosApi(getApi()), []);
   const { server, services } = useServer();
   const [me, setMe] = useState(null);
   const [view, setView] = useState('all');
   const [tag, setTag] = useState('');
+  const linked = /^\/*tag\/(.+)$/.exec(path ?? '')?.[1];             // konbi: the Tags panel points here
+  useEffect(() => { if (linked) { setView('all'); setTag(linked); } }, [linked]);
   const [search, setSearch] = useState('');
   const [list, setList] = useState(null);                 // null: being read; false: not read
   const [more, setMore] = useState('');

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.22.0
+
+- Memos can be opened on a tag, as the Tags panel does.
+
 ## 0.21.0 (2026-12-13)
 
 - Memos: everything that can be done to a memo is behind its three dots. Its author also changes there who sees it (private or the team).

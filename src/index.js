@@ -52,7 +52,7 @@ export const hooks = {
 /** The app; below it, the design reference (/apps/chat/design) and the M0 test page. */
 function AppPage({ pageId, path }) {
   if (pageId === 'meetings') return h(MeetingsPage);
-  if (pageId === 'memos') return h(MemosPage);
+  if (pageId === 'memos') return h(MemosPage, { path });
   // Meetings: Chat's other tab, in the same frame as the conversations.
   if (/^\/*meetings\/?$/.test(path ?? '')) return h(MeetingsPage);
   const { page } = parsePath(path);
