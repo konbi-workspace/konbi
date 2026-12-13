@@ -931,6 +931,8 @@ export interface CalendarTask {
   privacy: 'public' | 'private' | 'secret';
   keywords: Record<string, boolean> | null;
   categories: Record<string, boolean> | null;
+  /** konbi: who a shared task is given to (lib/task-assignee.ts). */
+  participants?: Record<string, CalendarParticipant> | null;
   color: string | null;
   created: string | null;
   updated: string;

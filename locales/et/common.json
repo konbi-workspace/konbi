@@ -5019,6 +5019,11 @@
   },
   "calendar": {
     "team": {
+      "assigned_to": "Assigned to",
+      "nobody": "Nobody",
+      "unassigned": "To assign",
+      "untitled": "Untitled task",
+      "new_task": "New task for {name}, {day}",
       "title": "Team",
       "person": "Person",
       "me": "me",

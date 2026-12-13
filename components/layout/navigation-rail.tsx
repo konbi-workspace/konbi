@@ -505,7 +505,7 @@ export function NavigationRail({
                 "relative",
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
-                {face ? <IdleGlyphFace glyph={face} /> : <Icon className="w-5 h-5" />}
+                {face ? <IdleGlyphFace glyph={face} beside /> : <Icon className="w-5 h-5" />}
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
                   <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
                 ) : (
@@ -517,7 +517,7 @@ export function NavigationRail({
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
               </div>
-              {!face && <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>}
+              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>
             </Link>
           );
         }),

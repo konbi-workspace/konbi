@@ -405,6 +405,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // day view opens a small editor beside a placeholder block.
   const [quickDraft, setQuickDraft] = useState<QuickCreateDraft | null>(null);
   const [defaultModalTitle, setDefaultModalTitle] = useState<string | undefined>();
+  const [taskDefaults, setTaskDefaults] = useState<{ due?: string; assignee?: { name: string; email: string } } | undefined>();
   const [defaultModalGuests, setDefaultModalGuests] = useState<{ name: string; email: string }[] | undefined>();
   const [modalStartsInEdit, setModalStartsInEdit] = useState(false);
   // Duplicate opens the editor on an unsaved copy of this event (pim-p2-17).
@@ -911,6 +912,16 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
   const openCreateTaskModal = useCallback(() => whenEditorsDiscarded(() => {
     closeEventPanelForTask();
+    setTaskDefaults(undefined);
+    setEditTask(null);
+    setNewTaskParent(null);
+    setShowTaskModal(true);
+  }), [closeEventPanelForTask, whenEditorsDiscarded]);
+
+  // konbi: a new task for someone, from the team's week.
+  const openTeamTask = useCallback((prefill: { due: string; assignee?: { name: string; email: string } }) => whenEditorsDiscarded(() => {
+    closeEventPanelForTask();
+    setTaskDefaults(prefill);
     setEditTask(null);
     setNewTaskParent(null);
     setShowTaskModal(true);
@@ -2872,6 +2883,11 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               <TeamWeek
                 weekStartsOn={weekStartsOn}
                 hour12={timeFormat === "12h"}
+                onNewTask={(due, person) => {
+                  setPageSegment(null);
+                  openTeamTask({ due: format(due, "yyyy-MM-dd"), assignee: person ? { name: person.name, email: person.email } : undefined });
+                }}
+                onOpenTask={(task) => { setPageSegment(null); openEditTaskModal(task); }}
                 onAssign={(start, person) => { setPageSegment(null); openCreateModal(start, undefined, false, person ? [{ name: person.name, email: person.email }] : undefined); }}
               />
             ) : undefined}
@@ -2953,6 +2969,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               <TaskModal
                 key={editTask?.id ?? (newTaskParent ? `new-subtask:${newTaskParent.id}` : 'new-task')}
                 task={editTask}
+                defaults={editTask ? undefined : taskDefaults}
                 parentTask={newTaskParent}
                 onAddSubtask={openCreateSubtaskModal}
                 calendars={displayCalendars}
@@ -3156,6 +3173,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
           <TaskModal
             key={editTask?.id ?? (newTaskParent ? `new-subtask:${newTaskParent.id}` : 'new-task')}
             task={editTask}
+            defaults={editTask ? undefined : taskDefaults}
             parentTask={newTaskParent}
             onAddSubtask={openCreateSubtaskModal}
             calendars={displayCalendars}

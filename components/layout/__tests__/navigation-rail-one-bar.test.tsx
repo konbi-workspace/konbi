@@ -60,7 +60,7 @@ describe('one bar', () => {
     act(() => pages.setPluginPages('weather', 'Weather', [{ id: 'weather', title: 'Weather', calendar: true }]));
     act(() => setIdleGlyph('weather', { icon: 'sun', text: '12°', title: 'Paris', page: 'weather' }));
     expect(container.querySelectorAll('[data-idle-glyph]')).toHaveLength(1);
-    expect(container.querySelector('a[href*="calendar"]')?.textContent).toBe('12°');
+    expect(container.querySelector('a[href*="calendar"]')?.textContent).toMatch(/^12°.+/);      // and its name under it
     expect(container.querySelector('[data-rail-home] [data-idle-glyph]')).toBeNull();
     act(() => setIdleGlyph('weather', null));
   });

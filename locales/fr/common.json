@@ -5020,6 +5020,11 @@
   },
   "calendar": {
     "team": {
+      "assigned_to": "Attribuée à",
+      "nobody": "Personne",
+      "unassigned": "À attribuer",
+      "untitled": "Tâche sans titre",
+      "new_task": "Nouvelle tâche pour {name}, {day}",
       "title": "Équipe",
       "person": "Personne",
       "me": "moi",

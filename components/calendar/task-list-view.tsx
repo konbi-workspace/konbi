@@ -4,7 +4,8 @@ import { useMemo, useCallback, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseISO, isBefore } from "date-fns";
 import { displayNow, isDisplayToday, isDisplayTomorrow } from "@/lib/timezone";
-import { Check, Flag, CalendarDays, ListTodo, Plus, X } from "@/components/icons";
+import { Check, Flag, CalendarDays, ListTodo, Plus, X, User } from "@/components/icons";
+import { assigneeOf } from "@/lib/task-assignee";
 import { cn } from "@/lib/utils";
 import type { CalendarTask, Calendar } from "@/lib/jmap/types";
 import type { TaskViewFilter } from "@/stores/task-store";
@@ -362,6 +363,12 @@ export function TaskListView({
                     <span className={cn("text-xs flex items-center gap-1", dueDateInfo.className)}>
                       <CalendarDays className="h-3 w-3" />
                       {dueDateInfo.label}
+                    </span>
+                  )}
+                  {assigneeOf(task) && (
+                    <span className="text-xs text-muted-foreground flex items-center gap-1" data-testid="task-assignee">
+                      <User className="h-3 w-3" />
+                      {assigneeOf(task)!.name}
                     </span>
                   )}
                   {cal && (

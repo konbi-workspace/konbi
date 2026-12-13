@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TimeField } from "@/components/ui/time-field";
 import { IconButton } from "@/components/ui/icon-button";
-import { X, Trash2, CalendarDays, Bell, Flag, Repeat, Pencil, Subtask } from "@/components/icons";
+import { X, Trash2, CalendarDays, Bell, Flag, Repeat, Pencil, Subtask, Users } from "@/components/icons";
 import { findParentTask, subtaskRelatedTo } from "@/lib/task-subtasks";
 import { format, parseISO } from "date-fns";
 import { RecurrenceEditor, buildRecurrenceSummary, isSimpleRecurrenceRule } from "./recurrence-editor";
@@ -20,6 +20,8 @@ import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { taskToView } from "@/lib/plugin-projection";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
+import { assigneeOf, withAssignee, type Assignee } from "@/lib/task-assignee";
+import { useTeamList, useTeamMembers } from "@/hooks/use-team";
 import { taskTargets } from "@/lib/calendar-targets";
 import { CalendarSelect } from "@/components/calendar/calendar-select";
 import { useAccountStore } from "@/stores/account-store";
@@ -42,6 +44,8 @@ interface TaskModalProps {
   parentTask?: CalendarTask | null;
   /** "Add subtask…" on a task being edited: opens a new task under it. */
   onAddSubtask?: (parent: CalendarTask) => void;
+  /** konbi: what a new task starts with (the team's week). */
+  defaults?: { due?: string; assignee?: Assignee };
 }
 
 type PriorityLevel = "none" | "high" | "medium" | "low";
@@ -81,6 +85,7 @@ export function TaskModal({
   isSubscriptionCalendar,
   parentTask,
   onAddSubtask,
+  defaults,
 }: TaskModalProps) {
   const t = useTranslations("calendar");
   const tUx = useTranslations("ux_pim_calendar");
@@ -101,10 +106,15 @@ export function TaskModal({
   // its default calendar, where its tasks already are.
   const activeLocalAccountId = useAccountStore((s) => s.activeAccountId);
   const tasks = useTaskStore((s) => s.tasks);
+  // konbi: who the task is given to, among the team; its list is then the team's.
+  const members = useTeamMembers();
+  const teamList = useTeamList(calendars);
+  const given = task ? assigneeOf(task) : defaults?.assignee ?? null;
+  const [assignee, setAssignee] = useState(given?.email ?? "");
   const taskCalendarId = task ? Object.keys(task.calendarIds)[0] : undefined;
   const writableCalendars = useMemo(() => taskTargets(calendars, isSubscriptionCalendar, {
-    holdingTasks: tasks.flatMap((x) => Object.keys(x.calendarIds ?? {})),
-  }), [calendars, isSubscriptionCalendar, tasks]);
+    holdingTasks: [...tasks.flatMap((x) => Object.keys(x.calendarIds ?? {})), ...(teamList ? [teamList.id] : [])],
+  }), [calendars, isSubscriptionCalendar, tasks, teamList]);
   // A new task goes to the first task-only list of the account on screen (pim-8).
   // A new subtask goes into its parent's list.
   const newParent = task ? null : parentTask ?? null;
@@ -115,14 +125,14 @@ export function TaskModal({
 
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
-  const [dueDate, setDueDate] = useState(task?.due ? format(parseISO(task.due), "yyyy-MM-dd") : "");
+  const [dueDate, setDueDate] = useState(task?.due ? format(parseISO(task.due), "yyyy-MM-dd") : defaults?.due ?? "");
   const [dueTime, setDueTime] = useState(task?.due && !task.showWithoutTime ? format(parseISO(task.due), "HH:mm") : "");
   const [showTime, setShowTime] = useState(task?.due ? !task.showWithoutTime : false);
   const [priority, setPriority] = useState<PriorityLevel>(priorityToLevel(task?.priority ?? 0));
   const [progress, setProgress] = useState<CalendarTask["progress"]>(task?.progress ?? "needs-action");
   const [calendarId, setCalendarId] = useState(() => {
     if (task) return taskCalendarId ?? defaultCalendarId;
-    return defaultCalendarId;
+    return (defaults?.assignee ? teamList?.id : undefined) ?? defaultCalendarId;
   });
   // A task already in a read-only calendar keeps it listed.
   const calendarOptions = calendars.filter((c) => c.id === calendarId || c.id === taskCalendarId || writableCalendars.includes(c));
@@ -180,7 +190,7 @@ export function TaskModal({
   const [saving, setSaving] = useState(false);
 
   // A form with changes asks before X, Cancel or Escape drop them (R5).
-  const formState = JSON.stringify({ title, description, dueDate, dueTime, showTime, priority, progress, calendarId, alertOption, recurrence, customRule });
+  const formState = JSON.stringify({ assignee, title, description, dueDate, dueTime, showTime, priority, progress, calendarId, alertOption, recurrence, customRule });
   const [initialForm] = useState(formState);
   const isDirty = formState !== initialForm;
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -233,6 +243,10 @@ export function TaskModal({
         progress,
         calendarIds: { [calendarId]: true },
       };
+      if (assignee !== (given?.email ?? "") || (!task && assignee)) {
+        const person = members.find((m) => m.email === assignee);
+        data.participants = withAssignee(task?.participants, assignee ? { email: assignee, name: person?.name ?? given?.name ?? assignee } : null);
+      }
       // A task being edited keeps the relatedTo it has, also other apps' links.
       if (newParent) data.relatedTo = subtaskRelatedTo(newParent);
 
@@ -301,7 +315,7 @@ export function TaskModal({
     } finally {
       setSaving(false);
     }
-  }, [title, description, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, onSave, onClose]);
+  }, [title, description, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, assignee, given?.email, given?.name, members, onSave, onClose]);
   const saveRef = useRef(handleSave);
   useLayoutEffect(() => {
     saveRef.current = handleSave;
@@ -419,6 +433,29 @@ export function TaskModal({
             )}
           </div>
         </div>
+
+        {members.length > 1 && (
+          <div className="space-y-1">
+            <label htmlFor={`${id}-assignee`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5" />
+              {t("team.assigned_to")}
+            </label>
+            <select
+              id={`${id}-assignee`}
+              value={assignee}
+              onChange={(e) => {
+                setAssignee(e.target.value);
+                // Someone else can only see it in the team's list.
+                if (e.target.value && teamList && !calendars.find((c) => c.id === calendarId)?.isShared) setCalendarId(teamList.id);
+              }}
+              className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+            >
+              <option value="">{t("team.nobody")}</option>
+              {members.map((m) => <option key={m.id} value={m.email}>{m.name}</option>)}
+              {assignee && !members.some((m) => m.email === assignee) && <option value={assignee}>{given?.name ?? assignee}</option>}
+            </select>
+          </div>
+        )}
 
         {/* Recurrence: a series repeats from its due date (or a start another app set). */}
         {(dueDate || task?.start) && (

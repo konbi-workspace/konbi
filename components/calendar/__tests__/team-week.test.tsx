@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { TeamWeek } from "@/components/calendar/team-week";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocaleStore } from "@/stores/locale-store";
+import { useTaskStore } from "@/stores/task-store";
 
 vi.mock("next-intl", () => ({ useLocale: () => "fr", useTranslations: () => (key: string) => key }));
 
@@ -24,9 +25,21 @@ describe("the team's week on screen", () => {
         p: { periods: [{ utcStart: monday.toISOString(), utcEnd: new Date(monday.getTime() + 3600_000).toISOString(), busyStatus: null, title: "Inventaire" }] },
       }),
     } as never });
-    render(<TeamWeek weekStartsOn={1} hour12={false} onAssign={() => {}} />);
+    const due = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}T12:00:00`;
+    const given = (name: string) => ({ a: { "@type": "Participant", calendarAddress: `mailto:${name}@x.fr`, roles: { attendee: true } } });
+    useTaskStore.setState({ fetchTasks: async () => {}, tasks: [
+      { id: "t1", title: "Commander le pain", due, progress: "needs-action", participants: given("camille") },
+      { id: "t2", title: "Nettoyer", due, progress: "needs-action", participants: null, isShared: true },
+    ] as never });
+    const opened: string[] = [];
+    render(<TeamWeek weekStartsOn={1} hour12={false} onAssign={() => {}} onNewTask={() => {}} onOpenTask={(x) => opened.push(x.id)} />);
     expect(await screen.findByText("Inventaire")).toBeTruthy();
     expect(screen.getByText("Camille")).toBeTruthy();
+    const camille = screen.getByText("Commander le pain").closest("tr")!;
+    expect(camille.getAttribute("data-member")).toBe("camille@x.fr");
+    expect(screen.getByTestId("team-unassigned").textContent).toContain("Nettoyer");
+    screen.getByText("Commander le pain").click();
+    expect(opened).toEqual(["t1"]);
     expect(screen.getAllByTestId("day-strip")).toHaveLength(14);                 // two people, seven days
     expect(parseFloat(screen.getByTestId("day-bar").style.width)).toBeCloseTo(100 / 15, 3);   // one hour of fifteen
   });

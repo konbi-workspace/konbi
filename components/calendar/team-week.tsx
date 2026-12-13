@@ -5,13 +5,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { addDays, addWeeks, isSameDay, startOfWeek } from "date-fns";
-import { ChevronLeft, ChevronRight, Loader2, Plus } from "@/components/icons";
+import { ChevronLeft, ChevronRight, ListTodo, Loader2, Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
+import { useTaskStore } from "@/stores/task-store";
+import { assigneeOf, isDueOn } from "@/lib/task-assignee";
 import { usePolicyStore } from "@/stores/policy-store";
 import { barOf, hoursOf, membersOf, onStrip, slotsOn, type Member } from "@/lib/team-week";
-import type { PrincipalAvailability } from "@/lib/jmap/types";
+import type { CalendarTask, PrincipalAvailability } from "@/lib/jmap/types";
 import { cn } from "@/lib/utils";
 
 const MOST = 40;                                   // Stalwart allows 100 availability calls a minute
@@ -20,9 +22,11 @@ interface Props {
   weekStartsOn: 0 | 1 | 6;
   hour12: boolean;
   onAssign: (start: Date, person: Member | null) => void;
+  onNewTask: (due: Date, person: Member | null) => void;
+  onOpenTask: (task: CalendarTask) => void;
 }
 
-export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
+export function TeamWeek({ weekStartsOn, hour12, onAssign, onNewTask, onOpenTask }: Props) {
   const t = useTranslations("calendar.team");
   const locale = useLocale();                                 // the language on screen
   const client = useAuthStore((s) => s.client);
@@ -31,6 +35,9 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
   const [week, setWeek] = useState(() => startOfWeek(new Date(), { weekStartsOn }));
   const [data, setData] = useState<{ week: number; members: Member[]; answers: Record<string, PrincipalAvailability> } | null>(null);
   const [failed, setFailed] = useState(false);
+  const tasks = useTaskStore((s) => s.tasks);
+  const fetchTasks = useTaskStore((s) => s.fetchTasks);
+  useEffect(() => { if (client) void fetchTasks?.(client); }, [client, fetchTasks]);
 
   useEffect(() => {
     if (!client?.listPrincipals || !client.getPrincipalsAvailability) return;
@@ -55,6 +62,15 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
   const hour = (d: Date) => new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12 }).format(d);
   const title = `${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(week)} – ${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(addDays(week, 6))}`;
   const ready = data && data.week === week.getTime();
+  const open = tasks.filter((x) => x.progress !== "cancelled");
+  const unassigned = open.filter((x) => x.progress !== "completed" && !assigneeOf(x) && x.isShared && days.some((d) => isDueOn(x, d)));
+  const chip = (x: CalendarTask) => (
+    <button key={x.id} type="button" onClick={() => onOpenTask(x)} data-testid="team-task" title={x.title}
+      className="flex w-full items-center gap-1 rounded border border-border px-1.5 py-0.5 text-start text-xs hover:bg-muted">
+      <ListTodo className={cn("w-3 h-3 shrink-0", x.progress === "completed" ? "text-success" : "text-chart-2")} />
+      <span className={cn("truncate", x.progress === "completed" && "line-through text-muted-foreground")}>{x.title || t("untitled")}</span>
+    </button>
+  );
   const today = new Date();
   // Every strip of the week has the same hours, so they can be compared.
   const hours = useMemo(() => hoursOf(Object.values(data?.answers ?? {}).flatMap((a) => ("error" in a ? [] : a.periods)), days), [data, days]);
@@ -118,6 +134,7 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
                                 <span className={cn("block truncate", !s.title && "text-muted-foreground")}>{s.title ?? t("busy")}</span>
                               </p>
                             ))}
+                            {open.filter((x) => isDueOn(x, d) && assigneeOf(x)?.email === m.email).map(chip)}
                             <button
                               type="button"
                               className="flex items-center justify-center gap-1 rounded min-h-6 pointer-coarse:min-h-9 text-xs text-muted-foreground hover:bg-muted"
@@ -127,6 +144,14 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
                               {slots.length === 0 && <span>{t("free")}</span>}
                               <Plus className={cn("w-3 h-3", slots.length === 0 && "opacity-0 group-hover:opacity-100")} />
                             </button>
+                            <button
+                              type="button"
+                              className="flex items-center justify-center gap-1 rounded min-h-6 pointer-coarse:min-h-9 text-xs text-muted-foreground hover:bg-muted opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+                              aria-label={t("new_task", { name: m.name, day: day(d) })}
+                              onClick={() => onNewTask(d, m)}
+                            >
+                              <ListTodo className="w-3 h-3" /><Plus className="w-3 h-3" />
+                            </button>
                           </div>
                         </td>
                       );
@@ -134,6 +159,12 @@ export function TeamWeek({ weekStartsOn, hour12, onAssign }: Props) {
                   </tr>
                 );
               })}
+              {unassigned.length > 0 && (
+                <tr className="border-t border-border align-top" data-testid="team-unassigned">
+                  <th scope="row" className="sticky start-0 bg-background p-2 text-start font-medium text-muted-foreground">{t("unassigned")}</th>
+                  {days.map((d) => <td key={d.getTime()} className="border-s border-border p-1"><div className="flex flex-col gap-1">{unassigned.filter((x) => isDueOn(x, d)).map(chip)}</div></td>)}
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
