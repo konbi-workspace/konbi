@@ -1032,6 +1032,8 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       /** konbi: the oscilloscope in the app bar, while this plugin plays; null takes it away. */
       setPlayer: (player: null | { page: string; path: string; title: string; playing: boolean; wave?: number[] }) => callApi('ui.setPlayer', [player]) as Promise<'pause' | undefined>,
+      /** konbi: the view's title in the shell's phone header, with a menu button; true when shown. */
+      setPhoneHeader: (header: null | { title: string; note?: string }) => callApi('ui.setPhoneHeader', [header]) as Promise<boolean>,
       setNowPlaying: (title?: string | null) => callApi('ui.setNowPlaying', [title]) as Promise<boolean>,
       setAccountMenu: (menu: null | {
         title?: string;

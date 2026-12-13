@@ -12,6 +12,9 @@ import { useEmailStore } from "@/stores/email-store";
 import { usePluginStore } from "@/stores/plugin-store";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { PhoneAppHeader } from "@/components/layout/phone-header-actions";
+import { IconButton } from "@/components/ui/icon-button";
+import { Menu } from "@/components/icons";
+import { phoneHeader, pressPhoneMenu, subscribePhoneHeader } from "@/lib/plugin-sandbox/phone-header";
 import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { MvTopBar } from "@/components/layout/mv-top-bar";
@@ -113,6 +116,9 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
     () => null,
   );
 
+  // konbi: what the page wants in the phone header, in place of a header of its own.
+  const header = useSyncExternalStore(subscribePhoneHeader, () => phoneHeader(pluginId ?? ""), () => null);
+
   const router = useRouter();
   // konbi: a page that lives in the calendar has its address there (/calendar/weather).
   const inCalendar = !away && !isEmbedded && page?.calendar ? calendarPageSegment(page) : null;
@@ -205,7 +211,18 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
           </div>
         )}
         <div className="flex flex-col flex-1 min-w-0">
-          {!away && !isEmbedded && <PhoneAppHeader title={page?.title ?? ""} below="md" />}
+          {!away && !isEmbedded && (
+            <PhoneAppHeader
+              title={header?.title ?? page?.title ?? ""}
+              note={header?.note}
+              leading={header ? (
+                <IconButton size="icon-lg" className="-ms-2" label={page?.title ?? ""} title="" onClick={() => pressPhoneMenu(pluginId!)}>
+                  <Menu />
+                </IconButton>
+              ) : undefined}
+              below="md"
+            />
+          )}
           {!away && inlineApp && <InlineAppView app={inlineApp} onClose={closeInlineApp} />}
           <div className={cn("relative flex flex-col flex-1 min-h-0", inlineApp && "hidden")}>
             {frames.map((f) => (
@@ -222,7 +239,7 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
                 <PluginIframeSlot
                   pluginId={f.pluginId}
                   slot="app-page"
-                  extraProps={{ pageId: f.pageId, path: f.path, ...(f.keep ? { active: f.key === currentKey } : {}) }}
+                  extraProps={{ pageId: f.pageId, path: f.path, ...(f.keep ? { active: f.key === currentKey } : {}), ...(header && f.key === currentKey ? { menuTick: header.menu } : {}) }}
                   fill={f.fill}
                 />
               </div>

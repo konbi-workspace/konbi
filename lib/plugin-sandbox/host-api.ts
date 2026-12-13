@@ -4,6 +4,7 @@
 
 import { announceNowPlaying } from './now-playing';
 import { setMiniPlayer } from './mini-player';
+import { setPhoneHeader } from './phone-header';
 import type { AppInfoView, InstalledPlugin, Permission } from '../plugin-types';
 import { labelRawSend } from '@/lib/outgoing/classification-raw';
 import { completesComposeTakeover, composeTakeoverOptions } from '@/lib/outgoing/compose-takeover';
@@ -308,6 +309,8 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setNowPlaying': 'ui:app-page',
   // konbi: the oscilloscope in the app bar (mini-player.ts).
   'ui.setPlayer': 'ui:app-page',
+  // konbi: one header on a phone (phone-header.ts).
+  'ui.setPhoneHeader': 'ui:app-page',
   // konbi: what stands where the bell sits while nothing is unread (idle-glyph.ts).
   'ui.setIdleGlyph': 'ui:app-page',
   // Move the tab to one of the plugin's own pages (never anywhere else).
@@ -2237,6 +2240,7 @@ export async function dispatchApiCall(
     case 'ui.setPages': setPluginPages(plugin.id, plugin.name, checkPages(args[0])); return undefined;
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
     case 'ui.setPlayer': return setMiniPlayer(plugin.id, args[0]);
+    case 'ui.setPhoneHeader': return setPhoneHeader(plugin.id, args[0]);
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);
     case 'ui.openPage': return requestPageNavigation(plugin.id, args[0], args[1], args[2]);
     // konbi: the browser's Back, for a page's own close button.

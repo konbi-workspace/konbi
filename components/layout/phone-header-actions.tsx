@@ -139,10 +139,12 @@ export interface PhoneAppHeaderProps extends PhoneHeaderActionsProps {
   title: string;
   /** Controls drawn before the title, such as a back or menu button. */
   leading?: ReactNode;
+  /** A few words after the title, such as a count. */
+  note?: string;
 }
 
 /** A whole phone header for a screen that has none of its own: title, then the shared cluster. */
-export function PhoneAppHeader({ title, leading, ...actions }: PhoneAppHeaderProps) {
+export function PhoneAppHeader({ title, leading, note, ...actions }: PhoneAppHeaderProps) {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
   const shown = (actions.below ?? "lg") === "md" ? isMobile : !isDesktop;
@@ -151,6 +153,7 @@ export function PhoneAppHeader({ title, leading, ...actions }: PhoneAppHeaderPro
     <header className="flex items-center gap-2 h-14 shrink-0 border-b border-border bg-background px-4">
       {leading}
       <h1 className="font-semibold text-lg truncate min-w-0" title={title}>{title}</h1>
+      {note && <span className="text-sm text-muted-foreground truncate min-w-0">{note}</span>}
       <PhoneHeaderActions {...actions} />
     </header>
   );
