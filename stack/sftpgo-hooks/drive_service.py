@@ -10,6 +10,7 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
   GET    /drive/search?q=  names in my own and shared folders (search.py)
   GET    /drive/usage      the space my files take and may take (usage.py)
+  GET    /drive/tags       ... and the other /drive/tags routes: tags on files and folders (tags.py)
   GET    /drive/shares     {owned, received}: folders I share, and shared with me (shares.py)
   GET    /drive/shares/people?q=   people and groups I may share with
   POST   /drive/shares     {path, members: [{type: user|group, id, right: r|rw, share?}]} -> {id}
@@ -83,7 +84,37 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(403, {"error": "not for this key"})
         return uid
 
+    def _tags(self, method):
+        """Drive's tags (tags.py): only for someone who (still) uses Drive."""
+        path, _, query = self.path.partition("?")
+        one = re.fullmatch(r"/drive/tags/([0-9a-f]{12})", path)
+        known = {"GET": ("/drive/tags", "/drive/tags/in", "/drive/tags/items"), "POST": ("/drive/tags", "/drive/tags/apply", "/drive/tags/moved"), "DELETE": ()}
+        if path not in known[method] and not (one and method != "GET"): return self.send(404, {"error": "not found"})
+        uid = self._who()
+        if not uid: return
+        body = {}
+        if method == "POST":
+            try: body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 512 * 1024)) or b"{}")
+            except ValueError: return self.send(400, {"error": "bad json"})
+            if not isinstance(body, dict): return self.send(400, {"error": "bad json"})
+        args = {k: v[0] for k, v in urllib.parse.parse_qs(query).items()}
+        import tags
+        from hooks import lookup
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            person = tags.who(uid, info[3])
+            if one: return self.send(200, tags.delete(person, one[1]) if method == "DELETE" else tags.change(person, one[1], body))
+            if path == "/drive/tags": return self.send(201, tags.create(person, body)) if method == "POST" else self.send(200, tags.listing(person))
+            if path == "/drive/tags/apply": return self.send(200, tags.apply(person, body))
+            if path == "/drive/tags/moved": return self.send(200, tags.moved(person, body))
+            if path == "/drive/tags/in": return self.send(200, tags.in_folder(person, args.get("path")))
+            return self.send(200, tags.items(person, args.get("tag")))
+        except tags.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
     def do_GET(self):
+        if self.path.split("?", 1)[0].startswith("/drive/tags"): return self._tags("GET")
         if self.path == "/healthz": return self.send(200, {"ok": True})
         path = self.path.split("?", 1)[0]
         job = re.fullmatch(r"/drive/shrink/([A-Za-z0-9_-]+)", path)
@@ -110,6 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: self._failed(e)
 
     def do_POST(self):
+        if self.path.split("?", 1)[0].startswith("/drive/tags"): return self._tags("POST")
         path = self.path.split("?", 1)[0]
         one = re.fullmatch(r"/drive/shares/([0-9a-f]{12})", path)
         if path not in ("/drive/move", "/drive/shares", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders", "/drive/sync/look", "/drive/sync/offers") and not one: return self.send(404, {"error": "not found"})
@@ -136,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e: self._failed(e)
 
     def do_DELETE(self):
+        if self.path.split("?", 1)[0].startswith("/drive/tags"): return self._tags("DELETE")
         path = self.path.split("?", 1)[0]
         found = re.fullmatch(r"/drive/mounts/([A-Za-z0-9._-]+)", path)
         one = re.fullmatch(r"/drive/shares/([0-9a-f]{12})", path)

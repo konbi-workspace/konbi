@@ -198,6 +198,8 @@ if __name__ == "__main__":
     if os.environ.get("IMMICH_URL"):
         import group_albums
         threading.Thread(target=group_albums.loop, daemon=True).start()   # Photos: an album per team group
+    import tags
+    threading.Thread(target=tags.loop, daemon=True).start()   # Drive's tags follow moved files
     import drive_service
     threading.Thread(target=drive_service.serve, daemon=True).start() # port 8004: Drive's shared folders
     import shrink

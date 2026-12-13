@@ -70,6 +70,7 @@ for v in $SMALL; do
     lldap-data) extra="--exclude=/users.db*";;
     sftpgo-home) extra="--exclude=/sftpgo.db*";;
     vpn-data) extra="--exclude=/sqlite.db*";;                  # the VPN's devices, saved below
+    hooks-state) extra="--exclude=/tags.db*";;                 # Drive's tags, saved below
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
     memos-data) extra="--exclude=/memos_prod.db*";;           # the memos, saved below; attached files are copied
@@ -86,7 +87,9 @@ ZB_DB=
 [ -f "$VOL/${PROJECT}_backup-zerobyte-data/_data/data/zerobyte.db" ] && ZB_DB=backup-zerobyte-data/data/zerobyte.db
 MEMOS_DB=
 [ -f "$VOL/${PROJECT}_memos-data/_data/memos_prod.db" ] && MEMOS_DB=memos-data/memos_prod.db
-for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB; do
+TAGS_DB=
+[ -f "$VOL/${PROJECT}_hooks-state/_data/tags.db" ] && TAGS_DB=hooks-state/tags.db
+for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB $TAGS_DB; do
   src="$VOL/${PROJECT}_${db%%/*}/_data/${db#*/}"
   [ -f "$src" ] || fail "no database $db"
   python3 -I - "$src" "$RAM/volumes/$db.tmp" <<'PY' || fail "sqlite backup $db"

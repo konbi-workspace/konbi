@@ -379,6 +379,10 @@ A person shares one of their own folders with people or groups of LLDAP (Drive: 
 
 A share follows the folder itself: if it is moved, renamed or deleted, or another folder takes its path, it pauses (nobody has it) and resumes if the same folder returns. Stopping a share deletes nothing. Single files can't be shared: SFTPGo mounts folders only. Who a person may pick follows `.env` `DIRECTORY` ([Directory](#directory)): open, everyone who uses Drive and every team group; private, only the people of their own groups and those groups. Routes: `/drive/shares...` on port 8004 (module docstring of `drive_service.py`).
 
+## Tags
+
+**Tags…** in Drive puts coloured labels on files and folders, one's own or a group's, and **Tags** in its menu lists what carries each (wiki pages **Tags** and Decisions 236 and 241, Drive SPEC F42). A tag gives no access: each person is shown only items at a path of their own Drive which they may list. `sftpgo-hooks/tags.py` keeps them in `tags.db` in the state volume (saved by the nightly export with SQLite's online backup) and follows a renamed or moved file by its inode; Drive also reports its own moves, and an hourly pass marks what is gone and forgets it after 30 days. Network folders carry no tags. Checks: `tests/test_tags.py`.
+
 ## Drive's search
 
 Drive searches a whole Drive by name through konbi's service (`GET /drive/search`,
