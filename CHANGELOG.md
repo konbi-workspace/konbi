@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.0
+- Weather is inside Calendar; the last city searched is kept with the account.
+
 ## 1.2.0
 
 - Today's sky and the temperature take turns where the bell sits, while nothing plays or is unread.

@@ -36,7 +36,7 @@ export function WeatherPage() {
       const found = await findCity(api, typed.trim(), language);
       if (!found) return setProblem('search.none');
       setTyped(''); setWeather(null); setCity(found);
-      await api.storage.set(KEY, found);
+      await api.storage.set(KEY, found, { sync: true });     // the same city on every device
     } catch { setProblem('app.unreachable'); }
   };
 
