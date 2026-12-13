@@ -6,7 +6,8 @@ import { COLORS, keywordsFor, labelsOf, offerInMail, setOnMail } from '../lib/ma
 import { tagService } from '../lib/service.js';
 import { setOnEvent } from '../lib/events.js';
 import { hashtags } from '../lib/memos.js';
-import { driveTarget, gather, openEvent, openFile, openMail, openMemo } from '../lib/items.js';
+import { driveTarget, gather, openChat, openEvent, openFile, openMail, openMemo, openPhotos } from '../lib/items.js';
+import { offerInPhotos } from '../lib/photos.js';
 
 export { driveTarget };
 
@@ -52,7 +53,9 @@ function TagItems({ api, service, tag, changed }) {
     found.mails.map((m) => line(m.id, 'mail', m.subject || t('panel.noSubject'), () => openMail(api, m))),
     found.events.map((e) => line(e.id, 'calendar', `${e.start.slice(0, 10)} · ${e.title || t('panel.noTitle')}`, () => openEvent(api, e))),
     found.memos.map((m) => line(m.name, 'edit', m.text, () => openMemo(api, m))),
-    !found.files.length && !found.mails.length && !found.events.length && !found.memos.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null,
+    found.chats.map((c) => line(c.id, 'message', `${c.who}: ${c.text}`, () => openChat(api, c))),
+    found.photos.length ? line('photos', 'photo', t('panel.photos', { count: found.photos.length }), () => openPhotos(api, found.photos[0])) : null,
+    !found.files.length && !found.mails.length && !found.events.length && !found.memos.length && !found.chats.length && !found.photos.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null,
     !found.memos.length ? h('div', { style: { padding: '0 12px 6px 34px', fontSize: 12, color: muted } }, t('panel.memoHint', { tag: `#${hashtags(tag)[0]}` })) : null);
 }
 
@@ -102,6 +105,7 @@ export function TagsPanel({ view, context } = {}) {
   const read = useCallback(async (s) => {
     const found = (await s.list()).tags;
     await offerInMail(api, found);
+    void offerInPhotos(api, found);
     setLabels(await labelsOf(api));
     setTags(found);
   }, [api]);

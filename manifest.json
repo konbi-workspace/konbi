@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "konbi",
   "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
@@ -38,6 +38,24 @@
         "name": "Authorization",
         "prefix": "Bearer "
       }
+    },
+    "chat": {
+      "label": "Chat",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "immich": {
+      "label": "Photos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "x-api-key",
+        "prefix": ""
+      }
     }
   },
   "locales": {
@@ -62,13 +80,16 @@
       "panel.cancel": "Cancel",
       "panel.delete": "Delete",
       "panel.sure": "Delete the tag?",
-      "panel.memoHint": "Write {tag} in a memo to gather it here.",
+      "panel.memoHint": "Write {tag} in a memo or a chat message to gather it here.",
       "page.files": "Drive",
       "page.mails": "Mail",
       "page.events": "Calendar",
       "page.memos": "Memos",
       "page.back": "All tags",
-      "page.hint": "Tag a file in Drive, a mail or an event from the side panel, or write {tag} in a memo."
+      "page.hint": "Tag from each app (side panel, Photos, Mail’s labels), or write {tag} in a memo or a chat message.",
+      "page.chats": "Chat",
+      "page.photos": "Photos",
+      "panel.photos": "{count} photos"
     },
     "fr": {
       "panel.title": "Étiquettes",
@@ -91,13 +112,16 @@
       "panel.cancel": "Annuler",
       "panel.delete": "Supprimer",
       "panel.sure": "Supprimer l’étiquette ?",
-      "panel.memoHint": "Écris {tag} dans un mémo pour le retrouver ici.",
+      "panel.memoHint": "Écris {tag} dans un mémo ou un message de Chat pour le retrouver ici.",
       "page.files": "Drive",
       "page.mails": "Mail",
       "page.events": "Agenda",
       "page.memos": "Mémos",
       "page.back": "Toutes les étiquettes",
-      "page.hint": "Étiquette un fichier dans Drive, un mail ou un événement depuis le panneau latéral, ou écris {tag} dans un mémo."
+      "page.hint": "Étiquette depuis chaque app (panneau latéral, Photos, étiquettes de Mail), ou écris {tag} dans un mémo ou un message de Chat.",
+      "page.chats": "Chat",
+      "page.photos": "Photos",
+      "panel.photos": "{count} photos"
     },
     "de": {
       "panel.title": "Schlagwörter",
@@ -120,13 +144,16 @@
       "panel.cancel": "Abbrechen",
       "panel.delete": "Löschen",
       "panel.sure": "Schlagwort löschen?",
-      "panel.memoHint": "Schreibe {tag} in ein Memo, um es hier zu finden.",
+      "panel.memoHint": "Schreibe {tag} in ein Memo oder eine Chat-Nachricht, um es hier zu finden.",
       "page.files": "Drive",
       "page.mails": "E-Mail",
       "page.events": "Kalender",
       "page.memos": "Memos",
       "page.back": "Alle Schlagwörter",
-      "page.hint": "Markiere eine Datei in Drive, eine E-Mail oder einen Termin in der Seitenleiste, oder schreibe {tag} in ein Memo."
+      "page.hint": "In jeder App markieren (Seitenleiste, Fotos, Mail-Labels) oder {tag} in ein Memo oder eine Chat-Nachricht schreiben.",
+      "page.chats": "Chat",
+      "page.photos": "Fotos",
+      "panel.photos": "{count} Fotos"
     }
   }
 }

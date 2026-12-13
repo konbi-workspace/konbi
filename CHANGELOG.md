@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- A tag also gathers the chat messages that name it (`#name`) and the photos carrying an Immich tag of its name; every tag is made in Photos.
+
 ## 0.4.0
 
 - Tags inside an event: in its details, and in the form of a new or edited event. Needs the webmail konbi78.

@@ -6,7 +6,8 @@ import { getApi } from '../lib/host.js';
 import { tagService } from '../lib/service.js';
 import { hashtags } from '../lib/memos.js';
 import { offerInMail } from '../lib/mail.js';
-import { gather, openEvent, openFile, openMail, openMemo } from '../lib/items.js';
+import { offerInPhotos, thumbnail } from '../lib/photos.js';
+import { gather, openChat, openEvent, openFile, openMail, openMemo, openPhotos } from '../lib/items.js';
 import { Dots, Edit } from './panel.js';
 
 const muted = 'var(--color-muted-foreground)';
@@ -38,6 +39,25 @@ function Section({ id, title, icon, color, rows }) {
       mark(muted, r.icon), h('span', { style: { ...clip, flex: 1 } }, r.name), r.detail ? h('span', { style: { ...clip, maxWidth: '45%', fontSize: 12.5, color: muted } }, r.detail) : null)));
 }
 
+function Photo({ api, photo, open }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let live = true; let made = null;
+    void thumbnail(api, photo.id).then((u) => { made = u; if (live) setUrl(u); });
+    return () => { live = false; if (made) URL.revokeObjectURL(made); };
+  }, [photo.id]);
+  return h('button', { type: 'button', onClick: open, title: photo.name, 'aria-label': photo.name, style: { ...plain, width: 96, height: 96, padding: 0, borderRadius: 8, overflow: 'hidden', background: 'var(--color-muted)' } },
+    url ? h('img', { src: url, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }) : null);
+}
+
+function PhotoSection({ api, title, photos }) {
+  if (!photos.length) return null;
+  return h('section', { 'data-testid': 'of-photos', style: { border: line, borderRadius: 14, overflow: 'hidden', flex: 'none' } },
+    h('h2', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: 0, padding: '10px 14px', fontSize: 13.5, fontWeight: 600, borderBottom: line } },
+      mark('var(--color-chart-3, #ea580c)', 'photo'), title, h('span', { style: { color: muted, fontWeight: 400 } }, photos.length)),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6, padding: 12 } }, photos.map((p) => h(Photo, { key: p.id, api, photo: p, open: () => openPhotos(api, p) }))));
+}
+
 export function TagsPage({ path = '', active = true } = {}) {
   const api = getApi();
   const t = api.i18n.t;
@@ -56,6 +76,7 @@ export function TagsPage({ path = '', active = true } = {}) {
   const read = useCallback(async (s) => {
     const found = (await s.list()).tags;
     await offerInMail(api, found);
+    void offerInPhotos(api, found);
     setTags(found);
   }, [api]);
   useEffect(() => {
@@ -109,6 +130,7 @@ export function TagsPage({ path = '', active = true } = {}) {
     { id: 'files', title: t('page.files'), icon: 'folder', color: 'var(--color-chart-1, #2563eb)', rows: things.files.map((f) => ({ key: f.path, icon: f.dir ? 'folder' : 'file', name: f.name, detail: f.path.split('/').slice(0, -1).join('/') || '/', open: () => openFile(api, f) })) },
     { id: 'mails', title: t('page.mails'), icon: 'mail', color: 'var(--color-chart-2, #16a34a)', rows: things.mails.map((m) => ({ key: m.id, icon: 'mail', name: m.subject || t('panel.noSubject'), detail: [m.from?.[0]?.name || m.from?.[0]?.email, day(m.receivedAt, locale)].filter(Boolean).join(' · '), open: () => openMail(api, m) })) },
     { id: 'events', title: t('page.events'), icon: 'calendar', color: 'var(--color-chart-4, #ca8a04)', rows: things.events.map((e) => ({ key: e.id, icon: 'calendar', name: e.title || t('panel.noTitle'), detail: day(e.start, locale), open: () => openEvent(api, e) })) },
+    { id: 'chats', title: t('page.chats'), icon: 'message', color: 'var(--color-chart-2, #16a34a)', rows: things.chats.map((c) => ({ key: c.id, icon: 'message', name: c.text, detail: [c.who, c.room ? `#${c.room}` : '', day(c.at, locale)].filter(Boolean).join(' · '), open: () => openChat(api, c) })) },
     { id: 'memos', title: t('page.memos'), icon: 'edit', color: 'var(--color-chart-5, #7c3aed)', rows: things.memos.map((m) => ({ key: m.name, icon: 'edit', name: m.text, open: () => openMemo(api, m) })) },
   ] : [];
 
@@ -121,7 +143,8 @@ export function TagsPage({ path = '', active = true } = {}) {
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, padding: 14, maxWidth: 920, margin: '0 auto' } },
         editing ? h(Edit, { key: tag.id, t, tag, save, remove, close: () => setEditing(false) }) : null,
         !things ? h(Loading, { label: t('panel.loading') }) : sections.map((s) => h(Section, { key: s.id, ...s })),
-        things && sections.every((s) => !s.rows.length) ? h('p', { style: { color: muted, textAlign: 'center', marginTop: 32 } }, t('panel.nothing')) : null,
+        things ? h(PhotoSection, { api, title: t('page.photos'), photos: things.photos }) : null,
+        things && !things.photos.length && sections.every((s) => !s.rows.length) ? h('p', { style: { color: muted, textAlign: 'center', marginTop: 32 } }, t('panel.nothing')) : null,
         things ? h('p', { style: { color: muted, fontSize: 12.5, margin: 0 } }, t('page.hint', { tag: `#${hashtags(tag)[0]}` })) : null))) : null;
 
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } }, list, view);
