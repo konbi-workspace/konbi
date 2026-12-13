@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.78.1
+
+- Shorter buttons under a song: ID3, Close, Status.
+
 ## 0.78.0
 
 - The player’s list shows track numbers and follows them (album by album); playing goes on in that order.
