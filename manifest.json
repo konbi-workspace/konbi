@@ -1,9 +1,9 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "author": "konbi",
-  "description": "Tags: the same tags as Drive's, in a panel beside every app, with their files, mails, events and memos.",
+  "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
@@ -61,7 +61,13 @@
       "panel.cancel": "Cancel",
       "panel.delete": "Delete",
       "panel.sure": "Delete the tag?",
-      "panel.memoHint": "Write {tag} in a memo to gather it here."
+      "panel.memoHint": "Write {tag} in a memo to gather it here.",
+      "page.files": "Drive",
+      "page.mails": "Mail",
+      "page.events": "Calendar",
+      "page.memos": "Memos",
+      "page.back": "All tags",
+      "page.hint": "Tag a file in Drive, a mail or an event from the side panel, or write {tag} in a memo."
     },
     "fr": {
       "panel.title": "Étiquettes",
@@ -84,7 +90,13 @@
       "panel.cancel": "Annuler",
       "panel.delete": "Supprimer",
       "panel.sure": "Supprimer l’étiquette ?",
-      "panel.memoHint": "Écris {tag} dans un mémo pour le retrouver ici."
+      "panel.memoHint": "Écris {tag} dans un mémo pour le retrouver ici.",
+      "page.files": "Drive",
+      "page.mails": "Mail",
+      "page.events": "Agenda",
+      "page.memos": "Mémos",
+      "page.back": "Toutes les étiquettes",
+      "page.hint": "Étiquette un fichier dans Drive, un mail ou un événement depuis le panneau latéral, ou écris {tag} dans un mémo."
     },
     "de": {
       "panel.title": "Schlagwörter",
@@ -107,7 +119,13 @@
       "panel.cancel": "Abbrechen",
       "panel.delete": "Löschen",
       "panel.sure": "Schlagwort löschen?",
-      "panel.memoHint": "Schreibe {tag} in ein Memo, um es hier zu finden."
+      "panel.memoHint": "Schreibe {tag} in ein Memo, um es hier zu finden.",
+      "page.files": "Drive",
+      "page.mails": "E-Mail",
+      "page.events": "Kalender",
+      "page.memos": "Memos",
+      "page.back": "Alle Schlagwörter",
+      "page.hint": "Markiere eine Datei in Drive, eine E-Mail oder einen Termin in der Seitenleiste, oder schreibe {tag} in ein Memo."
     }
   }
 }

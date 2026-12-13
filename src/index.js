@@ -2,12 +2,15 @@
 // tag on the mail that is open. See README.md.
 import { getApi, setApi } from './lib/host.js';
 import { TagsPanel } from './ui/panel.js';
+import { TagsPage } from './ui/page.js';
 
 const OPEN = 'openMail';                                   // the mail open in Mail, for the panel's frame
 
 export async function activate(api) {
   setApi(api);
   await api.storage.remove(OPEN);
+  // The app of its own: every tag, with what carries it in each app.
+  await api.ui.setPages([{ id: 'tags', title: getApi().i18n.t('panel.title'), icon: 'tags', keepAlive: true }]);
   await api.ui.setSidePanel({ title: getApi().i18n.t('panel.title'), icon: 'tags' });
 }
 
@@ -17,6 +20,7 @@ export const hooks = {
 };
 
 export const slots = {
+  'app-page': { component: TagsPage, fill: true },
   'side-panel': { component: TagsPanel, fill: true },          // beside Mail and the apps' pages
   'app-side-panel': { component: TagsPanel, fill: true },      // beside Calendar, Contacts, Files, Settings
 };

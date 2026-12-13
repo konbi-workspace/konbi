@@ -1,6 +1,6 @@
 # bulwark-tags
 
-Tags in a panel beside every app of the konbi webmail: beside Mail and the apps' pages (opened
+An app of its own that lists, for each tag, its files, mails, events and memos; and the tags in a panel beside every app of the konbi webmail: beside Mail and the apps' pages (opened
 from the rail at the right edge), and beside Calendar, Contacts, Files and Settings.
 
 - The tags are those of **Drive** (kept by the Drive service, `infra` `stack/sftpgo-hooks/tags.py`).

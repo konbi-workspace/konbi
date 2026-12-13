@@ -2,18 +2,18 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Input, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { COLORS, keywordOf, mailsOf, setOnMail } from '../lib/mail.js';
+import { COLORS, keywordOf, setOnMail } from '../lib/mail.js';
 import { tagService } from '../lib/service.js';
-import { eventsOf, setOnEvent } from '../lib/events.js';
-import { hashtags, memosOf } from '../lib/memos.js';
+import { setOnEvent } from '../lib/events.js';
+import { hashtags } from '../lib/memos.js';
+import { driveTarget, gather, openEvent, openFile, openMail, openMemo } from '../lib/items.js';
+
+export { driveTarget };
 
 const muted = 'var(--color-muted-foreground)';
 const row = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', border: 0, background: 'none', cursor: 'pointer', textAlign: 'start', font: 'inherit', fontSize: 14, color: 'inherit', padding: '6px 12px' };
 const clip = { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 const mark = (color, name = 'tag') => h('span', { style: { display: 'flex', color } }, h(Icon, { name, size: 'sm' }));
-
-/** A Drive path as a page path of Drive: a folder opens, a file is previewed. */
-export const driveTarget = (item) => (item.dir ? '' : '~view/') + item.path.replace(/^\/+/, '');
 
 /** Where the panel stands: the mail open in Mail, read again every second (nothing tells a frame). */
 function useOpenMail(api, on) {
@@ -41,21 +41,16 @@ function TagItems({ api, service, tag, changed }) {
   const [found, setFound] = useState(null);
   useEffect(() => {
     let live = true;
-    Promise.all([
-      service.items(tag.id).then((r) => r.items, () => []),
-      mailsOf(api, tag).catch(() => []),
-      eventsOf(api, tag).catch(() => []),
-      memosOf(api, tag).catch(() => []),
-    ]).then(([files, mails, events, memos]) => { if (live) setFound({ files, mails, events, memos }); });
+    void gather(api, service, tag).then((f) => { if (live) setFound(f); });
     return () => { live = false; };
   }, [tag.id, changed]);
   if (!found) return h('div', { style: { padding: '4px 34px' } }, h(Loading, { label: t('panel.loading') }));
   const line = (key, icon, label, onClick) => h('button', { key, type: 'button', onClick, title: label, style: { ...row, padding: '4px 12px 4px 34px', fontSize: 13 } }, mark(muted, icon), h('span', { style: clip }, label));
   return h('div', { 'data-testid': 'tag-items' },
-    found.files.map((f) => line(f.path, f.dir ? 'folder' : 'file', f.name, () => void api.ui.openAppPage('drive', 'files', driveTarget(f)))),
-    found.mails.map((m) => line(m.id, 'mail', m.subject || t('panel.noSubject'), () => void api.ui.openEmail({ id: m.id, accountId: m.accountId }))),
-    found.events.map((e) => line(e.id, 'calendar', `${e.start.slice(0, 10)} · ${e.title || t('panel.noTitle')}`, () => void api.ui.openCalendar({ view: 'day', date: e.start.slice(0, 10) }))),
-    found.memos.map((m) => line(m.name, 'edit', m.text, () => void api.ui.openAppPage('chat', 'memos', `tag/${m.tag}`))),
+    found.files.map((f) => line(f.path, f.dir ? 'folder' : 'file', f.name, () => openFile(api, f))),
+    found.mails.map((m) => line(m.id, 'mail', m.subject || t('panel.noSubject'), () => openMail(api, m))),
+    found.events.map((e) => line(e.id, 'calendar', `${e.start.slice(0, 10)} · ${e.title || t('panel.noTitle')}`, () => openEvent(api, e))),
+    found.memos.map((m) => line(m.name, 'edit', m.text, () => openMemo(api, m))),
     !found.files.length && !found.mails.length && !found.events.length && !found.memos.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null,
     !found.memos.length ? h('div', { style: { padding: '0 12px 6px 34px', fontSize: 12, color: muted } }, t('panel.memoHint', { tag: `#${hashtags(tag)[0]}` })) : null);
 }
@@ -70,11 +65,11 @@ function Chips({ testid, caption, title, tags, on, toggle }) {
     mark(tag.color, on(tag) ? 'check' : 'tag'), tag.name))));
 }
 
-const Dots = ({ t, value, pick }) => h('div', { role: 'radiogroup', 'aria-label': t('panel.color'), style: { display: 'flex', gap: 6 } }, Object.entries(COLORS).map(([hex, word]) =>
+export const Dots = ({ t, value, pick }) => h('div', { role: 'radiogroup', 'aria-label': t('panel.color'), style: { display: 'flex', gap: 6 } }, Object.entries(COLORS).map(([hex, word]) =>
   h('button', { key: hex, type: 'button', role: 'radio', 'aria-checked': value === hex, 'aria-label': word, onClick: () => pick(hex), style: { width: 18, height: 18, borderRadius: 9, border: 0, padding: 0, cursor: 'pointer', background: hex, outline: value === hex ? '2px solid var(--color-foreground)' : 'none', outlineOffset: 2 } })));
 
 /** A tag's name and colour, changed in place; deleting asks twice. */
-function Edit({ t, tag, save, remove, close }) {
+export function Edit({ t, tag, save, remove, close }) {
   const [name, setName] = useState(tag.name);
   const [color, setColor] = useState(tag.color);
   const [sure, setSure] = useState(false);
