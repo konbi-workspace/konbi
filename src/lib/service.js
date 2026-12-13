@@ -24,5 +24,7 @@ export async function tagService(api) {
     list: () => call('GET', '/drive/tags'),                    // {tags: [{id, name, color, group, count}], groups}
     items: (id) => call('GET', `/drive/tags/items?tag=${encodeURIComponent(id)}`),
     create: (name, color) => call('POST', '/drive/tags', { name, color }),
+    change: (id, patch) => call('POST', `/drive/tags/${id}`, patch),       // {name?, color?}
+    remove: (id) => call('DELETE', `/drive/tags/${id}`),                   // the tag, never what carries it
   };
 }

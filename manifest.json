@@ -1,9 +1,9 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "konbi",
-  "description": "Tags: the same tags as Drive's, in a panel beside every app, with their files and mails.",
+  "description": "Tags: the same tags as Drive's, in a panel beside every app, with their files, mails, events and memos.",
   "type": "ui-extension",
   "permissions": [
     "http:proxy",
@@ -13,13 +13,24 @@
     "email:read",
     "email:write",
     "settings:read",
-    "settings:write"
+    "settings:write",
+    "calendar:read",
+    "calendar:write"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
   "credentials": {
     "service": {
       "label": "Tags (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "memos": {
+      "label": "Mémos",
       "scope": "user",
       "inject": {
         "type": "header",
@@ -41,7 +52,16 @@
       "panel.color": "Colour",
       "panel.exists": "A tag of that name exists already.",
       "panel.failed": "That didn’t work.",
-      "panel.unavailable": "Tags are not available here."
+      "panel.unavailable": "Tags are not available here.",
+      "panel.openEvent": "Open event",
+      "panel.noTitle": "(no title)",
+      "panel.edit": "Change {name}",
+      "panel.name": "Name",
+      "panel.save": "Save",
+      "panel.cancel": "Cancel",
+      "panel.delete": "Delete",
+      "panel.sure": "Delete the tag?",
+      "panel.memoHint": "Write {tag} in a memo to gather it here."
     },
     "fr": {
       "panel.title": "Étiquettes",
@@ -55,7 +75,16 @@
       "panel.color": "Couleur",
       "panel.exists": "Une étiquette porte déjà ce nom.",
       "panel.failed": "Cela n’a pas fonctionné.",
-      "panel.unavailable": "Les étiquettes ne sont pas disponibles ici."
+      "panel.unavailable": "Les étiquettes ne sont pas disponibles ici.",
+      "panel.openEvent": "Événement ouvert",
+      "panel.noTitle": "(sans titre)",
+      "panel.edit": "Modifier {name}",
+      "panel.name": "Nom",
+      "panel.save": "Enregistrer",
+      "panel.cancel": "Annuler",
+      "panel.delete": "Supprimer",
+      "panel.sure": "Supprimer l’étiquette ?",
+      "panel.memoHint": "Écris {tag} dans un mémo pour le retrouver ici."
     },
     "de": {
       "panel.title": "Schlagwörter",
@@ -69,7 +98,16 @@
       "panel.color": "Farbe",
       "panel.exists": "Ein Schlagwort dieses Namens gibt es schon.",
       "panel.failed": "Das hat nicht geklappt.",
-      "panel.unavailable": "Schlagwörter sind hier nicht verfügbar."
+      "panel.unavailable": "Schlagwörter sind hier nicht verfügbar.",
+      "panel.openEvent": "Geöffneter Termin",
+      "panel.noTitle": "(ohne Titel)",
+      "panel.edit": "{name} ändern",
+      "panel.name": "Name",
+      "panel.save": "Speichern",
+      "panel.cancel": "Abbrechen",
+      "panel.delete": "Löschen",
+      "panel.sure": "Schlagwort löschen?",
+      "panel.memoHint": "Schreibe {tag} in ein Memo, um es hier zu finden."
     }
   }
 }

@@ -4,6 +4,8 @@ import { Button, Icon, Input, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { COLORS, keywordOf, mailsOf, setOnMail } from '../lib/mail.js';
 import { tagService } from '../lib/service.js';
+import { eventsOf, setOnEvent } from '../lib/events.js';
+import { hashtags, memosOf } from '../lib/memos.js';
 
 const muted = 'var(--color-muted-foreground)';
 const row = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', border: 0, background: 'none', cursor: 'pointer', textAlign: 'start', font: 'inherit', fontSize: 14, color: 'inherit', padding: '6px 12px' };
@@ -42,7 +44,9 @@ function TagItems({ api, service, tag, changed }) {
     Promise.all([
       service.items(tag.id).then((r) => r.items, () => []),
       mailsOf(api, tag).catch(() => []),
-    ]).then(([files, mails]) => { if (live) setFound({ files, mails }); });
+      eventsOf(api, tag).catch(() => []),
+      memosOf(api, tag).catch(() => []),
+    ]).then(([files, mails, events, memos]) => { if (live) setFound({ files, mails, events, memos }); });
     return () => { live = false; };
   }, [tag.id, changed]);
   if (!found) return h('div', { style: { padding: '4px 34px' } }, h(Loading, { label: t('panel.loading') }));
@@ -50,10 +54,40 @@ function TagItems({ api, service, tag, changed }) {
   return h('div', { 'data-testid': 'tag-items' },
     found.files.map((f) => line(f.path, f.dir ? 'folder' : 'file', f.name, () => void api.ui.openAppPage('drive', 'files', driveTarget(f)))),
     found.mails.map((m) => line(m.id, 'mail', m.subject || t('panel.noSubject'), () => void api.ui.openEmail({ id: m.id, accountId: m.accountId }))),
-    !found.files.length && !found.mails.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null);
+    found.events.map((e) => line(e.id, 'calendar', `${e.start.slice(0, 10)} · ${e.title || t('panel.noTitle')}`, () => void api.ui.openCalendar({ view: 'day', date: e.start.slice(0, 10) }))),
+    found.memos.map((m) => line(m.name, 'edit', m.text, () => void api.ui.openAppPage('chatto', 'memos', `tag/${m.tag}`))),
+    !found.files.length && !found.mails.length && !found.events.length && !found.memos.length ? h('div', { style: { padding: '2px 34px 6px', fontSize: 12.5, color: muted } }, t('panel.nothing')) : null,
+    !found.memos.length ? h('div', { style: { padding: '0 12px 6px 34px', fontSize: 12, color: muted } }, t('panel.memoHint', { tag: `#${hashtags(tag)[0]}` })) : null);
 }
 
-export function TagsPanel({ view } = {}) {
+/** The chips of what is open: pressed where it carries the tag. */
+function Chips({ testid, caption, title, tags, on, toggle }) {
+  return h('section', { 'data-testid': testid, style: { padding: '8px 12px 12px', borderBottom: '1px solid var(--color-border)' } },
+    h('div', { style: { fontSize: 12, color: muted } }, caption),
+    h('div', { style: { ...clip, fontWeight: 500, marginBottom: 8 } }, title),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, tags.map((tag) => h('button', { key: tag.id, type: 'button', 'aria-pressed': on(tag), onClick: () => void toggle(tag),
+      style: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 9px', borderRadius: 12, cursor: 'pointer', font: 'inherit', fontSize: 12.5, color: 'inherit', border: `1px solid ${on(tag) ? tag.color : 'var(--color-border)'}`, background: on(tag) ? `color-mix(in srgb, ${tag.color} 18%, transparent)` : 'transparent' } },
+    mark(tag.color, on(tag) ? 'check' : 'tag'), tag.name))));
+}
+
+const Dots = ({ t, value, pick }) => h('div', { role: 'radiogroup', 'aria-label': t('panel.color'), style: { display: 'flex', gap: 6 } }, Object.entries(COLORS).map(([hex, word]) =>
+  h('button', { key: hex, type: 'button', role: 'radio', 'aria-checked': value === hex, 'aria-label': word, onClick: () => pick(hex), style: { width: 18, height: 18, borderRadius: 9, border: 0, padding: 0, cursor: 'pointer', background: hex, outline: value === hex ? '2px solid var(--color-foreground)' : 'none', outlineOffset: 2 } })));
+
+/** A tag's name and colour, changed in place; deleting asks twice. */
+function Edit({ t, tag, save, remove, close }) {
+  const [name, setName] = useState(tag.name);
+  const [color, setColor] = useState(tag.color);
+  const [sure, setSure] = useState(false);
+  return h('form', { 'data-testid': 'tag-edit', onSubmit: (e) => { e.preventDefault(); if (name.trim()) void save({ name: name.trim(), color }); }, style: { display: 'flex', flexDirection: 'column', gap: 8, padding: '4px 12px 10px 34px' } },
+    h(Input, { value: name, 'aria-label': t('panel.name'), onChange: (e) => setName(e.target.value) }),
+    h(Dots, { t, value: color, pick: setColor }),
+    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
+      h(Button, { type: 'submit', size: 'sm', disabled: !name.trim() }, t('panel.save')),
+      h(Button, { type: 'button', size: 'sm', variant: 'secondary', onClick: close }, t('panel.cancel')),
+      h(Button, { type: 'button', size: 'sm', variant: sure ? 'destructive' : 'ghost', icon: 'trash', onClick: () => (sure ? void remove() : setSure(true)) }, t(sure ? 'panel.sure' : 'panel.delete'))));
+}
+
+export function TagsPanel({ view, context } = {}) {
   const api = getApi();
   const t = api.i18n.t;
   const [service, setService] = useState(undefined);
@@ -62,6 +96,10 @@ export function TagsPanel({ view } = {}) {
   const [name, setName] = useState('');
   const [color, setColor] = useState('#2563eb');
   const [changed, setChanged] = useState(0);
+  const [editing, setEditing] = useState(null);
+  const event = context?.event;                                    // the event open in the calendar
+  const [eventKeys, setEventKeys] = useState(event?.keywords || []);
+  useEffect(() => setEventKeys(event?.keywords || []), [event?.id]);
   const { mail, keywords, reread } = useOpenMail(api, !view);       // the other apps give their view's name
   const read = useCallback(async (s) => setTags((await s.list()).tags), []);
   useEffect(() => { void tagService(api).then((s) => { setService(s); if (s) read(s).catch(() => setTags(false)); }); }, [api, read]);
@@ -73,6 +111,20 @@ export function TagsPanel({ view } = {}) {
       reread(); setChanged((n) => n + 1);
     } catch { failed(); }
   };
+  const toggleEvent = async (tag) => {
+    const id = `tag-${tag.id}`;
+    const on = !eventKeys.includes(id);
+    try {
+      await setOnEvent(api, event.id, tag, on);
+      setEventKeys((now) => (on ? [...now, id] : now.filter((k) => k !== id))); setChanged((n) => n + 1);
+    } catch { failed(); }
+  };
+  const save = async (tag, patch) => {
+    try { await service.change(tag.id, patch); setEditing(null); await read(service); } catch (err) { api.toast.error(t(err.message === 'exists' ? 'panel.exists' : 'panel.failed')); }
+  };
+  const remove = async (tag) => {
+    try { await service.remove(tag.id); setEditing(null); setUnfolded(null); await read(service); } catch { failed(); }
+  };
   const add = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -83,25 +135,20 @@ export function TagsPanel({ view } = {}) {
   if (!tags) return h(Loading, { label: t('panel.loading') });
   return h('div', { 'data-testid': 'tags-panel', style: { display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', fontSize: 14, color: 'var(--color-foreground)' } },
     view ? h('h2', { style: { margin: 0, padding: '14px 12px 8px', fontSize: 15 } }, t('panel.title')) : null,
-    mail && tags.length ? h('section', { 'data-testid': 'open-mail', style: { padding: '8px 12px 12px', borderBottom: '1px solid var(--color-border)' } },
-      h('div', { style: { fontSize: 12, color: muted } }, t('panel.openMail')),
-      h('div', { style: { ...clip, fontWeight: 500, marginBottom: 8 } }, mail.subject || t('panel.noSubject')),
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, tags.map((tag) => {
-        const on = keywords.includes(keywordOf(tag));
-        return h('button', { key: tag.id, type: 'button', 'aria-pressed': on, onClick: () => void toggle(tag),
-          style: { display: 'inline-flex', alignItems: 'center', gap: 5, padding: '2px 9px', borderRadius: 12, cursor: 'pointer', font: 'inherit', fontSize: 12.5, color: 'inherit', border: `1px solid ${on ? tag.color : 'var(--color-border)'}`, background: on ? `color-mix(in srgb, ${tag.color} 18%, transparent)` : 'transparent' } },
-        mark(tag.color, on ? 'check' : 'tag'), tag.name);
-      }))) : null,
+    mail && tags.length ? h(Chips, { testid: 'open-mail', caption: t('panel.openMail'), title: mail.subject || t('panel.noSubject'), tags, on: (tag) => keywords.includes(keywordOf(tag)), toggle }) : null,
+    event?.id && tags.length ? h(Chips, { testid: 'open-event', caption: t('panel.openEvent'), title: event.title || t('panel.noTitle'), tags, on: (tag) => eventKeys.includes(`tag-${tag.id}`), toggle: toggleEvent }) : null,
     h('div', { style: { padding: '6px 0' } },
       tags.map((tag) => h('div', { key: tag.id },
-        h('button', { type: 'button', 'aria-expanded': unfolded === tag.id, onClick: () => setUnfolded(unfolded === tag.id ? null : tag.id), style: row },
-          mark(tag.color), h('span', { style: clip }, tag.name, tag.group ? h('span', { style: { color: muted, fontSize: 12 } }, ` · ${tag.group}`) : null),
-          h(Icon, { name: unfolded === tag.id ? 'chevron-down' : 'chevron-right', size: 'xs' })),
+        h('div', { style: { display: 'flex', alignItems: 'center' } },
+          h('button', { type: 'button', 'aria-expanded': unfolded === tag.id, onClick: () => setUnfolded(unfolded === tag.id ? null : tag.id), style: { ...row, flex: 1, minWidth: 0 } },
+            mark(tag.color), h('span', { style: clip }, tag.name, tag.group ? h('span', { style: { color: muted, fontSize: 12 } }, ` · ${tag.group}`) : null),
+            h(Icon, { name: unfolded === tag.id ? 'chevron-down' : 'chevron-right', size: 'xs' })),
+          h('button', { type: 'button', 'aria-label': t('panel.edit', { name: tag.name }), title: t('panel.edit', { name: tag.name }), onClick: () => setEditing(editing === tag.id ? null : tag.id), style: { ...row, width: 'auto', padding: '6px 10px', color: muted } }, h(Icon, { name: 'pencil', size: 'xs' }))),
+        editing === tag.id ? h(Edit, { t, tag, save: (patch) => save(tag, patch), remove: () => remove(tag), close: () => setEditing(null) }) : null,
         unfolded === tag.id ? h(TagItems, { api, service, tag, changed }) : null)),
       !tags.length ? h('p', { style: { padding: '0 12px', color: muted, fontSize: 13 } }, t('panel.none')) : null),
     h('form', { onSubmit: add, style: { padding: 12, borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 8 } },
-      h('div', { role: 'radiogroup', 'aria-label': t('panel.color'), style: { display: 'flex', gap: 6 } }, Object.entries(COLORS).map(([hex, word]) =>
-        h('button', { key: hex, type: 'button', role: 'radio', 'aria-checked': color === hex, 'aria-label': word, onClick: () => setColor(hex), style: { width: 18, height: 18, borderRadius: 9, border: 0, padding: 0, cursor: 'pointer', background: hex, outline: color === hex ? '2px solid var(--color-foreground)' : 'none', outlineOffset: 2 } }))),
+      h(Dots, { t, value: color, pick: setColor }),
       h('div', { style: { display: 'flex', gap: 6 } },
         h('div', { style: { flex: 1 } }, h(Input, { value: name, 'aria-label': t('panel.new'), placeholder: t('panel.new'), onChange: (e) => setName(e.target.value) })),
         h(Button, { type: 'submit', variant: 'secondary', icon: 'plus', disabled: !name.trim() }, t('panel.add')))));
