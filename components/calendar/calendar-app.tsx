@@ -37,6 +37,7 @@ import { TasksSidebarFilters } from "@/components/calendar/tasks-sidebar-filters
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { PluginTaskView, usePluginTaskView } from "@/components/plugins/plugin-task-view";
 import { CalendarPageEntries, CalendarPluginPage, calendarPageKey, calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
+import { TeamWeek } from "@/components/calendar/team-week";
 import { useCalendarPages } from "@/hooks/use-plugin-pages";
 import { onOpenTask } from "@/lib/plugin-sandbox/open-task";
 import { TaskModal } from "@/components/calendar/task-modal";
@@ -404,6 +405,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // day view opens a small editor beside a placeholder block.
   const [quickDraft, setQuickDraft] = useState<QuickCreateDraft | null>(null);
   const [defaultModalTitle, setDefaultModalTitle] = useState<string | undefined>();
+  const [defaultModalGuests, setDefaultModalGuests] = useState<{ name: string; email: string }[] | undefined>();
   const [modalStartsInEdit, setModalStartsInEdit] = useState(false);
   // Duplicate opens the editor on an unsaved copy of this event (pim-p2-17).
   const [copySource, setCopySource] = useState<CalendarEvent | null>(null);
@@ -870,8 +872,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
     });
   }, [confirmAction, t]);
 
-  const openCreateModal = useCallback((date?: Date, endDate?: Date, allDay?: boolean) => whenEditorsDiscarded(() => {
+  const openCreateModal = useCallback((date?: Date, endDate?: Date, allDay?: boolean, guests?: { name: string; email: string }[]) => whenEditorsDiscarded(() => {
     setQuickDraft(null);
+    setDefaultModalGuests(guests);
     setDefaultModalTitle(undefined);
     setEditEvent(null);
     setCopySource(null);
@@ -1566,6 +1569,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
     openCreateModal(draft.start, draft.end, draft.allDay);
     setDefaultCalendarIdForCreate(draft.calendarId || undefined);
     setDefaultModalTitle(draft.title || undefined);
+    setDefaultModalGuests(undefined);
   }, [quickDraft, openCreateModal]);
 
   const handleQuickCreateSave = useCallback(async () => {
@@ -2268,7 +2272,14 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // konbi: a plugin's page open inside the calendar, with an address of its own
   // (/calendar/weather); going to a date or a view leaves it. The address is read
   // before the plugin has started, so it is kept as written until the page is there.
-  const calendarPages = useCalendarPages();
+  const pluginCalendarPages = useCalendarPages();
+  // konbi: the team's week, a page of the webmail's own, where the server answers who is free.
+  const teamTitle = useTranslations("calendar.team")("title");
+  const teamSupported = !!client?.getPrincipalsAvailability && (client.supportsAvailability?.() ?? false);
+  const calendarPages = useMemo(
+    () => (teamSupported ? [{ pluginId: "team", pluginName: "team", id: "team", title: teamTitle, icon: "users" }, ...pluginCalendarPages] : pluginCalendarPages),
+    [teamSupported, teamTitle, pluginCalendarPages],
+  );
   const linkedPage = !tasksSurface && linkSegments?.length && !parseCalendarPath(linkSegments) && linkSegments[0] !== 'event' ? linkSegments.join('/') : null;
   const [pageSegment, setPageSegment] = useState<string | null>(linkedPage);
   useEffect(() => { if (linkedPage) setPageSegment(linkedPage); }, [linkedPage]);
@@ -2856,7 +2867,15 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
       <AppMain embedded={isEmbedded} label={appName} className="flex flex-col flex-1 min-w-0 min-h-0">
         {openPage && (
-          <CalendarPluginPage page={openPage} onBack={() => setPageSegment(null)} onMenu={isNarrow ? () => setNarrowSidebarOpen(true) : undefined} />
+          <CalendarPluginPage page={openPage} onBack={() => setPageSegment(null)} onMenu={isNarrow ? () => setNarrowSidebarOpen(true) : undefined}>
+            {openPage.pluginId === "team" ? (
+              <TeamWeek
+                weekStartsOn={weekStartsOn}
+                hour12={timeFormat === "12h"}
+                onAssign={(start, person) => { setPageSegment(null); openCreateModal(start, undefined, false, person ? [{ name: person.name, email: person.email }] : undefined); }}
+              />
+            ) : undefined}
+          </CalendarPluginPage>
         )}
         {/* konbi: the calendar stays mounted under a plugin's page */}
         <div className={openPage ? "hidden" : "contents"}>
@@ -2906,6 +2925,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
                 defaultEndDate={defaultModalEndDate}
                 defaultAllDay={defaultModalAllDay}
                 defaultTitle={defaultModalTitle}
+                defaultGuests={defaultModalGuests}
                 startInEditMode={modalStartsInEdit}
                 defaultCalendarId={defaultCalendarIdForCreate}
                 onSave={handleSaveEvent}
@@ -3106,6 +3126,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
           defaultEndDate={defaultModalEndDate}
           defaultAllDay={defaultModalAllDay}
           defaultTitle={defaultModalTitle}
+          defaultGuests={defaultModalGuests}
           startInEditMode={modalStartsInEdit}
           defaultCalendarId={defaultCalendarIdForCreate}
           onSave={handleSaveEvent}

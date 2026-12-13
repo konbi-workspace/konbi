@@ -623,6 +623,9 @@ export interface BusyPeriod {
   utcStart: string;
   utcEnd: string;
   busyStatus: 'confirmed' | 'tentative' | 'unavailable' | null;
+  /** konbi: asked with details, where the calendar is shared for reading. */
+  title?: string;
+  allDay?: boolean;
 }
 
 /**

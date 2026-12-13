@@ -1400,8 +1400,11 @@ function splitRefusedChunk(chunk: RangeChunk, error: unknown): RangeChunk[] | nu
 
 /** The busy periods of a Principal/getAvailability response. */
 function busyPeriodsOf(result: JMAPResponseResult | undefined): BusyPeriod[] {
-  const list = (result?.list ?? []) as Array<{ utcStart: string; utcEnd: string; busyStatus?: BusyPeriod['busyStatus'] }>;
-  return list.map((p) => ({ utcStart: p.utcStart, utcEnd: p.utcEnd, busyStatus: p.busyStatus ?? null }));
+  const list = (result?.list ?? []) as Array<{ utcStart: string; utcEnd: string; busyStatus?: BusyPeriod['busyStatus']; event?: { title?: string; showWithoutTime?: boolean } | null }>;
+  return list.map((p) => ({
+    utcStart: p.utcStart, utcEnd: p.utcEnd, busyStatus: p.busyStatus ?? null,
+    ...(p.event?.title ? { title: p.event.title } : {}), ...(p.event?.showWithoutTime ? { allDay: true } : {}),
+  }));
 }
 
 function hasSubmissionMethod(methodCalls: JMAPMethodCall[]): boolean {
@@ -8718,12 +8721,12 @@ export class JMAPClient implements IJMAPClient {
    * was refused with. Batching saves round trips only: Stalwart 1.0 counts
    * every call against its limit of 100 a minute. A failed request throws.
    */
-  async getPrincipalsAvailability(principalIds: string[], utcStart: Date, utcEnd: Date): Promise<Record<string, PrincipalAvailability>> {
+  async getPrincipalsAvailability(principalIds: string[], utcStart: Date, utcEnd: Date, options?: { details?: boolean }): Promise<Record<string, PrincipalAvailability>> {
     const results: Record<string, PrincipalAvailability> = {};
     if (!this.supportsAvailability()) return results;
     for (const batch of batched(principalIds, this.getMaxCallsInRequest())) {
       const response = await this.request(
-        batch.map((id, i): JMAPMethodCall => ["Principal/getAvailability", this.availabilityArgs(id, utcStart, utcEnd), String(i)]),
+        batch.map((id, i): JMAPMethodCall => ["Principal/getAvailability", { ...this.availabilityArgs(id, utcStart, utcEnd), ...(options?.details ? { showDetails: true, eventProperties: ["title", "showWithoutTime"] } : {}) }, String(i)]),
         [...this.principalsUsing(), JMAPClient.PRINCIPALS_AVAILABILITY_CAPABILITY],
       );
       const byCallId = new Map((response.methodResponses ?? []).map((r) => [r[2], r]));

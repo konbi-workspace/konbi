@@ -5019,6 +5019,21 @@
     }
   },
   "calendar": {
+    "team": {
+      "title": "Équipe",
+      "person": "Personne",
+      "me": "moi",
+      "free": "Libre",
+      "busy": "Occupé",
+      "all_day": "Toute la journée",
+      "previous": "Semaine précédente",
+      "next": "Semaine suivante",
+      "today": "Aujourd’hui",
+      "loading": "Chargement…",
+      "failed": "La semaine de l’équipe ne peut pas être lue.",
+      "not_shared": "Agenda non partagé",
+      "assign": "Affecter {name}, {day}"
+    },
     "print": {
       "calendars": "Calendriers : {names}",
       "time_zone": "Fuseau horaire : {zone}",

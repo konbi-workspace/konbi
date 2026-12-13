@@ -280,7 +280,7 @@ export interface IJMAPClient {
   supportsAvailability?(): boolean;
   mayGetAvailability?(): Promise<boolean>;
   getPrincipalAvailability?(principalId: string, utcStart: Date, utcEnd: Date): Promise<BusyPeriod[]>;
-  getPrincipalsAvailability?(principalIds: string[], utcStart: Date, utcEnd: Date): Promise<Record<string, PrincipalAvailability>>;
+  getPrincipalsAvailability?(principalIds: string[], utcStart: Date, utcEnd: Date, options?: { details?: boolean }): Promise<Record<string, PrincipalAvailability>>;
   // ShareNotification (RFC 9670 §3): who shared what with this user. Optional
   // (demo client).
   supportsShareNotifications?(): boolean;

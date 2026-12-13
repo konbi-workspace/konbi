@@ -11,7 +11,7 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { cn } from "@/lib/utils";
 
 /** Each entry under the calendars has its colour (with coloured sidebar icons on), by what it is. */
-const ENTRY_COLOR: Record<string, string> = { "calendar-clock": "text-chart-4/80", sun: "text-warning/80" };
+const ENTRY_COLOR: Record<string, string> = { "calendar-clock": "text-chart-4/80", sun: "text-warning/80", users: "text-chart-2/80" };
 
 export const calendarPageKey = (page: Pick<RegisteredPage, "pluginId" | "id">) => `${page.pluginId}/${page.id}`;
 
@@ -44,7 +44,7 @@ export function CalendarPageEntries({ pages, openKey, onOpen }: { pages: Registe
   );
 }
 
-export function CalendarPluginPage({ page, onBack, onMenu }: { page: RegisteredPage; onBack: () => void; onMenu?: () => void }) {
+export function CalendarPluginPage({ page, onBack, onMenu, children }: { page: RegisteredPage; onBack: () => void; onMenu?: () => void; children?: React.ReactNode }) {
   const t = useTranslations("sidebar");
   return (
     <div className="flex flex-col flex-1 min-h-0" data-calendar-plugin-page={calendarPageKey(page)}>
@@ -60,7 +60,7 @@ export function CalendarPluginPage({ page, onBack, onMenu }: { page: RegisteredP
         </Button>
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <PluginIframeSlot key={calendarPageKey(page)} pluginId={page.pluginId} slot="app-page" extraProps={{ pageId: page.id, path: "" }} />
+        {children ?? <PluginIframeSlot key={calendarPageKey(page)} pluginId={page.pluginId} slot="app-page" extraProps={{ pageId: page.id, path: "" }} />}
       </div>
     </div>
   );

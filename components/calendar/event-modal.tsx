@@ -96,6 +96,8 @@ interface EventModalProps {
   startInEditMode?: boolean;
   /** Title to start a new event with (from the quick editor's "More options"). */
   defaultTitle?: string;
+  /** konbi: guests a new event starts with (the team's week). */
+  defaultGuests?: { name: string; email: string }[];
   defaultCalendarId?: string;
   /**
    * `editor` is what the editor had besides `data`, for a save that covers
@@ -310,6 +312,7 @@ export function EventModal({
   defaultEndDate,
   defaultAllDay,
   defaultTitle,
+  defaultGuests,
   startInEditMode,
   defaultCalendarId,
   onSave,
@@ -614,7 +617,7 @@ export function EventModal({
   // The attendees the editor opened with: a save for every occurrence of a
   // series applies only those the user added or removed.
   const [initialAttendees] = useState<EditorAttendee[]>(() => {
-    if (!seed?.participants) return [];
+    if (!seed?.participants) return seed ? [] : defaultGuests ?? [];
     // A copy is the user's own event: everyone else is invited, its old
     // organizer too, and the user isn't a guest of it.
     if (!event) {

@@ -5019,6 +5019,21 @@
     }
   },
   "calendar": {
+    "team": {
+      "title": "Team",
+      "person": "Person",
+      "me": "me",
+      "free": "Free",
+      "busy": "Busy",
+      "all_day": "All day",
+      "previous": "Previous week",
+      "next": "Next week",
+      "today": "Today",
+      "loading": "Loading…",
+      "failed": "The team’s week can’t be read.",
+      "not_shared": "Calendar not shared",
+      "assign": "Assign {name}, {day}"
+    },
     "print": {
       "calendars": "Kalendere: {names}",
       "time_zone": "Tidszone: {zone}",
