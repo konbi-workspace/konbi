@@ -751,12 +751,13 @@ open, and the menu returns to the same place.
 ## Grist
 
 Tables, forms and checklists (Grist, `gristlabs/grist-oss`, Apache 2.0), on a name of its own and
-shown inside the webmail. Off until turned on:
+on the webmail's Home page (not in the menu) and
+shown inside it. Off until turned on:
 
 1. a DNS record for `grist.<domain>` pointing at the server;
 2. in `.env`: `COMPOSE_PROFILES=grist`, `GRIST_URL=https://grist.<domain>` (and `GRIST_OWNER` if the
    site's owner is not the administrator);
-3. `scripts/up.sh`: the first time it also makes the templates, and pins Grist in the webmail.
+3. `scripts/up.sh`: the first time it also makes the templates, and puts Grist on Home.
 
 **Signing in.** Grist's open edition no longer supports OpenID Connect on new installs, so Caddy
 asks Authelia and passes the account's address in `Remote-Email`. Grist trusts that header: keep
