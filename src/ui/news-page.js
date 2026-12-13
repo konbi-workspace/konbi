@@ -4,6 +4,7 @@ import { EmptyState, Loading, Page, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { newsClient } from '../lib/news.js';
 import { actionOf } from '../lib/keys.js';
+import { showCount } from '../lib/badge.js';
 import { marked, order, step } from '../lib/read.js';
 import { reveal } from './scroll.js';
 import { Help } from './shortcuts.js';
@@ -68,6 +69,8 @@ export function NewsPage({ active = true, path = '' }) {
   }, [active, load]);
 
   const shown = view === 'sources' ? sources : data;
+  // What is read here leaves the icon's number at once.
+  useEffect(() => { if (data?.ready) void showCount(api, data.total); }, [api, data?.ready, data?.total]);
   const working = Boolean(shown) && (shown.busy || shown.ready === false);
   const unpictured = view === 'news' && Boolean(data?.items.some((s) => !s.image));
   const translating = view === 'news' && Boolean(data?.translating);

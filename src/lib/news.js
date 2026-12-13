@@ -90,6 +90,7 @@ export function newsClient(api) {
       } catch { /* nothing kept */ }
       return found;
     },
+    count: () => call('GET', '/count'),
     setLanguage: (choice) => call('POST', '/language', { choice, ui: api.i18n.locale }),
     mark: (urls, read) => call('POST', '/read', { urls, read }),
     markAll: (tag) => call('POST', '/read', { all: true, tag }),

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.0
+- The number of stories left to read on Feed's icon in the bar, as Mail counts its unread
+  (needs news-service 1.4.3).
+
 ## 2.10.0
 
 - Publish to Memos shows its progress, and wears the Memos logo.
