@@ -1,5 +1,7 @@
 # Weather
 
+> No longer installed: since 2026-12-13 the weather is part of Feed (bulwark-news 2.12.0).
+
 A city's weather now and for seven days, inside the webmail. The week also shows under
 the calendar's days. Reached from the Home page only:
 the webmail keeps it out of the app bar (`HOME_ONLY`, konbi-bulwark `lib/home/layout.ts`).
