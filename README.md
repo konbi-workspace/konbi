@@ -11,4 +11,6 @@ commercial konbi needs its paid plan or another source.
 
 `npm test`, `npm run package`.
 
-The day chosen is drawn large, Mount Fuji under its sky (`src/ui/fuji.js`, one scene per kind of weather and one for a clear night), with the week under it and the temperature hour by hour.
+The day chosen is shown large, its figures beside Mount Fuji, with the week under it and the
+temperature hour by hour. Fuji is the mountain of the konbi logo, one line, with one sign for the
+sky (`src/ui/fuji.js`: eight skies, a thicker line in the week's tiles), in the theme's colour.

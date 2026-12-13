@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- Mount Fuji is one line, the mountain of the konbi logo, with one sign for each sky; the figures stand beside it.
+
 ## 1.5.1
 
 - The ink paintings of 1.5.0 are taken out again (not liked): the flat drawings of 1.4.0 are back.
