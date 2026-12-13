@@ -748,6 +748,20 @@ Unit tests of `sftpgo-hooks`, each run as
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are
 open, and the menu returns to the same place.
 
+## Budget
+
+Actual Budget on a name of its own (`budget.<domain>`), signed in with the stack's account. It is
+not a bank: it reads accounts and follows spending. Off until turned on:
+
+1. a DNS record for `budget.<domain>` pointing at the server;
+2. in `.env`: `COMPOSE_PROFILES=budget`, `BUDGET_URL=https://budget.<domain>`, `BUDGET_OWNER=<account>`;
+3. `scripts/up.sh`.
+
+Only `BUDGET_OWNER` may sign in. Banks: import statements (CSV, OFX), or More > Bank Sync >
+Enable Banking (experimental in Actual), with one's own application at enablebanking.com whose
+redirect address is `<BUDGET_URL>/enablebanking/auth_callback`; banks ask again every 90 days at
+most. The nightly backup keeps its data.
+
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this

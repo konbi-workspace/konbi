@@ -29,6 +29,7 @@ services:
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
+      BUDGET_SITE: ${BUDGET_URL:-http://budget.invalid}
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -144,6 +145,8 @@ services:
     environment:
       X_AUTHELIA_CONFIG_FILTERS: template
       BASE_DOMAIN: ${BASE_DOMAIN}
+      BUDGET_URL: ${BUDGET_URL:-https://budget.${BASE_DOMAIN}}
+      BUDGET_OWNER: ${BUDGET_OWNER:-${ADMIN_USER:-admin}}
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD: ${LLDAP_AUTHELIA_BIND_PASSWORD}
       AUTHELIA_SESSION_SECRET: ${AUTHELIA_SESSION_SECRET}
@@ -349,6 +352,26 @@ services:
       - immich-db:/var/lib/postgresql/data
     shm_size: 128mb
     restart: unless-stopped
+
+  # Budget (README, "Budget"): Actual Budget on a name of its own, signed in with Authelia. Off
+  # until .env says COMPOSE_PROFILES=budget and BUDGET_URL.
+  actual:
+    logging: *logs
+    image: actualbudget/actual-server:26.12.0-alpine
+    profiles: [budget]
+    restart: unless-stopped
+    environment:
+      ACTUAL_LOGIN_METHOD: openid
+      ACTUAL_OPENID_ENFORCE: "true"
+      ACTUAL_OPENID_AUTH_METHOD: oauth2
+      ACTUAL_OPENID_DISCOVERY_URL: https://auth.${BASE_DOMAIN}
+      ACTUAL_OPENID_CLIENT_ID: actual
+      ACTUAL_OPENID_CLIENT_SECRET: ${BUDGET_OIDC_CLIENT_SECRET:-}
+      ACTUAL_OPENID_SERVER_HOSTNAME: ${BUDGET_URL:-}
+    volumes:
+      - actual-data:/data
+    depends_on: [authelia]
+    mem_limit: 512m
 
   # SECU's Vault (README, "Vault"): Vaultwarden stores what the Vault app has already encrypted in
   # the browser. Its network is its own, with no way out, shared with vault-service only; no
@@ -881,6 +904,7 @@ volumes:
   caddy-config:
   lldap-data:
   stalwart-data:
+  actual-data:
   vaultwarden-data:
   vault-service-state:
   vpn-data:

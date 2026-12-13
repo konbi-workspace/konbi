@@ -72,12 +72,27 @@ identity_providers:
         rules:
           - policy: one_factor
             subject: 'group:files'
+      budget-owner:          # Budget: one person's bank accounts (BUDGET_OWNER)
+        default_policy: deny
+        rules:
+          - policy: one_factor
+            subject: 'user:{{ env "BUDGET_OWNER" }}'
     claims_policies:
       id-token-profile:      # SFTPGo reads the username from the ID token
         id_token: [preferred_username, email, name, groups]
     jwks:
       - key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
     clients:
+      - client_id: actual
+        client_name: Budget
+        client_secret: {{ secret "/secrets/actual-oidc-secret.hash" }}
+        authorization_policy: budget-owner
+        consent_mode: implicit
+        claims_policy: id-token-profile
+        redirect_uris:
+          - {{ env "BUDGET_URL" }}/openid/callback
+        scopes: [openid, profile, email, groups]
+        token_endpoint_auth_method: client_secret_basic
       - client_id: sftpgo
         client_name: SFTPGo
         client_secret: {{ secret "/secrets/sftpgo-oidc-secret.hash" }}
