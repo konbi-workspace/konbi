@@ -5,7 +5,7 @@
   opened from the calendar's sidebar; on a phone, in its drawer). Its requests go through Bulwark's plugin
   proxy with a key provisioned per person (`booking/service`).
 - **booking-service** (konbi/infra `stack/booking-service`): types, links and bookings (one JSON
-  file, in the backup), the public pages `https://mail.<domain>/rdv/…`, calendars and mail.
+  file, in the backup), the public pages `https://meet.<domain>/rdv/…` (the meeting server's address), calendars and mail.
 
 ## Rules
 - A link is `/rdv/<username>-<8 random hex>`; "New link" replaces it.
