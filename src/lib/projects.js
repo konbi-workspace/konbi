@@ -55,6 +55,15 @@ export async function projectsClient(api) {
       if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
       return res.status < 400;
     },
+    // Tags (F42): mine and my groups' ({tags, groups}), those of a folder's content, a tag's items.
+    tags: () => get('/drive/tags'),
+    tagsIn: (path) => get(`/drive/tags/in?path=${encodeURIComponent(path)}`),
+    tagItems: (id) => get(`/drive/tags/items?tag=${encodeURIComponent(id)}`),
+    createTag: (body) => send('POST', '/drive/tags', body),
+    changeTag: (id, body) => send('POST', `/drive/tags/${encodeURIComponent(id)}`, body),
+    deleteTag: (id) => send('DELETE', `/drive/tags/${encodeURIComponent(id)}`),
+    applyTags: (body) => send('POST', '/drive/tags/apply', body),
+    tagMoved: (from, to) => send('POST', '/drive/tags/moved', { from, to }),
     // Folders shared with people of the directory (F34): {owned, received}; people and groups to
     // pick (q); each change answers {id} or {error}.
     shares: () => get('/drive/shares'),

@@ -12,6 +12,7 @@ import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
 import { errorText } from '../lib/errors.js';
+import { tagged } from './tag-chips.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
 /** The listing of the folder at `path`, with a filter. */
@@ -76,7 +77,7 @@ const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { disp
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null, tagsOf = null }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
@@ -100,7 +101,8 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       const tickable = mode === 'files' && !entry.isDir && !off;
       const markable = !!onMark;                        // Files page: tick several (F25)
       const item = h(ListRow, {
-        title: entry.name,
+        title: tagged(entry.name, tagsOf?.get(entry.path), { dots: compact }),
+        checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
         icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',

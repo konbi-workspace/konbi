@@ -7,6 +7,7 @@ import { SftpgoError } from './errors.js';
 import { projectsClient, isInside } from './projects.js';
 import { normalizePath } from './paths.js';
 import { confirmEnding } from './sharing.js';
+import { reportMove } from './tags.js';
 
 const REFUSED = new Set(['forbidden', 'rejected']);
 const REASONS = { 'inside shared': 'shared_inside', 'keeps name': 'shared_name', exists: 'exists' };
@@ -35,7 +36,9 @@ export async function moveItem(api, client, path, target) {
   // A folder I share with people: moving it ends that (the file server follows the folder's place).
   if (!(await confirmEnding(api, normalizePath(path), 'move'))) throw new SftpgoError('cancelled');
   try {
-    return await client.move(path, target);
+    const moved = await client.move(path, target);
+    await reportMove(api, normalizePath(path), normalizePath(target));       // its tags go along (F42)
+    return moved;
   } catch (err) {
     if (!REFUSED.has(err?.code)) throw err;
     const service = await projectsClient(api);
@@ -43,7 +46,7 @@ export async function moveItem(api, client, path, target) {
     const from = normalizePath(path); const to = normalizePath(target);
     let reason;
     try { reason = await service.moveShared(from, to); } catch { throw err; }
-    if (!reason) { client.forget(); return to; }
+    if (!reason) { client.forget(); await reportMove(api, from, to); return to; }
     if (REASONS[reason]) throw new SftpgoError(REASONS[reason]);
     throw err; // "not shared" and the rest: the file server's own answer stands
   }

@@ -17,11 +17,18 @@ import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib
 import { sizeChange } from './image-dialog.js';
 import { NewMenu } from './new-menu.js';
 
+/** The "Tags…" dialog for one or several files and folders. */
+export function openTags(api, entries) {
+  const items = entries.map((e) => ({ path: e.path, name: e.name }));
+  const name = items.length === 1 ? items[0].name : api.i18n.t('select.count', { count: items.length });
+  return api.ui.openDialog({ title: api.i18n.t('labels.dialog', { name }), slot: 'plugin-dialog', width: 440, extraProps: { view: 'tags', items } });
+}
+
 /**
  * `open(path)` shows a file or folder that was just made or renamed; `gone(folder)` leaves
  * a deleted file; `changed()` lists again. Without a client (not connected) nothing runs.
  */
-export function useFileActions({ api, client, connection, open, gone, changed }) {
+export function useFileActions({ api, client, connection, open, gone, changed, canTag = () => false }) {
   const t = api.i18n.t;
   const [busy, setBusy] = useState(null);
   const [shared, setShared] = useState(0);              // links made here, so they show
@@ -90,6 +97,11 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     });
     if (result?.changed) changed();
   });
+  // Tags (F42): the dialog ticks and creates; Drive lists again when it closes.
+  const tags = (entry) => run('tags', async () => {
+    await openTags(api, [entry]);
+    changed();                                           // closed by Esc too: something may be ticked
+  });
   // Copies and moves (F26): never over another file.
   const duplicate = (entry) => run('copy', async () => { const to = await copyInto(client, entry, parentPath(entry.path)); api.toast.success(t('select.duplicated', { count: 1 })); await open(to); changed(); });
   const copyTo = (entry) => run('copy', async () => {
@@ -117,11 +129,12 @@ export function useFileActions({ api, client, connection, open, gone, changed })
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
+        ...(canTag(file) ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void tags(file) }] : []),
         { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void duplicate(file) },
         { id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void copyTo(file) },
         { id: 'move', icon: 'folder-symlink', label: t('select.move'), onSelect: () => move(file) },
@@ -132,5 +145,5 @@ export function useFileActions({ api, client, connection, open, gone, changed })
       ],
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, share, people, download, attach, buttons };
+  return { busy, shared, run, unsaved, compress, share, people, tags, download, attach, buttons };
 }

@@ -46,6 +46,9 @@ import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/syn
 import { HelpView } from './help-view.js';
 import { PeopleView } from './people-page.js';
 import { SyncView } from './sync-view.js';
+import { TagsView } from './tags-page.js';
+import { TagChips } from './tag-chips.js';
+import { useFolderTags, useTags } from '../lib/tags.js';
 import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
 
 export { PAGE_ID, pagePath };
@@ -125,6 +128,7 @@ function App({ api, client, connection, path, active }) {
   const [config, setConfig] = useState(null);
   useEffect(() => { Promise.resolve(api.config?.get?.()).then((c) => setConfig(c || {})).catch(() => setConfig({})); }, []);
   const usage = useUsage(api, listing, reloadKey);
+  const tags = useTags(api, reloadKey);
   const main = route.kind === 'view' || route.kind === 'edit'
     ? (config === null ? null : h(FullView, { key: route.kind, api, client, connection, path: route.target, kind: route.kind, config, narrow, lead, onChanged: changed, reloadKey }))
     : route.kind === 'help'
@@ -133,10 +137,12 @@ function App({ api, client, connection, path, active }) {
     ? h(SyncView, { api, lead, reloadKey, onChanged: changed })
     : route.kind === 'people'
     ? h(PeopleView, { api, connection, lead, reloadKey, onChanged: changed })
+    : route.kind === 'tags'
+    ? h(TagsView, { api, id: route.id, tags, narrow, lead, reloadKey, onChanged: changed })
     : route.kind === 'files'
-    ? h(FilesBrowser, { api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
+    ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage, tags }, main);
 }
 
 /**
@@ -179,7 +185,7 @@ function usePlace(client, target) {
 }
 
 
-function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), sharedFolders = [], canSearch = false, bulkMove = null, usage = null, onListed }) {
+function FilesBrowser({ api, client, connection, target, narrow, active = true, uploadRef, onChanged, lead = null, config = null, onMove, appKey, sharedPaths = new Set(), sharedFolders = [], canSearch = false, bulkMove = null, usage = null, onListed, tags = { available: false, tags: [], groups: [] } }) {
   const t = api.i18n.t;
   const place = usePlace(client, target);
   const folder = place.folder;
@@ -224,8 +230,12 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     open: async (to) => { await go(to); },
     gone: async (to) => { await go(to); },
     changed: () => reload(),
+    // Network folders (F23) carry no tags.
+    canTag: (e) => tags.available && ![...networkFolders].some((p) => isInside(e.path, p)),
   });
   const { busy, run, unsaved, compress, share, people } = actions;
+  const tagsOf = useFolderTags(api, place.resolving ? null : folder, tags, reloadKey + (appKey || 0) * 1000);
+  const taggable = tags.available && !inNetwork && !networkRoot;
   const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
   useEffect(() => { if (uploadRef) uploadRef.current = () => void openUpload(); });
 
@@ -407,6 +417,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   // The folder's own actions; beside the pane, deleting it is in the menu too.
   const folderItems = (withDelete) => [
     { id: 'share', icon: 'share', label: t('files.shareFolder'), onSelect: () => void share({ path: folder, name: baseName(folder), isDir: true }) },
+    ...(taggable && !sharedRoot ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void actions.tags(here) }] : []),
     ...(peopleOk ? [{ id: 'people', icon: 'users', label: t('people.menu'), onSelect: () => void people({ path: folder, name: baseName(folder), isDir: true }, givenShare?.id) }] : []),
     { id: 'zip', icon: 'archive', label: t('zip.compressFolder'), onSelect: () => void compress({ path: folder, name: baseName(folder), isDir: true }) },
     // The open file moves with its folder: unsaved changes first.
@@ -448,7 +459,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const boxLabel = t(canSearch ? 'search.title' : 'browser.filter');
   let toolbar;
   if (selection.picked.length) {
-    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim });
+    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, canTag: taggable });
   } else if (file && !paneFile) {
     toolbar = h(Toolbar, null,
       lead,
@@ -522,6 +533,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       onMark: selection.toggle,
       sort,
       onSort: chooseSort,
+      tagsOf,
     }),
     phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 
@@ -534,6 +546,6 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       statusBar),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
     paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },
-      h(FilePane, { api, client, connection, file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), fileActions: actions, onChanged: reload, onClose: () => void closePane() })) : null,
+      h(FilePane, { api, client, connection, tags: tagsOf.get(paneFile.path), file: paneFile, action: paneAction(paneFile), config, actions: fileActions(true), fileActions: actions, onChanged: reload, onClose: () => void closePane() })) : null,
     phoneUpload ? h(PhoneUploadButton, { key: 'upload', testid: 'drive-upload-button', above: STATUS_HEIGHT, label: t('files.upload'), disabled: !!busy, onClick: () => void openUpload() }) : null);
 }

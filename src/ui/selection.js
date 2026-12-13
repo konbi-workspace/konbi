@@ -10,6 +10,7 @@ import { hasUnsaved } from '../lib/leave.js';
 import { removeItem } from '../lib/shared.js';
 import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
 import { NewMenu } from './new-menu.js';
+import { openTags } from './file-actions.js';
 
 /** The ticked rows of the folder on screen; leaving the folder unticks them. */
 export function useSelection(folder, entries) {
@@ -86,6 +87,7 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
       try { await api.ui.downloadFile({ content, filename: `${t('select.archive')}.zip`, contentType: 'application/zip' }); }
       catch (err) { throw errorFromException(err); }
     }),
+    tags: (entries) => run('tags', () => openTags(api, entries)),
     share: (entries) => run('share', async () => {
       const result = await api.ui.openDialog({
         title: t('share.title', { name: t('select.count', { count: entries.length }) }), slot: 'plugin-dialog', width: 520,
@@ -110,7 +112,7 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
 }
 
 /** `small`: icons only; `slim`: the list is beside the pane or on a phone. */
-export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false }) {
+export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false, canTag = false }) {
   const t = api.i18n.t;
   const { picked } = selection;
   const busy = actions.busy;
@@ -125,12 +127,13 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
     button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),
     h(NewMenu, {
       label: t('select.more'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'tags', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(slim ? [{ id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void actions.copy(picked) }] : []),
         { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void actions.duplicate(picked) },
         { id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void actions.zip(picked) },
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void actions.share(picked) },
+        ...(canTag ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void actions.tags(picked) }] : []),
         { id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void actions.download(picked) },
         ...(picked.length < shown.length ? [{ id: 'all', icon: 'square-check', label: t('select.all'), separated: true, onSelect: () => selection.all(shown) }] : []),
       ],

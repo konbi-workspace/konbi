@@ -8,12 +8,13 @@ import { DOWNLOAD_LIMIT } from '../lib/client.js';
 import { formatSize } from '../lib/format.js';
 import { PANE_AUTO_LIMIT, PANE_LIST, paneListWidth, previewKind, tooBig } from '../lib/preview.js';
 import { editPath, openRoute, viewPath } from '../lib/routes.js';
+import { TagChips } from './tag-chips.js';
 import { ViewerView } from './viewer-view.js';
 import { EditorView } from './editor-view.js';
 
 const WIDTH_KEY = 'drive.listWidth';
 
-export function FilePane({ api, client, connection, file, action, config, actions, fileActions, onChanged, onClose }) {
+export function FilePane({ api, client, connection, file, action, config, actions, fileActions, onChanged, onClose, tags = null }) {
   const t = api.i18n.t;
   const [asked, setAsked] = useState(null);             // a large file the person chose to open
   // Only what would really be fetched waits.
@@ -42,6 +43,8 @@ export function FilePane({ api, client, connection, file, action, config, action
   else body = config === null ? h(Loading, { label: t('editor.loading') }) : h(EditorView, { ...shared, entry: file, editorUrl: config.editorUrl || '' });
   return h('section', { 'data-testid': 'drive-pane', 'data-pane': 'reader', className: 'bg-background', 'aria-label': file.name, style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, height: '100%' } },
     waiting ? head() : null,
+    // All of its tags (F42); the row beside shows only their colours.
+    tags?.length ? h('div', { style: { order: 1, display: 'flex', flexWrap: 'wrap', padding: '4px 12px', borderTop: '1px solid var(--color-border)' } }, h(TagChips, { tags, max: tags.length, wrap: true })) : null,
     h('div', { style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }, body));
 }
 

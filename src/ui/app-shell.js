@@ -14,6 +14,7 @@ import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
+import { TagDot } from './tag-chips.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -68,7 +69,7 @@ function NavRow({ icon, label, count, active, indent, color, title, onClick }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })),
+  h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, typeof icon === 'string' ? h(Icon, { name: icon, size: 'md' }) : icon),
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
@@ -252,7 +253,7 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
@@ -271,11 +272,20 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   // Look inside the current folder too, so its chevron shows only when it has subfolders.
   const known = current && current !== '/' && tree.branches.get(parentPath(current))?.folders?.some((f) => f.path === current);
   useEffect(() => { if (known && !tree.branches.has(current)) tree.load(current); }, [known, current, tree.branches]);
-  const [open, setOpen] = useState({ files: true, shared: true, links: true });
+  const [open, setOpen] = useState({ files: true, shared: true, links: true, tags: true });
   const sync = useSync(api, reloadKey);
   const people = useShares(api, reloadKey);
   const go = (path) => { setMenu(false); void openRoute(api, path); };
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
+
+  // Tags (F42): mine, then each group's under its name.
+  const tagRow = (tag) => h(NavRow, { key: tag.id, icon: h(TagDot, { color: tag.color }), label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
+  const tagGroups = (tags?.groups || []).map((g) => [g, tags.tags.filter((x) => x.group === g)]).filter(([, list]) => list.length);
+  const tagMenu = tags?.tags.length ? h(Group, { label: t('labels.title'), open: open.tags, onToggle: () => setOpen((o) => ({ ...o, tags: !o.tags })) },
+    tags.tags.filter((x) => !x.group).map(tagRow),
+    tagGroups.map(([g, list]) => h('div', { key: g, role: 'group', 'aria-label': g },
+      h('div', { style: { padding: '8px 14px 2px', fontSize: 12, color: 'var(--color-muted-foreground)' } }, g),
+      list.map(tagRow)))) : null;
 
   const sidebar = h('nav', { style: narrow ? { ...styles.side, ...styles.sideOverlay } : styles.side, 'aria-label': t('app.menu') },
     h('div', { style: styles.header },
@@ -291,6 +301,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }),
         people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),
+      tagMenu,
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
       sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),

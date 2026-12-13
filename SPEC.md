@@ -1132,7 +1132,7 @@ With a webmail from konbi50 and an app that shows it (Chat), a button under the 
 
 The audio element lives as long as the plugin's frame (lib/player.js), kept loaded by the webmail while Drive is away. The preview takes it into itself while a song is on screen and gives it back after: folders, other files and other apps don't stop it. It goes on to the next song of the folder it was started in, and a video silences it. The page follows the player only while it is on screen. With a webmail from konbi51 (`ui.setPlayer`), five small bars (low to high sounds, 0.69.0) replace the notification bell in the app bar while a song is loaded, low when paused; a click opens the song. Closing the player (the cross under it) takes the oscilloscope away.
 
-### F42 Tags (konbi; wiki decision 236). Not built yet
+### F42 Tags (konbi; wiki decisions 236 and 241). 0.73.0
 
 Asked by lip: tags that work across konbi's apps and in Drive, personal and for the team, towards projects. Drive is the first app; the common rules are in the wiki page **Tags**.
 
@@ -1160,7 +1160,7 @@ Asked by lip: tags that work across konbi's apps and in Drive, personal and for 
 
 **Limits.** 200 tags per person or group, 20 tags per item, 5000 tagged items per person or group; a name is 1 to 40 characters.
 
-**The service** (konbi/infra, `sftpgo-hooks/tags.py`; routes to add in `key_routes.py`):
+**The service** (konbi/infra, `sftpgo-hooks/tags.py`; routes in `key_routes.py`):
 
 | Route | Does |
 |---|---|
