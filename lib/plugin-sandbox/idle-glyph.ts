@@ -1,5 +1,5 @@
-// konbi: what a plugin shows where the notification bell sits, while nothing plays and
-// nothing is unread (the weather): an icon and a short text under it.
+// konbi: a short sign a plugin shows (the weather): an icon and a text under it. It stands where
+// the notification bell sits while nothing plays and nothing is unread, and on a phone's Home button.
 
 export interface IdleGlyph {
   pluginId: string;
@@ -9,7 +9,7 @@ export interface IdleGlyph {
   text: string;
   /** Said by the tooltip and to screen readers. */
   title: string;
-  /** The plugin's page, where the phone bar's entry leads. */
+  /** The plugin's page. */
   page: string;
 }
 

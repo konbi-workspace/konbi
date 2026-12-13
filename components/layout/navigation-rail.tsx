@@ -36,7 +36,7 @@ import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
-import { NotificationBell, useUnreadNotificationCount } from "@/components/notifications/notification-center";
+import { NotificationBell } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
 import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
@@ -261,8 +261,7 @@ export function NavigationRail({
   const tGlobalSearch = useTranslations("global_search");
   // The phone tab bar: toasts sit above it.
   const player = useMiniPlayer();                       // konbi: what plays takes the bell's place
-  const glyph = useIdleGlyph();                         // konbi: or else the weather, with nothing unread
-  const unreadNotes = useUnreadNotificationCount();
+  const glyph = useIdleGlyph();                         // konbi: the weather, on a phone's Home button
   const tabBarRef = useBottomControls(orientation === "horizontal");
   const pathname = usePathname();
   // Not while the page starts on "/" (see the hook).
@@ -374,7 +373,6 @@ export function NavigationRail({
 
 
   const navItems: NavItem[] = [
-    { id: "home", icon: LayoutGrid, labelKey: "home", href: "/home", hidden: !!onNavigate },
     { id: "mail", icon: Mail, labelKey: "mail", href: "/", badge: inboxUnread },
     { id: "calendar", icon: CalendarEvent, labelKey: "calendar", href: "/calendar", hidden: !supportsCalendar || !calendarEnabled },
     { id: "tasks", icon: ListTodo, labelKey: "tasks", href: "/tasks", hidden: tasksAppHidden },
@@ -440,7 +438,7 @@ export function NavigationRail({
     // the bar, and the last entry must not end up off screen with nothing to
     // say there is more. Sized by item count so all entries are equally wide.
     const appIds = [
-      ...visibleItems.filter((item) => item.id !== "mail" && item.id !== "home").map((item) => item.id),
+      ...visibleItems.filter((item) => item.id !== "mail").map((item) => item.id),
       ...pluginPages.map(pageKey),
     ];
     const inBar = phoneApps(home, appIds);
@@ -449,7 +447,7 @@ export function NavigationRail({
     // Mail first, then the chosen apps in the person's order.
     const rank = (key: unknown) => key === "mail" ? -1 : inBar.indexOf(String(key).replace(/^plugin-page:([^:]+):/, "$1/"));
     const elsewhere = isSettingsActive || pathname.startsWith("/home")
-      || visibleItems.some((item) => !barItems.includes(item) && item.id !== "home" && getIsActive(item.href, item.id))
+      || visibleItems.some((item) => !barItems.includes(item) && getIsActive(item.href, item.id))
       || pluginPages.some((page) => !barPages.includes(page) && !activeAppId && isPluginPageActive(pathname, page));
     const scrollingCount = barItems.length + barPages.length
       + visibleSidebarApps.filter((app) => app.showOnMobile).length
@@ -480,18 +478,6 @@ export function NavigationRail({
         {/* konbi: on a phone what plays stands where its app's entry is (Drive's), else first. */}
         {player && !barPages.some((page) => page.pluginId === player.pluginId && page.id === player.page)
           && <MiniPlayer player={player} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
-        {!player && glyph && unreadNotes === 0 && (
-          <Link
-            prefetch={prefetchLinks}
-            href={pluginPageHref({ pluginId: glyph.pluginId, id: glyph.page }) as never}
-            title={glyph.title}
-            aria-label={glyph.title}
-            data-idle-glyph-link=""
-            className="flex items-center justify-center min-h-[44px] grow shrink-0 basis-[52px] text-muted-foreground"
-          >
-            <IdleGlyphFace glyph={glyph} />
-          </Link>
-        )}
         {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
@@ -660,6 +646,7 @@ export function NavigationRail({
           href="/home"
           data-tour="nav-settings"
           data-rail-home=""
+          aria-label={glyph ? `${t("home")}, ${glyph.title} ${glyph.text}` : undefined}
           onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
           className={cn(
             "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[52px]",
@@ -669,10 +656,11 @@ export function NavigationRail({
           aria-current={pathname.startsWith("/home") ? "page" : undefined}
         >
           <div className="relative">
-            <LayoutGrid className="w-5 h-5" />
+            {/* konbi: the weather, when there is one, is Home's face */}
+            {glyph ? <IdleGlyphFace glyph={glyph} /> : <LayoutGrid className="w-5 h-5" />}
             {elsewhere && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />}
           </div>
-          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("home")}</span>
+          {!glyph && <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("home")}</span>}
         </Link>
       </nav>
     );
@@ -991,22 +979,44 @@ export function NavigationRail({
           );
         })}
 
-        <Link
-          prefetch={prefetchLinks}
-          href="/settings"
-          onClick={handleNavClick('settings')}
-          data-tour="nav-settings"
-          className={cn(
-            "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
-            isSettingsActive
-              ? "bg-primary/10 text-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted"
-          )}
-          title={t("settings")}
-          aria-current={isSettingsActive ? "page" : undefined}
-        >
-          <Settings className="w-[18px] h-[18px]" />
-        </Link>
+        {/* konbi: Home stands where Settings did; Settings is one of its apps */}
+        {onNavigate ? (
+          <Link
+            prefetch={prefetchLinks}
+            href="/settings"
+            onClick={handleNavClick('settings')}
+            data-tour="nav-settings"
+            className={cn(
+              "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
+              isSettingsActive
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            )}
+            title={t("settings")}
+            aria-current={isSettingsActive ? "page" : undefined}
+          >
+            <Settings className="w-[18px] h-[18px]" />
+          </Link>
+        ) : (
+          <Link
+            prefetch={prefetchLinks}
+            href="/home"
+            onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
+            data-tour="nav-settings"
+            data-rail-home=""
+            className={cn(
+              "flex items-center justify-center w-10 h-10 rounded-md transition-colors",
+              isSettingsActive || pathname.startsWith("/home")
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            )}
+            title={t("home")}
+            aria-label={t("home")}
+            aria-current={pathname.startsWith("/home") ? "page" : undefined}
+          >
+            <LayoutGrid className="w-[18px] h-[18px]" />
+          </Link>
+        )}
 
         {onShowShortcuts && (
           <button

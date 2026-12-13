@@ -22,6 +22,7 @@ vi.mock('@/i18n/navigation', () => ({
 const { NavigationRail } = await import('../navigation-rail');
 const pages = await import('@/lib/plugin-sandbox/pages');
 const { useUpdateStore } = await import('@/stores/update-store');
+const { setIdleGlyph } = await import('@/lib/plugin-sandbox/idle-glyph');
 
 beforeEach(() => {
   useUpdateStore.setState({ startPolling: vi.fn() } as never);
@@ -33,12 +34,14 @@ const add = (id: string, workspace?: string) => act(() => pages.setPluginPages(i
 const links = (c: HTMLElement) => Array.from(c.querySelectorAll('[data-plugin-page-link]'), (el) => el.getAttribute('data-plugin-page-link'));
 
 describe('one bar', () => {
-  it('lists every app, Vault last at the bottom, and keeps Settings', () => {
+  it('lists every app, Vault last at the bottom, with Home where Settings was', () => {
     const { container } = render(<NavigationRail collapsed />);
     add('vault', 'secu'); add('news', 'news'); add('chat', 'talk'); add('drive');
     expect(links(container)).toEqual(['news/news', 'chat/chat', 'drive/drive', 'vault/vault']);
     expect(container.querySelector('[data-rail-bottom-page]')?.getAttribute('data-plugin-page-link')).toBe('vault/vault');
-    expect(container.querySelector('[data-tour="nav-settings"]')?.getAttribute('href')).toBe('/settings');
+    expect(container.querySelector('[data-tour="nav-settings"]')?.getAttribute('href')).toBe('/home');
+    expect(container.querySelectorAll('a[href="/home"]')).toHaveLength(1);
+    expect(container.querySelector('a[href="/settings"]')).toBeNull();
   });
 
   it('has Feed and Chat in a phone\'s bar, the rest and Settings on Home', () => {
@@ -48,5 +51,15 @@ describe('one bar', () => {
     const home = container.querySelector('[data-rail-home]') as HTMLElement;
     expect(home.getAttribute('href')).toBe('/home');
     expect(container.querySelector('[data-tour="nav-settings"]')).toBe(home);
+  });
+
+  it('shows the weather on a phone\'s Home button, and nowhere else in the bar', () => {
+    const { container } = render(<NavigationRail orientation="horizontal" />);
+    act(() => setIdleGlyph('weather', { icon: 'sun', text: '12°', title: 'Paris', page: 'weather' }));
+    expect(container.querySelectorAll('[data-idle-glyph]')).toHaveLength(1);
+    const home = container.querySelector('[data-rail-home]') as HTMLElement;
+    expect(home.textContent).toBe('12°');
+    expect(home.getAttribute('href')).toBe('/home');
+    act(() => setIdleGlyph('weather', null));
   });
 });
