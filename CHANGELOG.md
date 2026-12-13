@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- The bar at the right edge is gone (lip): tags are set from each app, and gathered in the Tags app.
+
 ## 0.5.0
 
 - A tag also gathers the chat messages that name it (`#name`) and the photos carrying an Immich tag of its name; every tag is made in Photos.

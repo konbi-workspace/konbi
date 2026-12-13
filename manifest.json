@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": "konbi",
   "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
