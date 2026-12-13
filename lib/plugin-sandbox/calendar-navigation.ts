@@ -35,7 +35,9 @@ export const CALENDAR_OPENS_PER_MINUTE = 10;
  * the user has tasks turned off), or an error the plugin sees.
  */
 export function requestCalendarView(plugin: InstalledPlugin, input: unknown): boolean {
-  const data = readObject(input, METHOD, 'options', ['view']);
+  const data = readObject(input, METHOD, 'options', ['view', 'date']);
+  // konbi: on a day of the plugin's choosing (the day of an event it lists).
+  const date = typeof data.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.date) ? new Date(`${data.date}T12:00:00`) : null;
   const view = data.view;
   if (typeof view !== 'string' || !Object.prototype.hasOwnProperty.call(VIEW_PERMISSIONS, view)) {
     throw new Error(`${METHOD}: view must be one of ${Object.keys(VIEW_PERMISSIONS).join(', ')}`);
@@ -51,5 +53,6 @@ export function requestCalendarView(plugin: InstalledPlugin, input: unknown): bo
     throw new Error(`${METHOD}: at most ${CALENDAR_OPENS_PER_MINUTE} a minute`);
   }
   useCalendarStore.getState().setViewMode(mode);
-  return navigateInApp(buildCalendarPath({ view: mode, date: null }));
+  if (date) useCalendarStore.getState().setSelectedDate(date);
+  return navigateInApp(buildCalendarPath({ view: mode, date }));
 }

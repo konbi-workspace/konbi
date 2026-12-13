@@ -1057,7 +1057,7 @@ function buildCoreApi(manifest: PluginManifest) {
        * not take it (not ready yet, or the user has tasks turned off). At
        * most 10 a minute.
        */
-      openCalendar: (options: { view: 'month' | 'week' | 'day' | 'agenda' | 'tasks' }) =>
+      openCalendar: (options: { view: 'month' | 'week' | 'day' | 'agenda' | 'tasks'; date?: string }) =>
         callApi('ui.openCalendar', [options]) as Promise<boolean>,
       /**
        * Opens one of the user's tasks (an id from tasks.list) in Bulwark's
@@ -1341,7 +1341,7 @@ function buildCoreApi(manifest: PluginManifest) {
        * `2026-05-01T09:00` or `...Z`), recurring events expanded into their
        * occurrences, earliest first, at most 1000.
        */
-      getEvents: (range: { from: string; to: string; calendarIds?: string[] }) =>
+      getEvents: (range: { from: string; to: string; calendarIds?: string[]; keyword?: string }) =>
         callApi('calendar.getEvents', [range]) as Promise<CalendarEventView[]>,
       /** One event, or null when there is none with that id. */
       getEvent: (id: string) => callApi('calendar.getEvent', [id]) as Promise<CalendarEventView | null>,
@@ -1349,7 +1349,7 @@ function buildCoreApi(manifest: PluginManifest) {
       createEvent: (event: CalendarEventInput) =>
         callApi('calendar.createEvent', [event]) as Promise<CalendarEventView | null>,
       /** Change the given fields; times are worked out against the event's current ones. */
-      updateEvent: (id: string, patch: Partial<CalendarEventInput>) =>
+      updateEvent: (id: string, patch: Partial<CalendarEventInput> & { keywords?: Record<string, true | null> | null }) =>
         callApi('calendar.updateEvent', [id, patch]) as Promise<void>,
       /** Delete an event, or one occurrence when given an occurrence's id. */
       deleteEvent: (id: string) => callApi('calendar.deleteEvent', [id]) as Promise<void>,

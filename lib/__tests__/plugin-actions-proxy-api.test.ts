@@ -251,7 +251,7 @@ describe('day labels and pages', () => {
       await expect(dispatchApiCall(plugin({ id: 'tv2', permissions: ['calendar:read'] }), 'ui.openCalendar', [{ view: 'tasks' }])).rejects.toThrow(/lacks permission/);
       await expect(dispatchApiCall(plugin({ id: 'tv2', permissions: ['ui:tasks'] }), 'ui.openCalendar', [{ view: 'month' }])).rejects.toThrow(/lacks permission/);
       await expect(dispatchApiCall(plugin({ id: 'tv2', permissions: ['ui:tasks'] }), 'ui.openCalendar', [{ view: 'settings' }])).rejects.toThrow(/view must be one of/);
-      await expect(dispatchApiCall(plugin({ id: 'tv2', permissions: ['ui:tasks'] }), 'ui.openCalendar', [{ view: 'tasks', date: 'x' }])).rejects.toThrow(/unknown property/);
+      await expect(dispatchApiCall(plugin({ id: 'tv2', permissions: ['ui:tasks'] }), 'ui.openCalendar', [{ view: 'tasks', day: 'x' }])).rejects.toThrow(/unknown property/);
       expect(seen).toEqual([]);
       expect(useCalendarStore.getState().viewMode).toBe('month');
     });
@@ -264,6 +264,12 @@ describe('day labels and pages', () => {
       await expect(dispatchApiCall(tasky, 'ui.openCalendar', [{ view: 'tasks' }])).resolves.toBe(false);
       expect(seen).toEqual([]);
       expect(useCalendarStore.getState().viewMode).toBe('month');
+    });
+
+    it('konbi: opens a given day', async () => {
+      onPageNavigation((href) => { seen.push(href); });
+      await expect(dispatchApiCall(plugin({ id: 'tv5', permissions: ['calendar:read'] }), 'ui.openCalendar', [{ view: 'day', date: '2026-12-15' }])).resolves.toBe(true);
+      expect(seen).toEqual(['/calendar/day/2026-12-15']);
     });
 
     it('moves the tab at most 10 times a minute', async () => {

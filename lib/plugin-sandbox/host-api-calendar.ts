@@ -277,7 +277,9 @@ function rangeBound(when: WhenParts): string {
 
 export async function doCalendarGetEvents(options: unknown, plugin?: InstalledPlugin): Promise<CalendarEventView[]> {
   const method = 'calendar.getEvents';
-  const opts = readObject(options, method, 'options', ['from', 'to', 'calendarIds']);
+  const opts = readObject(options, method, 'options', ['from', 'to', 'calendarIds', 'keyword']);
+  // konbi: only the events carrying a keyword, filtered before the cut to MAX_PLUGIN_EVENTS.
+  const keyword = opts.keyword === undefined ? null : readString(opts.keyword, method, 'keyword', 64, { min: 1 });
   const from = readWhen(opts.from, method, 'from');
   const to = readWhen(opts.to, method, 'to');
   if (from.utc !== to.utc) throw new Error(`${method}: from and to must both be in UTC or both without a zone`);
@@ -322,7 +324,7 @@ export async function doCalendarGetEvents(options: unknown, plugin?: InstalledPl
 
   const sortKey = (e: CalendarEvent) => e.utcStart ?? e.start;
   events.sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0));
-  return events.slice(0, MAX_PLUGIN_EVENTS).map(eventToView);
+  return events.filter((e) => !keyword || e.keywords?.[keyword] === true).slice(0, MAX_PLUGIN_EVENTS).map(eventToView);
 }
 
 /**
@@ -509,7 +511,7 @@ export async function doCalendarCreateEvent(input: unknown, pluginId = 'unknown'
 export async function doCalendarUpdateEvent(id: unknown, patch: unknown): Promise<void> {
   const method = 'calendar.updateEvent';
   const eventId = readId(id, method);
-  const data = readObject(patch, method, 'patch', EVENT_FIELDS);
+  const data = readObject(patch, method, 'patch', [...EVENT_FIELDS, 'keywords']);   // konbi: keywords, as a task's
   if (Object.keys(data).length === 0) throw new Error(`${method}: patch is empty`);
   const updates: Partial<CalendarEvent> = {};
 
@@ -521,6 +523,8 @@ export async function doCalendarUpdateEvent(id: unknown, patch: unknown): Promis
   if (data.participants !== undefined) Object.assign(updates, participantsOf(data.participants, method));
   if (data.repeat !== undefined) updates.recurrenceRules = recurrenceOf(data.repeat, method);
 
+  const keywords = data.keywords !== undefined ? keywordsOf(data.keywords, method) : undefined;
+
   const client = sessionClient(method);
   if (data.calendarId !== undefined) {
     updates.calendarIds = { [await pickCalendar(client, method, data.calendarId, false)]: true };
@@ -528,6 +532,11 @@ export async function doCalendarUpdateEvent(id: unknown, patch: unknown): Promis
   const existing = await eventForMutation(client, method, eventId);
   // A plugin writes plain text, also over an HTML description.
   if (updates.description !== undefined) Object.assign(updates, plainDescriptionFields(existing, updates.description));
+  if (keywords !== undefined) {
+    const next: Record<string, boolean> = keywords === null ? {} : { ...existing.keywords };
+    for (const [key, value] of keywords ?? []) { if (value) next[key] = true; else delete next[key]; }
+    updates.keywords = next;
+  }
   // The location keeps the members it had besides its name.
   if (location !== undefined) updates.locations = location ? locationsWithName(location, existing.locations) : null;
 
