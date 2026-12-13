@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0
+
+- Memos by keyboard: j/k or the arrows from memo to memo, Enter or e to edit, r to reply, p to pin, a to archive, Delete, n for a new one.
+- Tags look as in the other apps: the tag icon, in the colour of the konbi tag of the same name.
+
 ## 0.22.1
 
 - A pop-up shows what was written (up to 300 characters), not only who wrote.

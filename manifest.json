@@ -1,7 +1,7 @@
 {
   "id": "chat",
   "name": "Chat",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "author": "konbi",
   "description": "TALK in the webmail: team chat (Chatto), meetings (Jitsi) and memos (Memos).",
   "type": "ui-extension",
@@ -37,6 +37,15 @@
     },
     "memos": {
       "label": "Mémos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "tags": {
+      "label": "Tags",
       "scope": "user",
       "inject": {
         "type": "header",
