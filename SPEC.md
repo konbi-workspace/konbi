@@ -1,7 +1,8 @@
 # Appointments: specification
 
 ## Parts
-- **This plugin** (`booking`): the page "Appointments". Its requests go through Bulwark's plugin
+- **This plugin** (`booking`): the page "Appointments", inside the calendar (`calendar: true`,
+  opened from the calendar's sidebar; on a phone, in its drawer). Its requests go through Bulwark's plugin
   proxy with a key provisioned per person (`booking/service`).
 - **booking-service** (konbi/infra `stack/booking-service`): types, links and bookings (one JSON
   file, in the backup), the public pages `https://mail.<domain>/rdv/…`, calendars and mail.

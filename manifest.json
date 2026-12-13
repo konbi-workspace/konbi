@@ -1,7 +1,7 @@
 {
   "id": "booking",
   "name": "Appointments",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "konbi",
   "description": "Appointments: a public link where people book your free times, with a video meeting or not.",
   "type": "ui-extension",
