@@ -16,7 +16,13 @@ export function WeatherPage() {
   const [typed, setTyped] = useState('');
   const [problem, setProblem] = useState(null);
 
-  useEffect(() => { void Promise.resolve(api.storage.get(KEY)).then((kept) => setCity(kept || null), () => setCity(null)); }, [api]);
+  useEffect(() => {
+    void Promise.resolve(api.storage.get(KEY)).then((kept) => {
+      setCity(kept || null);
+      // A city kept by an earlier version stayed in one browser: keep it with the account.
+      if (kept) void api.storage.set(KEY, kept, { sync: true });
+    }, () => setCity(null));
+  }, [api]);
 
   const load = useCallback(async (where) => {
     setProblem(null);
