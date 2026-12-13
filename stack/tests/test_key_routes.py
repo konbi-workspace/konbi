@@ -22,9 +22,9 @@ class KeyRoutes(unittest.TestCase):
                 self.assertFalse(key_routes.allowed("drive-projects", *call.split()))
 
     def test_the_tags_panel_gets_tags_and_nothing_else(self):
-        for call in ("GET /drive/tags", "POST /drive/tags", "GET /drive/tags/items"):
+        for call in ("GET /drive/tags", "POST /drive/tags", "GET /drive/tags/items", "POST /drive/tags/0123456789ab", "DELETE /drive/tags/0123456789ab"):
             self.assertTrue(key_routes.allowed("tags", *call.split()), call)
-        for call in DRIVE + ["POST /drive/tags/apply", "DELETE /drive/tags/0123456789ab", "GET /drive/usage"]:
+        for call in DRIVE + ["POST /drive/tags/apply", "POST /drive/tags/moved", "DELETE /drive/tags", "GET /drive/usage"]:
             self.assertFalse(key_routes.allowed("tags", *call.split()), call)
 
     def test_only_drives_key_opens_anything(self):
