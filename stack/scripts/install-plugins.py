@@ -50,15 +50,15 @@ for key in ("enableCalendarTasks", "showTasksOnCalendar"):
     if defaults.get(key) is not True: defaults[key] = True; changed.append(f"{key} on by default")
 # Nobody writes to the account that fills the team address book: not in the directory.
 hidden = policy.get("directoryHiddenLocalparts") or []
-if not {"directory-sync", "backup-reader"} <= set(hidden):
-    policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader"}); changed.append("service accounts left out of the directory")
+if not {"directory-sync", "backup-reader", "booking"} <= set(hidden):
+    policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader", "booking"}); changed.append("service accounts left out of the directory")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
 
 NEXT = os.path.join(HERE, "..", "..", "..")
 zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.zip")))
-        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather")])
+        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather", "bulwark-booking")])
 missing = [z for z in zips if not os.path.exists(z)]
 if missing: sys.exit(f"missing: {', '.join(missing)} (put the plugins' zips in stack/plugins)")
 def for_this_server(path):

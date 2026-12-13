@@ -12,14 +12,14 @@ cd "$(dirname "$0")/.."
 FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet"
 
 plugins=
-for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather; do
+for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather bulwark-booking; do
   zip=$(pwd)/../../$name/$name.zip
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }
   plugins="$plugins $zip"
 done
 # konbi's own images, as compose.yaml names them (a server may take another webmail: .env).
 images=$(sed -n -e 's/^ *image: *\(konbi-[^ ]*\).*/\1/p' -e 's/^ *image: *\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' compose.yaml | sort -u)
-[ "$(echo "$images" | wc -l)" = 9 ] || { echo "expected konbi's nine images in compose.yaml, found: $images" >&2; exit 1; }
+[ "$(echo "$images" | wc -l)" = 10 ] || { echo "expected konbi's ten images in compose.yaml, found: $images" >&2; exit 1; }
 # A name without a tag means :latest; alone, docker save would take every tag of it.
 images=$(echo "$images" | sed 's/^[^:]*$/&:latest/')
 for image in $images; do

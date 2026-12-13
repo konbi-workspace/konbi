@@ -64,6 +64,10 @@ mail.{$BASE_DOMAIN} {
 	import icon /icon-maskable-light-512x512.png maskable-light-512.png
 	import icon /icon-maskable-dark-192x192.png maskable-dark-192.png
 	import icon /icon-maskable-dark-512x512.png maskable-dark-512.png
+	# Appointments' public pages (booking-service, port 8006).
+	handle /rdv/* {
+		reverse_proxy booking-service:8006
+	}
 	# The pages of admin-service (port 8006): behind an invitation link, choose a password;
 	# and "I forgot my password" (the sign-in page's Reset password goes there).
 	@pages path /invite/* /forgot

@@ -470,6 +470,19 @@ encryption keys, masked addresses, server name or account export. The **Account*
 **Security**. The picture is LLDAP's `avatar` attribute; the webmail shows it beside the person's
 mail (with `DIRECTORY=private`, to the members of their groups only).
 
+## Appointments
+
+Each person has a public link, `https://mail.<domain>/rdv/<username>-<code>`, where anyone books a
+free time: with a TALK video meeting or not. The webmail's Appointments page (plugin
+`bulwark-booking`, its SPEC.md) sets the types and lists what is booked. `booking-service` computes
+the free times from the person's calendars, writes the event and mails both sides.
+
+It signs in as each person through `booking@<domain>`, which has Stalwart's `impersonate`
+(`scripts/setup-stalwart.sh`): like the webmail's and the backup's accounts, its password opens
+every mailbox. It is in `.env` (`BOOKING_MAIL_PASSWORD`), and this service is reachable from
+outside (the `/rdv/` pages only). Its state is in the backup (`booking-service-state`).
+Check: `python3 tests/test_booking.py`.
+
 ## Home and the app bar
 
 The webmail's **Home** page (`/home`) lists every app. In **Settings > Appearance > Bar and Home**,

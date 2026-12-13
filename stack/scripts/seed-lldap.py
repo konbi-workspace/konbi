@@ -45,6 +45,10 @@ def accounts(env):
         ("konbi-backups", f"backups@service.{mail}", f"{brand} Backups (lookups)", [], ["lldap_strict_readonly"], "LLDAP_BACKUP_PASSWORD", False),
         # NEWS (news-service): who has news; reads only.
         ("konbi-chat", f"chat@service.{mail}", f"{brand} Chat (lookups)", [], ["lldap_strict_readonly"], "LLDAP_CHAT_BIND_PASSWORD", False),
+        # Appointments (booking-service): who may take them; reads only.
+        ("konbi-booking", f"booking@service.{mail}", f"{brand} Appointments (lookups)", [], ["lldap_strict_readonly"], "LLDAP_BOOKING_PASSWORD", False),
+        # With `impersonate`: asks when a person is busy and writes appointments in their calendar.
+        ("booking", f"booking@{mail}", f"{brand} appointments", [], ["mail"], "BOOKING_MAIL_PASSWORD", False),
         ("konbi-news", f"news@service.{mail}", f"{brand} News (lookups)", [], ["lldap_strict_readonly"], "LLDAP_NEWS_PASSWORD", False),
         # With Stalwart's `impersonate` (setup-stalwart.sh), backup-service reads each person's mail,
         # contacts and calendars to put them in their own backup. Its mailbox stays empty.
