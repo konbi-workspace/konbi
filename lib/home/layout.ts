@@ -17,7 +17,7 @@ export const MAX_PHONE_APPS = 5;
 export const HOME_ONLY: string[] = [];
 
 /** Not in a phone's bar unless chosen. */
-const BEHIND_HOME = ['contacts', 'vault/vault', 'chat/meetings', 'chat/memos'];
+const BEHIND_HOME = ['contacts', 'tasks', 'vault/vault', 'chat/meetings', 'chat/memos'];
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = { phone: [], hidden: [], start: false };
 

@@ -65,3 +65,6 @@ export function CalendarPluginPage({ page, onBack, onMenu }: { page: RegisteredP
     </div>
   );
 }
+
+/** A page's address under /calendar: /calendar/weather, or /calendar/<plugin>/<page> where their names differ. */
+export const calendarPageSegment = (page: Pick<RegisteredPage, "pluginId" | "id">) => (page.id === page.pluginId ? page.id : `${page.pluginId}/${page.id}`);

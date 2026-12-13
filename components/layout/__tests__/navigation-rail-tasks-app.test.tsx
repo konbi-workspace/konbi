@@ -34,7 +34,8 @@ beforeEach(() => {
   pathname = '/tasks';
   useUpdateStore.setState({ startPolling: vi.fn() } as never);
   useCalendarStore.setState({ supportsCalendar: true });
-  useSettingsStore.setState({ enableCalendarTasks: true, showTasksApp: true });
+  // konbi: on a phone, Tasks is in the bar when the person put it there (else on Home).
+  useSettingsStore.setState({ enableCalendarTasks: true, showTasksApp: true, homeLayout: { phone: ['calendar', 'tasks'], hidden: [], start: false } } as never);
   usePolicyStore.setState({ isFeatureEnabled: () => true } as never);
 });
 

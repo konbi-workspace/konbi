@@ -36,7 +36,7 @@ import { TaskToolbar } from "@/components/calendar/task-toolbar";
 import { TasksSidebarFilters } from "@/components/calendar/tasks-sidebar-filters";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { PluginTaskView, usePluginTaskView } from "@/components/plugins/plugin-task-view";
-import { CalendarPageEntries, CalendarPluginPage, calendarPageKey } from "@/components/calendar/calendar-plugin-page";
+import { CalendarPageEntries, CalendarPluginPage, calendarPageKey, calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
 import { useCalendarPages } from "@/hooks/use-plugin-pages";
 import { onOpenTask } from "@/lib/plugin-sandbox/open-task";
 import { TaskModal } from "@/components/calendar/task-modal";
@@ -1219,17 +1219,6 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   // back to the button that opened it. Escape is the editor's own (it asks
   // about unsaved changes).
   const mobileTaskEditorRef = useFocusTrap({ isActive: showTaskModal && isMobile, restoreFocus: true });
-  const calendarLinkPath = appPath(tasksSurface ? "/tasks" : buildCalendarPath({
-    view: normalizedViewMode,
-    date: selectedDate,
-    ...(showEventModal && editEvent ? calendarEventLinkState(editEvent, activeLocalAccountId) : {}),
-  }));
-  useDeepLinkUrl(
-    isEmbedded
-      ? (isFocusedProTab ? calendarLinkPath : null)
-      : proInterfaceActive ? null : calendarLinkPath,
-  );
-
   // Browser Back closes the event or task editor (asking first when it has
   // unsaved changes) instead of leaving the calendar (R5).
   const closeEditors = useCallback(() => {
@@ -2128,7 +2117,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       icon: CalendarDays,
       shortcut: key,
       run: () => { setMobileReturnToMonth(false); leaveSearch(); setViewMode(mode); },
-      when: () => mode !== normalizedViewMode && (mode !== "tasks" || enableCalendarTasks),
+      when: () => mode !== normalizedViewMode && (mode !== "tasks" || (enableCalendarTasks && !tasksAppOn)),
     })),
     { id: "import", label: t("toolbar.import"), icon: Upload, run: () => setShowImportModal(true), when: () => !demoMode },
     { id: "subscribe", label: t("toolbar.subscribe"), icon: Globe, run: () => setShowSubscriptionModal(true), when: () => canSubscribe },
@@ -2276,11 +2265,32 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
   // The plugin drawing the task view's list, if one offers it.
   const pluginTaskView = usePluginTaskView();
-  // konbi: a plugin's page open inside the calendar; going to a date or a view leaves it.
+  // konbi: a plugin's page open inside the calendar, with an address of its own
+  // (/calendar/weather); going to a date or a view leaves it. The address is read
+  // before the plugin has started, so it is kept as written until the page is there.
   const calendarPages = useCalendarPages();
-  const [openPageKey, setOpenPageKey] = useState<string | null>(null);
-  const openPage = tasksSurface ? undefined : calendarPages.find((page) => calendarPageKey(page) === openPageKey);
-  useEffect(() => { setOpenPageKey(null); }, [viewMode, selectedDate]);
+  const linkedPage = !tasksSurface && linkSegments?.length && !parseCalendarPath(linkSegments) && linkSegments[0] !== 'event' ? linkSegments.join('/') : null;
+  const [pageSegment, setPageSegment] = useState<string | null>(linkedPage);
+  useEffect(() => { if (linkedPage) setPageSegment(linkedPage); }, [linkedPage]);
+  const openPage = calendarPages.find((page) => calendarPageSegment(page) === pageSegment);
+  const openPageKey = openPage ? calendarPageKey(openPage) : null;
+  const shownView = useRef({ viewMode, selectedDate });
+  useEffect(() => {
+    if (shownView.current.viewMode === viewMode && shownView.current.selectedDate === selectedDate) return;
+    shownView.current = { viewMode, selectedDate };
+    setPageSegment(null);
+  }, [viewMode, selectedDate]);
+  const calendarLinkPath = appPath(tasksSurface ? "/tasks" : pageSegment ? `/calendar/${pageSegment}` : buildCalendarPath({
+    view: normalizedViewMode,
+    date: selectedDate,
+    ...(showEventModal && editEvent ? calendarEventLinkState(editEvent, activeLocalAccountId) : {}),
+  }));
+  useDeepLinkUrl(
+    isEmbedded
+      ? (isFocusedProTab ? calendarLinkPath : null)
+      : proInterfaceActive ? null : calendarLinkPath,
+  );
+
   const hiddenTaskListIds = useCalendarStore((s) => s.hiddenTaskListIds);
   // The tasks the task list shows; plugin buttons in its toolbar act on them.
   const listedTaskIds = useMemo(
@@ -2684,7 +2694,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       </div>
       )}
       {!tasksSurface && (
-        <CalendarPageEntries pages={calendarPages} openKey={openPageKey} onOpen={(key) => { setNarrowSidebarOpen(false); setOpenPageKey(key); }} />
+        <CalendarPageEntries pages={calendarPages} openKey={openPageKey} onOpen={(key) => { setNarrowSidebarOpen(false); const page = calendarPages.find((p) => calendarPageKey(p) === key); setPageSegment(page ? calendarPageSegment(page) : null); }} />
       )}
       {!tasksSurface && (
         <PendingInvitations userEmailsFor={userEmailsFor} onOpen={handlePendingOpen} onRespond={handlePendingRespond} />
@@ -2846,7 +2856,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
       <AppMain embedded={isEmbedded} label={appName} className="flex flex-col flex-1 min-w-0 min-h-0">
         {openPage && (
-          <CalendarPluginPage page={openPage} onBack={() => setOpenPageKey(null)} onMenu={isNarrow ? () => setNarrowSidebarOpen(true) : undefined} />
+          <CalendarPluginPage page={openPage} onBack={() => setPageSegment(null)} onMenu={isNarrow ? () => setNarrowSidebarOpen(true) : undefined} />
         )}
         {/* konbi: the calendar stays mounted under a plugin's page */}
         <div className={openPage ? "hidden" : "contents"}>

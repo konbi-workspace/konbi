@@ -1,5 +1,8 @@
 "use client";
 
+import { calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
+import { useRouter } from "@/i18n/navigation";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -109,6 +112,11 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
     () => findPage(pluginId, pageId),
     () => null,
   );
+
+  const router = useRouter();
+  // konbi: a page that lives in the calendar has its address there (/calendar/weather).
+  const inCalendar = !away && !isEmbedded && page?.calendar ? calendarPageSegment(page) : null;
+  useEffect(() => { if (inCalendar) router.replace(`/calendar/${inCalendar}`); }, [inCalendar, router]);
 
   useEffect(() => {
     if (away) return;
