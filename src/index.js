@@ -1,0 +1,22 @@
+// Tags for Bulwark (konbi): the tags of Drive beside every app, with what carries them, and a
+// tag on the mail that is open. See README.md.
+import { getApi, setApi } from './lib/host.js';
+import { TagsPanel } from './ui/panel.js';
+
+const OPEN = 'openMail';                                   // the mail open in Mail, for the panel's frame
+
+export async function activate(api) {
+  setApi(api);
+  await api.storage.remove(OPEN);
+  await api.ui.setSidePanel({ title: getApi().i18n.t('panel.title'), icon: 'tags' });
+}
+
+export const hooks = {
+  onEmailOpen: (email) => getApi().storage.set(OPEN, { id: email.id, accountId: email.accountId, subject: String(email.subject || '').slice(0, 200) }),
+  onEmailClose: () => getApi().storage.remove(OPEN),
+};
+
+export const slots = {
+  'side-panel': { component: TagsPanel, fill: true },          // beside Mail and the apps' pages
+  'app-side-panel': { component: TagsPanel, fill: true },      // beside Calendar, Contacts, Files, Settings
+};

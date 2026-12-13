@@ -1,0 +1,75 @@
+{
+  "id": "tags",
+  "name": "Tags",
+  "version": "0.1.0",
+  "author": "konbi",
+  "description": "Tags: the same tags as Drive's, in a panel beside every app, with their files and mails.",
+  "type": "ui-extension",
+  "permissions": [
+    "http:proxy",
+    "ui:sidebar-widget",
+    "ui:side-panel",
+    "ui:app-page",
+    "email:read",
+    "email:write",
+    "settings:read",
+    "settings:write"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.21.2",
+  "credentials": {
+    "service": {
+      "label": "Tags (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    }
+  },
+  "locales": {
+    "en": {
+      "panel.title": "Tags",
+      "panel.loading": "Loading",
+      "panel.openMail": "Open mail",
+      "panel.noSubject": "(no subject)",
+      "panel.nothing": "Nothing carries this tag yet.",
+      "panel.none": "No tags yet.",
+      "panel.new": "New tag",
+      "panel.add": "Add",
+      "panel.color": "Colour",
+      "panel.exists": "A tag of that name exists already.",
+      "panel.failed": "That didn’t work.",
+      "panel.unavailable": "Tags are not available here."
+    },
+    "fr": {
+      "panel.title": "Étiquettes",
+      "panel.loading": "Chargement",
+      "panel.openMail": "Message ouvert",
+      "panel.noSubject": "(sans objet)",
+      "panel.nothing": "Rien ne porte encore cette étiquette.",
+      "panel.none": "Aucune étiquette pour l’instant.",
+      "panel.new": "Nouvelle étiquette",
+      "panel.add": "Ajouter",
+      "panel.color": "Couleur",
+      "panel.exists": "Une étiquette porte déjà ce nom.",
+      "panel.failed": "Cela n’a pas fonctionné.",
+      "panel.unavailable": "Les étiquettes ne sont pas disponibles ici."
+    },
+    "de": {
+      "panel.title": "Schlagwörter",
+      "panel.loading": "Laden",
+      "panel.openMail": "Geöffnete E-Mail",
+      "panel.noSubject": "(kein Betreff)",
+      "panel.nothing": "Noch trägt nichts dieses Schlagwort.",
+      "panel.none": "Noch keine Schlagwörter.",
+      "panel.new": "Neues Schlagwort",
+      "panel.add": "Hinzufügen",
+      "panel.color": "Farbe",
+      "panel.exists": "Ein Schlagwort dieses Namens gibt es schon.",
+      "panel.failed": "Das hat nicht geklappt.",
+      "panel.unavailable": "Schlagwörter sind hier nicht verfügbar."
+    }
+  }
+}
