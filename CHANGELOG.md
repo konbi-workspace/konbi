@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- A mail labelled from Mail's own menu shows under the tag of the same name; every tag is offered in that menu.
+
 ## 0.3.0
 
 - An app of its own: the tags on the left, and for each what carries it, app by app. Each tag has its address.

@@ -42,3 +42,15 @@ describe('the Tags app', () => {
     expect(screen.getByTestId('title').textContent).toBe('Projet');
   });
 });
+
+describe('Mail\'s own labels', () => {
+  it('lists the mails of a label named as the tag, and offers the other tags in Mail', async () => {
+    const api = host();
+    const added = [];
+    api.keywords = { list: async () => [{ id: 'abc', label: 'projet', color: 'red' }], add: async (d) => { added.push(...d); }, update: async () => {} };
+    api.email.search = async (q) => (q.hasKeyword === '$label:abc' ? [{ id: 'm7', subject: 'Depuis Mail', from: [], receivedAt: '2026-12-11T10:00:00Z' }] : []);
+    render(h(TagsPage, {}));
+    await screen.findByRole('button', { name: 'Depuis Mail' });
+    expect(added.map((d) => d.label)).toEqual(['Client']);
+  });
+});

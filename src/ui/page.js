@@ -5,6 +5,7 @@ import { Button, Icon, Input, Loading, ToolbarButton } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { tagService } from '../lib/service.js';
 import { hashtags } from '../lib/memos.js';
+import { offerInMail } from '../lib/mail.js';
 import { gather, openEvent, openFile, openMail, openMemo } from '../lib/items.js';
 import { Dots, Edit } from './panel.js';
 
@@ -52,7 +53,11 @@ export function TagsPage({ path = '', active = true } = {}) {
   const [editing, setEditing] = useState(false);
   const pushed = useRef(false);                     // the tag was opened from the list: Back returns to it
 
-  const read = useCallback(async (s) => setTags((await s.list()).tags), []);
+  const read = useCallback(async (s) => {
+    const found = (await s.list()).tags;
+    await offerInMail(api, found);
+    setTags(found);
+  }, [api]);
   useEffect(() => {
     if (!active) return;
     void tagService(api).then((s) => { setService(s); if (s) read(s).catch(() => setTags(false)); else setTags(false); });

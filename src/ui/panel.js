@@ -2,7 +2,7 @@
 import { createElement as h, useCallback, useEffect, useState } from 'react';
 import { Button, Icon, Input, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
-import { COLORS, keywordOf, setOnMail } from '../lib/mail.js';
+import { COLORS, keywordsFor, labelsOf, offerInMail, setOnMail } from '../lib/mail.js';
 import { tagService } from '../lib/service.js';
 import { setOnEvent } from '../lib/events.js';
 import { hashtags } from '../lib/memos.js';
@@ -33,6 +33,7 @@ function useOpenMail(api, on) {
     api.email.get(mail.id).then((full) => setKeywords(full?.keywords || []), () => setKeywords([]));
   }, [api, mail]);
   useEffect(reread, [reread]);
+  useEffect(() => { const timer = setInterval(reread, 4000); return () => clearInterval(timer); }, [reread]);
   return { mail, keywords, reread };
 }
 
@@ -96,13 +97,20 @@ export function TagsPanel({ view, context } = {}) {
   const [eventKeys, setEventKeys] = useState(event?.keywords || []);
   useEffect(() => setEventKeys(event?.keywords || []), [event?.id]);
   const { mail, keywords, reread } = useOpenMail(api, !view);       // the other apps give their view's name
-  const read = useCallback(async (s) => setTags((await s.list()).tags), []);
+  const [labels, setLabels] = useState([]);
+  const read = useCallback(async (s) => {
+    const found = (await s.list()).tags;
+    await offerInMail(api, found);
+    setLabels(await labelsOf(api));
+    setTags(found);
+  }, [api]);
+  const onMail = (tag) => keywordsFor(labels, tag).some((w) => keywords.includes(w));
   useEffect(() => { void tagService(api).then((s) => { setService(s); if (s) read(s).catch(() => setTags(false)); }); }, [api, read]);
 
   const failed = () => api.toast.error(t('panel.failed'));
   const toggle = async (tag) => {
     try {
-      await setOnMail(api, mail.id, tag, !keywords.includes(keywordOf(tag)), mail.accountId);
+      await setOnMail(api, mail.id, tag, !onMail(tag), mail.accountId);
       reread(); setChanged((n) => n + 1);
     } catch { failed(); }
   };
@@ -130,7 +138,7 @@ export function TagsPanel({ view, context } = {}) {
   if (!tags) return h(Loading, { label: t('panel.loading') });
   return h('div', { 'data-testid': 'tags-panel', style: { display: 'flex', flexDirection: 'column', height: '100%', overflowY: 'auto', fontSize: 14, color: 'var(--color-foreground)' } },
     view ? h('h2', { style: { margin: 0, padding: '14px 12px 8px', fontSize: 15 } }, t('panel.title')) : null,
-    mail && tags.length ? h(Chips, { testid: 'open-mail', caption: t('panel.openMail'), title: mail.subject || t('panel.noSubject'), tags, on: (tag) => keywords.includes(keywordOf(tag)), toggle }) : null,
+    mail && tags.length ? h(Chips, { testid: 'open-mail', caption: t('panel.openMail'), title: mail.subject || t('panel.noSubject'), tags, on: onMail, toggle }) : null,
     event?.id && tags.length ? h(Chips, { testid: 'open-event', caption: t('panel.openEvent'), title: event.title || t('panel.noTitle'), tags, on: (tag) => eventKeys.includes(`tag-${tag.id}`), toggle: toggleEvent }) : null,
     h('div', { style: { padding: '6px 0' } },
       tags.map((tag) => h('div', { key: tag.id },
