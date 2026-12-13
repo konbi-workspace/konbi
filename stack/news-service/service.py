@@ -70,14 +70,17 @@ class News:
         name = str(username).strip().lower()
         return self.directory.by_mail(name) if "@" in name else name
 
-    def issue(self, person):
+    def issue(self, person, app=""):
+        """A new key for the person; `app`: another of konbi's apps has its own, so that neither
+        cancels the other's."""
         key = "kn_" + secrets.token_urlsafe(32)
-        self.keys.update(lambda d: d["keys"].__setitem__(person, hashlib.sha256(key.encode()).hexdigest()))
+        holder = f"{person}|{app}" if app else person
+        self.keys.update(lambda d: d["keys"].__setitem__(holder, hashlib.sha256(key.encode()).hexdigest()))
         return key
 
     def person_of(self, key):
         want = hashlib.sha256(key.encode()).hexdigest()
-        return next((p for p, h in list(self.keys.data["keys"].items()) if hmac.compare_digest(h, want)), None)
+        return next((p.split("|")[0] for p, h in list(self.keys.data["keys"].items()) if hmac.compare_digest(h, want)), None)
 
     def password_of(self, person):
         return hmac.new(self.secret, f"miniflux:{person}".encode(), hashlib.sha256).hexdigest()
@@ -225,12 +228,12 @@ def provision_handler(news, secret, origin):
                     username = str(req["username"])
                 except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad request") from e
                 if not fresh: raise Refused(401, "stale")
-                if kind != "news/service": raise Refused(404, "unknown credential")
+                if kind not in ("news/service", "tags/news"): raise Refused(404, "unknown credential")
                 person = news.person_for(username)
                 if not PERSON.fullmatch(person): raise Refused(403, "no access")
                 news.check(person)
                 self.person = person
-                self.send(200, {"secret": news.issue(person), "origin": origin, "username": person})
+                self.send(200, {"secret": news.issue(person, "tags" if kind == "tags/news" else ""), "origin": origin, "username": person})
             self.answer(work)
     return Provision
 
