@@ -215,11 +215,6 @@ import /etc/caddy/extra/*.caddy
 	}
 }
 
-# Budget (README, "Budget"): only where BUDGET_URL names it.
-{$BUDGET_SITE} {
-	reverse_proxy actual:5006
-}
-
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {
