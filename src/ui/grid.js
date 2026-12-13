@@ -7,6 +7,7 @@
 
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Loading, Text } from '@plugin-host/ui';
+import { dragged, PHOTOS } from '../lib/drag.js';
 import { bucketAssets } from '../lib/immich.js';
 import { videoLength } from '../lib/format.js';
 import { justify, monthLabel } from '../lib/layout.js';
@@ -162,10 +163,14 @@ export function Tile({ asset, width, height, root, thumbs, immich, selection, or
   return h('div', {
     ref, 'data-testid': 'photo-tile', 'data-loaded': url ? '1' : '0', 'data-id': asset.id, 'data-selected': selected ? '1' : '0',
     onMouseEnter: () => setHover(true), onMouseLeave: () => setHover(false),
+    // Dragged onto a tag of the menu; a selected one takes the selection along.
+    draggable: true,
+    onDragStart: (e) => { e.dataTransfer.setData(PHOTOS, JSON.stringify(dragged(asset.id, selection?.selected))); e.dataTransfer.effectAllowed = 'copy'; },
     style: { position: 'relative', width, height, flex: 'none', borderRadius: 4, overflow: 'hidden', background: 'var(--color-muted)' },
   },
-    h('button', {
-      type: 'button', onClick: click, 'aria-label': asset.date || asset.id, 'aria-pressed': selection ? selected : undefined,
+    h('div', {
+      role: 'button', tabIndex: 0, onClick: click, 'aria-label': asset.date || asset.id, 'aria-pressed': selection ? selected : undefined,
+      onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(e); } },
       style: { width: '100%', height: '100%', padding: 0, border: 0, cursor: 'pointer', background: 'none', display: 'block' },
     },
       url ? h('img', { src: url, alt: '', draggable: false, style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block', transform: selected ? 'scale(.9)' : 'none', borderRadius: selected ? 6 : 0, transition: 'transform .1s' } }) : null),

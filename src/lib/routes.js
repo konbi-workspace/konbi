@@ -29,3 +29,6 @@ export function routePath(kind, id) {
 export async function openRoute(api, kind, id) {
   try { return (await api.ui.openPage(PAGE_ID, routePath(kind, id))) !== false; } catch { return false; }
 }
+
+/** The routes drawn as a grid of photos. */
+export const ASSET_VIEWS = ['photos', 'favorites', 'archive', 'trash', 'album', 'place', 'tag'];

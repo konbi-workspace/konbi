@@ -9,14 +9,15 @@ import { getApi } from '../lib/host.js';
 import { createImmich, supportedVersion, toItem } from '../lib/immich.js';
 import { connect, getConnection, serverOf, hasSite } from '../lib/connection.js';
 import { createThumbs } from '../lib/thumbs.js';
-import { openRoute, parseRoute } from '../lib/routes.js';
+import { ASSET_VIEWS, openRoute, parseRoute } from '../lib/routes.js';
 import { fileName } from '../lib/format.js';
 import { uploadFiles } from '../lib/upload.js';
 import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
 import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog, TagPicker } from './dialogs.js';
-import { hasTags, tagName, tagsForPhotos } from '../lib/tags.js';
+import { hasTags, setTag, tagName, tagsForPhotos } from '../lib/tags.js';
+import { droppedIds, isPhotoDrag } from '../lib/drag.js';
 import { AlbumsView, LinksView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
@@ -132,7 +133,7 @@ function App({ api, origin, user, path, onExpired }) {
 
   let view;
   const common = { api, immich, thumbs, origin, go, onError, narrow, openMenu: () => setMenu(true), uploadRef, pendingFiles, setPendingFiles, onListed: setListed };
-  if (['photos', 'favorites', 'archive', 'trash', 'album', 'place'].includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
+  if (ASSET_VIEWS.includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
   else if (route.kind === 'albums') view = h(AlbumsView, common);
   else if (route.kind === 'places') view = h(PlacesView, common);
   else if (route.kind === 'links' && site) view = h(LinksView, common);
@@ -195,6 +196,20 @@ export function TagsNav({ api, go, route, refresh }) {
   if (!tags?.length) return null;
   const toggle = () => { setOpen(!open); void api.storage.set(TAGS_FOLDED, open, { sync: true }); };
   const current = route.kind === 'tag' ? route.id : null;
+  // Photos dragged onto a tag take it.
+  const [over, setOver] = useState(null);
+  const drop = (tag) => ({
+    onDragOver: (e) => { if (!isPhotoDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(tag.id); },
+    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },
+    onDrop: async (e) => {
+      if (!isPhotoDrag(e)) return;
+      e.preventDefault(); setOver(null);
+      const ids = droppedIds(e);
+      if (!ids.length) return;
+      try { await setTag(api, tag.photoId, ids, true); api.toast.success(t('tags.added', { count: ids.length, name: tag.name })); }
+      catch { api.toast.error(t('tags.failed')); }
+    },
+  });
   return h('div', null,
     h('div', { style: { display: 'flex', alignItems: 'center' } },
       h('div', { style: { flex: 1, minWidth: 0 } }, h(NavRow, { icon: 'tag', color: 'color-mix(in srgb, var(--color-chart-5) 80%, transparent)', label: t('sel.tag'), active: !!current && !open, onClick: toggle })),
@@ -203,9 +218,9 @@ export function TagsNav({ api, go, route, refresh }) {
         'data-testid': 'tags-toggle', style: { display: 'flex', border: 0, background: 'none', cursor: 'pointer', padding: '7px 12px', color: 'var(--color-muted-foreground)' },
       }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'sm' }))),
     open ? h('div', { 'data-testid': 'tags-list' }, tags.map((tag) => h('button', {
-      key: tag.id, type: 'button', title: tag.name, onClick: () => go('tag', tag.photoId), 'aria-current': current === tag.photoId ? 'page' : undefined,
+      key: tag.id, type: 'button', title: tag.name, onClick: () => go('tag', tag.photoId), ...drop(tag), 'aria-current': current === tag.photoId ? 'page' : undefined,
       style: { display: 'flex', alignItems: 'center', gap: 8, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '5px 14px 5px 40px', font: 'inherit', fontSize: 13.5,
-        color: current === tag.photoId ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === tag.photoId ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === tag.photoId ? 500 : 400 },
+        color: current === tag.photoId ? 'var(--color-primary)' : 'var(--color-foreground)', background: current === tag.photoId ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: current === tag.photoId ? 500 : 400, ...(over === tag.id ? { outline: '2px solid var(--color-primary)', outlineOffset: -2 } : {}) },
     }, h('span', { style: { width: 9, height: 9, borderRadius: 5, flex: 'none', background: tag.color } }), h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, tag.name)))) : null);
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setTag, tagsForPhotos } from '../src/lib/tags.js';
-import { parseRoute, routePath } from '../src/lib/routes.js';
+import { ASSET_VIEWS, parseRoute, routePath } from '../src/lib/routes.js';
+import { dragged, droppedIds, isPhotoDrag, PHOTOS } from '../src/lib/drag.js';
 
 function host(calls) {
   return { proxy: {
@@ -20,5 +21,17 @@ describe('tags on photos', () => {
   });
   it('has an address for a tag\'s photos', () => {
     expect(parseRoute(routePath('tag', 'T1'))).toEqual({ kind: 'tag', id: 'T1' });
+  });
+});
+
+describe('a tag in the menu', () => {
+  it('has a view that draws its photos', () => {
+    expect(ASSET_VIEWS).toContain(parseRoute('tags/T1').kind);
+  });
+  it('takes the whole selection when one of it is dragged, else the one dragged', () => {
+    expect(dragged('a', new Set(['a', 'b']))).toEqual(['a', 'b']);
+    expect(dragged('c', new Set(['a']))).toEqual(['c']);
+    const e = { dataTransfer: { types: [PHOTOS], getData: () => '["a","b"]' } };
+    expect(isPhotoDrag(e) && droppedIds(e)).toEqual(['a', 'b']);
   });
 });

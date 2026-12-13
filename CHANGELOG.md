@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0
+
+- Fixed: choosing a tag shows its photos (the view stayed empty).
+- Drag photos, one or the whole selection, onto a tag of the menu to tag them.
+- A photo that cannot be tagged (someone else's) now says so.
+
 ## 1.17.1
 
 - Publish to Memos shows konbi's Memos icon, not Memos' own logo.

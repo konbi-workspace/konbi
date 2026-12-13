@@ -1,7 +1,7 @@
 {
   "id": "photos",
   "name": "Photos",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "author": "konbi",
   "description": "Photos: your pictures and videos from Immich, inside Bulwark. Each person connects their own Immich account.",
   "type": "ui-extension",
@@ -299,7 +299,8 @@
       "tags.close": "Close",
       "tags.failed": "That didn’t work.",
       "tags.fold": "Fold the tags",
-      "tags.unfold": "Unfold the tags"
+      "tags.unfold": "Unfold the tags",
+      "tags.added": "{count} photo(s) tagged “{name}”"
     },
     "fr": {
       "page.title": "Photos",
@@ -531,7 +532,8 @@
       "tags.close": "Fermer",
       "tags.failed": "Cela n’a pas fonctionné.",
       "tags.fold": "Replier les étiquettes",
-      "tags.unfold": "Déplier les étiquettes"
+      "tags.unfold": "Déplier les étiquettes",
+      "tags.added": "{count} photo(s) étiquetée(s) « {name} »"
     },
     "de": {
       "page.title": "Fotos",
@@ -763,7 +765,8 @@
       "tags.close": "Schließen",
       "tags.failed": "Das hat nicht geklappt.",
       "tags.fold": "Schlagwörter einklappen",
-      "tags.unfold": "Schlagwörter ausklappen"
+      "tags.unfold": "Schlagwörter ausklappen",
+      "tags.added": "{count} Foto(s) mit „{name}“ markiert"
     }
   }
 }
