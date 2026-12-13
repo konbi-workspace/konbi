@@ -13,7 +13,8 @@ export interface MiniPlayerState {
   wave: number[];
 }
 
-/** A player not heard from for this long is gone (its frame closed). */
+/** A player not heard from for this long is gone, if its page's frame is gone too. A
+ *  browser slows an idle tab's timers down to one a minute: silence alone says nothing. */
 export const PLAYER_TIMEOUT_MS = 6000;
 
 let state: MiniPlayerState | null = null;
@@ -25,6 +26,15 @@ let pausing: string | null = null;
 function set(next: MiniPlayerState | null): void {
   state = next;
   for (const l of listeners) l();
+}
+
+function expire(): void {
+  if (!state) return;
+  if (typeof document !== 'undefined' && document.querySelector(`[data-plugin-page^="${CSS.escape(state.pluginId)}/"]`)) {
+    timer = setTimeout(expire, PLAYER_TIMEOUT_MS);
+    return;
+  }
+  set(null);
 }
 
 export function miniPlayer(): MiniPlayerState | null { return state; }
@@ -48,7 +58,7 @@ export function setMiniPlayer(pluginId: string, value: unknown): 'pause' | undef
   }
   const wave = Array.isArray(v.wave) ? v.wave.slice(0, 64).map((n) => Math.max(-1, Math.min(1, Number(n) || 0))) : [];
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => set(null), PLAYER_TIMEOUT_MS);
+  timer = setTimeout(expire, PLAYER_TIMEOUT_MS);
   set({ pluginId, page: v.page.slice(0, 64), path: v.path.slice(0, 1024), title: v.title.slice(0, 200), playing: v.playing === true, wave });
   if (pausing !== pluginId) return undefined;
   pausing = null;

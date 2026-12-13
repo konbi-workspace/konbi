@@ -15,6 +15,19 @@ describe('mini player', () => {
     expect(miniPlayer()).toBe(null);
     expect(() => setMiniPlayer('drive', { title: 1 })).toThrow();
   });
+  it('stays while its page\'s frame does, however long it is silent', () => {
+    vi.useFakeTimers();
+    let open = true;
+    vi.stubGlobal('CSS', { escape: (v: string) => v });
+    vi.stubGlobal('document', { querySelector: () => (open ? {} : null) });
+    setMiniPlayer('drive', { page: 'files', path: 'a.mp3', title: 'A', playing: false });
+    vi.advanceTimersByTime(10 * PLAYER_TIMEOUT_MS);
+    expect(miniPlayer()).not.toBe(null);
+    open = false;
+    vi.advanceTimersByTime(PLAYER_TIMEOUT_MS);
+    expect(miniPlayer()).toBe(null);
+    vi.unstubAllGlobals();
+  });
   it('asks the plugin to pause, once, after a click on the bars', () => {
     const playing = { page: 'files', path: 'a.mp3', title: 'A', playing: true };
     expect(setMiniPlayer('drive', playing)).toBeUndefined();
