@@ -4,7 +4,6 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { Icon, Input, ToolbarButton } from '@plugin-host/ui';
 import { LanguageSelect } from './language.js';
-import { onToday, today } from '../lib/calendar.js';
 import { HEADER, line, muted, plain } from './common.js';
 
 const WIDTH = 256;
@@ -43,10 +42,8 @@ function NavRow({ icon, color, label, count, active, onClick, testid }) {
 // The categories stay folded (or not) while the page moves around.
 let foldedTags = false;
 
-function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, onPick, onSources, onWeather, onAddTag, onClose }) {
+function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, onPick, onSources, onAddTag, onClose }) {
   const t = api.i18n.t;
-  const [sky, setSky] = useState(today);
-  useEffect(() => onToday(setSky), []);
   const [naming, setNaming] = useState(null);
   const [folded, setFolded] = useState(() => foldedTags);
   const fold = () => { foldedTags = !folded; setFolded(foldedTags); };
@@ -86,7 +83,6 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
   h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } },
-    h(NavRow, { icon: sky?.icon ?? 'sun', color: tint('--color-warning'), label: t('view.weather'), count: sky?.text, active: view === 'weather', testid: 'nav-weather', onClick: onWeather }),
     h(NavRow, { icon: 'rss', color: 'var(--color-muted-foreground)', label: t('view.sources'), active: view === 'sources', testid: 'nav-sources', onClick: onSources }),
     language ? h('div', { 'data-testid': 'language', style: { ...muted, padding: '6px 12px 6px 14px' } },
       h('span', { style: { display: 'block', marginBottom: 4 } }, t('language.title')),
@@ -97,7 +93,7 @@ const LIST_WIDTH = 384;
 
 /** `pane`: what is beside the list, or null for a view without one. `reading`: it holds an
  * article, which on a narrow screen then hides the list. */
-export function Shell({ api, language, onLanguage, view, tag, tags, total, onPick, onSources, onWeather, onAddTag, pane, reading, single, actions, children }) {
+export function Shell({ api, language, onLanguage, view, tag, tags, total, onPick, onSources, onAddTag, pane, reading, single, actions, children }) {
   const t = api.i18n.t;
   const narrow = useNarrow();
   const [menu, setMenu] = useState(false);
@@ -106,7 +102,7 @@ export function Shell({ api, language, onLanguage, view, tag, tags, total, onPic
   const split = pane !== null;
   const column = { display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%' };
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } },
-    !narrow || menu ? h(Sidebar, { api, language, onLanguage, narrow, view, tag, tags, total, onPick: then(onPick), onSources: then(onSources), onWeather: then(onWeather), onAddTag: then(onAddTag), onClose: () => setMenu(false) }) : null,
+    !narrow || menu ? h(Sidebar, { api, language, onLanguage, narrow, view, tag, tags, total, onPick: then(onPick), onSources: then(onSources), onAddTag: then(onAddTag), onClose: () => setMenu(false) }) : null,
     h('main', { style: { ...column, ...(split && !single ? { flex: `0 0 ${LIST_WIDTH}px`, width: LIST_WIDTH, borderInlineEnd: line } : { flex: 1 }), ...(split && single && reading ? { display: 'none' } : {}) } },
       h('header', { style: HEADER },
         narrow ? h(ToolbarButton, { icon: 'menu-2', label: t('nav.menu'), compact: true, onClick: () => setMenu(true) }) : null,

@@ -1,9 +1,7 @@
 # Changelog
 
-## 2.12.0
-- The weather is in Feed (it was an app of its own): **Weather** at the foot of the menu, the week on
-  the calendar's days, and on a phone today's sky and temperature in place of Feed's icon (webmail
-  konbi73). The city is to be typed once again.
+## 2.12.1
+- The weather of 2.12.0 is taken out again: it belongs in Calendar (the Weather plugin, 1.3.0).
 
 ## 2.11.0
 - The number of stories left to read on Feed's icon in the bar, as Mail counts its unread

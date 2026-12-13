@@ -45,9 +45,3 @@ Not yet: read later into Drive, share by mail, newsletters, morning summary.
 ## Podcasts and Explore (2.0.0, removed in 2.2.0)
 
 - lip asked on 2026-12-12 for both to be taken out of Feed: the left menu has the categories and Sources only. The server side (podcasts, Explore, `podcasts-directory.txt`) stays in news-service 1.2.0, unused by the app.
-
-## Weather (2.12.0, lip)
-
-The weather app is part of Feed: a **Weather** view (a city, now, seven days; Open-Meteo, asked from the
-browser), the week on the calendar's days, and on a phone today's sky and temperature in place of
-Feed's icon and name in the bar. The city is kept by Feed; refreshed every 30 minutes.
