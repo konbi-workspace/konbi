@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.1 (2026-12-13)
+
+- The four filters of Chat (All, Unread, Rooms, Direct) stand on one line.
+
 ## 0.20.0 (2026-12-13)
 
 - Memos: each tag has its own colour, in the menu, on the chips of a phone and on the memos.
