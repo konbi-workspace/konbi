@@ -35,7 +35,7 @@ export async function carried(api, photoId) {
 export async function setTag(api, photoId, assetIds, on) {
   const answer = await call(api, IMMICH, `/api/tags/${photoId}/assets`, on ? 'PUT' : 'DELETE', { ids: assetIds });
   // Immich says 200 and refuses photo by photo (someone else's, say); "already so" is fine.
-  if (Array.isArray(answer) && answer.some((r) => !r.success && !['duplicate', 'not_found'].includes(r.error))) throw new Error('refused');
+  if (Array.isArray(answer) && answer.some((r) => r.success === false && !['duplicate', 'not_found'].includes(r.error))) throw new Error('refused');
   return answer;
 }
 
