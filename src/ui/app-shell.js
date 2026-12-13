@@ -253,7 +253,7 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, onChanged = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
@@ -289,11 +289,18 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   // Tags (F42): mine, then each group's under its name.
   const tagRow = (tag) => h(NavRow, { key: tag.id, icon: h(TagDot, { color: tag.color }), label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
   const tagGroups = (tags?.groups || []).map((g) => [g, tags.tags.filter((x) => x.group === g)]).filter(([, list]) => list.length);
-  const tagMenu = tags?.tags.length ? h(Group, { label: t('labels.title'), open: open.tags, onToggle: () => setOpen((o) => ({ ...o, tags: !o.tags })) },
+  const newTag = async () => {
+    setMenu(false);
+    const result = await api.ui.openDialog({ title: t('labels.new'), slot: 'plugin-dialog', width: 420, extraProps: { view: 'tag', groups: tags.groups } });
+    if (result?.changed) onChanged();
+  };
+  // Always there with the service, so that the first tag can be made from here.
+  const tagMenu = tags?.available ? h(Group, { label: t('labels.title'), open: open.tags, onToggle: () => setOpen((o) => ({ ...o, tags: !o.tags })) },
     tags.tags.filter((x) => !x.group).map(tagRow),
     tagGroups.map(([g, list]) => h('div', { key: g, role: 'group', 'aria-label': g },
       h('div', { style: { padding: '8px 14px 2px', fontSize: 12, color: 'var(--color-muted-foreground)' } }, g),
-      list.map(tagRow)))) : null;
+      list.map(tagRow))),
+    h(NavRow, { icon: 'plus', label: t('labels.new'), onClick: () => void newTag() })) : null;
 
   const sidebar = h('nav', { style: narrow ? { ...styles.side, ...styles.sideOverlay } : styles.side, 'aria-label': t('app.menu') },
     h('div', { style: styles.header },

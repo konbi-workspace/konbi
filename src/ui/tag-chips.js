@@ -10,14 +10,14 @@ const chip = (color) => ({
 });
 const cut = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
-/** `max` chips then "+n"; `dots`: only the colours, where there is little room. */
-export function TagChips({ tags, max = 2, dots = false, wrap = false }) {
+/** `max` chips then "+n"; `dots`: only the colours, where there is little room; `width`: a chip's most. */
+export function TagChips({ tags, max = 2, dots = false, wrap = false, width = 140 }) {
   if (!tags?.length) return null;
   const all = tags.map((tag) => tag.name).join(', ');
   const shown = tags.slice(0, max);
   return h('span', { 'data-testid': 'tags', title: all, 'aria-label': all, style: { display: 'inline-flex', alignItems: 'center', gap: 4, flex: 'none', flexWrap: wrap ? 'wrap' : 'nowrap', justifyContent: wrap ? 'center' : undefined } },
     shown.map((tag) => dots ? h(TagDot, { key: tag.id, color: tag.color, size: 8 })
-      : h('span', { key: tag.id, style: chip(tag.color) }, h(TagDot, { color: tag.color, size: 6 }), h('span', { style: cut }, tag.name))),
+      : h('span', { key: tag.id, style: { ...chip(tag.color), maxWidth: width } }, h(TagDot, { color: tag.color, size: 6 }), h('span', { style: cut }, tag.name))),
     tags.length > max ? h('span', { style: { fontSize: 11, color: 'var(--color-muted-foreground)' } }, `+${tags.length - max}`) : null);
 }
 

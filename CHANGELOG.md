@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.74.1 (2026-12-13)
+
+- **Tags** is in the left menu from the start, with **New tag**; it only showed once a tag existed.
+- The file list has a **Tags** column (on a phone, and beside the reading pane, they stay after the name).
+
 ## 0.74.0 (2026-12-13)
 
 - Network folders have their own section in the left menu, **Network folders**, as **Shared with me**; they are no longer listed among one's own folders.

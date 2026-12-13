@@ -12,7 +12,8 @@ import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
 import { errorText } from '../lib/errors.js';
-import { tagged } from './tag-chips.js';
+import { TagChips, tagged } from './tag-chips.js';
+import { useNarrow } from './use-narrow.js';
 import { formatDate, formatSize } from '../lib/format.js';
 
 /** The listing of the folder at `path`, with a filter. */
@@ -77,12 +78,16 @@ const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { disp
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null, tagsOf = null }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null, tagsOf = null, tagColumn = false }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
   const synced = useSyncedFolders(api, browser.shown);               // a synced folder has its own icon (F33)
   const locale = api.i18n.getLocale?.();
+  // Tags (F42): their own column where the list has columns; after the name on a phone or beside the pane.
+  const phone = useNarrow('(max-width: 639px)');
+  const column = tagColumn && columns && !compact && !phone;
+  const chips = (tags) => (!tags?.length ? '' : h(TagChips, { tags, max: 1, width: tags.length > 1 ? 68 : 96 }));
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
   if (browser.loading) {
@@ -101,13 +106,13 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       const tickable = mode === 'files' && !entry.isDir && !off;
       const markable = !!onMark;                        // Files page: tick several (F25)
       const item = h(ListRow, {
-        title: tagged(entry.name, tagsOf?.get(entry.path), { dots: compact }),
+        title: column ? entry.name : tagged(entry.name, tagsOf?.get(entry.path), { dots: compact }),
         checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
         icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
-        meta: compact ? undefined : columns ? [entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
+        meta: compact ? undefined : columns ? [...(column ? [chips(tagsOf?.get(entry.path))] : []), entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),
         disabled: off,
         checked: markable ? !!marked?.has(entry.path) : tickable ? isSelected : undefined,
@@ -132,5 +137,5 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   ] : undefined;
   const list = h(List, { label: t('browser.location'), columns: cols }, before, body);
   // The Files page sorts by its header, beside the pane too.
-  return onSort ? h('div', null, h(SortHeader, { api, sort, onSort, compact }), list) : list;
+  return onSort ? h('div', null, h(SortHeader, { api, sort, onSort, compact, tagColumn: column }), list) : list;
 }

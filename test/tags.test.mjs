@@ -10,8 +10,9 @@ import { createClient } from '../src/lib/client.js';
 import { moveItem } from '../src/lib/shared.js';
 import { useTags } from '../src/lib/tags.js';
 import { parseRoute } from '../src/lib/routes.js';
-import { TagsDialog } from '../src/ui/tags-dialog.js';
+import { TagEditDialog, TagsDialog } from '../src/ui/tags-dialog.js';
 import { TagsView } from '../src/ui/tags-page.js';
+import { BrowserList } from '../src/ui/browser.js';
 import { TagChips } from '../src/ui/tag-chips.js';
 
 const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
@@ -66,6 +67,16 @@ describe('the tags dialog', () => {
   });
 });
 
+describe('a new tag from the menu', () => {
+  it('is made for me or for one of my groups', async () => {
+    const { api, calls } = server();
+    render(React.createElement(TagEditDialog, { api, onResult: () => {}, groups: ['team'] }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Urgent' } });
+    await act(async () => { fireEvent.click(screen.getByText('Create')); });
+    await waitFor(() => expect(calls).toContain('POST /drive/tags {"name":"Urgent","color":"#2563eb"}'));
+  });
+});
+
 describe('a tag', () => {
   it('has its own page listing what carries it, and can be removed from an item', async () => {
     expect(parseRoute(`~tags/${CLIENT.id}`)).toEqual({ kind: 'tags', id: CLIENT.id });
@@ -81,6 +92,17 @@ describe('a tag', () => {
     expect(screen.getByText('Client')).toBeTruthy();
     expect(screen.queryByText('Third')).toBeNull();
     expect(screen.getByText('+1')).toBeTruthy();
+  });
+});
+
+describe('the list', () => {
+  it('has a column for tags', () => {
+    const { api } = server();
+    const entry = { path: '/a.txt', name: 'a.txt', isDir: false, size: 3, modified: 0 };
+    const browser = { shown: [entry], loading: false, error: null, filter: '' };
+    render(React.createElement(BrowserList, { api, browser, mode: 'manage', columns: true, sort: { key: 'name' }, onSort: () => {}, tagsOf: new Map([['/a.txt', [CLIENT]]]), tagColumn: true }));
+    expect(screen.getByText('Tags')).toBeTruthy();
+    expect(screen.getByText('Client').closest('[data-testid="tags"]')).toBeTruthy();
   });
 });
 

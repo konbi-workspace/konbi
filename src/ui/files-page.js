@@ -142,7 +142,7 @@ function App({ api, client, connection, path, active }) {
     : route.kind === 'files'
     ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage, tags }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
 }
 
 /**
@@ -536,6 +536,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       sort,
       onSort: chooseSort,
       tagsOf,
+      tagColumn: tags.available,
     }),
     phoneUpload ? h('div', { 'aria-hidden': true, style: { height: UPLOAD_BUTTON_ROOM } }) : null);
 

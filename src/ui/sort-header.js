@@ -20,7 +20,7 @@ const styles = {
 };
 
 /** `compact`: the list beside the reading pane, whose rows have no columns. */
-export function SortHeader({ api, sort, onSort, compact = false }) {
+export function SortHeader({ api, sort, onSort, compact = false, tagColumn = false }) {
   const t = api.i18n.t;
   const phone = useNarrow(PHONE);
   const column = (key, label, style) => {
@@ -35,5 +35,7 @@ export function SortHeader({ api, sort, onSort, compact = false }) {
   const size = column('size', 'files.size', compact ? { flex: 'none' } : wide);
   // The date: its column over the rows', or on its own where rows don't show one in a column.
   const modified = column('modified', 'files.modified', compact || phone ? { flex: 'none' } : wide);
-  return h('div', { role: 'group', 'aria-label': t('sort.button'), style: styles.bar }, name, ...(compact || phone ? [modified, size] : [size, modified]));
+  // Tags (F42): a column of their own, not sorted.
+  const tags = tagColumn ? h('div', { key: 'tags', style: { display: 'flex', ...wide, color: 'var(--color-muted-foreground)' } }, t('labels.title')) : null;
+  return h('div', { role: 'group', 'aria-label': t('sort.button'), style: styles.bar }, name, ...(compact || phone ? [modified, size] : [tags, size, modified]));
 }

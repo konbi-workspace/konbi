@@ -97,15 +97,17 @@ export function TagsDialog({ api, onResult, items = [] }) {
     h(DialogButtons, { buttons: [{ id: 'close', label: t('common.close'), variant: 'primary' }], onClick: () => onResult(changed ? { changed: true } : null) }));
 }
 
-/** Rename a tag or give it another colour. */
-export function TagEditDialog({ api, onResult, id, name: was = '', color: had = TAG_COLORS[5][1] }) {
+/** Rename a tag or give it another colour; without `id`, a new one, mine or of one of `groups`. */
+export function TagEditDialog({ api, onResult, id = null, name: was = '', color: had = TAG_COLORS[5][1], groups = [] }) {
   const t = api.i18n.t;
+  const [owner, setOwner] = useState('');              // '' mine, else a group
   const [name, setName] = useState(was);
   const [color, setColor] = useState(had);
   const [message, setMessage] = useState(null);
   const save = async () => {
     try {
-      const out = await (await projectsClient(api)).changeTag(id, { name, color });
+      const service = await projectsClient(api);
+      const out = id ? await service.changeTag(id, { name, color }) : await service.createTag({ name, color, ...(owner ? { group: owner } : {}) });
       if (out?.error) setMessage(tagError(t, out.error));
       else onResult({ changed: true });
     } catch { setMessage(t('labels.error.other')); }
@@ -113,9 +115,10 @@ export function TagEditDialog({ api, onResult, id, name: was = '', color: had = 
   return h(Stack, { gap: 4 },
     h(Field, { label: t('labels.name') }, h(Input, { value: name, maxLength: 40, onChange: (e) => setName(e.target.value) })),
     h(Swatches, { api, value: color, onChange: setColor }),
+    !id && groups.length ? h(Field, { label: t('labels.for') }, h(Select, { value: owner, onChange: setOwner, options: [{ value: '', label: t('labels.mine') }, ...groups.map((g) => ({ value: g, label: g }))] })) : null,
     message ? h(Alert, { tone: 'danger' }, message) : null,
     h(DialogButtons, {
-      buttons: [{ id: 'cancel', label: t('common.cancel'), variant: 'secondary' }, { id: 'save', label: t('labels.save'), variant: 'primary', disabled: !name.trim() }],
+      buttons: [{ id: 'cancel', label: t('common.cancel'), variant: 'secondary' }, { id: 'save', label: t(id ? 'labels.save' : 'labels.create'), variant: 'primary', disabled: !name.trim() }],
       onClick: (button) => (button === 'save' ? void save() : onResult(null)),
     }));
 }

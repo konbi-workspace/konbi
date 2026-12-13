@@ -1146,8 +1146,8 @@ Asked by lip: tags that work across konbi's apps and in Drive, personal and for 
 
 **Where in the interface** (computer and phone):
 - **Tags…** in a row's menu and in the selection bar: the tags with a box each (mixed state for a selection), a search field, and **New tag** (name, colour, *Mine* or a group).
-- Chips after the name in the list (two, then "+n"), all of them in the file's details.
-- Left menu **Tags**, under Shared with people: *Mine*, then each group. A click opens `/~tags/<id>`: the tagged items with their folder, like search results; open, show in folder, remove the tag.
+- A **Tags** column in the list (0.74.1, lip): the first tag, then "+n"; on a phone and beside the reading pane, chips or dots after the name. All of them in the file's details.
+- Left menu **Tags**, under Shared with people, always there (0.74.1), with **New tag**: *Mine*, then each group. A click opens `/~tags/<id>`: the tagged items with their folder, like search results; open, show in folder, remove the tag.
 - A tag's own menu: rename, colour, delete. Deleting says how many items carry it and removes the tag, never the files.
 
 **Following a file.** An item is known by what it is on disk (device and inode, as F34) with its path, size and date. When a tag is read:
