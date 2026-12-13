@@ -3,6 +3,7 @@
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, EmptyState, Loading, Page } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
+import { showPage } from '../lib/page.js';
 import { createVault } from '#vault';
 import { CreateScreen, UnlockScreen } from './lock-screen.js';
 import { OpenVault } from './open-vault.js';
@@ -42,6 +43,13 @@ export function VaultPage({ active = true }) {
 
   const opened = (next) => { setData(next); setScreen((s) => ({ ...s, state: 'open', notice: null })); };
   const unlocked = !!data;
+
+  // The app bar says whether the vault is open: locking it, or closing its frame, shuts the padlock.
+  useEffect(() => {
+    if (!unlocked) return undefined;
+    void showPage(api, true);
+    return () => { void showPage(api); };
+  }, [unlocked]);
 
   // The person's choices, read again on every return: Settings is another frame.
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);

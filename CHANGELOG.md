@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2 (2026-12-13)
+
+- The Vault's icon in the app bar is an open padlock while the vault is unlocked.
+
 ## 1.3.1 (2026-12-12)
 
 - Left menu 256 px wide, as Mail and Calendar.

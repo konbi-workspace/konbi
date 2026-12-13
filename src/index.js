@@ -1,13 +1,14 @@
 // Vault for Bulwark (konbi): passwords inside Bulwark, encrypted in the browser, stored by
 // Vaultwarden. See SPEC.md.
-import { getApi, setApi } from './lib/host.js';
+import { setApi } from './lib/host.js';
+import { showPage } from './lib/page.js';
 import { VaultPage } from './ui/vault-page.js';
 import { SettingsSection } from './ui/settings-section.js';
 import { withCredits } from './ui/credits.js';
 
 export async function activate(api) {
   setApi(api);
-  await api.ui.setPages([{ id: 'vault', title: getApi().i18n.t('page.title'), icon: 'lock', keepAlive: true, workspace: 'secu' }]);
+  await showPage(api);
 }
 
 export const slots = { 'app-page': { component: VaultPage, fill: true }, 'settings-section': { component: withCredits(SettingsSection) } };

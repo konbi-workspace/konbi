@@ -271,6 +271,8 @@ server: names, user names, passwords, addresses and notes are not readable there
 
 ## 8. Screens
 
+The app bar's icon is a closed padlock, and an open one while the vault is unlocked (1.3.2).
+
 Three panes, as Mail; stacked on a phone.
 
 - **Left:** All items, Favourites; Logins, Cards, Identities, Notes; folders; shared
