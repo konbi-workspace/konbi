@@ -6,7 +6,7 @@ import { MAX_ZIP_BYTES, refused } from './checks.mjs';
 
 await build({
   entryPoints: ['src/index.js'], bundle: true, format: 'cjs', platform: 'browser', target: 'es2022', charset: 'utf8',
-  outfile: 'dist/index.js', logLevel: 'info',
+  outfile: 'dist/index.js', logLevel: 'info', loader: { '.jpg': 'dataurl' },      // the paintings
   external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', '@plugin-host', '@plugin-host/ui'],
 });
 const ZIP_DATE = new Date('2026-01-01T00:00:00Z'); // reproducible zips

@@ -6,10 +6,10 @@ import { points } from '../src/ui/hours.js';
 import { sky } from '../src/lib/weather.js';
 
 describe('Fuji under the weather', () => {
-  it('has a scene of its own for every sky there is, and for a clear night', () => {
+  it('has a painting of its own for every sky there is, large and small, and for a clear night', () => {
     const words = [...[0, 3, 45, 53, 63, 75, 95].map((code) => sky(code).word), 'night'];
-    const drawn = words.map((word) => renderToStaticMarkup(h(FujiScene, { word, title: word })).replace(/fuji\w+/g, '').replace(/aria-label="\w+" /, ''));
-    expect(new Set(drawn).size).toBe(words.length);
+    const shown = words.flatMap((word) => [false, true].map((small) => renderToStaticMarkup(h(FujiScene, { word, small, title: 'x' })).match(/src="([^"]+)"/)[1]));
+    expect(new Set(shown).size).toBe(words.length * 2);
     expect(renderToStaticMarkup(h(FujiScene, { word: 'rain', title: 'Rain' }))).toContain('data-scene="rain"');
   });
   it('takes a day\'s hours, today from now on', () => {

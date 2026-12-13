@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Mount Fuji is painted in ink wash, with bolder versions for the week's small tiles.
+
 ## 1.4.0
 
 - Mount Fuji, under the sky of each day: a large scene for the day chosen, the week as small ones, and the temperature hour by hour with the chance of rain.
