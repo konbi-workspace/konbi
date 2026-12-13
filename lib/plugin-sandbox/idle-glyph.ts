@@ -1,6 +1,6 @@
 // konbi: a short sign a plugin shows (the weather): an icon and a text under it. It stands where
 // the notification bell sits while nothing plays and nothing is unread, and, on a phone, in place
-// of the icon of the page it names (the plugin's own).
+// of Calendar's icon when the page it names is one inside the calendar.
 
 export interface IdleGlyph {
   pluginId: string;

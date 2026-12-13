@@ -35,7 +35,7 @@ import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
-import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
+import { useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
 import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
@@ -261,7 +261,8 @@ export function NavigationRail({
   const tGlobalSearch = useTranslations("global_search");
   // The phone tab bar: toasts sit above it.
   const player = useMiniPlayer();                       // konbi: what plays takes the bell's place
-  const glyph = useIdleGlyph();                         // konbi: the weather, on its own app's phone button
+  const glyph = useIdleGlyph();                         // konbi: the weather, on a phone's Calendar button
+  const calendarPages = useCalendarPages();
   const tabBarRef = useBottomControls(orientation === "horizontal");
   const pathname = usePathname();
   // Not while the page starts on "/" (see the hook).
@@ -481,6 +482,8 @@ export function NavigationRail({
         {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
           const Icon = item.icon;
+          // konbi: what a page inside the calendar gives (the weather) stands in place of Calendar's icon
+          const face = item.id === "calendar" && glyph && calendarPages.some((p) => p.pluginId === glyph.pluginId && p.id === glyph.page) ? glyph : null;
           return (
             <Link
               prefetch={prefetchLinks}
@@ -502,7 +505,7 @@ export function NavigationRail({
                 "relative",
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
-                <Icon className="w-5 h-5" />
+                {face ? <IdleGlyphFace glyph={face} /> : <Icon className="w-5 h-5" />}
                 {badgeShown(item) && (unreadCountStyle === 'dot' ? (
                   <span aria-hidden="true" data-testid="rail-unread-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
                 ) : (
@@ -514,7 +517,7 @@ export function NavigationRail({
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
               </div>
-              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>
+              {!face && <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t(item.labelKey)}</span>}
             </Link>
           );
         }),
@@ -524,8 +527,6 @@ export function NavigationRail({
           }
           const isActive = !activeAppId && isPluginPageActive(pathname, page);
           const PageIcon = iconForName(page.icon) ?? Puzzle;
-          // konbi: the app that gives the weather shows it in place of its icon and name
-          const face = glyph && glyph.pluginId === page.pluginId && glyph.page === page.id ? glyph : null;
           return (
             <Link
               prefetch={prefetchLinks}
@@ -534,7 +535,6 @@ export function NavigationRail({
               onClick={(e) => { if (interceptLeave(e)) return; if (activeAppId) onCloseInlineApp?.(); }}
               data-plugin-page-link={`${page.pluginId}/${page.id}`}
               title={page.title}
-              aria-label={face ? `${page.title}, ${face.title} ${face.text}` : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 py-2 px-0.5 min-h-[44px] grow shrink-0 basis-[var(--tab-item-width,52px)]",
                 "transition-colors duration-150",
@@ -548,7 +548,7 @@ export function NavigationRail({
                 "relative",
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
-                {face ? <IdleGlyphFace glyph={face} /> : <PageIcon className="w-5 h-5" />}
+                <PageIcon className="w-5 h-5" />
                 {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (unreadCountStyle === 'dot' ? (
                   <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
                 ) : (
@@ -560,7 +560,7 @@ export function NavigationRail({
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
               </div>
-              {!face && <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{page.title}</span>}
+              <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{page.title}</span>
             </Link>
           );
         })].sort((a, b) => rank(a.key) - rank(b.key))}

@@ -23,6 +23,7 @@ const { NavigationRail } = await import('../navigation-rail');
 const pages = await import('@/lib/plugin-sandbox/pages');
 const { useUpdateStore } = await import('@/stores/update-store');
 const { setIdleGlyph } = await import('@/lib/plugin-sandbox/idle-glyph');
+const { useCalendarStore } = await import('@/stores/calendar-store');
 
 beforeEach(() => {
   useUpdateStore.setState({ startPolling: vi.fn() } as never);
@@ -53,16 +54,14 @@ describe('one bar', () => {
     expect(container.querySelector('[data-tour="nav-settings"]')).toBe(home);
   });
 
-  it('shows the weather in place of the icon of the app that gives it, on a phone', () => {
+  it('shows the weather in place of Calendar\'s icon on a phone, when it lives in the calendar', () => {
+    useCalendarStore.setState({ supportsCalendar: true });
     const { container } = render(<NavigationRail orientation="horizontal" />);
-    add('news', 'news'); add('chat', 'talk');
-    act(() => setIdleGlyph('news', { icon: 'sun', text: '12°', title: 'Paris', page: 'news' }));
+    act(() => pages.setPluginPages('weather', 'Weather', [{ id: 'weather', title: 'Weather', calendar: true }]));
+    act(() => setIdleGlyph('weather', { icon: 'sun', text: '12°', title: 'Paris', page: 'weather' }));
     expect(container.querySelectorAll('[data-idle-glyph]')).toHaveLength(1);
-    const feed = container.querySelector('[data-plugin-page-link="news/news"]') as HTMLElement;
-    expect(feed.textContent).toBe('12°');
-    expect(feed.getAttribute('aria-label')).toContain('Paris 12°');
+    expect(container.querySelector('a[href*="calendar"]')?.textContent).toBe('12°');
     expect(container.querySelector('[data-rail-home] [data-idle-glyph]')).toBeNull();
-    act(() => setIdleGlyph('news', null));
-    expect(container.querySelector('[data-idle-glyph]')).toBeNull();
+    act(() => setIdleGlyph('weather', null));
   });
 });

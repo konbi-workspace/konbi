@@ -130,6 +130,7 @@ export function CalendarSidebarPanel({
   const sharedCalendarColors = useSettingsStore((s) => s.sharedCalendarColors);
   const enableCalendarTasks = useSettingsStore((s) => s.enableCalendarTasks);
   const showTasksOnCalendar = useSettingsStore((s) => s.showTasksOnCalendar);
+  const colorfulIcons = useSettingsStore((s) => s.colorfulSidebarIcons);
   const tasks = useTaskStore((s) => s.tasks);
   const setViewMode = useCalendarStore((s) => s.setViewMode);
 
@@ -625,7 +626,7 @@ export function CalendarSidebarPanel({
           className="flex items-center gap-2 w-full px-3 mb-2 min-h-8 pointer-coarse:min-h-11 text-sm text-foreground hover:bg-muted transition-colors"
           style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
         >
-          <ListTodo className="w-4 h-4 text-muted-foreground" />
+          <ListTodo className={cn("w-4 h-4", colorfulIcons ? "text-chart-2/80" : "text-muted-foreground")} />
           <span>{t('tasks.label')}</span>
           {pendingTaskCount > 0 && (
             <span className="ms-auto text-xs text-muted-foreground">{pendingTaskCount}</span>

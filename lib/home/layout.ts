@@ -14,7 +14,7 @@ export interface HomeLayout {
 export const MAX_PHONE_APPS = 5;
 
 /** Never in a bar, on a phone or a computer: reached from Home only. */
-export const HOME_ONLY = ['weather/weather'];
+export const HOME_ONLY: string[] = [];
 
 /** Not in a phone's bar unless chosen. */
 const BEHIND_HOME = ['contacts', 'vault/vault', 'chat/meetings', 'chat/memos'];
