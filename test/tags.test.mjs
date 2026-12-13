@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fakeApi } from '../test-utils/fake-api.mjs';
 import { createClient } from '../src/lib/client.js';
 import { moveItem } from '../src/lib/shared.js';
+import { DRAG_TYPE, takeProps } from '../src/lib/dnd.js';
 import { useTags } from '../src/lib/tags.js';
 import { parseRoute } from '../src/lib/routes.js';
 import { TagEditDialog, TagsDialog } from '../src/ui/tags-dialog.js';
@@ -117,5 +118,28 @@ describe('moves and older services', () => {
     const { result } = renderHook(() => useTags(api));
     await act(async () => {});
     expect(result.current.available).toBe(false);
+  });
+});
+
+describe('select all and dropping on a tag', () => {
+  it('has a box that ticks every row, then none', () => {
+    const { api } = server();
+    const listed = [];
+    const rows = [{ path: '/a.txt', name: 'a.txt', isDir: false, size: 1, modified: 0 }, { path: '/b', name: 'b', isDir: true, modified: 0 }];
+    const browser = { shown: rows, entries: rows, loading: false, error: null, filter: '' };
+    const props = { api, browser, mode: 'manage', columns: true, onMarkAll: (l) => listed.push(l.length), onMark: () => {}, sort: { key: 'name' }, onSort: () => {}, onNavigate: () => {} };
+    const view = render(React.createElement(BrowserList, { ...props, marked: new Set() }));
+    fireEvent.click(view.getByRole('checkbox', { name: 'Select all' }));
+    view.rerender(React.createElement(BrowserList, { ...props, marked: new Set(['/a.txt', '/b']) }));
+    expect(view.getByRole('checkbox', { name: 'Select all' }).checked).toBe(true);
+    fireEvent.click(view.getByRole('checkbox', { name: 'Select all' }));
+    expect(listed).toEqual([2, 0]);
+  });
+  it('gives the dragged item to the tag it is dropped on', () => {
+    const taken = [];
+    const handlers = takeProps((path) => taken.push(path), () => {});
+    handlers.onDrop({ dataTransfer: { types: [DRAG_TYPE], getData: () => '/dir/a.txt' }, preventDefault() {}, stopPropagation() {} });
+    handlers.onDrop({ dataTransfer: { types: ['Files'], getData: () => '' }, preventDefault() {}, stopPropagation() {} });
+    expect(taken).toEqual(['/dir/a.txt']);
   });
 });

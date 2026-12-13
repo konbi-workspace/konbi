@@ -48,7 +48,7 @@ import { PeopleView } from './people-page.js';
 import { SyncView } from './sync-view.js';
 import { TagsView } from './tags-page.js';
 import { TagChips } from './tag-chips.js';
-import { useFolderTags, useTags } from '../lib/tags.js';
+import { tagError, useFolderTags, useTags } from '../lib/tags.js';
 import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetName, textName } from '../lib/documents.js';
 
 export { PAGE_ID, pagePath };
@@ -117,6 +117,16 @@ function App({ api, client, connection, path, active }) {
     }
     changed();
   };
+  // Drag and drop onto a tag of the menu (F42): the item, or everything ticked, takes it.
+  const tagDropped = async (source, tag) => {
+    const paths = bulkMove.picked?.(source) || [source];
+    try {
+      const out = await (await projectsClient(api)).applyTags({ paths, add: [tag.id] });
+      if (out?.error) api.toast.error(tagError(api.i18n.t, out.error));
+      else api.toast.success(api.i18n.t('labels.added', { count: paths.length, name: tag.name }));
+    } catch { api.toast.error(api.i18n.t('labels.error.other')); }
+    changed();
+  };
   const upload = async () => {
     if (route.kind === 'files') { uploadRef.current?.(); return; }
     // From the link lists: upload to Home, then show it.
@@ -142,7 +152,7 @@ function App({ api, client, connection, path, active }) {
     : route.kind === 'files'
     ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, onTagDrop: tagDropped, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
 }
 
 /**
@@ -371,6 +381,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   useEffect(() => () => watched.current.watch?.disconnect(), []);
   // As in Mail: "/" (or Ctrl+E) goes to the search box. On a narrow page it is opened first.
   const toSearch = useRef(null);
+  const tickAll = useRef(null);                       // Ctrl+A: every row listed
   toSearch.current = () => {
     const focus = () => { const field = document.querySelector('[data-search-input]'); field?.focus(); field?.select?.(); return !!field; };
     if (!focus() && slim) { setFilterOpen(true); setTimeout(focus, 30); }
@@ -380,11 +391,13 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       if (!active) return;
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable;
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !typing) { if (tickAll.current) { e.preventDefault(); tickAll.current(); } return; }
       if ((e.key === '/' && plain && !typing) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'e')) { e.preventDefault(); toSearch.current?.(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [active]);
+  tickAll.current = !paneFile && visibleBrowser.shown.length ? () => selection.all(visibleBrowser.shown) : null;
   useAhead(client, visibleBrowser.shown, paneFile?.path ?? null);
   // Projects (F17): "Create project" on a folder that isn't in one, else its project.
   const project = useFolderProject(api, place.resolving ? null : folder, reloadKey + (appKey || 0) * 1000);
@@ -449,7 +462,9 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       void bulk.moveTo(selection.picked, to);
       return true;
     };
-    return () => { bulkMove.current = null; };
+    // Dragged onto a tag: the ticked ones go together.
+    bulkMove.picked = (source) => (selection.marked.has(source) ? selection.picked.map((x) => x.path) : null);
+    return () => { bulkMove.current = null; bulkMove.picked = null; };
   });
 
   // What can be done with the selected file: in the list's bar, or on top of the pane.
@@ -533,6 +548,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       onToggle: select,
       marked: selection.marked,
       onMark: selection.toggle,
+      onMarkAll: selection.all,
       sort,
       onSort: chooseSort,
       tagsOf,

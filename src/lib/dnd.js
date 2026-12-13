@@ -49,3 +49,17 @@ export function dragProps(path) {
     onDragStart: (e) => { e.dataTransfer.setData(DRAG_TYPE, path); e.dataTransfer.setData('text/plain', baseName(path)); e.dataTransfer.effectAllowed = 'move'; },
   };
 }
+
+/** Handlers that make an element take a dragged item: a tag of the menu. */
+export function takeProps(take, setOver) {
+  return {
+    onDragOver: (e) => { if (!isItemDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(true); },
+    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); },
+    onDrop: (e) => {
+      if (!isItemDrag(e)) return;
+      e.preventDefault(); e.stopPropagation(); setOver(false);
+      const source = e.dataTransfer.getData(DRAG_TYPE);
+      if (source) take(source);
+    },
+  };
+}

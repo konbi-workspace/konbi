@@ -78,7 +78,7 @@ const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { disp
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, sort = null, onSort = null, tagsOf = null, tagColumn = false }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, onMarkAll = null, sort = null, onSort = null, tagsOf = null, tagColumn = false }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
@@ -137,5 +137,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   ] : undefined;
   const list = h(List, { label: t('browser.location'), columns: cols }, before, body);
   // The Files page sorts by its header, beside the pane too.
-  return onSort ? h('div', null, h(SortHeader, { api, sort, onSort, compact, tagColumn: column }), list) : list;
+  const ticked = onMarkAll && rows.length ? rows.filter((e) => marked?.has(e.path)).length : 0;
+  const all = onMarkAll && rows.length ? { checked: ticked === rows.length, some: ticked > 0, toggle: () => onMarkAll(ticked === rows.length ? [] : rows) } : null;
+  return onSort ? h('div', null, h(SortHeader, { api, sort, onSort, compact, tagColumn: column, all }), list) : list;
 }

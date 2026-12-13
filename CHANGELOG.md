@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.76.0 (2026-12-13)
+
+- Select all: a box at the head of the list, or Ctrl+A.
+- Drag files or folders onto a tag of the left menu to tag them; ticked items go together.
+
 ## 0.75.0 (2026-12-13)
 
 - Each section of the left menu has its coloured icon; a tag shows a tag icon of its colour, in the menu and on its page.

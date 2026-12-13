@@ -7,7 +7,7 @@ import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
 import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
-import { dragProps, dropProps } from '../lib/dnd.js';
+import { dragProps, dropProps, takeProps } from '../lib/dnd.js';
 import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
@@ -72,6 +72,12 @@ function NavRow({ icon, label, count, active, indent, color, title, onClick }) {
   h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })),
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
+}
+
+/** A tag of the menu takes what is dragged onto it. */
+function TagDrop({ take, children }) {
+  const [over, setOver] = useState(false);
+  return h('div', { ...takeProps(take, setOver), style: over ? { outline: '2px solid var(--color-primary)', outlineOffset: -2, borderRadius: 4, background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' } : undefined }, children);
 }
 
 // The key of a section of its own in the tree ("Shared with me", "Network folders").
@@ -256,7 +262,7 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, onChanged = () => {}, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, onTagDrop = null, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, onChanged = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
@@ -290,7 +296,10 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const account = connection.conn?.username ? `${connection.conn.username} · ${hostOf(connection.conn.origin)}` : hostOf(connection.conn?.origin ?? '');
 
   // Tags (F42): mine, then each group's under its name.
-  const tagRow = (tag) => h(NavRow, { key: tag.id, icon: 'tag', color: tag.color, label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
+  const tagRow = (tag) => {
+    const row = h(NavRow, { key: tag.id, icon: 'tag', color: tag.color, label: tag.name, title: tag.name, count: tag.count || undefined, active: route.kind === 'tags' && route.id === tag.id, onClick: () => go(`${SECTIONS.tags}/${tag.id}`) });
+    return onTagDrop ? h(TagDrop, { key: tag.id, take: (source) => void onTagDrop(source, tag) }, row) : row;
+  };
   const tagGroups = (tags?.groups || []).map((g) => [g, tags.tags.filter((x) => x.group === g)]).filter(([, list]) => list.length);
   const newTag = async () => {
     setMenu(false);

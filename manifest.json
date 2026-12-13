@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.75.0",
+  "version": "0.76.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -705,7 +705,8 @@
       "labels.error.name": "Give a name of 40 characters at most.",
       "labels.error.network": "Files of network folders can’t be tagged.",
       "labels.error.gone": "That file is no longer there.",
-      "labels.error.other": "That didn’t work. Try again."
+      "labels.error.other": "That didn’t work. Try again.",
+      "labels.added": "{count} item(s) tagged “{name}”"
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1389,7 +1390,8 @@
       "labels.error.name": "Donnez un nom de 40 caractères au plus.",
       "labels.error.network": "Les fichiers des dossiers réseau ne prennent pas d’étiquette.",
       "labels.error.gone": "Ce fichier n’est plus là.",
-      "labels.error.other": "Cela n’a pas marché. Réessayez."
+      "labels.error.other": "Cela n’a pas marché. Réessayez.",
+      "labels.added": "{count} élément(s) étiqueté(s) « {name} »"
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -2073,7 +2075,8 @@
       "labels.error.name": "Geben Sie einen Namen mit höchstens 40 Zeichen an.",
       "labels.error.network": "Dateien in Netzwerkordnern können keine Tags erhalten.",
       "labels.error.gone": "Diese Datei ist nicht mehr da.",
-      "labels.error.other": "Das hat nicht geklappt. Versuchen Sie es erneut."
+      "labels.error.other": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+      "labels.added": "{count} Element(e) mit „{name}“ markiert"
     }
   },
   "credentials": {
