@@ -570,6 +570,8 @@ services:
     logging: *logs
     image: ghcr.io/silverbulletmd/silverbullet:3.0.1
     restart: unless-stopped
+    # Its own volume belongs to the user it runs as (a new volume is root's).
+    entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /data && exec /sbin/tini -- /docker-entrypoint.sh"]
     environment:
       PUID: "1000"          # SFTPGo's user: the pages are Drive's files
       PGID: "1000"
