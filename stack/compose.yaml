@@ -535,7 +535,7 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
-    image: konbi-news-service:1.4.6
+    image: konbi-news-service:1.4.7
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -547,7 +547,7 @@ services:
     volumes: [news-state:/state]
     networks: [default, news]
     depends_on: [lldap, news-miniflux, news-rss-bridge]
-    mem_limit: 2g                                                 # sorting: about 900 MB; two translation models: 300 MB
+    mem_limit: 2g                                                 # sorting: its own process, about 700 MB while it runs; two translation models: 300 MB
     cpus: 2
 
   # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
