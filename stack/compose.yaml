@@ -540,6 +540,7 @@ services:
     image: konbi-news-service:1.4.7
     restart: unless-stopped
     environment:
+      MALLOC_ARENA_MAX: "2"        # its threads each kept a glibc arena: about 200 MB never given back
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       LDAP_BIND_DN: uid=konbi-news,ou=people,${LDAP_BASE_DN}      # read-only
       LDAP_BIND_PASSWORD: ${LLDAP_NEWS_PASSWORD}
