@@ -15,11 +15,13 @@ x-hosts: &caddy-aliases
 
 x-penpot: &penpot-env
   PENPOT_PUBLIC_URI: ${PENPOT_URL:-http://penpot.invalid}
-  # Sign-in with konbi's account only; a first sign-in makes the Penpot account. MCP: each person
-  # can give an AI assistant a key of their own (Penpot's MCP page).
+  # Sign-in with konbi's account only; a first sign-in makes the Penpot account. MCP and access
+  # tokens: each person can give an AI assistant a key of their own. prepl: manage.py, inside the
+  # back only. No admin console (the back's manage.py does its work).
   PENPOT_FLAGS: >-
     enable-login-with-oidc enable-oidc-registration disable-login-with-password disable-registration
     disable-email-verification disable-onboarding disable-dashboard-templates-section enable-mcp
+    enable-access-tokens enable-prepl-server disable-admin-console
   PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:-}
   PENPOT_TELEMETRY_ENABLED: "false"
   PENPOT_REDIS_URI: redis://penpot-valkey/0
