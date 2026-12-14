@@ -77,8 +77,9 @@ for app in own:
     elif not old.get("homeOnly"):
         old["homeOnly"] = True; policy["defaultSidebarApps"] = pinned; changed.append(f"{app['name']} on Home only")
 # Penpot turned off (no PENPOT_URL): its tile leaves Home; its data stays (README, "Penpot").
-if not env.get("PENPOT_URL") and any(x.get("id") == "penpot" for x in pinned):
-    policy["defaultSidebarApps"] = [x for x in pinned if x.get("id") != "penpot"]; changed.append("Penpot off Home")
+def is_penpot(app): return app.get("id") in ("penpot", "admin-app-penpot")   # the webmail prefixes ids with admin-app-
+if not env.get("PENPOT_URL") and any(is_penpot(x) for x in pinned):
+    policy["defaultSidebarApps"] = [x for x in pinned if not is_penpot(x)]; changed.append("Penpot off Home")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
