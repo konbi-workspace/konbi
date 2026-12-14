@@ -6,7 +6,8 @@ their own password and SSH key, and sees only that. Members of the administrator
 also have the whole server's.
 Port 8001: POST /provision, which Bulwark calls (signed with BACKUP_PROVISION_SECRET).
 
-Zerobyte has no public page; its password stays here. It reads /export, read only: the
+Zerobyte has no public page; its password stays here. It runs only when used: each call first
+touches /wake/want, and the switch starts it if needed (wiki decision 298); calls wait for it. It reads /export, read only: the
 stack's nightly export (BACKUP.md), the Drive and Photos files, and what export.py writes
 under /export/people. A "scope" is one backup: "p-<person>" or "server". This service runs
 them, one at a time, when they are due. Nothing here deletes a backup: Zerobyte's retention
@@ -28,6 +29,8 @@ SOURCE = "/export"
 VOLUME = "konbi"
 KEEP = {"daily": 7, "weekly": 4, "monthly": 6}
 SERVER_PATHS = ["/ram", "/stalwart", "/files"]
+WAKE = os.environ.get("ZEROBYTE_WAKE", "/wake/want")
+STARTING = 120                 # seconds to wait for Zerobyte to start before giving up
 
 
 class Refused(Exception):
@@ -86,14 +89,31 @@ class Zerobyte:
         self.open = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar)).open
         self.lock = threading.Lock()
 
-    def raw(self, method, path, body=None, limit=None, timeout=90):
-        """(status, bytes), the session kept in the cookie."""
-        req = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Origin": self.url})
+    @staticmethod
+    def wake():
+        """Note that Zerobyte is wanted now (the switch starts it, and keeps it while noted)."""
         try:
-            with self.open(req, timeout=timeout) as r: return r.status, r.read() if limit is None else r.read(limit + 1)
-        except urllib.error.HTTPError as e:
-            return e.code, e.read(4000)
+            with open(WAKE, "a"): pass
+            os.utime(WAKE)
+        except OSError:
+            pass
+
+    def raw(self, method, path, body=None, limit=None, timeout=90, wait=time.sleep):
+        """(status, bytes), the session kept in the cookie. Stopped or starting: waits for it."""
+        data = None if body is None else json.dumps(body).encode()
+        until = time.monotonic() + STARTING
+        while True:
+            self.wake()
+            req = urllib.request.Request(self.url + path, method=method, data=data,
+                                         headers={"Content-Type": "application/json", "Origin": self.url})
+            try:
+                with self.open(req, timeout=timeout) as r: return r.status, r.read() if limit is None else r.read(limit + 1)
+            except urllib.error.HTTPError as e:
+                if e.code in (502, 503) and time.monotonic() < until: wait(1); continue
+                return e.code, e.read(4000)
+            except (urllib.error.URLError, ConnectionError) as e:   # not running yet: its name or port isn't there
+                if time.monotonic() >= until: raise
+                wait(1)
 
     def call(self, method, path, body=None, limit=None):
         status, data = self.raw(method, "/api/v1" + path, body, limit)
@@ -372,6 +392,7 @@ class Backups:
         scope = self.state.scope(name)
         outcome = None
         try:
+            self.zb.ensure()                                          # its account and volume, after a start
             with self.state.lock:
                 scope.update(tried=time.time(), error=None, missed=[])
                 self.state.save()
@@ -669,11 +690,12 @@ def immich_folders(url, key):
 
 
 def prepare(zb):
-    """Zerobyte's account and volume, as soon as it answers; checked again every hour."""
+    """Zerobyte's account and volume, once it answers; checked again before each backup (work),
+    not every hour: that would start it for nothing."""
     while True:
         try:
             zb.ensure()
-            time.sleep(3600)
+            return
         except Exception as e:
             print(f"backups: zerobyte not ready: {type(e).__name__} {str(e)[:200]}", flush=True)
             time.sleep(5)

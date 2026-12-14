@@ -489,6 +489,20 @@ The webmail's **Home** page (`/home`) lists every app. In **Settings > Appearanc
 each person chooses the apps of the phone's bar (Mail, Home and up to five others, in their order),
 those of the computer's rail, and whether the webmail opens on Home. The choices follow the account.
 
+## On demand
+
+Some heavy parts run only when used (wiki decisions 291 and 298). `switch`, the only container
+with Docker's socket (no network, acts only on the services its `SWITCH` names, of this project),
+starts them when their note is fresh and stops them once it is older than their delay:
+
+| Services | Noted by | Stopped after |
+|---|---|---|
+| `meet-jicofo`, `meet-jvb` (~330 MB) | `meet-waker`, at each meeting's page and while a meeting is held | 15 min |
+| `zerobyte` (~120 MB) | `backup-service`, before each call: the Backups app, a backup (polled every 5 s while it runs) | 10 min |
+
+A deploy starts them all; they stop again after their delay. `docker compose logs switch` says
+when. Zerobyte's own daily repository check does not run while it is stopped.
+
 ## Backups (SECU)
 
 Zerobyte (`zerobyte`, Restic) keeps encrypted copies on servers elsewhere, and the **Backups** app
@@ -569,10 +583,9 @@ Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
   link only, and waits until a member is there. Nothing is recorded.
 - On demand: `meet-jicofo` and `meet-jvb` (Java, about 330 MB) run only while meetings are
   held. Opening a meeting's page asks `meet-waker` (through Caddy), which shows "Starting the
-  meeting…" until both are ready, then Jitsi's page. `meet-switch`, the only container with
-  Docker's socket (no network, acts on those two only), starts them and stops them 15 minutes
-  after the last visit or meeting (`MEET_IDLE_SECONDS`). A deploy starts them; they stop again
-  15 minutes later. `docker compose logs meet-switch` says when.
+  meeting…" until both are ready, then Jitsi's page. The `switch` (see "On demand" below)
+  starts them and stops them 15 minutes after the last visit or meeting. A deploy starts them;
+  they stop again 15 minutes later. `docker compose logs switch` says when.
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
 
 ## Feed (once News)

@@ -4,7 +4,7 @@ Jitsi's two heavy parts (meet-jicofo, meet-jvb: Java, about 330 MB) run only whi
 held. Caddy asks this service before it shows a meeting's page (forward_auth, GET /wake): the
 visit is noted in /wake/want; while both parts are ready the answer is 204 and Jitsi's page
 follows, otherwise a page that says the meeting is starting and comes back every few seconds.
-Every 30 seconds, a meeting under way (jicofo's /stats) is noted too. meet-switch, which alone
+Every 30 seconds, a meeting under way (jicofo's /stats) is noted too. the switch, which alone
 reaches Docker and has no network, starts the two parts when the note is fresh and stops them
 15 minutes after it.
 

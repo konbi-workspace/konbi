@@ -10,6 +10,7 @@ SECRET = b"s" * 40
 
 class FakeZerobyte:
     def __init__(self): self.repos, self.plans, self.refuse, self.n, self.size, self.missing = {}, {}, False, 0, 5, set()
+    def ensure(self): pass
     def volume(self): return {"shortId": "vol", "name": "konbi"}
     def has(self, path): return path not in self.missing
     def call(self, method, path, body=None, limit=None):
@@ -177,6 +178,28 @@ class Test(unittest.TestCase):
         self.api("PUT", "/destination?scope=server", SFTP, who="ada")
         with open(self.status, "w") as f: f.write("failed: disk full\n")
         self.assertEqual(self.api("POST", "/run?scope=server", {}, who="ada")[1], {"error": "nothing prepared"})
+
+    def test_a_stopped_zerobyte_is_woken_and_waited_for(self):
+        import socket
+        from http.server import BaseHTTPRequestHandler
+        class Ok(BaseHTTPRequestHandler):
+            def do_GET(self): self.send_response(200); self.end_headers(); self.wfile.write(b'{"hasUsers": true}')
+            def log_message(self, *a): pass
+        free = socket.socket(); free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]; free.close()
+        wake, bs.WAKE = bs.WAKE, os.path.join(self.tmp.name, "want")
+        tries = []
+        def wait(seconds):                       # nothing answers until the switch has started it
+            tries.append(seconds)
+            if len(tries) == 3:
+                s = ThreadingHTTPServer(("127.0.0.1", port), Ok)
+                threading.Thread(target=s.serve_forever, daemon=True).start()
+                self.servers.append(s)
+        try:
+            status, data = bs.Zerobyte(f"http://127.0.0.1:{port}", "p" * 32).raw("GET", "/api/v1/auth/status", wait=wait)
+        finally:
+            touched, bs.WAKE = os.path.exists(bs.WAKE), wake
+        self.assertEqual((status, len(tries)), (200, 3))
+        self.assertTrue(touched)
 
     def test_due_once_a_day_after_its_time(self):
         self.api("PUT", "/destination", SFTP)

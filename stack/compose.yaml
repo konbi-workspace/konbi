@@ -491,6 +491,8 @@ services:
 
   # SECU's backups (README, "Backups"): Zerobyte keeps them (Restic, encrypted) to destinations
   # elsewhere: each person's own, and the whole server's. It has no public page: backup-service sets it up and drives it, for administrators.
+  # It runs only when used (wiki decision 298): backup-service notes each use in backup-wake, and
+  # the switch starts it then and stops it 10 minutes after the last.
   # What it reads is read only: the nightly export (BACKUP.md), the Drive and Photos files, and
   # what backup-service writes of each person's mail. Its network holds backup-service and nothing else of the stack.
   zerobyte:
@@ -512,7 +514,7 @@ services:
 
   backup-service:
     logging: *logs
-    image: konbi-backup-service:1.3.0
+    image: konbi-backup-service:1.4.0
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -532,9 +534,10 @@ services:
     volumes:
       - backup-service-state:/state
       - backup-people:/people
+      - backup-wake:/wake                                         # touched before each use of Zerobyte
       - ${BACKUP_EXPORT:-/srv/backup}/ram:/export-status:ro      # only STATUS is readable to it
     networks: [default, backups]
-    depends_on: [lldap, zerobyte]
+    depends_on: [lldap]                                           # zerobyte: started when needed
     mem_limit: 128m
 
   # NEWS (README, "News"): news-service sorts each person's feeds with a small model of its own;
@@ -927,7 +930,7 @@ services:
 
   # meet-jicofo and meet-jvb run only while meetings are held (wiki decision 291): Caddy asks
   # meet-waker before a meeting's page, which notes the visit (or a meeting under way) in the
-  # volume meet-wake; meet-switch starts the two parts then, and stops them 15 minutes after.
+  # volume meet-wake; the switch starts the two parts then, and stops them 15 minutes after.
   meet-waker:
     logging: *logs
     image: konbi-sftpgo-hooks
@@ -945,24 +948,26 @@ services:
       interval: 30s
       timeout: 10s
 
-  # The only container with Docker's socket: no network, reads only the time meet-waker noted,
-  # and only starts or stops meet-jicofo and meet-jvb of this project.
-  meet-switch:
+  # The only container with Docker's socket: no network, reads only the times others noted (in
+  # meet-wake and backup-wake), and only starts or stops meet-jicofo, meet-jvb and zerobyte of this
+  # project (README, "On demand"). Was meet-switch.
+  switch:
     logging: *logs
     image: konbi-sftpgo-hooks
     restart: unless-stopped
-    command: ["python", "-u", "/meet/switch.py"]
+    command: ["python", "-u", "/switch/switch.py"]
     user: "0"
     network_mode: none
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:
-      MEET_IDLE_SECONDS: "900"
+      SWITCH: /meet/want=meet-jicofo,meet-jvb@900;/backup/want=zerobyte@600
     volumes:
-      - ./meet/switch.py:/meet/switch.py:ro
+      - ./switch/switch.py:/switch/switch.py:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - meet-wake:/wake:ro
+      - meet-wake:/meet:ro
+      - backup-wake:/backup:ro
     mem_limit: 64m
 
   # Penpot (README, "Penpot"): designs and prototypes, on a name of its own, signed in with Authelia
@@ -1144,4 +1149,6 @@ volumes:
   meet-jicofo-config:
   meet-jvb-config:
   meet-wake:                       # only the time meetings were last wanted
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
+  backup-wake:                     # only the time Zerobyte was last needed (backup-service: 65534)
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
