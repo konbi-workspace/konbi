@@ -350,8 +350,9 @@ import /etc/caddy/extra/*.caddy
 		-Server
 	}
 	redir /equipe /equipe/ 308
-	handle_path /equipe/* {
-		import authelia
+	handle /equipe/* {
+		import authelia                 # before the prefix goes: Authelia's rule names /equipe
+		uri strip_prefix /equipe
 		header Cache-Control "private, no-cache"
 		root * /srv/help/team
 		try_files {path} {path}/index.html
