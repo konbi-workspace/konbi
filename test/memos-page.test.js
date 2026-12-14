@@ -10,9 +10,10 @@ const memo = (n) => ({ name: `memos/${n}`, creator: 'users/a', content: `note ${
 
 it('moves from memo to memo with j and k, edits with e, and colours the tags as konbi does', async () => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  const kept = [];
   const reply = (body) => ({ status: 200, body: JSON.stringify(body) });
   setApi({
-    i18n: { locale: 'en', t: (k) => k }, storage: { get: async () => null, set: async () => {} }, toast: { error() {}, success() {} },
+    i18n: { locale: 'en', t: (k) => k }, storage: { get: async () => null, set: async (k, v, o) => { kept.push([k, v, o]); } }, toast: { error() {}, success() {} },
     proxy: {
       accounts: async () => ['memos', 'tags'].map((id) => ({ credentialId: id, connected: true, origin: `http://${id}` })),
       fetch: async (c, url) => {
@@ -42,5 +43,14 @@ it('moves from memo to memo with j and k, edits with e, and colours the tags as 
   await key('n');
   expect(document.activeElement.getAttribute('aria-label')).toBe('New memo');
   expect(node.querySelector('article button[type="button"][style*="rgb(18, 52, 86)"]')).not.toBeNull();
+  // The tags heading is words only, and folds the tags away, kept with the account.
+  const fold = node.querySelector('[data-testid="fold-memo-tags"]');
+  expect(fold.textContent).toBe('Tags');
+  expect(fold.getAttribute('aria-expanded')).toBe('true');
+  expect(node.querySelector('nav button[aria-current], nav button:not([data-testid])') && [...node.querySelectorAll('nav button')].some((b) => b.textContent.startsWith('projet'))).toBe(true);
+  await act(async () => fold.click());
+  expect(fold.getAttribute('aria-expanded')).toBe('false');
+  expect([...node.querySelectorAll('nav button')].some((b) => b.textContent.startsWith('projet'))).toBe(false);
+  expect(kept).toContainEqual(['memosTagsFolded', true, { sync: true }]);
   act(() => root.unmount());
 });

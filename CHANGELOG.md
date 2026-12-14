@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.4
+
+- Memos: the Tags heading folds the tags away and stays folded with the account; it is bold, words only, no icon.
+
 ## 0.24.3
 
 - The side menu's entries have their icons back; only the section headings are words only.

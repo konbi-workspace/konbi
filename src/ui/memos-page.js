@@ -19,6 +19,11 @@ import { MessageStyles } from './styles.js';
 import { MemosCalendar } from './memos-calendar.js';
 import { tr } from '../lib/i18n.js';
 
+// Whether the side menu's tags are folded: kept with the account, remembered while the page moves around.
+const TAGS_FOLDED = 'memosTagsFolded';
+let tagsFolded = false;
+let recalledFold = null;
+
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 };
 const card = { background: 'var(--color-background)', border: line, borderRadius: 12, boxShadow: '0 1px 2px rgb(0 0 0 / 0.08)' };
 const PICTURE = /^image\/(png|jpe?g|gif|webp|avif)$/i;
@@ -192,6 +197,17 @@ export function MemosPage({ path } = {}) {
   const memos = useMemo(() => memosApi(getApi()), []);
   const { server, services } = useServer();
   const [me, setMe] = useState(null);
+  const [folded, setFolded] = useState(() => tagsFolded);
+  useEffect(() => {
+    recalledFold ??= Promise.resolve(getApi().storage?.get(TAGS_FOLDED)).then((v) => v === true, () => false);
+    let live = true;
+    void recalledFold.then((v) => { if (live) { tagsFolded = v; setFolded(v); } });
+    return () => { live = false; };
+  }, []);
+  const keepFolded = (v) => {
+    tagsFolded = v; recalledFold = Promise.resolve(v); setFolded(v);
+    void Promise.resolve(getApi().storage?.set(TAGS_FOLDED, v, { sync: true })).catch(() => {});
+  };
   const [view, setView] = useState('all');
   const [tag, setTag] = useState('');
   const linked = /^\/*tag\/(.+)$/.exec(path ?? '')?.[1];             // konbi: the Tags panel points here
@@ -345,9 +361,11 @@ export function MemosPage({ path } = {}) {
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       calendar,
       views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
-      allTags.length ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px 4px', fontWeight: 600, fontSize: 13, color: muted } },
-        h('span', { style: { display: 'flex', color: 'var(--color-chart-5, #7c3aed)' } }, h(Icon, { name: 'tags', size: 'sm' })), tr('Tags')) : null,
-      allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name))),
+      // Section headings are words only (lip, 2026-12-14); the tags fold, and stay folded with the account.
+      allTags.length ? h('button', { type: 'button', 'data-testid': 'fold-memo-tags', 'aria-expanded': !folded, onClick: () => keepFolded(!folded),
+        style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '14px 16px 4px', fontWeight: 700, fontSize: 13, color: 'var(--color-foreground)' } },
+        h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }), tr('Tags')) : null,
+      folded ? null : allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name))),
       h('p', { 'data-testid': 'memos-keys', style: { padding: '14px 16px', margin: 0, fontSize: 11.5, lineHeight: 1.6, color: muted } }, tr('Keys: j/k move · Enter edit · r reply · p pin · a archive · Del delete · n new · / search'))));
 
   // On a phone: the five views fit one line, by their short names; the tags wrap under them.
