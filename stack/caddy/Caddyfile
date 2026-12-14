@@ -351,12 +351,14 @@ import /etc/caddy/extra/*.caddy
 	}
 	redir /equipe /equipe/ 308
 	handle /equipe/* {
-		import authelia                 # before the prefix goes: Authelia's rule names /equipe
-		uri strip_prefix /equipe
-		header Cache-Control "private, no-cache"
-		root * /srv/help/team
-		try_files {path} {path}/index.html
-		file_server
+		route {                         # in this order: Authelia sees /equipe/... as asked
+			import authelia
+			uri strip_prefix /equipe
+			header Cache-Control "private, no-cache"
+			root * /srv/help/team
+			try_files {path} {path}/index.html
+			file_server
+		}
 	}
 	handle /status.json {
 		respond 404
