@@ -337,7 +337,7 @@ services:
   immich-server:
     logging: *logs
     image: ghcr.io/immich-app/immich-server:v3.4.2
-    mem_limit: 2g                                            # about 770 MB at rest (no machine learning), 1.8 GB while making thumbnails: at 1280m it swapped
+    mem_limit: 2g                                            # about 580 MB at rest (no machine learning, no huge pages), 1.8 GB while making thumbnails: at 1280m it swapped
     environment:
       DB_HOSTNAME: immich-db
       DB_USERNAME: immich
@@ -345,6 +345,7 @@ services:
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: immich-redis
       IMMICH_MACHINE_LEARNING_ENABLED: "false"
+      MIMALLOC_ALLOW_THP: "0"     # no transparent huge pages for Immich's allocator: a 2 MB page counts whole once touched (decision 288)
       TZ: UTC
     volumes:
       - immich-data:/data
