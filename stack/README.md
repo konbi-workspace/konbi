@@ -761,6 +761,23 @@ people: *staff* see and fill in their place's lists, a *manager* also follows an
 
 Check the service: `docker build -t konbi-lists-service:1.2.0 lists-service && tests/lists_smoke.sh`.
 
+## Documentation
+
+**help.<domain>** (`HELP_HOST`): the help for users and the install guide, for everyone; under
+`/equipe/`, the team's edition, which adds the handbook, for the members of the LLDAP group
+`DOCS_GROUP` (Authelia, one factor). Made with Starlight from the **docs** repository
+(`site/`, image `konbi-help`, built there: `docker build -t konbi-help:<version> site`).
+
+- **Pages:** plain Markdown files in a Drive folder (`DOCS_FOLDER`, `<owner>/<path>`), shared
+  with the group in read and write (Drive's sharing): `aide/`, `installation/`, `interne/`.
+  How to write one: the docs repository's README ("Writing a page").
+- **Builds:** the `help` service reads the folder (Drive's volume, read only, no network) and
+  builds both editions again about five seconds after a change; a build that fails leaves the
+  site as it was (its reason in the volume's `status.json`, and `docker compose logs help`).
+  About 30 MB at rest, a build peaks near 300 MB.
+- **On:** `COMPOSE_PROFILES` with `help`, `HELP_HOST`, `DOCS_FOLDER` and the DNS record.
+- **Backup:** the pages are Drive's files; the volume `help-site` is only what is built from them.
+
 ## Bullets
 
 **Set aside** (2026-12-14, wiki decision 294: "cool but too complex"). Off unless `.env` has
