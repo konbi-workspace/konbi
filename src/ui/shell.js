@@ -55,8 +55,8 @@ export function Sidebar({ api, narrow, view, data, counts, folders, folderCounts
     narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) : null,
     h('span', { style: { flex: 1 } }, t('page.title'))),
   h('div', { style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0' } },
-    row('all', 'lock', '--color-chart-1', t('view.all'), counts.all),
-    row('favourites', 'star', '--color-warning', t('view.favourites'), counts.favourites),
+    row('all', null, null, t('view.all'), counts.all),
+    row('favourites', null, null, t('view.favourites'), counts.favourites),
     h(SectionLabel, null, t('nav.types')),
     TYPE_ROWS.map(([id, icon, color]) => row(id, icon, color, t(`view.${id}`), counts[id])),
     h(SectionLabel, {
@@ -70,9 +70,9 @@ export function Sidebar({ api, narrow, view, data, counts, folders, folderCounts
       })),
     h(Shared, { api, data, view, counts, row, onView }),
     h(Rule),
-    row('trash', 'trash', '--color-muted-foreground', t('view.trash'), counts.trash)),
+    row('trash', null, null, t('view.trash'), counts.trash)),
   h('div', { style: { flex: 'none', borderTop: '1px solid var(--color-border)', padding: '6px 0' } },
-    row('tools', 'wand', '--color-muted-foreground', t('nav.tools')),
-    row('account', 'user', '--color-muted-foreground', t('nav.account')),
-    h(NavRow, { icon: 'lock', label: t('nav.lock'), testid: 'nav-lock', onClick: onLock })));
+    row('tools', null, null, t('nav.tools')),
+    row('account', null, null, t('nav.account')),
+    h(NavRow, { label: t('nav.lock'), testid: 'nav-lock', onClick: onLock })));
 }

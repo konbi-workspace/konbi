@@ -38,7 +38,7 @@ export function NavRow({ icon, label, count, active, color, onClick, testid }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color || 'var(--color-muted-foreground)' } }, h(Icon, { name: icon, size: 'md' })),
+  icon ? h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color || 'var(--color-muted-foreground)' } }, h(Icon, { name: icon, size: 'md' })) : null,
   h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
   count ? h('span', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, count) : null);
 }
