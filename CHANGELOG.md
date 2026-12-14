@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.17.0
+
+- Publish to Memos takes the article's first picture along, as an attachment of the memo (the text alone is kept when the picture can't be added).
+
 ## 2.16.2
 
 - The Categories heading looks like Mail's section headings (14 px, semi-bold, grey chevron).

@@ -79,7 +79,7 @@ export function newsClient(api) {
   const query = (values) => Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '')
     .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
-  return {
+  const client = {
     /** The last answer for this list (a promise of it, or of null): shown while the next one comes. */
     lastNews: (tag, unread) => Promise.resolve(api.storage?.get(place(api, tag, unread))).then((v) => v ?? null).catch(() => null),
     async news(tag, unread, since) {
@@ -122,5 +122,11 @@ export function newsClient(api) {
       }
       return pictures.get(key);
     },
+    /** A picture's bytes (a JPEG), or null: the one shown, fetched again from its blob: URL. */
+    async pictureBytes(key) {
+      const shown = await client.picture(key);
+      return shown ? new Uint8Array(await (await fetch(shown)).arrayBuffer()) : null;
+    },
   };
+  return client;
 }

@@ -72,7 +72,7 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
       h(ToolbarButton, { icon: read ? 'mail' : 'mail-opened', label: t(read ? 'read.unmark' : 'read.mark'), onClick: () => onToggle(!read) }),
       memos && article && published !== url ? { props: { items: [{ icon: 'edit', label: t('memo.publish'), onSelect: () => {
         setPublishing(url);
-        void publishMemo(api, article, url).then(() => { setPublished(url); api.toast.success(t('memo.published')); }, () => api.toast.error(t('memo.failed'))).finally(() => setPublishing(null));
+        void publishMemo(api, article, url, (key) => client.pictureBytes(key)).then(() => { setPublished(url); api.toast.success(t('memo.published')); }, () => api.toast.error(t('memo.failed'))).finally(() => setPublishing(null));
       } }] } } : null,
       h(ToolbarButton, { icon: 'external-link', label: t('pane.open'), onClick: () => open(api, url) })], bar: 'div', barProps: { style: { ...HEADER, fontWeight: 400, padding: '0 8px' } } },
       single ? h(ToolbarButton, { icon: 'arrow-left', label: t('common.back'), compact: true, onClick: onClose }) : null,
@@ -81,7 +81,7 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
       memos && article ? h(Button, { variant: 'ghost', size: single ? 'icon' : 'sm', className: single ? 'h-8 w-8' : 'h-8', 'aria-label': t('memo.publish'), title: t('memo.publish'),
         busy: publishing === url, icon: published === url ? 'check' : 'edit' /* konbi's Memos icon, as on Home */, disabled: published === url, onClick: () => {
           setPublishing(url);
-          void publishMemo(api, article, url)
+          void publishMemo(api, article, url, (key) => client.pictureBytes(key))
             .then(() => { setPublished(url); api.toast.success(t('memo.published')); }, () => api.toast.error(t('memo.failed')))
             .finally(() => setPublishing(null));
         } }, single ? null : t('memo.publish')) : null,
