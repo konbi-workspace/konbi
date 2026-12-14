@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.1
+
+- The menu's **Categories** heading is larger and bold.
+
 ## 2.16.0
 
 - The side menu's categories stay folded or unfolded as they were left, after a reload and on the person's other devices.

@@ -83,7 +83,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
     h(NavRow, { icon: 'inbox', color: tint('--color-chart-1'), label: t('tags.all'), count: total, active: news && tag === null, testid: 'nav-all', onClick: () => onPick(null) }),
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 4, padding: '12px 8px 4px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' } },
       h('button', { type: 'button', 'data-testid': 'fold-tags', 'aria-expanded': !folded, onClick: fold,
-        style: { ...plain, flex: 1, display: 'flex', alignItems: 'center', gap: 4, color: 'inherit', fontSize: 12 } },
+        style: { ...plain, flex: 1, display: 'flex', alignItems: 'center', gap: 4, color: 'var(--color-foreground)', fontSize: 14, fontWeight: 700 } },   // larger and bold (lip, 2026-12-14)
         h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }),
         t('tags.title')),   // section headings are words only (lip, 2026-12-14)
       h(ToolbarButton, { icon: 'plus', label: t('tags.add'), compact: true, onClick: () => { if (folded) keepFolded(false); setNaming(''); } })),
