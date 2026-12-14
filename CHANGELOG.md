@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.2
+
+- The side menu's entries have their icons back; only the section headings are words only.
+
 ## 1.20.1
 
 - The side menu's first level is words only; the levels under it keep their icons.
