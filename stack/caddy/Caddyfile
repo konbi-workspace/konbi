@@ -229,7 +229,8 @@ import /etc/caddy/extra/*.caddy
 # SilverBullet keeps no accounts here: Authelia signs in, bullets-service makes the person's
 # space (/<user>, their Drive's Bullets folder) and only that space is reachable. Its own
 # sign-in, dashboard, setup, shell, proxy, headless browser and MCP are closed.
-bullets.{$BASE_DOMAIN} {
+# Only where BULLETS_URL names it (set aside, wiki decision 294).
+{$BULLETS_SITE} {
 	encode zstd gzip
 	header Content-Security-Policy "frame-ancestors https://mail.{$BASE_DOMAIN}"
 	@closed path_regexp closed (^|/)\.(dashboard|setup|instance|auth|logout|mcp|well-known|shell|proxy|runtime|revisions|tooling)(/|$)

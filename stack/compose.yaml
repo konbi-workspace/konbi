@@ -44,6 +44,7 @@ services:
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
       PENPOT_SITE: ${PENPOT_URL:-http://penpot.invalid}     # .env.example: Penpot, the design tool
+      BULLETS_SITE: ${BULLETS_URL:-http://bullets.invalid}  # .env.example: Bullets, set aside (wiki decision 294)
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -557,9 +558,11 @@ services:
   # Bullets (README, "Bullets"): SilverBullet, each person's pages in the Bullets folder of their
   # Drive, shown by Drive. No accounts of its own: Caddy lets each person reach their own space
   # only, made by bullets-service. On a network of its own with no way out.
+  # Set aside (wiki decision 294): on only where COMPOSE_PROFILES says bullets and .env sets BULLETS_URL.
   bullets:
     logging: *logs
     image: ghcr.io/silverbulletmd/silverbullet:3.0.1
+    profiles: [bullets]
     restart: unless-stopped
     # Its own volume belongs to the user it runs as (a new volume is root's).
     entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /data && exec /sbin/tini -- /docker-entrypoint.sh"]
@@ -580,6 +583,7 @@ services:
     logging: *logs
     image: konbi-sftpgo-hooks
     command: ["python", "-u", "/app/bullets.py"]
+    profiles: [bullets]
     restart: unless-stopped
     environment:
       BULLETS_ADMIN_PASSWORD: ${BULLETS_ADMIN_PASSWORD}

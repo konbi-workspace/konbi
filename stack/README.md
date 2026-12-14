@@ -763,6 +763,11 @@ Check the service: `docker build -t konbi-lists-service:1.2.0 lists-service && t
 
 ## Bullets
 
+**Set aside** (2026-12-14, wiki decision 294: "cool but too complex"). Off unless `.env` has
+`COMPOSE_PROFILES` with `bullets` and `BULLETS_URL=https://bullets.<domain>` (and its DNS record);
+without `BULLETS_URL`, Drive shows no Bullets. People's Bullets folders stay in Drive as plain
+Markdown files; the volume `bullets-data` (settings, indexes) is kept.
+
 SilverBullet 3 as each person's notebook, inside Drive: the **Bullets** folder of their Drive
 opens as SilverBullet, whose pages are that folder's Markdown files (Drive SPEC F45, wiki decision 271).
 
