@@ -37,6 +37,14 @@ describe('Calendar keyboard shortcuts', () => {
     expect(calendarShortcutAction({ ...pressed('?', 'Slash'), shiftKey: true })).toBeNull();
   });
 
+  // konbi: J and K go forward and back, vi style; Tasks moved to X.
+  it('moves with J and K', () => {
+    expect(calendarShortcutAction(pressed('j', 'KeyJ'))).toBe('next');
+    expect(calendarShortcutAction(pressed('k', 'KeyK'))).toBe('prev');
+    expect(calendarShortcutAction(pressed('x', 'KeyX'))).toBe('tasks');
+    expect(calendarShortcutAction(pressed('j', 'KeyJ'), false)).toBeNull();
+  });
+
   it('ignores letters held with a modifier', () => {
     expect(calendarShortcutAction({ ...pressed('a', 'KeyA'), ctrlKey: true })).toBeNull();
     expect(calendarShortcutAction({ ...pressed('ArrowLeft'), altKey: true })).toBeNull();

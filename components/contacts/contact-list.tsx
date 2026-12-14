@@ -338,6 +338,9 @@ export function ContactList({
     row?.scrollIntoView?.({ block: "nearest" });
   }, []);
 
+  // J/K only as single-key shortcuts, which can be turned off (WCAG 2.1.4).
+  const isVimKey = (e: React.KeyboardEvent) =>
+    !e.ctrlKey && !e.metaKey && !e.altKey && useSettingsStore.getState().singleKeyShortcuts !== false;
   const handleListKeyDown = (e: React.KeyboardEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest("input, textarea, select, [contenteditable=true]")) return;
@@ -355,9 +358,10 @@ export function ContactList({
       e.preventDefault();
       const row = listRef.current?.querySelector<HTMLElement>(`[data-contact-id="${CSS.escape(contact.id)}"]`);
       if (row) openContextMenuFrom(row, contact);
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp" || (isVimKey(e) && (e.key === "j" || e.key === "k" || e.key === "J" || e.key === "K"))) {
+      // konbi: J and K move like the arrows, vi style, as in Mail.
       e.preventDefault();
-      moveTo(index + (e.key === "ArrowDown" ? 1 : -1), e.shiftKey);
+      moveTo(index + (e.key === "ArrowDown" || e.key.toLowerCase() === "j" ? 1 : -1), e.shiftKey);
     } else if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
       moveTo(e.key === "Home" ? 0 : sortedIds.length - 1, e.shiftKey);

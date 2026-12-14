@@ -128,9 +128,9 @@ describe('the calendar while Tasks have their own app', () => {
     expect(viewMenuItems()).toEqual(['views.day', 'views.week', 'views.month', 'views.agenda']);
   });
 
-  it('opens the Tasks app for K instead of a view of its own', () => {
+  it('opens the Tasks app for X instead of a view of its own', () => {
     render(<CalendarApp />);
-    act(() => { fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK' }); });
+    act(() => { fireEvent.keyDown(document.body, { key: 'x', code: 'KeyX' }); });
     expect(router.push).toHaveBeenCalledWith('/tasks');
     expect(useCalendarStore.getState().viewMode).toBe('week');
   });
@@ -145,7 +145,7 @@ describe('the calendar while Tasks have their own app', () => {
   it('keeps the Tasks view while the option is off', () => {
     useSettingsStore.setState({ showTasksApp: false });
     render(<CalendarApp />);
-    act(() => { fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK' }); });
+    act(() => { fireEvent.keyDown(document.body, { key: 'x', code: 'KeyX' }); });
     expect(router.push).not.toHaveBeenCalledWith('/tasks');
     expect(useCalendarStore.getState().viewMode).toBe('tasks');
     expect(viewMenuItems()).toContain('views.tasks');

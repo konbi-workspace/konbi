@@ -22,7 +22,10 @@ const LETTERS: Record<string, CalendarShortcutAction> = {
   w: "week",
   d: "day",
   a: "agenda",
-  k: "tasks",
+  // konbi: J and K go forward and back, vi style, as in Mail; Tasks takes X.
+  j: "next",
+  k: "prev",
+  x: "tasks",
   n: "new",
   c: "new",
 };

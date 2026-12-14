@@ -8,8 +8,8 @@ export const CALENDAR_SECTIONS: readonly ShortcutSection[] = [
     id: "navigation",
     title: "shortcuts.sections.navigation",
     entries: [
-      { key: "←", description: "calendar.shortcuts.previous" },
-      { key: "→", description: "calendar.shortcuts.next" },
+      { key: "← / k", description: "calendar.shortcuts.previous" },
+      { key: "→ / j", description: "calendar.shortcuts.next" },
       { key: "t", description: "calendar.events.go_to_today" },
     ],
   },
@@ -21,7 +21,7 @@ export const CALENDAR_SECTIONS: readonly ShortcutSection[] = [
       { key: "w", description: "calendar.commands.week" },
       { key: "m", description: "calendar.commands.month" },
       { key: "a", description: "calendar.commands.agenda" },
-      { key: "k", description: "calendar.commands.tasks" },
+      { key: "x", description: "calendar.commands.tasks" },
     ],
   },
   {
