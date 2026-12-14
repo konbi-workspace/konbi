@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.2
+
+- The Categories heading looks like Mail's section headings (14 px, semi-bold, grey chevron).
+
 ## 2.16.1
 
 - The menu's **Categories** heading is larger and bold.
