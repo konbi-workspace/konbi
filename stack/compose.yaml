@@ -875,6 +875,7 @@ services:
       XMPP_SERVER: xmpp.meet.jitsi
       JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
       JICOFO_MAX_MEMORY: 384m
+      JICOFO_ENABLE_REST: "1"        # /stats on 8888, inside the stack only: meet-waker reads it
     volumes:
       - meet-jicofo-config:/config
     depends_on: [meet-prosody]
@@ -899,6 +900,46 @@ services:
     ports: ["10000:10000/udp"]
     depends_on: [meet-prosody]
     mem_limit: 1g
+
+  # meet-jicofo and meet-jvb run only while meetings are held (wiki decision 291): Caddy asks
+  # meet-waker before a meeting's page, which notes the visit (or a meeting under way) in the
+  # volume meet-wake; meet-switch starts the two parts then, and stops them 15 minutes after.
+  meet-waker:
+    logging: *logs
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/meet/waker.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./meet/waker.py:/meet/waker.py:ro
+      - meet-wake:/wake
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8010/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+
+  # The only container with Docker's socket: no network, reads only the time meet-waker noted,
+  # and only starts or stops meet-jicofo and meet-jvb of this project.
+  meet-switch:
+    logging: *logs
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/meet/switch.py"]
+    user: "0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MEET_IDLE_SECONDS: "900"
+    volumes:
+      - ./meet/switch.py:/meet/switch.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - meet-wake:/wake:ro
+    mem_limit: 64m
 
   # Penpot (README, "Penpot"): designs and prototypes, on a name of its own, signed in with Authelia
   # (OIDC). Off until .env says COMPOSE_PROFILES=penpot and PENPOT_URL. On the webmail's Home page
@@ -1077,3 +1118,5 @@ volumes:
   meet-prosody-data:
   meet-jicofo-config:
   meet-jvb-config:
+  meet-wake:                       # only the time meetings were last wanted
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}

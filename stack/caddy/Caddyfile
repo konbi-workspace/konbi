@@ -211,6 +211,16 @@ import /etc/caddy/extra/*.caddy
 		reverse_proxy booking-service:8006
 	}
 	handle {
+		# A meeting's page waits for Jitsi's two heavy parts, started on demand (meet-waker,
+		# wiki decision 291): until they are ready, its "starting" page comes back instead.
+		@room {
+			method GET
+			header Sec-Fetch-Mode navigate
+			path_regexp ^/[a-z0-9-]+$
+		}
+		forward_auth @room meet-waker:8010 {
+			uri /wake
+		}
 		reverse_proxy meet-web:8000
 	}
 }

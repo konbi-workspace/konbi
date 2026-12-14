@@ -567,6 +567,12 @@ Meetings are Jitsi (`meet-web`, `meet-prosody`, `meet-jicofo`, `meet-jvb`).
   by link, and the last ones (kept by `chat-service`, with its state).
 - Members open them in the webmail, with a 12 hour token from `chat-service`. A guest has the
   link only, and waits until a member is there. Nothing is recorded.
+- On demand: `meet-jicofo` and `meet-jvb` (Java, about 330 MB) run only while meetings are
+  held. Opening a meeting's page asks `meet-waker` (through Caddy), which shows "Starting the
+  meeting…" until both are ready, then Jitsi's page. `meet-switch`, the only container with
+  Docker's socket (no network, acts on those two only), starts them and stops them 15 minutes
+  after the last visit or meeting (`MEET_IDLE_SECONDS`). A deploy starts them; they stop again
+  15 minutes later. `docker compose logs meet-switch` says when.
 - Nightly backup: Chatto's own, encrypted (`ram/db/chat/`), and `chat-service`'s state (BACKUP.md).
 
 ## Feed (once News)
