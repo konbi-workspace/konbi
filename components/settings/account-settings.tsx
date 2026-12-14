@@ -305,11 +305,13 @@ export function AccountSettings() {
 
       {archiveEnabled && <AccountArchiveSettings />}
 
-      <MultipleAccountsSection />
+      {/* konbi: accounts are LLDAP's, one per person: no "Several accounts" (lip, 2026-12-14). */}
+      {!managed && <MultipleAccountsSection />}
 
       {/* Shared / group accounts delegated to this session. Clicking one drills
           into a scoped settings view (filters, vacation, calendars, contacts). */}
-      {sharedAccounts.length > 0 && (
+      {/* konbi: nor "Shared with me" here (lip, 2026-12-14). */}
+      {!managed && sharedAccounts.length > 0 && (
         <SettingsSection id="shared" title={t('shared_accounts.title')} description={t('shared_accounts.description')}>
           <div className="space-y-2">
             {sharedAccounts.map((acc) => {
