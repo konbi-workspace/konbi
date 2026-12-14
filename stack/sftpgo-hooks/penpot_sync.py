@@ -1,4 +1,4 @@
-"""Penpot's accounts come from LLDAP (stack README "Penpot", wiki decision 281).
+"""Penpot's accounts come from LLDAP (stack README "Penpot", wiki decision 283).
 
 Every minute, while Penpot is on (compose profile penpot):
 - each person in LLDAP has a Penpot account, made ahead of their first sign-in so that the others
