@@ -1,10 +1,12 @@
 // The day's word search: drag over a word (or tap its two ends), and it is struck off.
-// What was found and the time spent are kept for the day.
+// What was found and the time spent are kept for the day; each finished day's time is kept with
+// the account (lib/times.js) and the last seven days are shown under the grid.
 
 import { createElement as h, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Loading } from '@plugin-host/ui';
 import { clock, dayKey, line, puzzle, SIZE, wordAt } from '../lib/game.js';
 import { getApi } from '../lib/host.js';
+import { record, summary, TIMES } from '../lib/times.js';
 
 const KEY = 'today';                                    // {day, language, found: [[word, from, to]], seconds}
 
@@ -32,7 +34,24 @@ export function GamePage() {
   }, [day, language]);
   const keep = (next) => { setState(next); void Promise.resolve(api.storage.set(KEY, { day, language, ...next })).catch(() => {}); };
 
+  // Each day's time, with the account: read now, and again when it arrives from the account.
+  const [times, setTimes] = useState({});
+  useEffect(() => {
+    const read = () => void Promise.resolve(api.storage.get(TIMES)).catch(() => null).then((kept) => setTimes(kept && typeof kept === 'object' ? kept : {}));
+    read();
+    return api.storage.onChange?.((keys) => { if (keys.includes(TIMES)) read(); });
+  }, [api]);
+
   const won = !!state && state.found.length === game.words.length;
+  useEffect(() => {
+    if (!won) return;
+    void Promise.resolve(api.storage.get(TIMES)).catch(() => null).then((kept) => {
+      const next = record(kept, day, state.seconds);
+      if (next === kept || !next[day]) return;
+      setTimes(next);
+      void Promise.resolve(api.storage.set(TIMES, next, { sync: true })).catch(() => {});
+    });
+  }, [won, day]);
   // The clock runs while the page is on screen; a new day brings a new grid.
   const latest = useRef(); latest.current = { state, won };
   useEffect(() => {
@@ -89,5 +108,23 @@ export function GamePage() {
         won ? t('game.won', { time: clock(state.seconds) }) : `${t('game.found', { found: found.size, total: game.words.length })} · ${t('game.help')}`),
       h('ul', { 'data-testid': 'words', style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '4px 10px' } },
         game.words.map((w) => h('li', { key: w, 'data-found': found.has(w) || undefined, style: { fontSize: 13.5, textDecoration: found.has(w) ? 'line-through' : 'none', opacity: found.has(w) ? 0.45 : 1 } }, w))),
-      state.found.length ? h('div', null, h(Button, { variant: 'ghost', size: 'sm', onClick: () => keep({ found: [], seconds: 0 }) }, t('game.restart'))) : null));
+      state.found.length ? h('div', null, h(Button, { variant: 'ghost', size: 'sm', onClick: () => keep({ found: [], seconds: 0 }) }, t('game.restart'))) : null,
+      h(Times, { times, today: day, language, t })));
+}
+
+function Times({ times, today, language, t }) {
+  const { week, best } = summary(times, today);
+  const label = (key) => {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(language, { weekday: 'short', day: 'numeric' });
+  };
+  return h('section', { 'data-testid': 'times', 'aria-label': t('times.title'), style: { display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid var(--color-border)' } },
+    h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
+      h('strong', { style: { fontSize: 13.5, flex: 1 } }, t('times.title')),
+      best ? h('span', { 'data-testid': 'best', style: { fontSize: 13, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, t('times.best', { time: clock(best) })) : null),
+    h('ol', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 } },
+      week.map(([key, seconds]) => h('li', { key, 'data-day': key, style: { textAlign: 'center', fontSize: 12, padding: '6px 0', borderRadius: 8,
+        background: key === today ? 'color-mix(in srgb, var(--color-primary) 10%, transparent)' : 'transparent' } },
+        h('div', { style: { color: 'var(--color-muted-foreground)' } }, label(key)),
+        h('div', { style: { fontVariantNumeric: 'tabular-nums', fontWeight: seconds ? 600 : 400, color: seconds ? 'inherit' : 'var(--color-muted-foreground)' } }, seconds ? clock(seconds) : '–')))));
 }

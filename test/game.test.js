@@ -1,9 +1,10 @@
 import { createElement as h } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { COUNT, line, puzzle, SIZE, wordAt } from '../src/lib/game.js';
+import { COUNT, dayKey, line, puzzle, SIZE, wordAt } from '../src/lib/game.js';
 import { THEMES } from '../src/lib/words.js';
 import { setApi } from '../src/lib/host.js';
+import { record, summary } from '../src/lib/times.js';
 import { GamePage } from '../src/ui/game-page.js';
 
 /** Where a word stands in the grid, by looking everywhere. */
@@ -53,5 +54,51 @@ describe('the page', () => {
     for (const [x, y] of find(rows, word)) await act(async () => { fireEvent.keyDown(grid.querySelector(`[data-cell="${x},${y}"]`), { key: 'Enter' }); });
     expect(screen.getByTestId('words').querySelector('li').getAttribute('data-found')).toBe('true');
     expect(kept.today.found[0][0]).toBe(word);
+  });
+});
+
+describe('each day’s time', () => {
+  it('keeps the best of a day, and a year at most', () => {
+    expect(record({}, '2026-12-14', 300)).toEqual({ '2026-12-14': 300 });
+    const kept = { '2026-12-14': 300 };
+    expect(record(kept, '2026-12-14', 320)).toBe(kept);
+    expect(record(kept, '2026-12-14', 250)).toEqual({ '2026-12-14': 250 });
+    expect(record(kept, '2026-12-14', 0)).toBe(kept);
+    const year = {};
+    for (let i = 0; i < 366; i++) year[`2025-${String(i).padStart(4, '0')}`] = 100;
+    const next = record(year, '2026-12-14', 90);
+    expect(Object.keys(next)).toHaveLength(366);
+    expect(next['2025-0000']).toBeUndefined();
+    expect(next['2026-12-14']).toBe(90);
+  });
+
+  it('shows the last seven days and the best', () => {
+    const { week, best } = summary({ '2026-12-14': 312, '2026-12-01': 200, '2026-12-10': 400 }, '2026-12-14');
+    expect(week.map(([d]) => d)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
+    expect(week[2][1]).toBe(400);
+    expect(week[3][1]).toBeNull();
+    expect(best).toBe(200);
+  });
+
+  it('records the time with the account when the grid is finished, and reads it again when it arrives', async () => {
+    const kept = { today: { day: dayKey(new Date()), language: 'fr', found: [], seconds: 42 } }, synced = [];
+    let changed;
+    setApi({ i18n: { locale: 'fr', t: (k) => k }, storage: {
+      get: async (k) => kept[k], set: async (k, v, o) => { kept[k] = v; if (o?.sync) synced.push(k); },
+      onChange: (fn) => { changed = fn; return () => {}; } } });
+    render(h(GamePage));
+    const grid = await screen.findByTestId('grid');
+    const letters = [...grid.querySelectorAll('[data-cell]')].map((c) => c.textContent);
+    const rows = Array.from({ length: SIZE }, (_, y) => letters.slice(y * SIZE, (y + 1) * SIZE).join(''));
+    const words = [...screen.getByTestId('words').querySelectorAll('li')].map((li) => li.textContent);
+    for (const word of words) {
+      for (const [x, y] of find(rows, word)) await act(async () => { fireEvent.keyDown(grid.querySelector(`[data-cell="${x},${y}"]`), { key: 'Enter' }); });
+    }
+    await act(async () => {});
+    expect(synced).toContain('times');
+    expect(kept.times[dayKey(new Date())]).toBeGreaterThanOrEqual(42);
+    kept.times = { ...kept.times, '2000-01-01': 5 };
+    await act(async () => { changed(['times']); });
+    expect(screen.getByTestId('best').textContent).toBe('times.best');
   });
 });
