@@ -794,7 +794,11 @@ On the webmail's **Home** page only (not in its menu), shown inside it.
   `PENPOT_URL=https://penpot.<domain>`; `./scripts/up.sh`. Off by default: it needs about 1.5 GB
   of memory (six containers: front, back, exporter, MCP, PostgreSQL, Valkey).
 - **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page); the first
-  sign-in makes the Penpot account. Penpot's own passwords and registration are off.
+  sign-in makes the Penpot account. Penpot's own passwords and registration are off. Penpot's
+  sign-in screen never shows: `signin/penpot.js` (loaded by Caddy through Penpot's first script,
+  `js/event-callbacks.js`) starts konbi's sign-in by itself. Inside the webmail, when Authelia's
+  session has ended, a button opens it in a tab (Authelia's page refuses to be framed) and Penpot
+  opens by itself once it is done. Signing out of Penpot signs straight back in: sign out of konbi.
 - **Teams:** each person starts with their own drafts; to work together, one makes a team in
   Penpot and invites the others by their address (no mail is sent: a person already signed in once
   is added at once).
