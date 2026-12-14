@@ -26,8 +26,6 @@ access_control:
       policy: bypass
     - domain: mail.{{ env "BASE_DOMAIN" }}
       policy: one_factor   # asked by the webmail's login page: who holds this session?
-    - domain: grist.{{ env "BASE_DOMAIN" }}
-      policy: one_factor   # Caddy asks for every request and passes the address on to Grist
     - domain: ldap.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
       policy: two_factor

@@ -64,16 +64,6 @@ if not calendars.get("freeBusyGroup"):
     group = f"{env.get('TEAM_NAME') or 'konbi'}@{env['MAIL_DOMAIN']}"
     policy.setdefault("organisation", {})["calendars"] = {**calendars, "freeBusyGroup": group}
     changed.append(f"free/busy shared with {group}")
-# konbi: the stack's apps that are sites of their own, on the webmail's Home page for everyone (not
-# in its menu) and shown inside it.
-own = [{"id": "grist", "name": "Grist", "url": env["GRIST_URL"], "icon": "Table", "openMode": "inline", "showOnMobile": True, "homeOnly": True}] if env.get("GRIST_URL") else []
-pinned = policy.get("defaultSidebarApps") or []
-for app in own:
-    old = next((x for x in pinned if x.get("url", "").rstrip("/") == app["url"].rstrip("/")), None)
-    if old is None:
-        pinned = [*pinned, app]; policy["defaultSidebarApps"] = pinned; changed.append(f"{app['name']} pinned")
-    elif not old.get("homeOnly"):
-        old["homeOnly"] = True; policy["defaultSidebarApps"] = pinned; changed.append(f"{app['name']} on Home only")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))

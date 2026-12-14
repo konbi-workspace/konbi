@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state grist-data"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -61,7 +61,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state|grist-data) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -73,7 +73,6 @@ for v in $SMALL; do
     hooks-state) extra="--exclude=/tags.db*";;                 # Drive's tags, saved below
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
-    grist-data) extra="--exclude=/home.sqlite3* --exclude=*.grist --exclude=*.grist-*";;  # Grist's accounts and documents, saved below; attachments are inside them
     memos-data) extra="--exclude=/memos_prod.db*";;           # the memos, saved below; attached files are copied
     syncthing-config) extra="--exclude=/config/index-v2";;      # Syncthing's index: rebuilt by a rescan; its key, certificate and config.xml are what a restore needs
   esac
@@ -90,9 +89,7 @@ MEMOS_DB=
 [ -f "$VOL/${PROJECT}_memos-data/_data/memos_prod.db" ] && MEMOS_DB=memos-data/memos_prod.db
 TAGS_DB=
 [ -f "$VOL/${PROJECT}_hooks-state/_data/tags.db" ] && TAGS_DB=hooks-state/tags.db
-GRIST_DBS=
-[ -d "$VOL/${PROJECT}_grist-data/_data" ] && GRIST_DBS=$(cd "$VOL/${PROJECT}_grist-data/_data" && find . -maxdepth 2 \( -name home.sqlite3 -o -path './docs/*.grist' \) | sed 's|^\./|grist-data/|')
-for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB $TAGS_DB $GRIST_DBS; do
+for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB $TAGS_DB; do
   src="$VOL/${PROJECT}_${db%%/*}/_data/${db#*/}"
   [ -f "$src" ] || fail "no database $db"
   python3 -I - "$src" "$RAM/volumes/$db.tmp" <<'PY' || fail "sqlite backup $db"

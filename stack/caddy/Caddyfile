@@ -215,38 +215,6 @@ import /etc/caddy/extra/*.caddy
 	}
 }
 
-# Grist (README, "Grist"): only where GRIST_URL names it. Grist believes the Remote-Email header,
-# so what a browser sends under that name is dropped before Authelia is asked.
-{$GRIST_SITE} {
-	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
-	route {
-		request_header -Remote-User
-		request_header -Remote-Groups
-		request_header -Remote-Email
-		request_header -Remote-Name
-		forward_auth authelia:9091 {
-			uri /api/authz/forward-auth
-			copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
-			# The sign-in page refuses to be framed: in the webmail, a button opens it in a tab of its
-			# own, and this page reloads until the session is there.
-			@signedout status 302 303 401
-			handle_response @signedout {
-				@framed header Sec-Fetch-Dest iframe
-				handle @framed {
-					header Content-Type "text/html; charset=utf-8"
-					header Cache-Control "no-store"
-					respond `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="5"><title>Grist</title><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:15px system-ui,sans-serif;text-align:center;padding:16px;background:#fff;color:#111"><p style="margin:0">Votre session a expiré.<br><small>Your session has ended.</small></p><a href="https://grist.{$BASE_DOMAIN}/" target="_blank" rel="noopener" style="background:#2563eb;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Se connecter / Sign in</a><p style="margin:0;color:#666;font-size:13px">Revenez ensuite ici, la page se recharge seule.</p>` 200
-				}
-				handle {
-					copy_response_headers
-					copy_response
-				}
-			}
-		}
-		reverse_proxy grist:8484
-	}
-}
-
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {

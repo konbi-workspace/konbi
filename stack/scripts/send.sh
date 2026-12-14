@@ -9,7 +9,7 @@ set -eu
 host=$1
 cd "$(dirname "$0")/.."
 # What a server runs: no tests, no sources of images, nothing of the dev server.
-FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet grist"
+FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet"
 
 plugins=
 for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather bulwark-booking bulwark-tags bulwark-pomodoro bulwark-motsmeles; do

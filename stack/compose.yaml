@@ -29,7 +29,6 @@ services:
       BASE_DOMAIN: ${BASE_DOMAIN}
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
-      GRIST_SITE: ${GRIST_URL:-http://grist.invalid}
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -41,7 +40,6 @@ services:
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
       vault: {}                   # to Vaultwarden, for the Bitwarden apps
-      grist: {}                   # the only way to Grist, which trusts what Caddy says of who asks
 
   lldap:
     logging: *logs
@@ -351,37 +349,6 @@ services:
       - immich-db:/var/lib/postgresql/data
     shm_size: 128mb
     restart: unless-stopped
-
-  # Grist (README, "Grist"): tables, forms and checklists on a name of its own. Caddy asks Authelia
-  # who is there and tells Grist; so nothing but Caddy may reach it: its network is shared with
-  # Caddy only, with no way out. Formulas are Python, run in gVisor. Off until .env says
-  # COMPOSE_PROFILES=grist and GRIST_URL.
-  grist:
-    logging: *logs
-    image: gristlabs/grist-oss:1.7.23
-    profiles: [grist]
-    restart: unless-stopped
-    environment:
-      APP_HOME_URL: ${GRIST_URL:-http://grist.invalid}
-      APP_STATIC_INCLUDE_CUSTOM_CSS: "true"
-      GRIST_SINGLE_ORG: konbi
-      GRIST_FORWARD_AUTH_HEADER: Remote-Email
-      GRIST_IGNORE_SESSION: "true"             # who Caddy says, on every request
-      GRIST_FORCE_LOGIN: "true"
-      GRIST_ANON_PLAYGROUND: "false"
-      GRIST_DEFAULT_EMAIL: ${GRIST_OWNER:-${ADMIN_USER:-admin}@${MAIL_DOMAIN}}   # who owns the site
-      GRIST_SESSION_SECRET: ${GRIST_SESSION_SECRET:-}
-      GRIST_SANDBOX_FLAVOR: gvisor
-      GRIST_IN_SERVICE: "true"
-      GRIST_TELEMETRY_LEVEL: "off"
-      GRIST_ALLOW_AUTOMATIC_VERSION_CHECKING: "false"
-      GRIST_WIDGET_LIST_URL: ""
-      GRIST_HIDE_UI_ELEMENTS: helpCenter,billing,templates,supportGrist
-    volumes:
-      - grist-data:/persist
-      - ./grist/custom.css:/grist/static/custom.css:ro
-    networks: [grist]
-    mem_limit: 2g                              # each open document has its own sandbox
 
   # SECU's Vault (README, "Vault"): Vaultwarden stores what the Vault app has already encrypted in
   # the browser. Its network is its own, with no way out, shared with vault-service only; no
@@ -894,8 +861,6 @@ networks:
     internal: true
   backups:                         # zerobyte and backup-service; out to the destination
   vpn:                             # wg-portal, vpn-service and lldap
-  grist:                           # caddy and grist only
-    internal: true
   vault:
     internal: true
   shrink:
@@ -916,7 +881,6 @@ volumes:
   caddy-config:
   lldap-data:
   stalwart-data:
-  grist-data:
   vaultwarden-data:
   vault-service-state:
   vpn-data:
