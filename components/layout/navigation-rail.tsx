@@ -323,7 +323,7 @@ export function NavigationRail({
   // removes the user's, so a pinned set still shows when custom apps are off.
   const resolvedSidebarApps = useResolvedSidebarApps();
   // Pages plugins added (api.ui.setPages); listed after the built-in apps.
-  const allPluginPages = usePluginPages().filter((p) => !HOME_ONLY.includes(pageKey(p)));
+  const allPluginPages = usePluginPages().filter((p) => !p.homeOnly && !HOME_ONLY.includes(pageKey(p)));
   // konbi: one bar for every app. Vault (a page on SECU) sits at the bottom, by Settings.
   const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu' && shownHere(pageKey(p)));
   // A phone's bar has no bottom of its own: everything scrolls together there.

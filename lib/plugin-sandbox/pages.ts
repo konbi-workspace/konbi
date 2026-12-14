@@ -28,6 +28,8 @@ export interface PluginPage {
    * from the calendar's sidebar and fills the calendar's content area.
    */
   calendar?: boolean;
+  /** konbi: on the Home page only, no entry in the rail or the phone bar (a new app's default). */
+  homeOnly?: boolean;
   /**
    * konbi: the keys the page answers to (its frame hears them, not the app), listed on
    * a tab of its own in the keyboard shortcuts help. `keys` as the app writes them,
@@ -77,6 +79,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.calendar !== undefined) {
       if (typeof p.calendar !== 'boolean') throw new Error(`pages[${i}].calendar must be true or false`);
       if (p.calendar) out.calendar = true;
+    }
+    if (p.homeOnly !== undefined) {
+      if (typeof p.homeOnly !== 'boolean') throw new Error(`pages[${i}].homeOnly must be true or false`);
+      if (p.homeOnly) out.homeOnly = true;
     }
     if (p.shortcuts !== undefined) {
       const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;

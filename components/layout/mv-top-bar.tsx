@@ -153,7 +153,7 @@ export function MvTopBar({
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled("sidebarAppsEnabled"));
   // konbi: an app may be on Home only.
   const sidebarApps = useResolvedSidebarApps().filter((app) => !app.homeOnly);
-  const pluginPages = usePluginPages();
+  const pluginPages = usePluginPages().filter((p) => !p.homeOnly);   // konbi: Home only
   const isStalwartAdmin = useStalwartAdmin();
   const hasUpdate = useUpdateStore(selectHasUpdate);
   // The navigation rail starts the update check, and this bar replaces it on

@@ -46,4 +46,10 @@ describe('kept plugin pages', () => {
     expect(checkPages([{ id: 'vault', title: 'Vault', keepAlive: false }])[0]).not.toHaveProperty('keepAlive');
     expect(() => checkPages([{ id: 'vault', title: 'Vault', keepAlive: 'yes' }])).toThrow(/keepAlive/);
   });
+
+  it('keeps homeOnly only when it is true (konbi)', () => {
+    expect(checkPages([{ id: 'manager', title: 'Manager', homeOnly: true }])[0].homeOnly).toBe(true);
+    expect(checkPages([{ id: 'manager', title: 'Manager', homeOnly: false }])[0]).not.toHaveProperty('homeOnly');
+    expect(() => checkPages([{ id: 'manager', title: 'Manager', homeOnly: 'yes' }])).toThrow(/homeOnly/);
+  });
 });
