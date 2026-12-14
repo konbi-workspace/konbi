@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2
+
+- The side menu's first level is words only; the levels under it keep their icons.
+
 ## 0.24.1
 
 - Memos show the same face as Chat: picture, name and colour.

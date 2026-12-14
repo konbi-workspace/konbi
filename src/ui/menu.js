@@ -21,10 +21,11 @@ export function Menu({ narrow, query, onQuery, actions, top = [], sections, empt
       actions),
     h('div', { style: { padding: '10px 10px 0' } }, h(SearchInput, { value: query, onChange: onQuery, placeholder: tr('Jump to…'), label: tr('Jump to a room or person'), className: 'w-full' })),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } },
-      top.map(({ key, ...row }) => h(NavRow, { key, ...row })),
+      // The menu's first level is words only (lip, 2026-12-14); rows in the groups keep theirs.
+      top.map(({ key, icon, lead, ...row }) => h(NavRow, { key, ...row })),
       sections.map((s) => h(Group, { key: s.id, label: s.label, action: s.action }, s.rows.map(({ key, ...row }) => h(NavRow, { key, ...row })))),
       empty ? h('p', { style: { padding: '12px 14px', margin: 0, color: muted, fontSize: 13 } }, empty) : null),
-    foot.length ? h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } }, foot.map(({ key, ...row }) => h(NavRow, { key, ...row }))) : null);
+    foot.length ? h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } }, foot.map(({ key, icon, lead, ...row }) => h(NavRow, { key, ...row }))) : null);
 }
 
 /** A room's header: its sign (# or a face), name, topic, and the buttons given. */
