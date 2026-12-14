@@ -215,6 +215,38 @@ import /etc/caddy/extra/*.caddy
 	}
 }
 
+# Bullets (README, "Bullets"): SilverBullet, shown by Drive in each person's Bullets folder.
+# SilverBullet keeps no accounts here: Authelia signs in, bullets-service makes the person's
+# space (/<user>, their Drive's Bullets folder) and only that space is reachable. Its own
+# sign-in, dashboard, setup, shell, proxy, headless browser and MCP are closed.
+bullets.{$BASE_DOMAIN} {
+	encode zstd gzip
+	header Content-Security-Policy "frame-ancestors https://mail.{$BASE_DOMAIN}"
+	@closed path_regexp closed (^|/)\.(dashboard|setup|instance|auth|logout|mcp|well-known|shell|proxy|runtime|revisions|tooling)(/|$)
+	respond @closed 404
+	# The app's own code, for its offline copy: no content, no sign-in (SilverBullet's docs).
+	@client path_regexp client ^/[a-z0-9][a-z0-9._-]*/(\.client/.+|service_worker\.js)$
+	handle @client {
+		reverse_proxy bullets:3000
+	}
+	handle {
+		route {
+			request_header -Remote-User
+			import authelia
+			forward_auth bullets-service:8008 {
+				uri /ensure
+			}
+			@home path /
+			redir @home /{http.request.header.Remote-User}/ 302
+			@mine expression `{path} == "/" + {http.request.header.Remote-User} || {path}.startsWith("/" + {http.request.header.Remote-User} + "/")`
+			reverse_proxy @mine bullets:3000 {
+				header_up -Remote-*
+			}
+			respond 403
+		}
+	}
+}
+
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {

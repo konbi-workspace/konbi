@@ -765,6 +765,26 @@ people: *staff* see and fill in their place's lists, a *manager* also follows an
 
 Check the service: `docker build -t konbi-lists-service:1.2.0 lists-service && tests/lists_smoke.sh`.
 
+## Bullets
+
+SilverBullet 3 as each person's notebook, inside Drive: the **Bullets** folder of their Drive
+opens as SilverBullet, whose pages are that folder's Markdown files (Drive SPEC F45, wiki decision 271).
+
+- **Address:** `bullets.<domain>` (a DNS record, like `docs.` and `draw.`). Nobody types it: Drive
+  shows it, laid over its own page by the webmail (konbi92 or later).
+- **Sign-in:** Authelia's (the webmail's session). SilverBullet keeps no accounts: Caddy lets a
+  person reach `/<their name>/` only, and closes SilverBullet's own sign-in, dashboard, setup,
+  shell, proxy, headless browser, MCP and revisions.
+- **Spaces:** `bullets-service` (`sftpgo-hooks/bullets.py`) makes a person's space the first time
+  they open it: folder `<their Drive>/Bullets`, written as SFTPGo's user (uid 1000). On an empty
+  server it runs SilverBullet's setup first, with the administrator `konbi-admin` and
+  `BULLETS_ADMIN_PASSWORD` (made by `scripts/gen-secrets.sh`). Someone without a Drive gets none.
+- **Network:** `bullets` and `bullets-service` are on a network of their own with Caddy, with no
+  way out. SilverBullet's dashboard answers only on its internal address (`http://bullets:3000`).
+- **Backup:** the pages are Drive's files. The volume `bullets-data` (settings, spaces) is saved
+  each night; its search indexes are not, they are rebuilt.
+- **Test:** `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" bullets-service python3 /tests/test_bullets.py`.
+
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this

@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state lists-data"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state lists-data bullets-data"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -61,7 +61,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state|lists-data) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state|lists-data|bullets-data) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -71,6 +71,7 @@ for v in $SMALL; do
     sftpgo-home) extra="--exclude=/sftpgo.db*";;
     vpn-data) extra="--exclude=/sqlite.db*";;                  # the VPN's devices, saved below
     hooks-state) extra="--exclude=/tags.db*";;                 # Drive's tags, saved below
+    bullets-data) extra="--exclude=/search";;                  # Bullets' settings; its search indexes are rebuilt, its pages are Drive's
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
     lists-data) extra="--exclude=/data.db* --exclude=/auxiliary.db*";;    # the lists, saved below; auxiliary.db is request logs

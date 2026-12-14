@@ -40,6 +40,7 @@ services:
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
       vault: {}                   # to Vaultwarden, for the Bitwarden apps
+      bullets: {}                 # to SilverBullet and the service that makes its spaces
 
   lldap:
     logging: *logs
@@ -78,7 +79,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi91}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi92}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -562,6 +563,43 @@ services:
     cpus: 2
 
   # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
+  # Bullets (README, "Bullets"): SilverBullet, each person's pages in the Bullets folder of their
+  # Drive, shown by Drive. No accounts of its own: Caddy lets each person reach their own space
+  # only, made by bullets-service. On a network of its own with no way out.
+  bullets:
+    logging: *logs
+    image: ghcr.io/silverbulletmd/silverbullet:3.0.1
+    restart: unless-stopped
+    environment:
+      PUID: "1000"          # SFTPGo's user: the pages are Drive's files
+      PGID: "1000"
+      SB_UPDATE_CHECK: "0"
+    volumes:
+      - bullets-data:/data  # its settings and search indexes; the pages are in Drive
+      - type: volume
+        source: sftpgo-data
+        target: /drive
+        volume: {subpath: data}
+    networks: [bullets]
+    mem_limit: 512m
+
+  bullets-service:
+    logging: *logs
+    image: konbi-sftpgo-hooks
+    command: ["python", "-u", "/app/bullets.py"]
+    restart: unless-stopped
+    environment:
+      BULLETS_ADMIN_PASSWORD: ${BULLETS_ADMIN_PASSWORD}
+    volumes:
+      - type: volume        # who has a Drive (a folder of their own), read only
+        source: sftpgo-data
+        target: /homes
+        read_only: true
+        volume: {subpath: data}
+    networks: [bullets]
+    depends_on: [bullets]
+    mem_limit: 64m
+
   lists-service:
     logging: *logs
     image: konbi-lists-service:1.2.0
@@ -877,6 +915,8 @@ networks:
   vpn:                             # wg-portal, vpn-service and lldap
   vault:
     internal: true
+  bullets:
+    internal: true                 # caddy, bullets and bullets-service only
   shrink:
     internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
   sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
@@ -896,6 +936,7 @@ volumes:
   lldap-data:
   stalwart-data:
   lists-data:
+  bullets-data:
   vaultwarden-data:
   vault-service-state:
   vpn-data:

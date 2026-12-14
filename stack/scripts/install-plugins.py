@@ -17,6 +17,7 @@ BASE = f"https://mail.{env['BASE_DOMAIN']}"
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn": False,   # keys are handed out: no "Connect" page here
                      "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
+                     "bulletsUrl": f"https://bullets.{env['BASE_DOMAIN']}",
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}"},   # no SFTP or FTP
           # Photos (bulwark-immich): each person's Immich key is handed out too.
           "photos": {"serverUrl": env.get("PHOTOS_URL") or f"https://photos.{env['BASE_DOMAIN']}"}}
@@ -81,7 +82,7 @@ def for_this_server(path):
     with zipfile.ZipFile(io.BytesIO(raw)) as zin:
         manifest = json.loads(zin.read("manifest.json"))
         if "frameOrigins" not in manifest: return raw
-        origins = [CONFIG[manifest["id"]][key] for key in ("editorUrl", "drawUrl") if key in CONFIG.get(manifest["id"], {})]
+        origins = [CONFIG[manifest["id"]][key] for key in ("editorUrl", "drawUrl", "bulletsUrl") if key in CONFIG.get(manifest["id"], {})]
         if not origins or manifest["frameOrigins"] == origins: return raw
         manifest["frameOrigins"] = origins
         out = io.BytesIO()
