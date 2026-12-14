@@ -116,9 +116,8 @@ describe('Sidebar shared tags', () => {
     expect(await within(row).findByText('Team urgent')).toBeInTheDocument();
   });
 
-  it('konbi: gives each section of the sidebar its icon', () => {
+  it('konbi: draws the sections\' headings with words only (2026-12-14)', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" />);
-    const kinds = [...document.querySelectorAll('[data-section-icon]')].map((e) => e.getAttribute('data-section-icon'));
-    expect(kinds).toEqual(expect.arrayContaining(['shared', 'tags']));
+    expect(document.querySelectorAll('[data-section-icon]')).toHaveLength(0);
   });
 });

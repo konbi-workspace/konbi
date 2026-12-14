@@ -861,7 +861,7 @@ function SidebarSectionHeader({
         ) : (
           <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         )}
-        {icon && <span className="ms-1.5 flex-shrink-0">{icon}</span>}
+        {/* konbi: no icon beside a heading (lip, 2026-12-14: the first level is words only). */}
         <span className={cn(textClass, "ms-1.5")} title={label}>
           {label}
         </span>
@@ -1038,7 +1038,7 @@ function MailboxTreeItemRow({
         icon={letterIcon
           ? <FolderInitial name={label} className={getIconClass(isSelected, false, false)} />
           : <Icon className={getIconClass(isSelected, isVirtualNode, colorful, sharedAccountName ? undefined : node.role)} />}
-        bare={node.depth === 0 && !!node.role}
+        bare={node.depth === 0}
         label={label}
         testRole={node.role}
         testName={node.name}
@@ -1105,6 +1105,7 @@ function ShowAllTagsRow({
   return (
     <SidebarRow
       icon={<MoreHorizontal className="w-4 h-4 text-muted-foreground" />}
+      bare
       label={showAll ? t('show_fewer_tags') : t('show_all_tags', { count: hiddenCount })}
       depth={0}
       onClick={onToggle}
@@ -3058,6 +3059,7 @@ function SidebarImpl({
                         icon={moreExpanded
                           ? <ChevronUp className="w-4 h-4 text-muted-foreground" />
                           : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                        bare
                         label={moreExpanded ? t("show_fewer") : t("show_more")}
                         testName="mv-more"
                         depth={0}
