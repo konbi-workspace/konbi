@@ -231,7 +231,7 @@ function NavRow({ icon, label, active, color, onClick }) {
     type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
     style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', border: 0, cursor: 'pointer', textAlign: 'start', padding: '7px 14px', fontSize: 14, font: 'inherit',
       color: active ? 'var(--color-primary)' : 'var(--color-foreground)', background: active ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', fontWeight: active ? 500 : 400 },
-  }, h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })), h('span', null, label));
+  }, h('span', null, label));   // the menu's first level: words only (icon and colour kept for callers)
 }
 
 /**
