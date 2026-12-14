@@ -8759,6 +8759,7 @@
   },
   "home": {
     "title": "Home",
+    "admin": "Administration",
     "apps": "Apps",
     "settings_title": "Bar and Home",
     "settings_description": "Every app stays on Home. A phone's bar holds Mail, Home and up to {count} others.",

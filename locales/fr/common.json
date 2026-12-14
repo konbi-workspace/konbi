@@ -8748,6 +8748,7 @@
   },
   "home": {
     "title": "Accueil",
+    "admin": "Administration",
     "apps": "Applications",
     "settings_title": "Barre et Accueil",
     "settings_description": "Toutes les applications restent sur l'Accueil. La barre du téléphone contient Mail, Accueil et jusqu'à {count} autres.",

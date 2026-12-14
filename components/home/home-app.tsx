@@ -18,6 +18,8 @@ import { useManagedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
 import { Globe, iconForName } from "@/components/icons";
 import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/auth-store";
 import { useHomeApps } from "./use-home-apps";
+import { pluginPageHref, useAdminPages } from "@/hooks/use-plugin-pages";
+import { ExternalLink, Puzzle } from "@/components/icons";
 
 function useSignedIn(): boolean {
   const { client, isAuthenticated, checkAuth, isLoading } = useAuthStore();
@@ -42,6 +44,8 @@ export function HomeApp() {
   const apps = useHomeApps();
   // The operator's apps kept off the bar (Grist) are opened from here.
   const own = useManagedSidebarApps().filter((app) => app.homeOnly);
+  // Administration: pages plugins give the server's administrators only (a console elsewhere opens in a tab).
+  const adminPages = useAdminPages();
   // The rail's account, storage and sign out, as on every other page.
   const logout = useAuthStore((s) => s.logout);
   const { quota, isPushConnected } = useEmailStore();
@@ -88,6 +92,29 @@ export function HomeApp() {
                 ];
               })}
             </nav>
+            {adminPages.length > 0 && (
+              <>
+                <h2 className="text-sm font-semibold text-muted-foreground mt-8 mb-3">{t("admin")}</h2>
+                <nav aria-label={t("admin")} className="grid grid-cols-4 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+                  {adminPages.map((page) => {
+                    const Icon = iconForName(page.icon ?? "") ?? Puzzle;
+                    const key = `${page.pluginId}/${page.id}`;
+                    const inner = (
+                      <>
+                        <span className={`${TILE_ICON} relative`}>
+                          <Icon className="w-6 h-6" />
+                          {page.link && <ExternalLink aria-hidden className="absolute -bottom-0.5 -end-0.5 w-3.5 h-3.5 rounded-full bg-background p-px text-muted-foreground" />}
+                        </span>
+                        <span className="text-xs font-medium truncate max-w-full">{page.title}</span>
+                      </>
+                    );
+                    return page.link
+                      ? <a key={key} href={page.link} target="_blank" rel="noopener noreferrer" data-home-admin={key} className={TILE}>{inner}</a>
+                      : <Link key={key} href={pluginPageHref(page) as never} data-home-admin={key} className={TILE}>{inner}</Link>;
+                  })}
+                </nav>
+              </>
+            )}
           </div>
         </AppMain>
         {isMobile && <NavigationRail orientation="horizontal" {...rail} />}

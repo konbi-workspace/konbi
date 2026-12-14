@@ -12,7 +12,13 @@ import { usePluginStore } from '@/stores/plugin-store';
  */
 export function usePluginPages(): RegisteredPage[] {
   const all = useEveryPluginPage();
-  return useMemo(() => all.filter((p) => !p.calendar), [all]);          // konbi
+  return useMemo(() => all.filter((p) => !p.calendar && !p.admin), [all]);          // konbi
+}
+
+/** konbi: the pages of Home's Administration section. */
+export function useAdminPages(): RegisteredPage[] {
+  const all = useEveryPluginPage();
+  return useMemo(() => all.filter((p) => p.admin), [all]);
 }
 
 /** konbi: the pages that belong inside the calendar. */

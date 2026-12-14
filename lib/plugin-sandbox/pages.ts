@@ -31,6 +31,16 @@ export interface PluginPage {
   /** konbi: on the Home page only, no entry in the rail or the phone bar (a new app's default). */
   homeOnly?: boolean;
   /**
+   * konbi: in Home's Administration section, under the apps; nowhere else (no bar, no list of
+   * apps). The plugin sets it only for the server's administrators.
+   */
+  admin?: boolean;
+  /**
+   * konbi: an administration page that is another site (a server's own console, which refuses
+   * to be framed): its Home tile opens this https address in a new tab. Only with `admin`.
+   */
+  link?: string;
+  /**
    * konbi: the keys the page answers to (its frame hears them, not the app), listed on
    * a tab of its own in the keyboard shortcuts help. `keys` as the app writes them,
    * alternatives apart with " / "; `label` already in the person's language.
@@ -43,7 +53,7 @@ export interface RegisteredPage extends PluginPage {
   pluginName: string;
 }
 
-export const MAX_PAGES_PER_PLUGIN = 3;
+export const MAX_PAGES_PER_PLUGIN = 6;   // konbi: 3 upstream; Administration holds more
 const MAX_PAGE_SHORTCUTS = 30;
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const ICON_RE = /^[A-Za-z0-9-]{1,40}$/;
@@ -83,6 +93,16 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.homeOnly !== undefined) {
       if (typeof p.homeOnly !== 'boolean') throw new Error(`pages[${i}].homeOnly must be true or false`);
       if (p.homeOnly) out.homeOnly = true;
+    }
+    if (p.admin !== undefined) {
+      if (typeof p.admin !== 'boolean') throw new Error(`pages[${i}].admin must be true or false`);
+      if (p.admin) { out.admin = true; out.homeOnly = true; }
+    }
+    if (p.link !== undefined) {
+      let url: URL | null = null;
+      try { url = typeof p.link === 'string' && p.link.length <= 300 ? new URL(p.link) : null; } catch { url = null; }
+      if (!out.admin || !url || url.protocol !== 'https:') throw new Error(`pages[${i}].link must be an https address, on an admin page`);
+      out.link = url.href;
     }
     if (p.shortcuts !== undefined) {
       const text = (v: unknown, max: number): v is string => typeof v === 'string' && !!v.trim() && v.length <= max;

@@ -8747,6 +8747,7 @@
   },
   "home": {
     "title": "Start",
+    "admin": "Verwaltung",
     "apps": "Apps",
     "settings_title": "Leiste und Start",
     "settings_description": "Alle Apps bleiben auf der Startseite. Die Leiste am Telefon enthält Mail, Start und bis zu {count} weitere.",
