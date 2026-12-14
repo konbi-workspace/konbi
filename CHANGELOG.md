@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.4
+
+- Publish to Memos wears konbi's Memos icon (the one on Home), not the Memos logo.
+
 ## 2.15.3
 
 - Categories in the side menu are words only, without icons.

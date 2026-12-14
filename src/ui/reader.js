@@ -5,7 +5,6 @@ import { createElement as h, useEffect, useState } from 'react';
 import { Alert, Button, EmptyState, Loading, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { when } from '../lib/format.js';
 import { hasMemos, publishMemo } from '../lib/memo.js';
-import { memosMark } from './memos-mark.js';
 import { Flag } from './flags.js';
 import { HEADER, Out, Picture, line, muted } from './common.js';
 
@@ -80,12 +79,12 @@ export function ArticlePane({ api, client, url, language, locale, single, onClos
       h(ToolbarSpacer, null),
       h(ToolbarButton, { icon: read ? 'mail' : 'mail-opened', label: t(read ? 'read.unmark' : 'read.mark'), compact: true, onClick: () => onToggle(!read) }),
       memos && article ? h(Button, { variant: 'ghost', size: single ? 'icon' : 'sm', className: single ? 'h-8 w-8' : 'h-8', 'aria-label': t('memo.publish'), title: t('memo.publish'),
-        busy: publishing === url, icon: published === url ? 'check' : undefined, disabled: published === url, onClick: () => {
+        busy: publishing === url, icon: published === url ? 'check' : 'edit' /* konbi's Memos icon, as on Home */, disabled: published === url, onClick: () => {
           setPublishing(url);
           void publishMemo(api, article, url)
             .then(() => { setPublished(url); api.toast.success(t('memo.published')); }, () => api.toast.error(t('memo.failed')))
             .finally(() => setPublishing(null));
-        } }, publishing === url || published === url ? null : memosMark(), single ? null : t('memo.publish')) : null,
+        } }, single ? null : t('memo.publish')) : null,
       h(ToolbarButton, { icon: 'external-link', label: t('pane.open'), compact: single, onClick: () => open(api, url) }),
       single ? null : h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose })),
     // Keyed by the article: the next one starts at its top.
