@@ -5,8 +5,10 @@
 // folder as files.
 
 import { ShellBar } from '../lib/shell-header.js';
+
+const SILVERBULLET_SOURCE = 'https://github.com/silverbulletmd/silverbullet/tree/3.0.1';
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { Alert, Badge, Button, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 
 export const BULLETS_FOLDER = '/Bullets';
 export const BULLETS_COLOR = '#d97706';
@@ -64,9 +66,14 @@ export function BulletsView({ api, config, lead = null, covered = false, onFiles
 
   const filesButton = h(ToolbarButton, { icon: 'folder', label: t('bullets.files'), onClick: onFiles });
   const bar = h(ShellBar, {
-    on: !!lead, title: t('bullets.title'), lead: 'menu', onMenu: lead?.props.onClick, bar: Toolbar, barProps: null,
+    on: !!lead, title: t('bullets.title'), note: t('bullets.beta'), lead: 'menu', onMenu: lead?.props.onClick, bar: Toolbar, barProps: null,
     actions: filesButton,
-  }, lead, h(Text, { weight: 'semibold' }, t('bullets.title')), h(ToolbarSpacer, null), filesButton);
+  }, lead, h(Text, { weight: 'semibold' }, t('bullets.title')), h(Badge, { tone: 'warning' }, t('bullets.beta')), h(ToolbarSpacer, null), filesButton);
+
+  // Beta, and what it stands on: SilverBullet's name, licence and source (MIT), under the notebook.
+  const credit = h('div', { 'data-testid': 'bullets-credit', style: { padding: '4px 12px', fontSize: 12, color: 'var(--color-muted-foreground)', borderTop: '1px solid var(--color-border)', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' } },
+    h('span', null, t('bullets.credit')),
+    h('a', { href: SILVERBULLET_SOURCE, target: '_blank', rel: 'noopener noreferrer', style: { color: 'inherit' }, onClick: (e) => { if (api.ui.openExternalUrl) { e.preventDefault(); void api.ui.openExternalUrl(SILVERBULLET_SOURCE); } } }, t('bullets.source')));
 
   const notice = !url ? h(Alert, { tone: 'warning' }, t('bullets.noServer'))
     : !canShow || failed ? h(Alert, { tone: 'warning' }, t('bullets.olderWebmail'), ' ',
@@ -76,5 +83,6 @@ export function BulletsView({ api, config, lead = null, covered = false, onFiles
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }, 'data-testid': 'bullets-view' },
     bar,
     notice ? h('div', { style: { padding: 16 } }, notice)
-      : h('div', { ref: area, style: { flex: 1, minHeight: 0, position: 'relative' }, 'data-testid': 'bullets-area' }));
+      : h('div', { ref: area, style: { flex: 1, minHeight: 0, position: 'relative' }, 'data-testid': 'bullets-area' }),
+    credit);
 }

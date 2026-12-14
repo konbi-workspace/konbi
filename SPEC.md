@@ -1197,6 +1197,7 @@ lip, 2026-12-14: "un silverbullet qui écrit ses fichiers dans un répertoire de
 - The view keeps Drive's bar; **Files** (`~bullets-files`) lists the folder as files.
 - SilverBullet keeps a session and an offline copy, which a sandboxed frame can't: Drive asks the webmail (`api.ui.showFrame`, konbi92) to lay SilverBullet's page over the view's area, on SilverBullet's own origin. The frame follows the area, is hidden while the phone menu covers it or the page is out of sight, and is kept loaded until Drive closes. An older webmail: a notice and a link to open it in a tab.
 - Config `bulletsUrl` (https), and its origin in `frameOrigins`; empty: no Bullets entry.
+- **Beta** (0.84.0, lip 2026-12-14: "marque bullets en bêta avec les crédits"): a beta badge in the bar and "(beta)" in the menu; a line under the notebook names SilverBullet, its authors, its licence (MIT) and its source; SilverBullet is in Help's and Settings' credits.
 
 **On the server** (konbi/infra, stack README "Bullets"): SilverBullet on `bullets.<domain>` with no accounts of its own; Authelia signs in; `bullets-service` (`sftpgo-hooks/bullets.py`) makes the person's space (`/<user>`, folder `<their Drive>/Bullets`) the first time; Caddy lets each person reach their own space only, and closes SilverBullet's dashboard, setup, sign-in, shell, proxy, headless browser and MCP. The pages are written as SFTPGo's user. Someone without Drive gets no space.
 

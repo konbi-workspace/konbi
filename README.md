@@ -60,7 +60,8 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
 - **Search** all of Drive by name from the folder's box: own, shared and network folders
   (konbi only; elsewhere the box filters the folder).
 - **Share with people** (konbi only, 0.61.0): a folder's menu, **Share with people…**, gives it to people or groups of the directory to read or to edit (and to share on); **Shared with people** in the menu lists both ways. Folders only; moving or deleting a shared folder pauses its sharing (SPEC F34).
-- **Bullets** (konbi only, 0.83.0): the **Bullets** folder opens as a notebook (SilverBullet): pages linked with `[[name]]`, backlinks, journal, search. Its pages are the folder's Markdown files; **Files** shows them as files. Needs konbi92 and a SilverBullet (`bulletsUrl`, and its origin in `frameOrigins`; SPEC F45).
+- **Bullets** (konbi only, 0.83.0): the **Bullets** folder opens as a notebook (SilverBullet): pages linked with `[[name]]`, backlinks, journal, search. Its pages are the folder's Markdown files; **Files** shows them as files. Needs konbi92 and a SilverBullet (`bulletsUrl`, and its origin in `frameOrigins`; SPEC F45). In beta; SilverBullet (MIT) is credited under the
+  notebook and in Help.
 - **Tags** (konbi only, 0.73.0): **Tags…** in a file's, a folder's or the selection's menu puts coloured labels on them, one's own or a group's; **Tags** in the menu lists what carries each, wherever it is. A tag gives no access (SPEC F42).
 - **Shared folders** (konbi only): drag a team's or project's folder into one of your own
   folders; the others see no change.

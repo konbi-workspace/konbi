@@ -21,6 +21,16 @@ export const CREDITS = [
     ]
   ],
   [
+    "SilverBullet, by Zef Hemel and contributors",
+    "MIT",
+    "https://github.com/silverbulletmd/silverbullet/tree/3.0.1",
+    [
+      "Bullets, linked notes (beta)",
+      "Bullets, notes liées (bêta)",
+      "Bullets, verknüpfte Notizen (Beta)"
+    ]
+  ],
+  [
     "EdenText",
     "AGPL-3.0",
     "https://github.com/stffnb/edentext",

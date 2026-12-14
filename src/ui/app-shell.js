@@ -334,7 +334,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, bu
         people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),
       tagMenu,
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      bullets ? h(NavRow, { icon: 'notebook', color: BULLETS_COLOR, label: t('bullets.title'), active: route.kind === 'bullets', onClick: () => go(pagePath(BULLETS_PATH)) }) : null,
+      bullets ? h(NavRow, { icon: 'notebook', color: BULLETS_COLOR, label: `${t('bullets.title')} (${t('bullets.beta')})`, active: route.kind === 'bullets', onClick: () => go(pagePath(BULLETS_PATH)) }) : null,
       sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));
