@@ -45,11 +45,10 @@ function availablePages(config: ConfigData | null): Set<SettingsSearchTab> {
   const gate = (feature: Parameters<typeof policy.isFeatureEnabled>[0]) => {
     try { return policy.isFeatureEnabled(feature); } catch { return true; }
   };
-  const stalwart = config?.stalwartFeaturesEnabled ?? true;
   const pages = new Set<SettingsSearchTab>(['account', 'privacy', 'notifications', 'general', 'appearance', 'message_list', 'reading', 'composing', 'organize', 'backup', 'troubleshooting', 'about']);
   if (isDesktopApp()) pages.add('desktop');
   if (!IS_LITE) pages.add('offline');
-  if (stalwart) pages.add('security');
+  // konbi: no 'security' page (konbi101); passwords and sign-in are LLDAP's and Authelia's.
   if (client?.supportsSieve?.()) pages.add('filters');
   if (client?.supportsVacationResponse?.()) pages.add('vacation');
   if (client?.supportsCalendars?.() && gate('calendarEnabled')) pages.add('calendar');
