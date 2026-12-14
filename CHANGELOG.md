@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.3
+
+- Categories in the side menu are words only, without icons.
+
 ## 2.15.2
 
 - The side menu's entries have their icons back; only the section headings are words only.

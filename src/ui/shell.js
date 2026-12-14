@@ -5,7 +5,6 @@ import { ShellBar } from '../lib/shell-header.js';
 import { createElement as h, useEffect, useState } from 'react';
 import { Icon, Input, ToolbarButton } from '@plugin-host/ui';
 import { LanguageSelect } from './language.js';
-import { categoryMark } from './category-mark.js';
 import { HEADER, line, muted, plain } from './common.js';
 
 const WIDTH = 256;
@@ -36,7 +35,7 @@ function NavRow({ icon, color, label, count, active, onClick, testid }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })),
+  icon ? h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })) : null,
   h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
   count ? h('span', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, count) : null);
 }
@@ -82,7 +81,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       }),
       h('p', { style: { ...muted, margin: '6px 0 0' } }, t('tags.privacy'))),
     folded ? null : tags.filter((x) => x.count > 0 || x.name === tag).map((x) => h(NavRow, {
-      key: x.name, ...categoryMark(x.name), label: x.name, count: x.count,
+      key: x.name, label: x.name, count: x.count,
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
   h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } },
