@@ -252,6 +252,9 @@ export const usePluginStore = create<PluginStoreState>()(
           ...(manifest.apiPostPaths && manifest.apiPostPaths.length > 0
             ? { apiPostPaths: manifest.apiPostPaths }
             : {}),
+          ...(manifest.frameOrigins && manifest.frameOrigins.length > 0
+            ? { frameOrigins: manifest.frameOrigins }
+            : {}),
           ...(manifest.credentials ? { credentials: manifest.credentials } : {}),
         };
 
@@ -571,6 +574,8 @@ interface ServerPluginInfo {
   httpOrigins?: string[];
   /** Allowlist of same-origin /api/* paths this plugin may target via api.http.post(). */
   apiPostPaths?: string[];
+  /** konbi: the pages it may frame (ui.showFrame). */
+  frameOrigins?: string[];
   /** Per-user settings schema, captured from the manifest server-side. */
   settingsSchema?: InstalledPlugin['settingsSchema'];
   /** Plugin-declared i18n tables (locale -> key -> string), from the manifest. */
@@ -600,6 +605,7 @@ function serverMeta(sp: ServerPluginInfo) {
     bundleHash: sp.bundleHash,
     httpOrigins: sp.httpOrigins,
     apiPostPaths: sp.apiPostPaths,
+    frameOrigins: sp.frameOrigins,
     settingsSchema: sp.settingsSchema,
     locales: sp.locales,
     credentials: sp.credentials,

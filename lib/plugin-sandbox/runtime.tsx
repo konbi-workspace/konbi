@@ -1050,6 +1050,16 @@ function buildCoreApi(manifest: PluginManifest) {
        */
       openPage: (pageId: string, path?: string, options?: { replace?: boolean }) =>
         callApi('ui.openPage', options ? [pageId, path, options] : [pageId, path]) as Promise<boolean>,
+      /**
+       * konbi: a page of another app over a part of this page (a rect in this frame's
+       * coordinates), outside the sandbox, with that app's own origin and session. The
+       * origin must be one of the manifest's frameOrigins. Called again with a new rect
+       * it moves; with a new url it navigates. Pages only (ui:app-page).
+       */
+      showFrame: (options: { url: string; rect: { left: number; top: number; width: number; height: number }; title?: string }) =>
+        callApi('ui.showFrame', [options]) as Promise<boolean>,
+      /** konbi: hides the frame of showFrame; its page stays loaded for the next show. */
+      hideFrame: () => callApi('ui.hideFrame', []) as Promise<boolean>,
       /** konbi: the browser's Back. */
       goBack: () => callApi('ui.goBack', []) as Promise<boolean>,
       openAppPage: (pluginId: string, pageId: string, path?: string) =>

@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
       ...(pluginRefusedByDevicePolicy(p.id) ? { refused: true } : {}),
       // Surface so clients can enforce api.http.fetch origin allowlists.
       httpOrigins: p.httpOrigins,
+      // konbi: the pages the plugin may frame, for ui.showFrame (overlay-frame.ts).
+      frameOrigins: p.frameOrigins,
       // Surface so clients can enforce api.http.post path allowlists.
       apiPostPaths: p.apiPostPaths,
       // Which credentials the plugin may use through the proxy; no secrets.

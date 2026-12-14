@@ -9,6 +9,8 @@
 
 import type { HostFeaturesView, InstalledPlugin, SlotName, PluginTier } from '../plugin-types';
 import { dispatchApiCall } from './host-api';
+import { pluginHasPermission } from './permissions';
+import { OverlayFrame, allowedOverlayUrl, checkOverlayRect } from './overlay-frame';
 import { closeEventStreamsOf } from './event-streams';
 import { SANDBOX_PATH, SANDBOX_PRIVILEGED_PATH, type RegionalSnapshot } from './protocol';
 import { privilegedFramePlace } from './frame-origin';
@@ -335,6 +337,8 @@ export class SandboxInstance {
   private pendingInit: InitPayload | null;
   /** konbi: a page kept loaded while the user is in another app (`active` false). */
   private outOfSight = false;
+  /** konbi: another app's page laid over this frame (overlay-frame.ts). */
+  private overlay: OverlayFrame | null = null;
 
   constructor(
     private plugin: InstalledPlugin,
@@ -542,6 +546,15 @@ export class SandboxInstance {
 
       case 'api-request': {
         const { id, method, args } = msg;
+        // konbi: another app's page over the plugin's own (overlay-frame.ts). Pages only.
+        if (method === 'ui.showFrame' || method === 'ui.hideFrame') {
+          try {
+            this.send({ type: 'api-response', id, ok: true, result: this.overlayCall(method, args ?? []) });
+          } catch (err) {
+            this.send({ type: 'api-response', id, ok: false, error: (err as Error).message ?? String(err) });
+          }
+          return;
+        }
         // konbi: a page out of sight must not take the user away from what they are
         // doing. Answered as done: `false` would have the plugin open a browser tab.
         if (this.outOfSight && (method === 'ui.openPage' || method === 'ui.openAppPage')) {
@@ -787,6 +800,28 @@ export class SandboxInstance {
     this.send(msg);
   }
 
+  /** konbi: ui.showFrame({ url, rect, title? }) and ui.hideFrame(). */
+  private overlayCall(method: string, args: unknown[]): boolean {
+    if (this.mode !== 'slot' || !pluginHasPermission(this.plugin, 'ui:app-page')) {
+      throw new Error(`${method} needs the ui:app-page permission, in a page`);
+    }
+    if (method === 'ui.hideFrame') {
+      this.overlay?.hide();
+      return true;
+    }
+    const opts = (args[0] ?? {}) as { url?: unknown; rect?: unknown; title?: unknown };
+    const url = allowedOverlayUrl(opts.url, this.plugin.frameOrigins);
+    if (!url) throw new Error('ui.showFrame: the address must be on an origin the manifest names in frameOrigins');
+    const rect = checkOverlayRect(opts.rect);
+    if (!rect) throw new Error('ui.showFrame: rect { left, top, width, height } expected');
+    const title = typeof opts.title === 'string' && opts.title ? opts.title.slice(0, 100) : this.plugin.name;
+    if (!this.overlay) this.overlay = new OverlayFrame(this.iframe, url, title);
+    else this.overlay.navigate(url);
+    this.overlay.el.title = title;
+    this.overlay.show(rect);
+    return true;
+  }
+
   /** True once destroy() ran. */
   get closed(): boolean {
     return this.destroyed;
@@ -803,6 +838,8 @@ export class SandboxInstance {
     window.removeEventListener('message', this.listener);
     this.activityPort?.close();
     this.activityPort = null;
+    this.overlay?.destroy();
+    this.overlay = null;
     this.iframe.remove();
     for (const { reject } of this.pendingHookInvokes.values()) {
       reject(new Error('sandbox destroyed'));

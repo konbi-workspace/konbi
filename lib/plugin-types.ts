@@ -305,6 +305,8 @@ export interface InstalledPlugin {
    * Validated allowlist of same-origin `/api/*` paths this plugin may target
    * via `api.http.post()`. Carried over from the manifest at install time.
    */
+  /** konbi: origins the plugin may frame, from its manifest (ui.showFrame, overlay-frame.ts). */
+  frameOrigins?: string[];
   apiPostPaths?: string[];
   /**
    * Permissions the user has explicitly granted. Populated by the in-app
