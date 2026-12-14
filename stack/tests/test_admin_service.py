@@ -270,7 +270,7 @@ class Http(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/admin/people", "nope")[0], 401)
         self.assertEqual(self.ask("GET", "/admin/people", "k-other")[0], 401)          # a key for another plugin
         self.assertEqual(self.ask("GET", "/admin/people", "k-user")[0], 403)           # not an administrator
-        self.assertEqual(self.ask("GET", "/admin/whoami", "k-admin"), (200, {"admin": True, "uid": "root1"}))
+        self.assertEqual(self.ask("GET", "/admin/whoami", "k-admin"), (200, {"admin": True, "uid": "root1", "consoles": []}))
 
     def test_the_password_key_opens_only_the_password_route(self):
         self.assertEqual(self.ask("GET", "/admin/people", "k-own-admin")[0], 403)               # an administrator's own-password key is not an admin key
@@ -389,5 +389,43 @@ class Groups(unittest.TestCase):
         with self.assertRaises(Error): self.a.change_group("root1", self.gid("konbi"), {"mail": "else"})
         self.a.change_group("root1", gid, {"mail": "", "aliases": []})
         self.assertEqual(next(g for g in self.a.groups() if g["id"] == gid)["mail"], "")
+
+class SecondFactors(unittest.TestCase):
+    """admin_mfa.py against a database laid out as Authelia 4.39's."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
+        p = mock.patch.object(store, "DIR", d.name); p.start(); self.addCleanup(p.stop)
+        db = d.name + "/db.sqlite3"
+        import admin_mfa, sqlite3
+        q = mock.patch.object(admin_mfa, "DB", db); q.start(); self.addCleanup(q.stop)
+        with sqlite3.connect(db) as c:
+            c.execute("CREATE TABLE totp_configurations (id INTEGER PRIMARY KEY, created_at TEXT, last_used_at TEXT, username TEXT, issuer TEXT, algorithm TEXT, digits INT, period INT, secret BLOB)")
+            c.execute("CREATE TABLE webauthn_credentials (id INTEGER PRIMARY KEY, created_at TEXT, last_used_at TEXT, username TEXT, public_key BLOB)")
+            c.execute("CREATE TABLE user_preferences (id INTEGER PRIMARY KEY, username TEXT, second_factor_method TEXT)")
+            c.execute("INSERT INTO totp_configurations (created_at, last_used_at, username, secret) VALUES ('2026-12-02 08:05:29.48+00:00', '2026-12-04 07:48:45+00:00', 'root1', x'00')")
+            c.execute("INSERT INTO webauthn_credentials (created_at, last_used_at, username) VALUES ('2026-12-10 10:00:00+00:00', NULL, 'alice')")
+            c.execute("INSERT INTO user_preferences (username, second_factor_method) VALUES ('root1', 'totp')")
+        self.ldap = FakeLdap(); self.ldap.users["stalwart"] = {"uid": "stalwart", "mail": "stalwart@konbi.test", "name": "", "created": "", "outside": "", "aliases": []}
+        self.a = svc.Admin(self.ldap, FakeSteps(), servers=FakeServers())
+
+    def test_lists_people_with_their_factors_never_a_secret(self):
+        got = {p["uid"]: p for p in self.a.second_factors()}
+        self.assertEqual(set(got), {"root1", "alice"})                       # no service account
+        self.assertEqual(got["root1"]["app"], {"since": "2026-12-02T08:05:29Z", "lastUsed": "2026-12-04T07:48:45Z"})
+        self.assertEqual((got["alice"]["app"], got["alice"]["keys"]), (None, 1))
+        self.assertNotIn("secret", json.dumps(got))
+
+    def test_reset_asks_for_the_name_and_is_journaled(self):
+        with self.assertRaises(Error): self.a.reset_second_factor("root1", "root1", "alice")
+        with self.assertRaises(Error): self.a.reset_second_factor("root1", "stalwart", "stalwart")
+        self.assertEqual(self.a.reset_second_factor("root1", "root1", "root1"), {"uid": "root1", "reset": True})
+        self.assertIsNone(next(p for p in self.a.second_factors() if p["uid"] == "root1")["app"])
+        self.assertEqual(store.journal()[-1]["kind"], "second-factor")
+        self.assertEqual(self.a.reset_second_factor("root1", "root1", "root1")["reset"], False)
+
+    def test_without_authelias_database(self):
+        import admin_mfa
+        with mock.patch.object(admin_mfa, "DB", "/nowhere/db.sqlite3"), self.assertRaises(Error) as e: self.a.second_factors()
+        self.assertEqual(e.exception.status, 503)
 
 if __name__ == "__main__": unittest.main()

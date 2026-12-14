@@ -95,7 +95,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi105}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi106}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -172,6 +172,8 @@ services:
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       BRAND_NAME: "${BRAND_NAME:-konbi}"                     # the name in authenticator apps and on its mails
       AUTHELIA_NOTIFIER_SMTP_PASSWORD: ${MAILER_PASSWORD}     # second-factor codes go out as no-reply@, through Stalwart
+      PUID: 65534                                             # as admin-service, which resets second factors in its database
+      PGID: 65534
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./secrets:/secrets:ro
@@ -285,6 +287,9 @@ services:
       MAIL_DOMAIN: ${MAIL_DOMAIN}
       IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}       # a renamed or deleted group's album
       KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      STALWART_ADMIN_URL: https://stalwart.${BASE_DOMAIN}/   # Home > Administration: the consoles' tiles
+      SFTPGO_ADMIN_URL: https://files.${BASE_DOMAIN}/web/admin
+      AUTHELIA_DB: /authelia/db.sqlite3                       # second factors (admin_mfa.py)
       MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
       ADMIN_KEYS: /keys/admin-keys.json
@@ -295,6 +300,7 @@ services:
       - hooks-state:/keys:ro
       - admin-state:/admin-state
       - sftpgo-data:/srv/sftpgo:ro
+      - authelia-data:/authelia                               # Authelia's database: second factors (admin_mfa.py)
     depends_on: [lldap, sftpgo-hooks]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8005, 8006)]"]

@@ -90,7 +90,8 @@ Photos in it.
   `... user webauthn delete <user> --all`), then they set it up again. Mail programs (IMAP, SMTP),
   CalDAV/CardDAV, WebDAV, SFTP, the Photos mobile app's server password and the Bitwarden apps
   still sign in with the password only. On dev, `tests/e2e_login.py` signs in with the password
-  only and needs a second factor for alice before it passes again.
+  only and needs a second factor for alice before it passes again. Administrators see and reset
+  everyone's second factor in Home > Administration ([Users & groups](#users--groups-people-accounts-and-groups)).
 - Admin pages (`ldap.`, SFTPGo's `/web/admin`) stay behind Authelia with 2FA
   and then their own login. The webmail's plugin admin (`/admin`) and `stalwart.` keep their
   own passwords.
@@ -678,6 +679,14 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
   `no-reply@<domain>` (`MAILER_PASSWORD`), with the administrator as Reply-To, in their webmail language (en,
   fr, de); the page behind the link follows the reader's browser. If it can't, Admin shows the
   link once: "Write the invitation" opens the webmail's composer with it.
+- **Home > Administration** (webmail konbi106, bulwark-admin 0.10.0): for administrators only, under
+  the apps. **Second factor** lists each person's authenticator app and security keys (dates and
+  counts, never a secret) and resets them for a lost phone (journaled; they set one up again at
+  their next sign-in). Authelia has no API for it: admin-service reads and writes Authelia's
+  SQLite database (`authelia-data` at `/authelia`, `sftpgo-hooks/admin_mfa.py`), so Authelia
+  runs as the same user (`PUID`/`PGID` 65534 in `compose.yaml`). Then the servers' own consoles,
+  opened in a new tab, each with its own sign-in: **Mail server** (`stalwart.`, `STALWART_ADMIN_URL`)
+  and **File server** (SFTPGo's `/web/admin` behind Authelia, `SFTPGO_ADMIN_URL`).
   A step that fails is shown on the person and retried with "Try again".
 - **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
   them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos

@@ -15,18 +15,22 @@ administrator's password.
   PUT|DELETE /admin/groups/<id>         {name?, mail?, aliases?}; {confirm: <name>}
   PUT  /admin/groups/<id>/members       {add: [uid], remove: [uid]}
   GET|PUT /admin/defaults, GET /admin/journal
+  GET  /admin/second-factors            each person's authenticator app and security keys (admin_mfa.py)
+  POST /admin/people/<uid>/second-factor/reset   {confirm: <uid>}: they set one up again at next sign-in
 """
 import base64, html, json, os, re, secrets, threading, time
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_groups, admin_quota, brand, directory, admin_store as store
+import admin_groups, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
 DOMAIN = os.environ.get("MAIL_DOMAIN", "")
 WEBMAIL = os.environ.get("KONBI_WEBMAIL_URL", "").rstrip("/")
+# The servers' own consoles, as tiles of Home's Administration section (each its own sign-in).
+CONSOLES = [{"id": k, "url": os.environ.get(v, "")} for k, v in (("stalwart", "STALWART_ADMIN_URL"), ("sftpgo", "SFTPGO_ADMIN_URL"))]
 ADMIN_GROUP = "lldap_admin"
 UID_RE = re.compile(r"^[a-z][a-z0-9._-]{1,31}$")
 OUTSIDE_RE = re.compile(r"^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$")
@@ -172,6 +176,22 @@ class Admin(admin_groups.Groups):
 
     def people(self):
         return [self.view(p) for p in self.ldap.people() if not self.is_service(p)]
+
+    def second_factors(self):
+        try: held = admin_mfa.factors()
+        except Exception: raise Error("authelia unavailable", 503)
+        none = {"app": None, "keys": 0, "keysLastUsed": None}
+        return [{"uid": p["uid"], "name": p.get("name") or p["uid"], "mail": p["mail"], "state": store.meta(p["uid"]).get("state") or "active",
+                 **held.get(p["uid"], none)} for p in self.ldap.people() if not self.is_service(p)]
+
+    def reset_second_factor(self, who, uid, confirm):
+        p = self.ldap.person(uid)
+        if not p or self.is_service(p): raise Error("not found", 404)
+        if confirm != uid: raise Error("confirm", 400)
+        try: had = admin_mfa.reset(uid)
+        except Exception: raise Error("authelia unavailable", 503)
+        store.journal_add(who, "second-factor", uid, "second factor reset" if had else "second factor reset (there was none)")
+        return {"uid": uid, "reset": had}
 
     def is_service(self, p): return p["uid"] in SERVICE_ACCOUNTS or p["mail"].split("@")[-1].startswith("service.")
 
@@ -485,8 +505,9 @@ class Handler(BaseHTTPRequestHandler):
         if not a.is_admin(uid): return self.send(403, {"error": "not an administrator"})
         if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         try:
-            if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid})
+            if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid, "consoles": [c for c in CONSOLES if c["url"].startswith("https://")]})
             if m == "GET" and p == ["people"]: return self.send(200, a.people())
+            if m == "GET" and p == ["second-factors"]: return self.send(200, a.second_factors())
             if m == "POST" and p == ["people"]:
                 with _lock: return self.send(200, a.invite(uid, self.body()))
             if p[:1] == ["people"] and len(p) >= 2:
@@ -494,6 +515,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not UID_RE.match(target): return self.send(404, {"error": "not found"})
                 if m == "PUT" and len(p) == 2: return self.send(200, a.update(uid, target, self.body()))
                 if m == "DELETE" and len(p) == 2: return self.send(200, a.delete(uid, target, self.body().get("confirm")))
+                if m == "POST" and p[2:] == ["second-factor", "reset"]:
+                    with _lock: return self.send(200, a.reset_second_factor(uid, target, self.body().get("confirm")))
                 if m == "POST" and len(p) == 3 and p[2] == "disable": return self.send(200, a.disable(uid, target))
                 if m == "POST" and len(p) == 3 and p[2] == "enable": return self.send(200, a.enable(uid, target, self.body().get("lang")))
                 if m == "POST" and len(p) == 3 and p[2] == "invite": return self.send(200, a.reinvite(uid, target, self.body().get("lang")))
