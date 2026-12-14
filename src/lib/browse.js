@@ -21,7 +21,8 @@ export function position(entries, path, only = null) {
   return at < 0 ? null : { at: at + 1, of: files.length };
 }
 
-const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'close' };
+// J and K move like the arrows, vi style, as in Mail.
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Escape: 'close', j: 'down', k: 'up' };
 // Where these keys already mean something: typing, a player, menus, the divider.
 const TAKEN = 'input,textarea,select,audio,video,.cm-editor,[contenteditable]:not([contenteditable="false"]),[role="menu"],[role="separator"],[role="dialog"]';
 

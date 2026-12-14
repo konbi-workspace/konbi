@@ -358,6 +358,16 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     const row = [...(listRef.current?.querySelectorAll('[data-drag-path]') ?? [])].find((el) => el.getAttribute('data-drag-path') === next.path)?.firstElementChild;
     row?.focus(); row?.scrollIntoView?.({ block: 'nearest' });
     void go(next.path).then(() => { if (hasUnsaved()) aimed.current = null; });   // stayed
+  } : active ? (event) => {
+    // No pane: J/K and ↑/↓ move the focus through the rows; Enter opens what has it.
+    const intent = keyIntent(event);
+    if (intent !== 'up' && intent !== 'down') return;
+    const rows = [...(listRef.current?.querySelectorAll('[data-drag-path]') ?? [])].map((el) => el.firstElementChild).filter(Boolean);
+    if (!rows.length) return;
+    event.preventDefault();
+    const at = rows.findIndex((el) => el.contains(document.activeElement));
+    const to = at < 0 ? (intent === 'down' ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, at + (intent === 'up' ? -1 : 1)));
+    rows[to].focus(); rows[to].scrollIntoView?.({ block: 'nearest' });
   } : null;
   useEffect(() => {
     const onKey = (e) => keys.current?.(e);

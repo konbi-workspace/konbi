@@ -22,6 +22,9 @@ describe('going through a folder', () => {
   it('leaves keys alone where they already mean something', () => {
     const key = (k, more = {}) => keyIntent({ key: k, target: { closest: () => null }, ...more });
     expect(key('ArrowDown')).toBe('down');
+    expect(key('j')).toBe('down');
+    expect(key('k')).toBe('up');
+    expect(key('J', { shiftKey: true })).toBe(null);
     expect(key('Escape')).toBe('close');
     expect(key('a')).toBe(null);
     expect(key('ArrowLeft', { altKey: true })).toBe(null);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.87.0
+
+- J and K move through the file list like the arrows, vi style, as in Mail: without the pane they move the focus through the rows (Enter opens), with it they open the next or previous file.
+
 ## 0.86.0
 
 - The side menu comes back as it was left: its folded sections (Home, Shared with me, Network folders, Links, Tags) and its open folders are kept with the account, on every device.
