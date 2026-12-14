@@ -76,6 +76,10 @@ mkdir -p /etc/systemd/journald.conf.d
 printf '[Journal]\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/konbi.conf
 systemctl restart systemd-journald
 sysctl -q -p /etc/sysctl.d/90-konbi.conf
+# Transparent huge pages only where a program asks for them (wiki decision 289): always on, a
+# 2 MB page stays whole in memory once one byte of it is touched (Immich, Stalwart, AdGuard...).
+printf 'w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise\n' > /etc/tmpfiles.d/90-konbi-thp.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/90-konbi-thp.conf
 
 mkdir -p /etc/systemd/resolved.conf.d
 printf '[Resolve]\nLLMNR=no\nMulticastDNS=no\n' > /etc/systemd/resolved.conf.d/90-konbi.conf
