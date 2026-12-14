@@ -9,7 +9,8 @@ import { Icon, ToolbarButton } from '@plugin-host/ui';
 import { hostOf, parentPath } from '../lib/paths.js';
 import { ancestors, currentFolder, treeKey, visibleRows } from '../lib/tree.js';
 import { dragProps, dropProps, takeProps } from '../lib/dnd.js';
-import { SECTIONS, openRoute, pagePath } from '../lib/routes.js';
+import { BULLETS_PATH, SECTIONS, openRoute, pagePath } from '../lib/routes.js';
+import { BULLETS_COLOR } from './bullets-view.js';
 import { projectsClient } from '../lib/projects.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
@@ -152,7 +153,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
       style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, border: 0, background: 'none', cursor: 'pointer', color: 'inherit', font: 'inherit', padding: '7px 12px 7px 2px', textAlign: 'start' },
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
-    h('span', { style: { display: 'flex', color: network.has(r.path) ? ICON_COLORS.network : synced.has(r.path) ? SYNC_COLOR : ICON_COLORS.folder } }, h(Icon, { name: network.has(r.path) ? 'server' : synced.has(r.path) ? 'refresh' : r.open ? 'folder-open' : 'folder', size: 'md' })),
+    h('span', { style: { display: 'flex', color: r.path === BULLETS_PATH && !shared ? BULLETS_COLOR : network.has(r.path) ? ICON_COLORS.network : synced.has(r.path) ? SYNC_COLOR : ICON_COLORS.folder } }, h(Icon, { name: r.path === BULLETS_PATH && !shared ? 'notebook' : network.has(r.path) ? 'server' : synced.has(r.path) ? 'refresh' : r.open ? 'folder-open' : 'folder', size: 'md' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
   refs.current = [];
@@ -263,13 +264,13 @@ export function useSharedFolders(api, reloadKey) {
   return folders;
 }
 
-export function AppShell({ api, client, connection, route, narrow, reloadKey, onUpload, onMove, onTagDrop = null, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, onChanged = () => {}, children }) {
+export function AppShell({ api, client, connection, route, narrow, reloadKey, bullets = false, onUpload, onMove, onTagDrop = null, sharedFolders = [], menu = false, setMenu = () => {}, usage = null, tags = null, onChanged = () => {}, children }) {
   const t = api.i18n.t;
   const data = useSidebarData(client, reloadKey);
   const network = useNetworkFolders(api, reloadKey);
   const synced = useSyncedFolders(api, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
-  const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
+  const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' || route.kind === 'bullets' ? route.target : null;
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
   // The shared folder the place is in, if any (the innermost, should they nest).
   const sharedRoot = target === null ? null : sharedFolders.map((folder) => folder.path)
@@ -333,6 +334,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
         people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),
       tagMenu,
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
+      bullets ? h(NavRow, { icon: 'notebook', color: BULLETS_COLOR, label: t('bullets.title'), active: route.kind === 'bullets', onClick: () => go(pagePath(BULLETS_PATH)) }) : null,
       sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
       h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));

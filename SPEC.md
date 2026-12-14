@@ -1185,3 +1185,24 @@ Paths are the person's own Drive paths; the service turns them into places on di
 **To check.** Service (`infra/stack/tests/test_tags.py`): another person never sees a personal tag; a non-member never sees a team's; a tag shows no item outside one's folders or permissions; each of the four cases above; trash and restore; limits. Drive (`test/tags.test.mjs`): the dialog on one and several items, chips, the tag's page, a move keeps the tag, a key from an older service hides the whole feature.
 
 **Order of building.** (a) the service and its tests; (b) Drive's dialog, chips and tag page; (c) move and trash, checked on mail.konbi.cc.
+
+### F45 Bullets: a notebook in Drive (konbi; wiki decision 271). 0.83.0
+
+lip, 2026-12-14: "un silverbullet qui écrit ses fichiers dans un répertoire de Drive", "pas d'application séparée mais intégrée dans un dossier dans Drive", "un outil solo en premier", "dans le Drive de chacun".
+
+**What it is.** Each person's top-level `Bullets` folder opens as SilverBullet 3: Markdown pages linked with `[[name]]`, backlinks, a journal, queries and search. The pages are the folder's `.md` files: they are in Drive's search, tags, shares, sync and the nightly backup, and a page changed in Drive shows in SilverBullet at once (and the other way).
+
+**In Drive.**
+- **Bullets** in the menu (notebook icon, amber), and the folder itself (`/Bullets`, top level only) open the notebook. A `Bullets` folder anywhere else, or under it (`/Bullets/Journal`), is an ordinary folder.
+- The view keeps Drive's bar; **Files** (`~bullets-files`) lists the folder as files.
+- SilverBullet keeps a session and an offline copy, which a sandboxed frame can't: Drive asks the webmail (`api.ui.showFrame`, konbi92) to lay SilverBullet's page over the view's area, on SilverBullet's own origin. The frame follows the area, is hidden while the phone menu covers it or the page is out of sight, and is kept loaded until Drive closes. An older webmail: a notice and a link to open it in a tab.
+- Config `bulletsUrl` (https), and its origin in `frameOrigins`; empty: no Bullets entry.
+
+**On the server** (konbi/infra, stack README "Bullets"): SilverBullet on `bullets.<domain>` with no accounts of its own; Authelia signs in; `bullets-service` (`sftpgo-hooks/bullets.py`) makes the person's space (`/<user>`, folder `<their Drive>/Bullets`) the first time; Caddy lets each person reach their own space only, and closes SilverBullet's dashboard, setup, sign-in, shell, proxy, headless browser and MCP. The pages are written as SFTPGo's user. Someone without Drive gets no space.
+
+**Not in this version.** Shared (team) notebooks; Bullets on Drive's Home page; SilverBullet following the webmail's theme (it has konbi's blue and font only).
+
+**Limits.** Files written by SilverBullet count in the Drive quota only after SFTPGo's next scan. Two edits of the same page at once, one in Drive and one in SilverBullet: the last saved wins.
+
+**To check.** `test/bullets.test.mjs` (routes, the frame asked for and hidden, Files, older webmail, no server); infra `tests/test_bullets.py` (setup on first use, one space per person, refusals); in the browser: open Bullets, write a page with a link, see the `.md` in Files, edit it in Drive and see it in SilverBullet.
+

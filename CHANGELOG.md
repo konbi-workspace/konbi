@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.83.0
+
+- **Bullets**: the Bullets folder of one's Drive opens as a notebook, SilverBullet, whose pages are that folder's Markdown files (linked pages, backlinks, journal, search). **Bullets** in the menu opens it, the folder has a notebook icon, and **Files** shows it as files. Needs konbi92 and a SilverBullet (`bulletsUrl`, and its origin in `frameOrigins`; SPEC F45).
+
 ## 0.82.0
 
 - On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).

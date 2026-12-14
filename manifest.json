@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.82.0",
+  "version": "0.83.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -714,7 +714,12 @@
       "labels.error.network": "Files of network folders can’t be tagged.",
       "labels.error.gone": "That file is no longer there.",
       "labels.error.other": "That didn’t work. Try again.",
-      "labels.added": "{count} item(s) tagged “{name}”"
+      "labels.added": "{count} item(s) tagged “{name}”",
+      "bullets.title": "Bullets",
+      "bullets.files": "Files",
+      "bullets.noServer": "Bullets has no server here: ask your administrator.",
+      "bullets.olderWebmail": "This webmail can't show Bullets inside Drive.",
+      "bullets.openTab": "Open in a new tab"
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1407,7 +1412,12 @@
       "labels.error.network": "Les fichiers des dossiers réseau ne prennent pas d’étiquette.",
       "labels.error.gone": "Ce fichier n’est plus là.",
       "labels.error.other": "Cela n’a pas marché. Réessayez.",
-      "labels.added": "{count} élément(s) étiqueté(s) « {name} »"
+      "labels.added": "{count} élément(s) étiqueté(s) « {name} »",
+      "bullets.title": "Bullets",
+      "bullets.files": "Fichiers",
+      "bullets.noServer": "Bullets n'a pas de serveur ici : demandez à votre administrateur.",
+      "bullets.olderWebmail": "Cette webmail ne peut pas afficher Bullets dans Drive.",
+      "bullets.openTab": "Ouvrir dans un nouvel onglet"
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -2100,7 +2110,12 @@
       "labels.error.network": "Dateien in Netzwerkordnern können keine Tags erhalten.",
       "labels.error.gone": "Diese Datei ist nicht mehr da.",
       "labels.error.other": "Das hat nicht geklappt. Versuchen Sie es erneut.",
-      "labels.added": "{count} Element(e) mit „{name}“ markiert"
+      "labels.added": "{count} Element(e) mit „{name}“ markiert",
+      "bullets.title": "Bullets",
+      "bullets.files": "Dateien",
+      "bullets.noServer": "Bullets hat hier keinen Server: Fragen Sie Ihre Administration.",
+      "bullets.olderWebmail": "Diese Webmail kann Bullets nicht in Drive zeigen.",
+      "bullets.openTab": "In neuem Tab öffnen"
     }
   },
   "credentials": {
@@ -2151,6 +2166,13 @@
       "placeholder": "https://draw.example.com",
       "default": ""
     },
+    "bulletsUrl": {
+      "type": "string",
+      "label": "Notebook (SilverBullet)",
+      "description": "Address of the SilverBullet that opens each person's Bullets folder as a notebook. The webmail shows it in Drive (konbi92 or later). It must also be in the plugin's frameOrigins. Empty: no Bullets.",
+      "placeholder": "https://bullets.example.com",
+      "default": ""
+    },
     "davUrl": {
       "type": "string",
       "label": "WebDAV address",
@@ -2175,6 +2197,7 @@
   },
   "frameOrigins": [
     "https://docs.dev.konbi.cc",
-    "https://draw.dev.konbi.cc"
+    "https://draw.dev.konbi.cc",
+    "https://bullets.dev.konbi.cc"
   ]
 }
