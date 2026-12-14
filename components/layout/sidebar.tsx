@@ -440,10 +440,14 @@ interface SidebarRowProps {
   /** The counter setting, for a row that is not one folder (the unified
    *  "All …" rows); a folder's row reads its own from the settings. */
   countMode?: FolderCountMode;
+  /** konbi: a row of the menu's first level, drawn with words only while the
+   *  menu is open (lip, 2026-12-14); folded, the icon is all there is. */
+  bare?: boolean;
 }
 
 function SidebarRow({
   icon,
+  bare = false,
   label,
   labelCandidates,
   depth = 0,
@@ -619,9 +623,11 @@ function SidebarRow({
         title={isCollapsed && !railLabels ? (accessibleName ?? label) : undefined}
         data-rail-labels={railLabels ? "" : undefined}
       >
-        <span className="relative flex items-center justify-center flex-shrink-0 w-4 h-4" data-rail-icon={railItem ? "" : undefined}>
-          {icon}
-        </span>
+        {!(bare && !isCollapsed) && (
+          <span className="relative flex items-center justify-center flex-shrink-0 w-4 h-4" data-rail-icon={railItem ? "" : undefined}>
+            {icon}
+          </span>
+        )}
         {railLabels && (
           <>
             <span
@@ -1032,6 +1038,7 @@ function MailboxTreeItemRow({
         icon={letterIcon
           ? <FolderInitial name={label} className={getIconClass(isSelected, false, false)} />
           : <Icon className={getIconClass(isSelected, isVirtualNode, colorful, sharedAccountName ? undefined : node.role)} />}
+        bare={node.depth === 0 && !!node.role}
         label={label}
         testRole={node.role}
         testName={node.name}
@@ -2057,6 +2064,7 @@ function SidebarImpl({
       <SidebarRow
         key={key}
         icon={<CalendarClock className={cn("w-4 h-4 flex-shrink-0", mvShell ? "text-foreground/80" : ROLE_ICON_COLOR.scheduled)} />}
+        bare={!account?.depth}
         label={t('scheduled')}
         depth={account?.depth ?? 0}
         isSelected={!selectedKeyword && isScheduledSelected}
@@ -2875,6 +2883,7 @@ function SidebarImpl({
                     <SidebarRow
                       key={unifiedId}
                       icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons, count.role)} />}
+                      bare
                       label={t(`unified_${count.role}`)}
                       testRole={count.role}
                       testName={`unified-${count.role}`}
@@ -2901,6 +2910,7 @@ function SidebarImpl({
                     <SidebarRow
                       key={id}
                       icon={<Icon className={getIconClass(isSelected, false, colorfulSidebarIcons)} />}
+                      bare
                       label={label}
                       testName={id}
                       testMailboxId={id}
@@ -3031,6 +3041,7 @@ function SidebarImpl({
                           <SidebarRow
                             // Drawn like the "All starred" row it stands in for.
                             icon={<Star className={getIconClass(!selectedKeyword && selectedMailbox === CROSS_VIEW_IDS.starred, false, colorfulSidebarIcons)} />}
+                            bare
                             label={t("mailboxes.starred")}
                             testName="mv-starred"
                             depth={0}

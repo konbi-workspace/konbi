@@ -22,6 +22,7 @@ vi.mock('../account-switcher', () => ({ AccountSwitcher: () => null }));
 
 const { Sidebar } = await import('../sidebar');
 const { useSettingsStore } = await import('@/stores/settings-store');
+const { useUIStore } = await import('@/stores/ui-store');
 
 function mailbox(id: string, name: string, role: string | null = null): Mailbox {
   return {
@@ -37,6 +38,7 @@ function iconOf(id: string): string {
 describe('Sidebar folder icons (#1235)', () => {
   beforeEach(() => {
     useSettingsStore.setState({ hideAccountSwitcher: true } as never);
+    useUIStore.setState({ sidebarCollapsed: false } as never);
   });
 
   it('gives user folders that merely contain a system name the plain folder icon', () => {
@@ -57,6 +59,9 @@ describe('Sidebar folder icons (#1235)', () => {
   });
 
   it('gives the junk folder the spam icon by its role, whatever it is called', () => {
+    // The open menu's first level is words only (konbi, 2026-12-14): the role
+    // icons show in the folded menu, where they are all there is.
+    useUIStore.setState({ sidebarCollapsed: true } as never);
     render(
       <Sidebar
         mailboxes={[mailbox('inbox', 'Inbox', 'inbox'), mailbox('junk', 'Unerwünscht', 'junk')]}
@@ -65,5 +70,18 @@ describe('Sidebar folder icons (#1235)', () => {
     );
 
     expect(iconOf('junk')).toContain('tabler-icon-ban');
+  });
+
+  it('draws the open menu\'s first-level system folders with words only, user folders keep theirs', () => {
+    render(
+      <Sidebar
+        mailboxes={[mailbox('inbox', 'Inbox', 'inbox'), mailbox('junk', 'Junk', 'junk'), mailbox('projects', 'Projects')]}
+        selectedMailbox="inbox"
+      />,
+    );
+
+    expect(iconOf('inbox')).toBe('');
+    expect(iconOf('junk')).toBe('');
+    expect(iconOf('projects')).toContain('tabler-icon-folder');
   });
 });
