@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.16.0
+
+- The side menu's categories stay folded or unfolded as they were left, after a reload and on the person's other devices.
+
 ## 2.15.5
 
 - With the read ones shown, the menu's categories and counts follow: a category whose stories are all read is listed, and each counts its stories read or not (needs news-service 1.4.6).

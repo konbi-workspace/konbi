@@ -40,14 +40,27 @@ function NavRow({ icon, color, label, count, active, onClick, testid }) {
   count ? h('span', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, count) : null);
 }
 
-// The categories stay folded (or not) while the page moves around.
+// The categories stay folded (or not) while the page moves around, and are kept with the
+// account (synced between devices) so a reload or another device finds them as left.
+const TAGS_FOLDED = 'tagsFolded';
 let foldedTags = false;
+let recalled = null;
 
 function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, onPick, onSources, onAddTag, onClose }) {
   const t = api.i18n.t;
   const [naming, setNaming] = useState(null);
   const [folded, setFolded] = useState(() => foldedTags);
-  const fold = () => { foldedTags = !folded; setFolded(foldedTags); };
+  useEffect(() => {
+    recalled ??= Promise.resolve(api.storage?.get(TAGS_FOLDED)).then((v) => v === true, () => false);
+    let live = true;
+    void recalled.then((v) => { if (live) { foldedTags = v; setFolded(v); } });
+    return () => { live = false; };
+  }, [api]);
+  const keepFolded = (v) => {
+    foldedTags = v; recalled = Promise.resolve(v); setFolded(v);
+    void Promise.resolve(api.storage?.set(TAGS_FOLDED, v, { sync: true })).catch(() => {});
+  };
+  const fold = () => keepFolded(!folded);
   const submit = (e) => {
     e.preventDefault();
     const name = naming?.trim();
@@ -73,7 +86,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
         style: { ...plain, flex: 1, display: 'flex', alignItems: 'center', gap: 4, color: 'inherit', fontSize: 12 } },
         h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }),
         t('tags.title')),   // section headings are words only (lip, 2026-12-14)
-      h(ToolbarButton, { icon: 'plus', label: t('tags.add'), compact: true, onClick: () => { setFolded(false); foldedTags = false; setNaming(''); } })),
+      h(ToolbarButton, { icon: 'plus', label: t('tags.add'), compact: true, onClick: () => { if (folded) keepFolded(false); setNaming(''); } })),
     naming === null || folded ? null : h('form', { onSubmit: submit, style: { padding: '0 12px 6px 14px' } },
       h(Input, {
         autoFocus: true, value: naming, maxLength: 40, placeholder: t('tags.new'), 'aria-label': t('tags.new'),
