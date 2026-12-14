@@ -779,6 +779,11 @@ On the webmail's **Home** page only (not in its menu), shown inside it.
 - **Turn it on:** a DNS record `penpot.<domain>`, then in `.env` `COMPOSE_PROFILES=penpot` and
   `PENPOT_URL=https://penpot.<domain>`; `./scripts/up.sh`. Off by default: it needs about 1.5 GB
   of memory (six containers: front, back, exporter, MCP, PostgreSQL, Valkey).
+- **Turn it off:** take `penpot` out of `COMPOSE_PROFILES` and empty `PENPOT_URL` in `.env`, then
+  `docker compose --profile penpot rm -sf penpot-frontend penpot-backend penpot-exporter penpot-mcp
+  penpot-db penpot-valkey penpot-sync` and `./scripts/up.sh` (its tile leaves Home). Its volumes
+  (`penpot-db`, `penpot-assets`) stay, and so does the last night's dump; turning it back on finds
+  everything again.
 - **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page, the address
   and name in the ID token: claims policy `id-token-profile`). Penpot's own passwords and
   registration are off. Penpot's
