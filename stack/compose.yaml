@@ -94,7 +94,7 @@ services:
     logging: *logs
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi103}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.1-konbi104}
     pull_policy: missing
     restart: unless-stopped
     environment:
