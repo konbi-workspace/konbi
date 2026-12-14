@@ -462,33 +462,6 @@ services:
     depends_on: [wg-portal]
     mem_limit: 384m
 
-  # RustDesk (README, "Remote support"): the ID server and the relay, on wg-portal's network like
-  # AdGuard, so only VPN devices reach them, at 10.13.13.1 (vpn/firewall.sh). Nothing is published.
-  # Clients need the server's public key (-k _).
-  rustdesk-id:
-    logging: *logs
-    image: rustdesk/rustdesk-server:1.1.16
-    command: ["hbbs", "-k", "_", "-r", "10.13.13.1"]
-    restart: unless-stopped
-    network_mode: "service:wg-portal"
-    environment:
-      ALWAYS_USE_RELAY: "Y"                 # VPN devices don't reach each other: everything is relayed
-    volumes:
-      - rustdesk-data:/root
-    depends_on: [wg-portal]
-    mem_limit: 128m
-
-  rustdesk-relay:
-    logging: *logs
-    image: rustdesk/rustdesk-server:1.1.16
-    command: ["hbbr", "-k", "_"]
-    restart: unless-stopped
-    network_mode: "service:wg-portal"
-    volumes:
-      - rustdesk-data:/root
-    depends_on: [wg-portal, rustdesk-id]    # hbbs makes the key pair
-    mem_limit: 256m
-
   vpn-service:
     logging: *logs
     image: konbi-vpn-service:1.1.0
@@ -1064,7 +1037,6 @@ volumes:
   vpn-service-state:
   vpn-adguard-conf:      # not "adguard-conf": the mail server still has one from an earlier try
   vpn-adguard-work:
-  rustdesk-data:                   # its key pair (what clients are given) and the devices seen
   backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
   backup-service-state:
   backup-people:
