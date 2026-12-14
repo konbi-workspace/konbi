@@ -280,7 +280,7 @@ function ensureThemeWatcher(): void {
     scheduled = true;
     requestAnimationFrame(() => { scheduled = false; pushThemeToFrames(); });
   });
-  themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+  themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-native-scrollbars'] });
   themeWatcher.observe(document.head, { childList: true, subtree: true, characterData: true });
   // Breakpoint-dependent tokens (the touch row height) change with the
   // page width, which no mutation reports.

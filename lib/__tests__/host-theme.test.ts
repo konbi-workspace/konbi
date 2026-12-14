@@ -24,6 +24,11 @@ describe('host-theme', () => {
       expect(css).toMatch(/:root \{[^}]*font-size: var\(--font-size-base\);/);
     });
 
+    it("draws the app's thin scrollbars unless the browser's own were asked for (konbi)", () => {
+      expect(themeSnapshotToCSS({ dark: false, fontFamily: 'x', vars: {} })).toContain('::-webkit-scrollbar { width: 8px;');
+      expect(themeSnapshotToCSS({ dark: false, fontFamily: 'x', vars: {}, nativeScrollbars: true })).not.toContain('scrollbar');
+    });
+
     it('reports a dark color-scheme when dark', () => {
       const css = themeSnapshotToCSS({ dark: true, fontFamily: 'sans-serif', vars: {} });
       expect(css).toContain('color-scheme: dark;');

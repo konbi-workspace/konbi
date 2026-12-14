@@ -26,6 +26,11 @@ export interface ThemeSnapshot {
    * Colour tokens alone don't carry a gradient or a glow on the app's buttons.
    */
   skin?: { id: string; css: string };
+  /**
+   * konbi: the browser's own wider scrollbars (Settings > Accessibility). Otherwise a frame
+   * draws the app's thin rounded ones (app/globals.css), as the app around it does.
+   */
+  nativeScrollbars?: boolean;
 }
 
 // CSS custom properties mirrored into plugin slots. Kept in sync with the
@@ -109,6 +114,7 @@ export function snapshotHostTheme(): ThemeSnapshot {
     fontFamily: bodyFont || FALLBACK_FONT_FAMILY,
     vars,
   };
+  if (root.getAttribute('data-native-scrollbars') === 'on') snapshot.nativeScrollbars = true;
   // The sheet and the attribute injectThemeSkinCSS (lib/theme-loader.ts) sets.
   const id = document.body?.getAttribute('data-theme-skin');
   const css = document.getElementById('active-theme-skin')?.textContent;
@@ -140,5 +146,14 @@ export function themeSnapshotToCSS(snapshot: ThemeSnapshot): string {
     '  color: var(--color-foreground, inherit);',
     '  background: transparent;',
     '}',
+    // konbi: the app's thin scrollbars (app/globals.css), unless the browser's own were asked for.
+    ...(snapshot.nativeScrollbars ? [] : [
+      '::-webkit-scrollbar { width: 8px; height: 8px; }',
+      '::-webkit-scrollbar-track { background-color: transparent; }',
+      '::-webkit-scrollbar-thumb { background-color: var(--color-border); border-radius: 9999px; }',
+      '::-webkit-scrollbar-thumb:hover { background-color: var(--color-muted-foreground); }',
+      '::-webkit-scrollbar-corner { background-color: transparent; }',
+      '@supports not selector(::-webkit-scrollbar) { html, body, * { scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; } }',
+    ]),
   ].join('\n');
 }
