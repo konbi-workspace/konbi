@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.5
+
+- With the read ones shown, the menu's categories and counts follow: a category whose stories are all read is listed, and each counts its stories read or not (needs news-service 1.4.6).
+
 ## 2.15.4
 
 - Publish to Memos wears konbi's Memos icon (the one on Home), not the Memos logo.

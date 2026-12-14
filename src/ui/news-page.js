@@ -200,7 +200,7 @@ export function NewsPage({ active = true, path = '', headerPress, menuTick }) {
   const pane = view === 'news' ? h(ArticlePane, { api, client, url: selected, language: data?.language?.to ?? null, locale, single, onClose: close, read: selected ? order(data).read.has(selected) : false, onToggle: (r) => mark(selected, r) }) : null;
   return h('div', { ref: root, tabIndex: -1, style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, outline: 'none' } },
     help ? h(Help, { api, onClose: () => setHelp(false) }) : null,
-    h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: data?.total, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onAddTag: addTag },
+    h(Shell, { api, actions, language: data?.language?.choice, onLanguage: (v) => void setLanguage(v), view, tag, tags: data?.tags ?? [], total: showRead ? data?.listed ?? data?.total : data?.total /* the menu counts what is listed */, pane, reading: Boolean(selected), single, onPick: (v) => show('news', v), onSources: () => show('sources'), onAddTag: addTag },
     h(Notice, { notice: notice && { ...notice, busy: notice.busy || (!notice.failed && working), more: notice.busy ? '' : t('app.updating') } }),
     !shown ? h(Loading, { label: t('app.loading') })
       : view === 'news' ? h(Stories, { api, client, data, locale, showRead, selected, onOpen: openArticle })
