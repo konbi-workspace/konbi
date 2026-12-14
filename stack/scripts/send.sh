@@ -19,7 +19,7 @@ for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-
 done
 # konbi's own images, as compose.yaml names them (a server may take another webmail: .env).
 images=$(sed -n -e 's/^ *image: *\(konbi-[^ ]*\).*/\1/p' -e 's/^ *image: *\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' compose.yaml | sort -u)
-[ "$(echo "$images" | wc -l)" = 12 ] || { echo "expected konbi's twelve images in compose.yaml, found: $images" >&2; exit 1; }
+[ "$(echo "$images" | wc -l)" = 11 ] || { echo "expected konbi's eleven images in compose.yaml, found: $images" >&2; exit 1; }
 # A name without a tag means :latest; alone, docker save would take every tag of it.
 images=$(echo "$images" | sed 's/^[^:]*$/&:latest/')
 for image in $images; do
