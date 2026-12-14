@@ -78,7 +78,7 @@ identity_providers:
           - policy: one_factor
             subject: 'group:files'
     claims_policies:
-      id-token-profile:      # SFTPGo reads the username from the ID token
+      id-token-profile:      # SFTPGo, Photos and Penpot read who it is from the ID token
         id_token: [preferred_username, email, name, groups]
     jwks:
       - key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
@@ -109,6 +109,7 @@ identity_providers:
         client_secret: {{ secret "/secrets/penpot-oidc-secret.hash" }}
         authorization_policy: one_factor
         consent_mode: implicit   # our own app: signing in once is enough
+        claims_policy: id-token-profile   # Penpot reads the address and name from the ID token
         redirect_uris:
           - https://penpot.{{ env "BASE_DOMAIN" }}/api/auth/oidc/callback
         scopes: [openid, profile, email]
