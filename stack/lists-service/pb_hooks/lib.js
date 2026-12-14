@@ -42,14 +42,18 @@ function save(collection, values, id) {
   return record;
 }
 
-const listOut = (r) => ({ id: r.id, place: r.getString("place"), name: r.getString("name"), kind: r.getString("kind"), due: r.getString("due"), items: parsed(r, "items") });
-const runOut = (r) => ({ id: r.id, list: r.getString("list"), place: r.getString("place"), day: r.getString("day"), time: r.getString("time"), by: r.getString("name"), note: r.getString("note"), issues: parsed(r, "issues"), photo: r.getBool("photo") });
+const listOut = (r) => ({ id: r.id, place: r.getString("place"), name: r.getString("name"), kind: r.getString("kind"), due: r.getString("due"), days: parsed(r, "days"), track: r.getBool("track"), items: parsed(r, "items") });
+// `at` is the server's own time of the entry: what an inspector can be shown.
+const runOut = (r) => ({ id: r.id, list: r.getString("list"), place: r.getString("place"), day: r.getString("day"), time: r.getString("time"), at: r.getString("created"), by: r.getString("name"),
+  note: r.getString("note"), issues: parsed(r, "issues"), photo: r.getBool("photo"), state: r.getString("state"), closedBy: r.getString("closed_by"), closedAt: r.getString("closed_at"), closedNote: r.getString("closed_note") });
+/** Whether a checklist is due on a day: its week days (0 is Monday), or every day. */
+const dueOn = (list, day) => !list.days.length || list.days.includes((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7);
 
 /** The places this person sees, with their role in each. */
 function placesOf(me) {
   const mine = {};
   for (const m of find("members", "email = {:email}", "", { email: me.email })) mine[m.getString("place")] = m.getString("role");
-  return find("places", "", "name").filter((p) => me.admin || mine[p.id]).map((p) => ({ id: p.id, name: p.getString("name"), role: me.admin ? "manager" : mine[p.id] }));
+  return find("places", "archived != true", "name").filter((p) => me.admin || mine[p.id]).map((p) => ({ id: p.id, name: p.getString("name"), role: me.admin ? "manager" : mine[p.id] }));
 }
 function placeFor(me, id, manage) {
   const place = placesOf(me).find((p) => p.id === String(id));
@@ -107,7 +111,8 @@ function cleanList(raw) {
     return item;
   }).filter((i) => i.label);
   if (!name || !items.length) throw bad("empty");
-  return { name, kind, due, items };
+  const days = kind === "checklist" && Array.isArray(raw.days) ? [...new Set(raw.days.map(Number).filter((d) => d >= 0 && d <= 6))].sort() : [];
+  return { name, kind, due, days: days.length === 7 ? [] : days, track: kind === "report" && !!raw.track, items };
 }
 
 const OPS = {
@@ -120,7 +125,7 @@ const OPS = {
       const lists = listsOf(place.id).map((list) => {
         const run = runs.filter((r) => r.list === list.id).pop() || null;
         const state = run ? (run.issues.length ? "alert" : "done") : list.due && now.time > list.due ? "late" : "todo";
-        return { ...list, run, state };
+        return { ...list, run, state, today: dueOn(list, now.day) || !!run };
       });
       return { ...place, lists };
     });
@@ -135,7 +140,7 @@ const OPS = {
     const photo = typeof q.photo === "string" && q.photo ? q.photo : "";
     if (photo && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 1400000)) throw bad("photo");
     const member = find("members", "email = {:email} && place = {:place}", "", { email: me.email, place: list.place })[0];
-    const run = save("runs", { list: list.id, place: list.place, day: now.day, time: now.time, email: me.email, name: member ? short(member.getString("email")) : short(me.email), answers: kept, issues, note: String(q.note || "").trim().slice(0, 1000), photo: !!photo });
+    const run = save("runs", { list: list.id, place: list.place, day: now.day, time: now.time, email: me.email, name: member ? short(member.getString("email")) : short(me.email), answers: kept, issues, note: String(q.note || "").trim().slice(0, 1000), photo: !!photo, state: list.track ? "open" : "" });
     if (photo) save("photos", { run: run.id, data: photo });
     return { issues };
   },
@@ -148,23 +153,41 @@ const OPS = {
       const lists = listsOf(place.id), checklists = lists.filter((l) => l.kind === "checklist");
       const runs = runsSince(place.id, days[0]);
       let done = 0, due = 0;
+      const today = { done: 0, expected: 0, late: 0, alerts: 0 };
       // Nothing was expected before the place was made (or first filled in).
       const made = byId("places", place.id).getString("created").slice(0, 10);
       const start = runs.reduce((first, r) => (r.day < first ? r.day : first), made);
       const week = days.map((day) => {
-        const of = checklists.map((l) => runs.filter((r) => r.day === day && r.list === l.id).pop()).filter(Boolean);
-        const expected = day < start ? 0 : day === now.day ? checklists.filter((l) => l.due && now.time > l.due || of.some((r) => r.list === l.id)).length : checklists.length;
+        const planned = checklists.filter((l) => dueOn(l, day) || runs.some((r) => r.day === day && r.list === l.id));
+        const of = planned.map((l) => runs.filter((r) => r.day === day && r.list === l.id).pop()).filter(Boolean);
+        const expected = day < start ? 0 : day === now.day ? planned.filter((l) => l.due && now.time > l.due || of.some((r) => r.list === l.id)).length : planned.length;
+        if (day === now.day) Object.assign(today, { done: of.length, expected: planned.length, late: planned.filter((l) => l.due && now.time > l.due && !of.some((r) => r.list === l.id)).length, alerts: of.filter((r) => r.issues.length).length });
         done += of.length; due += expected;
         const state = !expected ? "none" : of.length < expected ? (of.length ? "warn" : "bad") : of.some((r) => r.issues.length) ? "warn" : "ok";
         return { day, state };
       });
       const byList = {};
       for (const l of lists) byList[l.id] = l;
-      const latest = runs.filter((r) => r.issues.length || r.note || r.photo).slice(-8).reverse()
+      const latest = runs.filter((r) => r.issues.length || r.note || r.photo).slice(-6).reverse()
         .map((r) => ({ ...r, list: byList[r.list] ? byList[r.list].name : "" }));
-      return { id: place.id, name: place.name, done, due, week, latest };
+      // Every report still open, however old.
+      const open = find("runs", "place = {:place} && state = 'open'", "created", { place: place.id }).map((record) => {
+        const run = runOut(record), list = byId("lists", run.list), answers = parsed(record, "answers");
+        const said = parsed(list, "items").filter((i) => i.type === "text").map((i) => answers[i.id]).filter(Boolean).join(" · ");
+        return { ...run, list: list.getString("name"), said };
+      });
+      return { id: place.id, name: place.name, done, due, week, latest, today, open };
     });
     return { places };
+  },
+
+  /** A followed report is dealt with: who, when and what was done are kept with it. */
+  close(me, q) {
+    const run = byId("runs", q.run);
+    placeFor(me, run.getString("place"), true);
+    if (run.getString("state") !== "open") throw new No(409, "closed");
+    save("runs", { state: "closed", closed_by: short(me.email), closed_at: new Date().toISOString(), closed_note: String(q.note || "").trim().slice(0, 1000) }, run.id);
+    return {};
   },
 
   photo(me, q) {
@@ -178,7 +201,7 @@ const OPS = {
   export(me, q) {
     const now = clock(q);
     const since = shift(now.day, 1 - Math.min(Math.max(Number(q.days) || 30, 1), 366));
-    const rows = [["Lieu", "Date", "Heure", "Liste", "Par", "Alertes", "Remarque", "Réponses"]];
+    const rows = [["Lieu", "Date", "Heure (serveur)", "Liste", "Par", "Alertes", "Remarque", "Réponses", "Suite donnée"]];
     for (const place of placesOf(me).filter((p) => p.role === "manager")) {
       const lists = {};
       for (const l of find("lists", "place = {:place}", "", { place: place.id }).map(listOut)) lists[l.id] = l;
@@ -187,7 +210,7 @@ const OPS = {
         if (!list) continue;
         const answers = parsed(record, "answers");
         const said = list.items.map((i) => { const v = answers[i.id]; return `${i.label}: ${v === true ? "oui" : v === false ? "non" : v === null || v === undefined || v === "" ? "-" : v}`; }).join(" ; ");
-        rows.push([place.name, run.day, run.time, list.name, run.by, run.issues.join(" ; "), run.note, said]);
+        rows.push([place.name, run.day, run.at, list.name, run.by, run.issues.join(" ; "), run.note, said, run.state === "closed" ? `${run.closedBy}, ${run.closedAt.slice(0, 10)} : ${run.closedNote}` : run.state === "open" ? "à régler" : ""]);
       }
     }
     return { rows };
@@ -205,6 +228,25 @@ const OPS = {
     save("lists", { ...cleanList(raw), place }, raw.id);
     return {};
   },
+  /** The company's dish sheets: everyone in a place reads them, the administrator writes them. */
+  sheets(me) {
+    if (!placesOf(me).length && !me.admin) return { sheets: [] };
+    return { sheets: find("sheets", "archived != true", "category,name").map((s) => ({ id: s.id, name: s.getString("name"), category: s.getString("category"), allergens: parsed(s, "allergens"), body: s.getString("body"), updated: s.getString("updated") })) };
+  },
+  "sheet.save"(me, q) {
+    if (!me.admin) throw new No(403, "not yours");
+    const raw = q.sheet || {};
+    const name = String(raw.name || "").trim().slice(0, 120);
+    if (!name) throw bad("empty");
+    save("sheets", { name, category: String(raw.category || "").trim().slice(0, 60), allergens: (Array.isArray(raw.allergens) ? raw.allergens : []).map((a) => String(a).trim().slice(0, 40)).filter(Boolean).slice(0, 20), body: String(raw.body || "").slice(0, 20000) }, raw.id);
+    return {};
+  },
+  "sheet.remove"(me, q) {
+    if (!me.admin) throw new No(403, "not yours");
+    save("sheets", { archived: true }, byId("sheets", q.id).id);
+    return {};
+  },
+
   /** Kept, out of sight: what was filled in stays readable. */
   "list.remove"(me, q) {
     const list = byId("lists", q.id);
@@ -225,15 +267,10 @@ const OPS = {
     if (q.starter) for (const t of templates.filter((x) => ["ouverture", "midi", "soir", "fermeture", "livraison", "incident"].includes(x.id))) save("lists", { ...cleanList(t), place: place.id });
     return { id: place.id };
   },
+  /** Out of sight, never erased: the entries are proof. */
   "place.remove"(me, q) {
     if (!me.admin) throw new No(403, "not yours");
-    const place = byId("places", q.id);
-    for (const run of find("runs", "place = {:place}", "", { place: place.id })) {
-      for (const photo of find("photos", "run = {:run}", "", { run: run.id })) $app.delete(photo);
-      $app.delete(run);
-    }
-    for (const collection of ["lists", "members"]) for (const r of find(collection, "place = {:place}", "", { place: place.id })) $app.delete(r);
-    $app.delete(place);
+    save("places", { archived: true }, byId("places", q.id).id);
     return {};
   },
   "member.set"(me, q) {

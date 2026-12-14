@@ -564,7 +564,7 @@ services:
   # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
   lists-service:
     logging: *logs
-    image: konbi-lists-service:1.1.0
+    image: konbi-lists-service:1.2.0
     restart: unless-stopped
     environment:
       LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}

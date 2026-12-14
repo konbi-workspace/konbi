@@ -752,7 +752,9 @@ open, and the menu returns to the same place.
 
 A team's daily checklists and reports, in the webmail (`bulwark-lists`): today, filling in on a
 phone (boxes, temperatures against their limits, a note, a photo), follow-up over seven days with a
-spreadsheet of 30, and new lists from ready-made ones (in French).
+spreadsheet of 30, and new lists from ready-made ones (in French),
+dish sheets written by head office, and reports followed until someone says what was done. The hour
+shown is the server's and nothing is erased (a place removed is archived).
 
 `lists-service` is [PocketBase](https://pocketbase.io) (MIT, pinned release) with konbi's hooks
 (`lists-service/pb_hooks`). Its own API and dashboard are closed: the hooks answer `/provision`
@@ -761,7 +763,7 @@ spreadsheet of 30, and new lists from ready-made ones (in French).
 **Who sees what.** `LISTS_ADMINS` (by default the administrator) makes places and names their
 people: *staff* see and fill in their place's lists, a *manager* also follows and changes them.
 
-Check the service: `docker build -t konbi-lists-service:1.1.0 lists-service && tests/lists_smoke.sh`.
+Check the service: `docker build -t konbi-lists-service:1.2.0 lists-service && tests/lists_smoke.sh`.
 
 ## Removed parts
 

@@ -22,6 +22,6 @@ module.exports = [
     [check("Issues de secours dégagées"), check("Extincteurs en place"), check("Robinet de gaz vérifié"), check("Trousse de secours complète")]),
   t("livraison", "Livraison", "report", "", "réception d'une commande, fournisseur, marchandise",
     [{ type: "text", label: "Fournisseur", required: true }, check("Commande complète"), check("Emballages intacts"), check("Dates correctes"), { type: "temp", label: "Température à l'arrivée", min: -40, max: 4 }]),
-  t("incident", "Incident", "report", "", "panne, casse, problème client, accident à signaler",
-    [{ type: "text", label: "Ce qui s'est passé", required: true }, { type: "text", label: "Ce qui a été fait" }, check("Résolu")]),
+  { ...t("incident", "Panne ou incident", "report", "", "panne, casse, problème client, accident à signaler",
+    [{ type: "text", label: "Ce qui s'est passé", required: true }, { type: "text", label: "Ce qui a déjà été fait" }]), track: true },
 ];
