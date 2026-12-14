@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useCallback, useRef, type DragEvent } from "react";
 import { useTranslations } from "next-intl";
-import { User, Users, Plus, Share2, Book, BookPlus, ChevronRight, ChevronDown, UserPlus, UsersRound, Upload, Tag, Pencil, Trash2, Settings, Mail, Star, MoreVertical } from "@/components/icons";
+import { BookUser, Building2, Users, Plus, Share2, Book, BookPlus, ChevronRight, ChevronDown, UserPlus, UsersRound, Upload, Tag, Pencil, Trash2, Settings, Mail, Star, MoreVertical } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from "@/components/ui/context-menu";
 import { isContextMenuKey, useContextMenu } from "@/hooks/use-context-menu";
@@ -332,6 +332,7 @@ export function ContactsSidebar({
           )}
           style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
         >
+          <BookUser className="w-4 h-4 flex-shrink-0" />
           <span className="truncate">{t("tabs.all")}</span>
           <span className="ms-auto text-xs text-muted-foreground tabular-nums">
             {individuals.length}
@@ -352,6 +353,7 @@ export function ContactsSidebar({
             style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
             data-testid="contacts-directory-entry"
           >
+            <Building2 className="w-4 h-4 flex-shrink-0" />
             <span className="truncate">{t("directory.title")}</span>
             {directoryCount > 0 && (
               <span className="ms-auto text-xs text-muted-foreground tabular-nums">
@@ -380,7 +382,6 @@ export function ContactsSidebar({
                     ) : (
                       <ChevronRight className="w-3 h-3 text-muted-foreground" />
                     )}
-                    <User className="w-3 h-3 text-muted-foreground" />
                     <span className="text-xs font-semibold text-foreground/90 truncate">
                       {group.label}
                     </span>
@@ -581,7 +582,6 @@ export function ContactsSidebar({
                 ) : (
                   <ChevronDown className="w-3 h-3 text-muted-foreground" />
                 )}
-                <Share2 className="w-3 h-3 text-muted-foreground" />
                 <span className="text-xs font-medium text-muted-foreground truncate">
                   {t("address_books.shared_prefix", { name: group.accountName })}
                 </span>

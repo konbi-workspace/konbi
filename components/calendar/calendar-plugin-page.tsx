@@ -4,18 +4,24 @@
 // entry in the calendar's sidebar, and the page over the content area with the way back.
 import { useTranslations } from "next-intl";
 import { PluginIframeSlot } from "@/components/plugins/plugin-iframe-slot";
-import { ArrowLeft, Menu } from "@/components/icons";
+import { ArrowLeft, iconForName, Menu, Puzzle } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import type { RegisteredPage } from "@/lib/plugin-sandbox/pages";
+import { useSettingsStore } from "@/stores/settings-store";
 import { cn } from "@/lib/utils";
+
+/** Each entry under the calendars has its colour (with coloured sidebar icons on), by what it is. */
+const ENTRY_COLOR: Record<string, string> = { "calendar-clock": "text-chart-4/80", sun: "text-warning/80", users: "text-chart-2/80" };
 
 export const calendarPageKey = (page: Pick<RegisteredPage, "pluginId" | "id">) => `${page.pluginId}/${page.id}`;
 
 export function CalendarPageEntries({ pages, openKey, onOpen }: { pages: RegisteredPage[]; openKey: string | null; onOpen: (key: string) => void }) {
+  const colorful = useSettingsStore((s) => s.colorfulSidebarIcons);
   if (pages.length === 0) return null;
   return (
     <div className="mt-3">
       {pages.map((page) => {
+        const Icon = iconForName(page.icon) ?? Puzzle;
         const key = calendarPageKey(page);
         return (
           <button
@@ -29,7 +35,7 @@ export function CalendarPageEntries({ pages, openKey, onOpen }: { pages: Registe
               openKey === key ? "bg-primary/10 text-primary font-medium" : "text-foreground hover:bg-muted",
             )}
           >
-            {/* The menu's first level is words only (lip, 2026-12-14). */}
+            <Icon className={cn("w-4 h-4", colorful ? ENTRY_COLOR[page.icon ?? ""] ?? "text-chart-1/80" : openKey !== key && "text-muted-foreground")} />
             <span className="truncate">{page.title}</span>
           </button>
         );
