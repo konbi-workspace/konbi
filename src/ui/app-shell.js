@@ -16,6 +16,7 @@ import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
+import { MENU_OPEN_KEY, MENU_TREE_KEY, keep, loadMenu, readSections, treeToKeep } from '../lib/menu-memory.js';
 
 const SIDEBAR_WIDTH = 256;
 
@@ -179,17 +180,32 @@ function Group({ label, icon, color, open, onToggle, first = false, current = fa
     open ? children : null);
 }
 
-// Open folders survive the page moving around (and the frame, while it lives).
+// Open folders survive the page moving around (and the frame, while it lives);
+// they are kept with the account too, so a reload or another device finds them open.
 const remembered = new Set();
+let recalled = null;
+const rememberTree = (api) => keep(api, MENU_TREE_KEY, treeToKeep(remembered));
 
 /**
  * The folder tree: branches loaded on demand (folders only), the open set, and
  * the path to `target` open. `root`: the shared folder `target` is in or below; the way
  * is then opened from there, that folder included. Everything reloads when `reloadKey` changes.
  */
-export function useFolderTree(client, reloadKey, target, root = null) {
+export function useFolderTree(client, reloadKey, target, root = null, api = null) {
   const [branches, setBranches] = useState(() => new Map());
   const [expanded, setExpanded] = useState(() => new Set(remembered));
+  // Once per frame: the folders left open last time, added to those opened since.
+  useEffect(() => {
+    if (!api) return;
+    recalled ??= loadMenu(api).then((m) => m.tree);
+    let live = true;
+    void recalled.then((tree) => {
+      if (!live || !tree.length) return;
+      tree.forEach((p) => remembered.add(p));
+      setExpanded((e) => (tree.every((p) => e.has(p)) ? e : new Set([...e, ...tree])));
+    });
+    return () => { live = false; };
+  }, [api]);
   const loading = useRef(new Set());
   const fresh = useRef(false);
   const load = (path) => {
@@ -218,6 +234,7 @@ export function useFolderTree(client, reloadKey, target, root = null) {
       const missing = path.filter((p) => !e.has(p));
       if (!missing.length) return e;
       const next = new Set(e); missing.forEach((p) => { next.add(p); remembered.add(p); });
+      rememberTree(api);
       return next;
     });
   }, [target, root]);
@@ -228,6 +245,7 @@ export function useFolderTree(client, reloadKey, target, root = null) {
   const toggle = (path) => setExpanded((e) => {
     const next = new Set(e);
     if (next.has(path)) { next.delete(path); remembered.delete(path); } else { next.add(path); remembered.add(path); }
+    rememberTree(api);
     return next;
   });
   return { branches, expanded, toggle, load, retry: (path) => { setBranches((b) => { const n = new Map(b); n.delete(path); return n; }); } };
@@ -284,7 +302,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, bu
   const elsewhere = useMemo(() => new Set([...sharedPaths, ...network]), [sharedPaths, network]);
   const viewing = route.kind === 'edit' || route.kind === 'view';
   const root = sharedRoot ?? networkRoot;            // the section the place is in, if not Home
-  const tree = useFolderTree(client, reloadKey, target === null ? null : viewing ? parentPath(target) : target, root);
+  const tree = useFolderTree(client, reloadKey, target === null ? null : viewing ? parentPath(target) : target, root, api);
   const current = target === null ? null : viewing ? parentPath(target) : target === root ? target : currentFolder(target, tree.branches);
   const active = root ? null : current;                                    // in one's own tree
   const sharedCurrent = sharedRoot ? current : null;                       // under "Shared with me"
@@ -292,7 +310,14 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, bu
   // Look inside the current folder too, so its chevron shows only when it has subfolders.
   const known = current && current !== '/' && tree.branches.get(parentPath(current))?.folders?.some((f) => f.path === current);
   useEffect(() => { if (known && !tree.branches.has(current)) tree.load(current); }, [known, current, tree.branches]);
-  const [open, setOpen] = useState({ files: true, shared: true, network: true, links: true, tags: true });
+  const [open, setOpenNow] = useState(() => readSections(null));
+  useEffect(() => {
+    let live = true;
+    void loadMenu(api).then((m) => { if (live) setOpenNow(m.sections); });
+    return () => { live = false; };
+  }, [api]);
+  // A section folded or unfolded stays so, here and on the person's other devices.
+  const setOpen = (change) => setOpenNow((o) => { const next = change(o); keep(api, MENU_OPEN_KEY, next); return next; });
   const sync = useSync(api, reloadKey);
   const people = useShares(api, reloadKey);
   const go = (path) => { setMenu(false); void openRoute(api, path); };

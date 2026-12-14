@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.86.0
+
+- The side menu comes back as it was left: its folded sections (Home, Shared with me, Network folders, Links, Tags) and its open folders are kept with the account, on every device.
+
 ## 0.85.2
 
 - The Bullets folder shows its orange notebook in the file list too, as in the side menu.
