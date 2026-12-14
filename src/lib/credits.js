@@ -61,6 +61,16 @@ export const CREDITS = [
     ]
   ],
   [
+    "pdf-lib",
+    "MIT",
+    "https://github.com/Hopding/pdf-lib",
+    [
+      "Signing PDFs",
+      "Signature des PDF",
+      "PDF-Unterschrift"
+    ]
+  ],
+  [
     "Toast UI Editor",
     "MIT",
     "https://github.com/nhn/tui.editor",

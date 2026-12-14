@@ -1207,3 +1207,21 @@ lip, 2026-12-14: "un silverbullet qui écrit ses fichiers dans un répertoire de
 
 **To check.** `test/bullets.test.mjs` (routes, the frame asked for and hidden, Files, older webmail, no server); infra `tests/test_bullets.py` (setup on first use, one space per person, refusals); in the browser: open Bullets, write a page with a link, see the `.md` in Files, edit it in Drive and see it in SilverBullet.
 
+### F46 Sign a PDF (konbi; wiki decision 280). 0.85.0
+lip, 2026-12-14, after studying Stirling-PDF again: "integre la signature a drive sans reintegrer stirling en restant MIT".
+
+**What it is.** A visible signature on a PDF, done in the browser: a picture of one's signature is placed by hand on a page and stamped there with pdf-lib (MIT). The signed copy, "name (signed).pdf" (the word in the person's language), goes beside the original, which is never changed. No server part, no Stirling-PDF.
+
+**In Drive.**
+- **Sign** in a PDF's toolbar (reading pane and full view). First **My signature**: the one kept from last time (**Mine**), or a new one, **Draw** (finger, mouse or pen, on a white pad with a line to sign on; **Clear**) or **From a picture** (a photo or scan on white paper: light pixels turn clear, the picture is cut to the ink). A new one is kept for next time in the webmail's plugin storage (`signature`: a PNG data URL of at most 900 pixels a side, and its width / height); one per person, no setting.
+- **Place it**: the signature shows on the page in front, bottom right, in a dashed frame. Drag it (to another page too), tap a page to bring it there, drag the round corner to size it; zooming keeps it in place. A bar under the toolbar says how, with **Cancel** and **Sign a copy**.
+- **Sign a copy** stamps it, saves the copy, says so and opens it.
+- A PDF locked with a password, or one pdf-lib can't read, is refused with a message; the original stays.
+
+**How.** konbi draw 0.7.0's viewer (`pdf.html`, pdf.js) shows the picture over the pages and answers `where` with the spot in the page's own units (lower left corner as seen, width, height, the page's turn); `lib/sign.js` draws the picture there, turned with the page so that it stands upright. Messages: `place`, `where` / `spot`, `unplace` (draw `src/pdf.js`).
+
+**Not in this version.** A certificate signature (PAdES, a sealed and dated document: a small server part with pyHanko, MIT, later if asked); a qualified (eIDAS) signature, which needs a certified provider; several signatures or initials on each page in one go (sign the copy again); asking someone else to sign; a typed name in a handwriting font; Sign in the file's menu without opening it.
+
+**Limits.** pdf-lib writes the whole file again: a digital signature already in the PDF isn't valid in the copy. Form fields stay fillable. The PDF must fit in what Drive reads in the browser.
+
+**To check.** `test/sign.test.mjs` (names, kept signatures, cutting to the ink, clearing paper, the spot, the stamp on the right page, refusals). Pages turned 0, 90, 180 and 270 degrees were stamped from pdf.js's own viewports and drawn with poppler: the picture fell in its frame, upright. The viewer was tried in Chromium at phone size (place, drag, size, tap, zoom, spot, unplace). In a webmail: sign a PDF on a phone and on a computer, open the copy.

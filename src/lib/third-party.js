@@ -1,4 +1,4 @@
-// CodeMirror 6 and Lezer, the text editor (ui/code-editor.js), and qrcode-generator (ui/qr-code.js). MIT asks for this notice to
+// CodeMirror 6 and Lezer, the text editor (ui/code-editor.js), qrcode-generator (ui/qr-code.js) and pdf-lib (lib/sign.js). MIT asks for this notice to
 // go with copies; the bundler keeps it in the plugin.
 /*!
  * Contains CodeMirror (https://codemirror.net) and Lezer.
@@ -33,5 +33,16 @@
  * Copyright (c) 2009 Kazuhiko Arase. Licensed under the MIT license (the permission notice above
  * applies in the same words): http://www.opensource.org/licenses/mit-license.php
  * The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+ */
+/*!
+ * Contains pdf-lib (https://github.com/Hopding/pdf-lib), which stamps a signature on a PDF
+ * (lib/sign.js), with pako (zlib port), @pdf-lib/standard-fonts and @pdf-lib/upng.
+ *
+ * pdf-lib: Copyright (c) 2019 Andrew Dillon. MIT license (the permission notice above applies
+ * in the same words).
+ * pako: Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn. MIT license; its zlib
+ * parts (C) 1995-2013 Jean-loup Gailly and Mark Adler, zlib license.
+ * @pdf-lib/standard-fonts: Copyright (c) 2018 Andrew Dillon. @pdf-lib/upng: Copyright (c) 2017
+ * Photopea. Both MIT license.
  */
 export {};

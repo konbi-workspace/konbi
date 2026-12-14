@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.85.0
+
+- **Sign** a PDF: draw your signature (or take it from a picture), place it on the page, and a signed copy is saved beside the original. Done in the browser with pdf-lib (MIT); Drive keeps your signature for next time. Needs konbi draw 0.7.0 (SPEC F46).
+
 ## 0.84.1
 
 - The side menu's first level is words only; the levels under it keep their icons.

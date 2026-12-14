@@ -11,7 +11,9 @@ import { Alert, Loading, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@pl
 import { DOWNLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { askToLeave, holdUnsaved } from '../lib/leave.js';
-import { baseName } from '../lib/paths.js';
+import { baseName, parentPath } from '../lib/paths.js';
+import { planUpload } from '../lib/save.js';
+import { signError, signPdf, signedName } from '../lib/sign.js';
 import { formatSize } from '../lib/format.js';
 import { CodeEditor, find } from './code-editor.js';
 import { FileInfo } from './file-info.js';
@@ -115,7 +117,23 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
   const close = onBack ?? (() => openRoute(api, pagePath(path)));
 
-  const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl });
+  // Sign (F45): the signed copy goes beside the PDF, which is never written over; then on to it.
+  const sign = async (signature, spot) => {
+    try {
+      const out = await signPdf(bytesRef.current, signature, spot);
+      const dest = await planUpload(client, parentPath(path), signedName(name, t('sign.word')));
+      await client.upload(dest, out);
+      api.toast.success(t('sign.done', { name: baseName(dest) }));
+      onChanged?.();
+      void openRoute(api, (head ? pagePath : viewPath)(dest));
+      return true;
+    } catch (err) {
+      if (err instanceof SftpgoError) { connection.report?.(err); api.toast.error(errorText(t, err)); }
+      else api.toast.error(t(signError(err?.reason)));
+      return false;
+    }
+  };
+  const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl, onSign: sign });
   const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
   const editing = retouching && kind === 'image' && state.status === 'ready';
   const controls = editing ? null : pdf.controls ?? (image.controls && canEditPhoto(name)

@@ -1,11 +1,13 @@
 // The PDF reader in Drive's preview: the pages come from the konbi viewer in a frame
 // (text can be selected and copied, links followed); the controls are Drive's own, in the
-// preview's toolbar, with a search bar under it.
+// preview's toolbar, with a search bar under it. Sign (SPEC F45): the signature is placed
+// on a page in the frame, then stamped and saved as a copy by `onSign`.
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
-import { Alert, Input, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
+import { Alert, Button, Input, Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
 import { DEFAULT_DRAW_URL, editorOrigin } from '../lib/documents.js';
 import { PDF_START, foundText, pdfLink, pdfState, typedPage } from '../lib/pdf-view.js';
+import { validSpot } from '../lib/sign.js';
 
 const TYPING = 250;                                    // ms without a key before searching
 
@@ -19,8 +21,9 @@ function useNarrow() {
 }
 
 /** {controls, bar, body}: the parts the preview puts in its toolbar, under it and below. All
- * empty until `active` (the file is a PDF and its bytes are here). */
-export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
+ * empty until `active` (the file is a PDF and its bytes are here). `onSign(signature, spot)`
+ * saves the signed copy; without it there is no Sign. */
+export function usePdfReader({ api, active, bytesRef, name, drawUrl, onSign = null }) {
   const t = api.i18n.t;
   const frameRef = useRef(null);
   const [state, setState] = useState(PDF_START);
@@ -29,6 +32,9 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
   const [asked, setAsked] = useState(0);                // each request puts the cursor in the search box
   const barRef = useRef(null);
   const narrow = useNarrow();
+  const [placing, setPlacing] = useState(null);         // the signature being placed
+  const [signing, setSigning] = useState(false);
+  const asking = useRef(new Map());                     // id -> resolve, for spots
   const post = (m, transfer) => frameRef.current?.contentWindow?.postMessage({ konbipdf: 1, ...m }, '*', transfer || []);
 
   const openSearch = () => { setSearching(true); setAsked((n) => n + 1); };
@@ -61,6 +67,7 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
         const style = getComputedStyle(document.documentElement);
         post({ type: 'load', id: 1, bytes: buf, background: style.getPropertyValue('--color-muted').trim(), color: style.getPropertyValue('--color-muted-foreground').trim() }, [buf]);
       } else if (m.type === 'link') void follow(m.url);
+      else if (m.type === 'spot') { asking.current.get(m.id)?.(validSpot(m)); asking.current.delete(m.id); }
       else if (m.type === 'key') { if (m.key === 'find') actions.current.openSearch(); else if (actions.current.searching) actions.current.closeSearch(); }
       else setState((s) => pdfState(s, m));
     };
@@ -79,7 +86,33 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
     return () => clearTimeout(timer);
   }, [query, searching]);
 
+  // A new file, or the reader closing: nothing stays placed.
+  useEffect(() => { setPlacing(null); setSigning(false); }, [active, name]);
+
   if (!active) return { controls: null, bar: null, body: null };
+  const style = () => getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim();
+  const startSign = async () => {
+    const signature = await api.ui.openDialog({ title: t('sign.title'), slot: 'plugin-dialog', width: 520, extraProps: { view: 'sign' } });
+    if (!signature?.png) return;
+    if (searching) closeSearch();
+    setPlacing(signature);
+    post({ type: 'place', image: signature.png, ratio: signature.ratio, color: style() });
+  };
+  const stopSign = () => { post({ type: 'unplace' }); setPlacing(null); };
+  const where = () => new Promise((resolve) => {
+    const id = Date.now() + Math.random();
+    asking.current.set(id, resolve);
+    post({ type: 'where', id });
+    setTimeout(() => { if (asking.current.delete(id)) resolve(null); }, 3000);
+  });
+  const finishSign = async () => {
+    setSigning(true);
+    try {
+      const spot = await where();
+      if (!spot) { api.toast.error(t('sign.error.failed')); return; }
+      if (await onSign(placing, spot)) stopSign();
+    } finally { setSigning(false); }
+  };
   const zoom = (to) => post({ type: 'zoom', to });
   const again = (back) => { if (query.trim()) post({ type: 'find', query, again: true, back }); };
   const onSearchKey = (e) => {
@@ -94,18 +127,23 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl }) {
     button('zoom-in', 'view.pdfZoomIn', () => zoom('in')),
     narrow ? null : button('arrow-autofit-width', 'view.pdfFitWidth', () => zoom('page-width'), { active: state.fit === 'page-width' }),
     narrow ? null : button('arrow-autofit-height', 'view.pdfFitPage', () => zoom('page-fit'), { active: state.fit === 'page-fit' }),
-    button('search', 'view.pdfSearch', () => (searching ? closeSearch() : openSearch()), { active: searching })) : null;
-  const bar = searching ? h('div', { ref: barRef, onKeyDown: onSearchKey, 'data-testid': 'pdf-search', style: { flex: 'none' } }, h(Toolbar, null,
+    placing ? null : button('search', 'view.pdfSearch', () => (searching ? closeSearch() : openSearch()), { active: searching }),
+    onSign && !placing ? h(ToolbarButton, { icon: 'signature', label: t('sign.button'), compact: narrow, onClick: () => void startSign() }) : null) : null;
+  const signBar = placing ? h('div', { 'data-testid': 'pdf-sign-bar', style: { flex: 'none' } }, h(Toolbar, null,
+    h('div', { style: { flex: '1 1 auto', minWidth: 0, padding: '0 6px' } }, h(Text, { size: 'sm', tone: 'muted' }, t(narrow ? 'sign.placeShort' : 'sign.placeHint'))),
+    h(Button, { variant: 'ghost', size: 'sm', disabled: signing, onClick: stopSign }, t('common.cancel')),
+    h(Button, { variant: 'primary', size: 'sm', icon: 'signature', busy: signing, disabled: signing, 'data-testid': 'pdf-sign-save', onClick: () => void finishSign() }, t('sign.save')))) : null;
+  const bar = signBar ?? (searching ? h('div', { ref: barRef, onKeyDown: onSearchKey, 'data-testid': 'pdf-search', style: { flex: 'none' } }, h(Toolbar, null,
     h('div', { style: { flex: '0 1 320px', minWidth: 0 } }, h(Input, { type: 'search', value: query, onChange: (e) => setQuery(e.target.value), placeholder: t('view.pdfSearch'), 'aria-label': t('view.pdfSearch') })),
     h('span', { role: 'status', 'data-testid': 'pdf-found', style: { whiteSpace: 'nowrap', padding: '0 6px' } }, h(Text, { size: 'sm', tone: 'muted' }, foundText(t, query, state.found))),
     button('chevron-up', 'view.pdfPrevious', () => again(true), { disabled: !state.found?.total }),
     button('chevron-down', 'view.pdfNext', () => again(false), { disabled: !state.found?.total }),
     h(ToolbarSpacer, null),
-    button('x', 'view.pdfCloseSearch', closeSearch))) : null;
+    button('x', 'view.pdfCloseSearch', closeSearch))) : null);
   const origin = editorOrigin(drawUrl, DEFAULT_DRAW_URL);
   const body = h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } },
     state.failed ? h(Alert, { tone: 'warning' }, t(state.failed)) : null,
-    h('iframe', { ref: frameRef, src: `${origin}/pdf.html?r=2`, title: t('view.pdfTitle', { name }), 'data-testid': 'drive-pdf',
+    h('iframe', { ref: frameRef, src: `${origin}/pdf.html?r=3`, title: t('view.pdfTitle', { name }), 'data-testid': 'drive-pdf',
       style: { flex: 1, width: '100%', border: 0, minHeight: 0 } }));
   return { controls, bar, body };
 }

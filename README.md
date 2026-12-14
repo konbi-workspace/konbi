@@ -69,7 +69,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   that belongs to a project; saving an attachment from a project's email opens on its folder.
 - **Text and code:** edited with syntax colours, line numbers and find & replace
   (CodeMirror 6), saved back to SFTPGo.
-- **PDF:** read in konbi's viewer (selectable text, search, links). No PDF tools since 0.33.0.
+- **PDF:** read in konbi's viewer (selectable text, search, links). **Sign** (0.85.0): draw your signature or take it from a picture, place it on a page, and a signed copy is saved beside the original (pdf-lib, in the browser; needs konbi draw 0.7.0; SPEC F46). **Reduce size** makes a smaller copy (konbi only).
 - **Documents:** New document and Edit on .docx/.odt open EdenText inside the app; Save
   writes back to SFTPGo. Needs an EdenText (`editorUrl`, and its origin in `frameOrigins`).
 - **Spreadsheets:** New spreadsheet, and .xlsx/.xlsm files, open in
