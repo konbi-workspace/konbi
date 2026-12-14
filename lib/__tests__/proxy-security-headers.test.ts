@@ -321,6 +321,20 @@ describe('Permissions-Policy for the operator\'s sidebar apps', () => {
     );
   });
 
+  // konbi: such an app (Penpot) signs in through Authelia inside its frame.
+  it("lets an inline app's frame pass through Authelia on its way in", async () => {
+    process.env.KONBI_AUTHELIA_PUBLIC_URL = 'https://auth.example.com';
+    try {
+      withApps([chat]);
+      expect((await load('/en/mail')).headers.get('content-security-policy'))
+        .toMatch(/frame-src [^;]*https:\/\/chat\.example\.com[^;]* https:\/\/auth\.example\.com/);
+      withApps([]);
+      expect((await load('/en/mail')).headers.get('content-security-policy')).not.toContain('auth.example.com');
+    } finally {
+      delete process.env.KONBI_AUTHELIA_PUBLIC_URL;
+    }
+  });
+
   it('never for an app that opens in a tab', async () => {
     withApps([{ ...chat, openMode: 'tab', allow: ['microphone', 'camera'] }]);
     expect((await load('/en/mail')).headers.get('permissions-policy'))
