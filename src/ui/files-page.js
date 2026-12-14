@@ -56,6 +56,9 @@ import { documentName, drawingName, isEditable, isMarkdown, markdownName, sheetN
 export { PAGE_ID, pagePath };
 const NARROW = '(max-width: 640px)';
 const TIGHT = '(max-width: 1100px)';   // the toolbar has no room for another label
+// Under this width the list has no columns: date and size go under the name, which keeps its room
+// (half a screen, a small window). Tags, size and date take about 360 px.
+export const COLUMNS_MIN = 720;
 
 /** `active` is false while the page is kept loaded and the user is in another app. */
 export function FilesPage({ path = '', active = true, headerPress, menuTick }) {
@@ -233,6 +236,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const kept = useRef(null);
   const paneFile = (file && paneAction(file) && (room >= PANE_LIST.both || hasUnsaved()) ? file : null) || (hasUnsaved() ? kept.current : null);
   kept.current = paneFile;
+  const rowsOnly = !!paneFile || (room > 0 && room < COLUMNS_MIN);   // rows without columns
   const [listWidth, setListWidth] = useListWidth(api, room);
   const [dragging, setDragging] = useState(false);
   const slim = narrow || !!paneFile;                    // the list's bar has little room
@@ -568,9 +572,9 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const phoneUpload = narrow && !file;
   const list = h(Page, { flush: true },
     toolbar,
-    searching ? h(SearchResults, { api, client, query: browser.filter, folder, here: visibleBrowser.entries, narrow, compact: !!paneFile })
+    searching ? h(SearchResults, { api, client, query: browser.filter, folder, here: visibleBrowser.entries, narrow, compact: rowsOnly })
     : place.resolving && !visibleBrowser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
-      api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: !!paneFile, empty, onMove,
+      api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: rowsOnly, empty, onMove,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,

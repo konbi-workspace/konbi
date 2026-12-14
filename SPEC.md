@@ -883,7 +883,10 @@ pane, like email".
   reader's controls on a second bar.
 - Beside the pane the list shows two lines per file (date and size under the name); its bar
   keeps the path, Filter, New, and a menu (upload, the folder's project, share, zip, rename,
-  delete). Clicking the open file keeps it open.
+  delete). Clicking the open file keeps it open. The list does the same, pane or not, where
+  Drive has less than 720 px (half a screen, a small window: 0.87.1, lip: "en vue moitié
+  d'écran vaut mieux cacher les colonnes d'attributs en liste, on voit même plus le nom du
+  fichier"): no Tags, Size and Modified columns, so the name keeps its room.
 - The divider is dragged or moved with the arrow keys; double-click resets. The width is
   remembered (plugin storage).
 - The pane needs 760 px for list and pane; narrower, selecting works as before and

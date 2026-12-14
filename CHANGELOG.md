@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.87.1
+
+- Half a screen or a small window (under 720 px): the list has no Tags, Size and Modified columns, which left no room for the name; date and size go under the name, as beside the pane.
+
 ## 0.87.0
 
 - J and K move through the file list like the arrows, vi style, as in Mail: without the pane they move the focus through the rows (Enter opens), with it they open the next or previous file.

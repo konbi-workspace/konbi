@@ -229,6 +229,15 @@ describe('Drive', () => {
     fireEvent.click(screen.getByRole('button', { name: 'editor.close' }));
     await waitFor(() => expect(at.path).toBe(''));
   });
+  it('drops the columns where the list is narrow: date and size go under the name', async () => {
+    const row = async () => (await screen.findByText('a.txt')).closest('[role="listitem"]').textContent;
+    start('');
+    expect(await row()).not.toContain(' · ');
+    cleanup();
+    width = 650;                                           // half a screen
+    start('');
+    expect(await row()).toContain(' · ');
+  });
   it('has the folder\'s previous and next file in the full view', async () => {
     const { at } = start('~view/a.txt');
     await waitFor(() => expect(screen.getByTestId('view-place')).toBeTruthy());
