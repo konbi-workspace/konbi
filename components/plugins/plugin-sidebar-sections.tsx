@@ -5,24 +5,18 @@ import { ChevronDown, ChevronRight } from '@/components/icons';
 import { get as getActivePlugin, offersForSlot, subscribe } from '@/lib/plugin-sandbox/registry';
 import { sectionTitle, subscribeSectionTitles } from '@/lib/plugin-sandbox/section-titles';
 import { PluginIframeSlot } from './plugin-iframe-slot';
+import { readFolded, writeFolded, useFoldedFromAccount } from '@/lib/folded-menus';
 
 const STORAGE_PREFIX = 'plugin-sidebar-section-collapsed:';
 
+// konbi: kept with the account too (lib/folded-menus); '0' rather than nothing once
+// unfolded, so the unfolding reaches the other devices.
 function readCollapsed(pluginId: string): boolean {
-  try {
-    return localStorage.getItem(STORAGE_PREFIX + pluginId) === '1';
-  } catch {
-    return false;
-  }
+  return readFolded(STORAGE_PREFIX + pluginId) === '1';
 }
 
 function writeCollapsed(pluginId: string, collapsed: boolean): void {
-  try {
-    if (collapsed) localStorage.setItem(STORAGE_PREFIX + pluginId, '1');
-    else localStorage.removeItem(STORAGE_PREFIX + pluginId);
-  } catch {
-    // Storage may be blocked; the section just opens expanded next time.
-  }
+  writeFolded(STORAGE_PREFIX + pluginId, collapsed ? '1' : '0');
 }
 
 function PluginSidebarSection({ pluginId, extraProps }: { pluginId: string; extraProps: Record<string, unknown> }) {
@@ -33,11 +27,10 @@ function PluginSidebarSection({ pluginId, extraProps }: { pluginId: string; extr
   const hasActions = !!getActivePlugin(pluginId)?.slotOffers.some((o) => o.name === 'sidebar-section-actions');
 
   const toggle = () => {
-    setCollapsed((prev) => {
-      writeCollapsed(pluginId, !prev);
-      return !prev;
-    });
+    setCollapsed(!collapsed);
+    writeCollapsed(pluginId, !collapsed);
   };
+  useFoldedFromAccount(STORAGE_PREFIX + pluginId, (v) => setCollapsed(v === '1'));
 
   return (
     <div data-plugin-sidebar-section={pluginId}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback, useRef, type DragEvent } from "react";
+import { readFolded, writeFolded, useFoldedFromAccount } from "@/lib/folded-menus";
 import { useTranslations } from "next-intl";
 import { BookUser, Building2, Users, Plus, Share2, Book, BookPlus, ChevronRight, ChevronDown, UserPlus, UsersRound, Upload, Tag, Pencil, Trash2, Settings, Mail, Star, MoreVertical } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
@@ -78,19 +79,18 @@ function splitAccountBooks(list: AddressBook[]): AddressBookAccountSplit {
 
 const COLLAPSED_KEY = "contacts-sidebar-collapsed";
 
-function loadCollapsed(): Record<string, boolean> {
+// konbi: kept with the account too (lib/folded-menus).
+function parseCollapsed(v: string | null): Record<string, boolean> {
   try {
-    const v = localStorage.getItem(COLLAPSED_KEY);
-    return v ? JSON.parse(v) : {};
+    const parsed: unknown = v ? JSON.parse(v) : {};
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, boolean> : {};
   } catch {
     return {};
   }
 }
 
-function saveCollapsed(state: Record<string, boolean>) {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(state));
-  } catch { /* ignore */ }
+function loadCollapsed(): Record<string, boolean> {
+  return parseCollapsed(readFolded(COLLAPSED_KEY));
 }
 
 /**
@@ -148,12 +148,11 @@ export function ContactsSidebar({
   const newMenu = useContextMenu<null>();
 
   const toggleSection = useCallback((key: string) => {
-    setCollapsed(prev => {
-      const next = { ...prev, [key]: !prev[key] };
-      saveCollapsed(next);
-      return next;
-    });
-  }, []);
+    const next = { ...collapsed, [key]: !collapsed[key] };
+    setCollapsed(next);
+    writeFolded(COLLAPSED_KEY, JSON.stringify(next));
+  }, [collapsed]);
+  useFoldedFromAccount(COLLAPSED_KEY, (v) => setCollapsed(parseCollapsed(v)));
 
   const sortedGroups = useMemo(() => {
     return [...groups].sort((a, b) =>

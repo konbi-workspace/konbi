@@ -48,6 +48,7 @@ import {
   Tags,
 } from "@/components/icons";
 import { cn, buildMailboxTree, MailboxNode } from "@/lib/utils";
+import { readFolded, writeFolded, useFoldedFromAccount, parseFoldedBool, parseFoldedSet } from "@/lib/folded-menus";
 import { FOLDER_CHEVRON_SLOT, FOLDER_ROW_PX_BASE, FolderRowsSkeleton } from "@/components/boot-skeleton/mail-skeleton";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import {
@@ -1284,13 +1285,14 @@ function SharedAccountTags({
   // konbi: folded or not as left, per shared account, in this browser like the other sections.
   const foldKey = `${loginId}|${accountId}`;
   const [expanded, setExpandedNow] = useState(() => !readStoredSet(SHARED_TAGS_FOLDED_KEY).has(foldKey));
-  const setExpanded = (change: (open: boolean) => boolean) => setExpandedNow((open) => {
-    const next = change(open);
+  const setExpanded = (change: (open: boolean) => boolean) => {
+    const next = change(expanded);
+    setExpandedNow(next);
     const folded = readStoredSet(SHARED_TAGS_FOLDED_KEY);
     if (next) folded.delete(foldKey); else folded.add(foldKey);
     writeStoredSet(SHARED_TAGS_FOLDED_KEY, folded);
-    return next;
-  });
+  };
+  useFoldedFromAccount(SHARED_TAGS_FOLDED_KEY, (v) => setExpandedNow(!parseFoldedSet(v).has(foldKey)));
   const tree = useMemo(
     () => (nestedTags ? buildKeywordTree(definitions) : definitions.map((kw) => ({ ...kw, children: [], depth: 0 }))),
     [definitions, nestedTags],
@@ -1339,13 +1341,13 @@ const SHARED_TAGS_FOLDED_KEY = 'sidebarSharedTagsFolded';
 
 function readStoredSet(key: string): Set<string> {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? '[]');
+    const raw = JSON.parse(readFolded(key) ?? '[]');
     return new Set(Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : []);
   } catch { return new Set(); }
 }
 
 function writeStoredSet(key: string, set: Set<string>): void {
-  try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* storage unavailable */ }
+  writeFolded(key, JSON.stringify([...set]));
 }
 
 function DemoBanner({ ruled }: { ruled: boolean }) {
@@ -1753,41 +1755,39 @@ function SidebarImpl({
   const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set());
   const [showAllTags, setShowAllTags] = useState(false);
   // konbi: "Show more" stays open or closed as left.
-  const [moreExpanded, setMoreExpandedNow] = useState(() => {
-    try { return localStorage.getItem('sidebarMoreExpanded') === '1'; } catch { return false; }
-  });
-  const setMoreExpanded = useCallback((change: (prev: boolean) => boolean) => setMoreExpandedNow((prev) => {
-    const next = change(prev);
-    try { localStorage.setItem('sidebarMoreExpanded', next ? '1' : '0'); } catch { /* storage unavailable */ }
-    return next;
-  }), []);
+  const [moreExpanded, setMoreExpandedNow] = useState(() => readFolded('sidebarMoreExpanded') === '1');
+  const setMoreExpanded = (change: (prev: boolean) => boolean) => {
+    const next = change(moreExpanded);
+    setMoreExpandedNow(next);
+    writeFolded('sidebarMoreExpanded', next ? '1' : '0');
+  };
   const [foldersExpanded, setFoldersExpanded] = useState(() => {
     try {
-      const stored = localStorage.getItem('sidebarFoldersExpanded');
+      const stored = readFolded('sidebarFoldersExpanded');
       return stored !== null ? JSON.parse(stored) : true;
     } catch { return true; }
   });
   const [tagsExpanded, setTagsExpanded] = useState(() => {
     try {
-      const stored = localStorage.getItem('sidebarTagsExpanded');
+      const stored = readFolded('sidebarTagsExpanded');
       return stored !== null ? JSON.parse(stored) : true;
     } catch { return true; }
   });
   const [unifiedExpanded, setUnifiedExpanded] = useState(() => {
     try {
-      const stored = localStorage.getItem('sidebarUnifiedExpanded');
+      const stored = readFolded('sidebarUnifiedExpanded');
       return stored !== null ? JSON.parse(stored) : true;
     } catch { return true; }
   });
   const [sharedExpanded, setSharedExpanded] = useState(() => {
     try {
-      const stored = localStorage.getItem('sidebarSharedExpanded');
+      const stored = readFolded('sidebarSharedExpanded');
       return stored !== null ? JSON.parse(stored) : false;
     } catch { return false; }
   });
   const [expandedSharedAccounts, setExpandedSharedAccounts] = useState<Set<string>>(() => {
     try {
-      const stored = localStorage.getItem('sidebarExpandedSharedAccounts');
+      const stored = readFolded('sidebarExpandedSharedAccounts');
       return stored !== null ? new Set(JSON.parse(stored) as string[]) : new Set();
     } catch { return new Set(); }
   });
@@ -1797,7 +1797,7 @@ function SidebarImpl({
   // model lets new accounts default to expanded automatically.
   const [collapsedAccountGroups, setCollapsedAccountGroups] = useState<Set<string>>(() => {
     try {
-      const stored = localStorage.getItem('sidebarCollapsedAccountGroups');
+      const stored = readFolded('sidebarCollapsedAccountGroups');
       if (stored !== null) return new Set(JSON.parse(stored) as string[]);
     } catch { /* fall through */ }
     return new Set();
@@ -1806,7 +1806,7 @@ function SidebarImpl({
   // single-account list, the accountId for each Pro account group.
   const [collapsedCustomFolders, setCollapsedCustomFolders] = useState<Set<string>>(() => {
     try {
-      const stored = localStorage.getItem('sidebarCollapsedCustomFolders');
+      const stored = readFolded('sidebarCollapsedCustomFolders');
       if (stored !== null) return new Set(JSON.parse(stored) as string[]);
     } catch { /* fall through */ }
     return new Set();
@@ -1895,7 +1895,7 @@ function SidebarImpl({
   }, [railOpen, closeRailPeek]);
 
   useEffect(() => {
-    const stored = localStorage.getItem('expandedMailboxes');
+    const stored = readFolded('expandedMailboxes');
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
@@ -1920,22 +1920,14 @@ function SidebarImpl({
   }, [mailboxes]);
 
   const handleToggleExpand = (mailboxId: string) => {
-    setExpandedFolders((prev) => {
-      const next = new Set(prev);
-      if (next.has(mailboxId)) {
-        next.delete(mailboxId);
-      } else {
-        next.add(mailboxId);
-      }
-      try {
-        localStorage.setItem('expandedMailboxes', JSON.stringify(Array.from(next)));
-      } catch { /* storage full or unavailable */ }
-      return next;
-    });
+    const next = new Set(expandedFolders);
+    if (next.has(mailboxId)) next.delete(mailboxId); else next.add(mailboxId);
+    setExpandedFolders(next);
+    writeFolded('expandedMailboxes', JSON.stringify(Array.from(next)));
   };
 
   useEffect(() => {
-    const stored = localStorage.getItem('expandedTags');
+    const stored = readFolded('expandedTags');
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
@@ -1951,18 +1943,10 @@ function SidebarImpl({
   }, [emailKeywords]);
 
   const handleToggleTagExpand = (keywordId: string) => {
-    setExpandedTags((prev) => {
-      const next = new Set(prev);
-      if (next.has(keywordId)) {
-        next.delete(keywordId);
-      } else {
-        next.add(keywordId);
-      }
-      try {
-        localStorage.setItem('expandedTags', JSON.stringify(Array.from(next)));
-      } catch { /* storage full or unavailable */ }
-      return next;
-    });
+    const next = new Set(expandedTags);
+    if (next.has(keywordId)) next.delete(keywordId); else next.add(keywordId);
+    setExpandedTags(next);
+    writeFolded('expandedTags', JSON.stringify(Array.from(next)));
   };
 
   // When the app renders its own virtual "Scheduled" folder (for delayed
@@ -2443,58 +2427,58 @@ function SidebarImpl({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedMailbox, isCollapsed, expandedFolders, mailboxTree]);
 
+  // konbi: each fold is kept with the account (lib/folded-menus), outside the state updaters.
+  const toggledSet = (prev: Set<string>, id: string) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  };
   const toggleUnified = () => {
-    setUnifiedExpanded((prev: boolean) => {
-      const next = !prev;
-      try { localStorage.setItem('sidebarUnifiedExpanded', JSON.stringify(next)); } catch { /* */ }
-      return next;
-    });
+    const next = !unifiedExpanded;
+    setUnifiedExpanded(next);
+    writeFolded('sidebarUnifiedExpanded', JSON.stringify(next));
   };
   const toggleFolders = () => {
-    setFoldersExpanded((prev: boolean) => {
-      const next = !prev;
-      try { localStorage.setItem('sidebarFoldersExpanded', JSON.stringify(next)); } catch { /* */ }
-      return next;
-    });
+    const next = !foldersExpanded;
+    setFoldersExpanded(next);
+    writeFolded('sidebarFoldersExpanded', JSON.stringify(next));
   };
   const toggleTags = () => {
-    setTagsExpanded((prev: boolean) => {
-      const next = !prev;
-      try { localStorage.setItem('sidebarTagsExpanded', JSON.stringify(next)); } catch { /* */ }
-      return next;
-    });
+    const next = !tagsExpanded;
+    setTagsExpanded(next);
+    writeFolded('sidebarTagsExpanded', JSON.stringify(next));
   };
   const toggleShared = () => {
-    setSharedExpanded((prev: boolean) => {
-      const next = !prev;
-      try { localStorage.setItem('sidebarSharedExpanded', JSON.stringify(next)); } catch { /* */ }
-      return next;
-    });
+    const next = !sharedExpanded;
+    setSharedExpanded(next);
+    writeFolded('sidebarSharedExpanded', JSON.stringify(next));
   };
   const toggleSharedAccount = (id: string) => {
-    setExpandedSharedAccounts((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      try { localStorage.setItem('sidebarExpandedSharedAccounts', JSON.stringify(Array.from(next))); } catch { /* */ }
-      return next;
-    });
+    const next = toggledSet(expandedSharedAccounts, id);
+    setExpandedSharedAccounts(next);
+    writeFolded('sidebarExpandedSharedAccounts', JSON.stringify(Array.from(next)));
   };
   const toggleAccountGroup = (id: string) => {
-    setCollapsedAccountGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      try { localStorage.setItem('sidebarCollapsedAccountGroups', JSON.stringify(Array.from(next))); } catch { /* */ }
-      return next;
-    });
+    const next = toggledSet(collapsedAccountGroups, id);
+    setCollapsedAccountGroups(next);
+    writeFolded('sidebarCollapsedAccountGroups', JSON.stringify(Array.from(next)));
   };
   const toggleCustomFolders = (key: string) => {
-    setCollapsedCustomFolders((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      try { localStorage.setItem('sidebarCollapsedCustomFolders', JSON.stringify(Array.from(next))); } catch { /* */ }
-      return next;
-    });
+    const next = toggledSet(collapsedCustomFolders, key);
+    setCollapsedCustomFolders(next);
+    writeFolded('sidebarCollapsedCustomFolders', JSON.stringify(Array.from(next)));
   };
+  // Folded on another device: follow it here.
+  useFoldedFromAccount('sidebarUnifiedExpanded', (v) => setUnifiedExpanded(parseFoldedBool(v, true)));
+  useFoldedFromAccount('sidebarFoldersExpanded', (v) => setFoldersExpanded(parseFoldedBool(v, true)));
+  useFoldedFromAccount('sidebarTagsExpanded', (v) => setTagsExpanded(parseFoldedBool(v, true)));
+  useFoldedFromAccount('sidebarSharedExpanded', (v) => setSharedExpanded(parseFoldedBool(v, false)));
+  useFoldedFromAccount('sidebarExpandedSharedAccounts', (v) => setExpandedSharedAccounts(parseFoldedSet(v)));
+  useFoldedFromAccount('sidebarCollapsedAccountGroups', (v) => setCollapsedAccountGroups(parseFoldedSet(v)));
+  useFoldedFromAccount('sidebarCollapsedCustomFolders', (v) => setCollapsedCustomFolders(parseFoldedSet(v)));
+  useFoldedFromAccount('expandedMailboxes', (v) => setExpandedFolders(parseFoldedSet(v)));
+  useFoldedFromAccount('expandedTags', (v) => setExpandedTags(parseFoldedSet(v)));
+  useFoldedFromAccount('sidebarMoreExpanded', (v) => setMoreExpandedNow(v === '1'));
 
   // The tab now travels in the URL (#733) rather than through sessionStorage,
   // so a gear click is a link the user can also bookmark or share. It still

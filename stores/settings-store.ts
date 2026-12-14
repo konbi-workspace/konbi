@@ -829,6 +829,9 @@ interface SettingsState extends AccessibilitySettings {
   // The folded sections of the "Unread first" inbox; per device.
   mvUnreadSectionCollapsed: boolean;
   mvEverythingElseCollapsed: boolean;
+  // konbi: the side menus' folded sections (Mail, Calendar, Contacts, plugin sections),
+  // by the key each kept in localStorage, its value as stored there (lib/folded-menus).
+  foldedMenus: Record<string, string>;
   // Message-list ordering (#718): prioritised sort levels mapped onto the JMAP
   // Email/query sort; empty = chronological. Scope: Inbox only or every folder.
   messageListOrder: SortLevel[];
@@ -1256,6 +1259,7 @@ const DEFAULT_SETTINGS = {
   mvUnreadSectionSize: UNREAD_SECTION_SIZE,
   mvUnreadSectionCollapsed: false,
   mvEverythingElseCollapsed: false,
+  foldedMenus: {} as Record<string, string>,
   // Settings > Accessibility (lib/accessibility-settings.ts)
   ...ACCESSIBILITY_DEFAULTS,
   messageListOrder: [] as SortLevel[],
@@ -1992,6 +1996,7 @@ export const useSettingsStore = create<SettingsState>()(
           showTasksOnCalendar: state.showTasksOnCalendar,
           showTasksApp: state.showTasksApp,
           homeLayout: state.homeLayout,
+          foldedMenus: state.foldedMenus,
           showBirthdayCalendar: state.showBirthdayCalendar,
           hideUnsubscribedCalendars: state.hideUnsubscribedCalendars,
           birthdayCalendarColor: state.birthdayCalendarColor,
@@ -2319,6 +2324,11 @@ export const useSettingsStore = create<SettingsState>()(
                 return;
               }
               if (key === 'messageListOrderScope' && settings[key] !== 'inbox' && settings[key] !== 'all') {
+                return;
+              }
+              if (key === 'foldedMenus') {
+                const raw = settings[key];
+                put(key, { foldedMenus: isPlainRecord(raw) ? Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string')) as Record<string, string> : {} });
                 return;
               }
               if (key === 'mvUnreadSectionSize' && !isUnreadSectionSize(settings[key])) {

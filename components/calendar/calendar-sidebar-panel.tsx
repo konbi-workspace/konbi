@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { readFolded, writeFolded, useFoldedFromAccount, parseFoldedSet } from "@/lib/folded-menus";
 import { useLongPress } from "@/hooks/use-long-press";
 import { IconButton } from "@/components/ui/icon-button";
 import { useTranslations } from "next-intl";
@@ -150,20 +151,15 @@ export function CalendarSidebarPanel({
 
   // Persisted across mounts so toggle state survives tab switches in the
   // Pro shell (same key family as the mail sidebar's account collapse).
-  const [collapsedAccountGroups, setCollapsedAccountGroups] = useState<Set<string>>(() => {
-    try {
-      const raw = localStorage.getItem('calendar-sidebar-collapsed-accounts');
-      return raw ? new Set(JSON.parse(raw)) : new Set();
-    } catch { return new Set(); }
-  });
+  // konbi: kept with the account too (lib/folded-menus).
+  const [collapsedAccountGroups, setCollapsedAccountGroups] = useState<Set<string>>(() => parseFoldedSet(readFolded('calendar-sidebar-collapsed-accounts')));
   const toggleAccountGroup = (key: string) => {
-    setCollapsedAccountGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      try { localStorage.setItem('calendar-sidebar-collapsed-accounts', JSON.stringify(Array.from(next))); } catch { /* */ }
-      return next;
-    });
+    const next = new Set(collapsedAccountGroups);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    setCollapsedAccountGroups(next);
+    writeFolded('calendar-sidebar-collapsed-accounts', JSON.stringify(Array.from(next)));
   };
+  useFoldedFromAccount('calendar-sidebar-collapsed-accounts', (v) => setCollapsedAccountGroups(parseFoldedSet(v)));
 
   const localAccounts = useAccountStore((s) => s.accounts);
   const activeLocalAccountId = useAccountStore((s) => s.activeAccountId);
