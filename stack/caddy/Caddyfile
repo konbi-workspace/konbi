@@ -247,6 +247,16 @@ bullets.{$BASE_DOMAIN} {
 	}
 }
 
+# Penpot (README, "Penpot"): only where PENPOT_URL names it. Penpot keeps its own session; its only
+# way in is konbi's account (OIDC, Authelia). Shown inside the webmail, from its Home page.
+{$PENPOT_SITE} {
+	encode zstd gzip
+	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
+	reverse_proxy penpot-frontend:8080 {
+		header_down -X-Frame-Options
+	}
+}
+
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {

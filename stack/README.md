@@ -785,6 +785,26 @@ opens as SilverBullet, whose pages are that folder's Markdown files (Drive SPEC 
   each night; its search indexes are not, they are rebuilt.
 - **Test:** `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" bullets-service python3 /tests/test_bullets.py`.
 
+## Penpot
+
+Penpot 2.20 (MPL-2.0): designs, prototypes and design systems, in the browser (wiki decision 272).
+On the webmail's **Home** page only (not in its menu), shown inside it.
+
+- **Turn it on:** a DNS record `penpot.<domain>`, then in `.env` `COMPOSE_PROFILES=penpot` and
+  `PENPOT_URL=https://penpot.<domain>`; `./scripts/up.sh`. Off by default: it needs about 1.5 GB
+  of memory (six containers: front, back, exporter, MCP, PostgreSQL, Valkey).
+- **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page); the first
+  sign-in makes the Penpot account. Penpot's own passwords and registration are off.
+- **Teams:** each person starts with their own drafts; to work together, one makes a team in
+  Penpot and invites the others by their address (no mail is sent: a person already signed in once
+  is added at once).
+- **AI:** Penpot's MCP server is on: each person can make a key in Penpot (**Your account >
+  Integrations**) for an assistant that reads and edits their files.
+- **Backup:** its database (`pg_dumpall`, like Immich's) and `penpot-assets` (images, fonts),
+  each night.
+- **Network:** the front fetches Google fonts and Penpot's libraries through itself; telemetry is
+  off.
+
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Files Authelia reads from ./secrets: the OIDC signing key and the hashed SFTPGo and Immich client secrets.
+# Files Authelia reads from ./secrets: the OIDC signing key and the hashed SFTPGo, Immich and Penpot client secrets.
 set -eu
 cd "$(dirname "$0")/.."
 . ./.env
@@ -9,5 +9,7 @@ docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate pbkdf2 -
   | sed -n 's/^Digest: //p' > secrets/sftpgo-oidc-secret.hash
 docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate pbkdf2 --variant sha512 --password "$IMMICH_OIDC_CLIENT_SECRET" \
   | sed -n 's/^Digest: //p' > secrets/immich-oidc-secret.hash
+docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate pbkdf2 --variant sha512 --password "$PENPOT_OIDC_CLIENT_SECRET" \
+  | sed -n 's/^Digest: //p' > secrets/penpot-oidc-secret.hash
 chmod 644 secrets/*   # read by the authelia container user
 echo "authelia secrets ok"

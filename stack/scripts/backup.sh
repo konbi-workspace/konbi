@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state lists-data bullets-data"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data rustdesk-data booking-service-state lists-data bullets-data penpot-assets"
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -44,6 +44,13 @@ if docker inspect "${PROJECT}-news-db-1" >/dev/null 2>&1; then
   mv "$RAM/db/news.sql.tmp" "$RAM/db/news.sql"
 fi
 
+# PostgreSQL (Penpot: projects, files and comments; images are in penpot-assets). To memory.
+if docker inspect "${PROJECT}-penpot-db-1" >/dev/null 2>&1; then
+  docker exec "${PROJECT}-penpot-db-1" pg_dumpall --clean --if-exists --username=penpot > "$RAM/db/penpot.sql.tmp" \
+    || fail "pg_dumpall of penpot (or memory full)"
+  mv "$RAM/db/penpot.sql.tmp" "$RAM/db/penpot.sql"
+fi
+
 # Chat (TALK): messages, files, accounts and message keys, by Chatto's own backup, encrypted with
 # CHAT_BACKUP_PASSPHRASE (.env, also in ram/stack: keep a copy of it elsewhere). To memory.
 if docker inspect "${PROJECT}-chatto-1" >/dev/null 2>&1; then
@@ -61,7 +68,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state|lists-data|bullets-data) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|rustdesk-data|booking-service-state|lists-data|bullets-data|penpot-assets) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News, TALK or RustDesk has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=

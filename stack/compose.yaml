@@ -13,6 +13,17 @@ x-hosts: &caddy-aliases
     - dav.${BASE_DOMAIN}
     - photos.${BASE_DOMAIN}
 
+x-penpot: &penpot-env
+  PENPOT_PUBLIC_URI: ${PENPOT_URL:-http://penpot.invalid}
+  # Sign-in with konbi's account only; a first sign-in makes the Penpot account. MCP: each person
+  # can give an AI assistant a key of their own (Penpot's MCP page).
+  PENPOT_FLAGS: >-
+    enable-login-with-oidc enable-oidc-registration disable-login-with-password disable-registration
+    disable-email-verification disable-onboarding disable-dashboard-templates-section enable-mcp
+  PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:-}
+  PENPOT_TELEMETRY_ENABLED: "false"
+  PENPOT_REDIS_URI: redis://penpot-valkey/0
+
 # Each container's log is kept small (3 files of 10 MB): without it a log grows until the disk is full.
 x-logs: &logs
   driver: json-file
@@ -30,6 +41,7 @@ services:
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
+      PENPOT_SITE: ${PENPOT_URL:-http://penpot.invalid}     # .env.example: Penpot, the design tool
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -41,6 +53,7 @@ services:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
       vault: {}                   # to Vaultwarden, for the Bitwarden apps
       bullets: {}                 # to SilverBullet and the service that makes its spaces
+      penpot: {}                  # to Penpot's front (only where COMPOSE_PROFILES says penpot)
 
   lldap:
     logging: *logs
@@ -909,6 +922,107 @@ services:
     depends_on: [meet-prosody]
     mem_limit: 1g
 
+  # Penpot (README, "Penpot"): designs and prototypes, on a name of its own, signed in with Authelia
+  # (OIDC). Off until .env says COMPOSE_PROFILES=penpot and PENPOT_URL. On the webmail's Home page
+  # only (not in its menu). Its parts talk on a network of their own; the back also sits on the
+  # default network, to reach Authelia through Caddy.
+  penpot-frontend:
+    logging: *logs
+    image: penpotapp/frontend:2.20.0
+    profiles: [penpot]
+    restart: unless-stopped
+    environment:
+      <<: *penpot-env
+      PENPOT_MCP_URI: http://penpot-mcp:4401
+      PENPOT_MCP_URI_WS: http://penpot-mcp:4402
+    volumes:
+      - penpot-assets:/opt/data/assets
+    depends_on: [penpot-backend, penpot-exporter, penpot-mcp]
+    networks: [penpot]
+    mem_limit: 256m
+
+  penpot-backend:
+    logging: *logs
+    image: penpotapp/backend:2.20.0
+    profiles: [penpot]
+    restart: unless-stopped
+    environment:
+      <<: *penpot-env
+      PENPOT_DATABASE_URI: postgresql://penpot-db/penpot
+      PENPOT_DATABASE_USERNAME: penpot
+      PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD:-}
+      PENPOT_OBJECTS_STORAGE_BACKEND: fs
+      PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets
+      PENPOT_OIDC_NAME: ${BRAND_NAME:-konbi}
+      PENPOT_OIDC_CLIENT_ID: penpot
+      PENPOT_OIDC_CLIENT_SECRET: ${PENPOT_OIDC_CLIENT_SECRET:-}
+      PENPOT_OIDC_BASE_URI: https://auth.${BASE_DOMAIN}
+      PENPOT_OIDC_SCOPES: openid profile email
+      PENPOT_SSRF_ALLOWED_HOSTS: auth.${BASE_DOMAIN}   # Authelia answers on Caddy's address, a private one
+    volumes:
+      - penpot-assets:/opt/data/assets
+    depends_on:
+      penpot-db: {condition: service_healthy}
+      penpot-valkey: {condition: service_healthy}
+    networks: [penpot, default]
+    mem_limit: 1536m
+
+  penpot-exporter:
+    logging: *logs
+    image: penpotapp/exporter:2.20.0
+    profiles: [penpot]
+    restart: unless-stopped
+    environment:
+      <<: *penpot-env
+      PENPOT_INTERNAL_URI: http://penpot-frontend:8080
+    depends_on:
+      penpot-valkey: {condition: service_healthy}
+    networks: [penpot]
+    mem_limit: 1g
+
+  penpot-mcp:
+    logging: *logs
+    image: penpotapp/mcp:2.20.0
+    profiles: [penpot]
+    restart: unless-stopped
+    networks: [penpot]
+    mem_limit: 256m
+
+  penpot-db:
+    logging: *logs
+    image: postgres:15.15-alpine
+    profiles: [penpot]
+    restart: unless-stopped
+    stop_signal: SIGINT
+    environment:
+      POSTGRES_INITDB_ARGS: --data-checksums
+      POSTGRES_DB: penpot
+      POSTGRES_USER: penpot
+      POSTGRES_PASSWORD: ${PENPOT_DB_PASSWORD:-}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U penpot"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    volumes:
+      - penpot-db:/var/lib/postgresql/data
+    networks: [penpot]
+    mem_limit: 384m
+
+  penpot-valkey:
+    logging: *logs
+    image: valkey/valkey:8.1.13-alpine
+    profiles: [penpot]
+    restart: unless-stopped
+    command: ["valkey-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu", "--save", ""]
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep PONG"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+    networks: [penpot]
+    mem_limit: 192m
+
 networks:
   news:                            # news-service, news-miniflux and news-rss-bridge
   news-db:
@@ -919,6 +1033,7 @@ networks:
     internal: true
   bullets:
     internal: true                 # caddy, bullets and bullets-service only
+  penpot:                          # Penpot's parts and Caddy; out, for its fonts and libraries
   shrink:
     internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
   sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
@@ -938,6 +1053,8 @@ volumes:
   lldap-data:
   stalwart-data:
   lists-data:
+  penpot-assets:
+  penpot-db:
   bullets-data:
   vaultwarden-data:
   vault-service-state:
