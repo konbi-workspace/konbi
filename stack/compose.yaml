@@ -537,7 +537,7 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
-    image: konbi-news-service:1.4.7
+    image: konbi-news-service:1.4.8
     restart: unless-stopped
     environment:
       MALLOC_ARENA_MAX: "2"        # its threads each kept a glibc arena: about 200 MB never given back

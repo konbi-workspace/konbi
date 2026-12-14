@@ -912,12 +912,20 @@ def mixed(offers, most):
 
 
 def framing(block):
-    """Whether a block may be a site's own line: pictures, code and headings stay."""
-    return block["type"] in ("p", "li", "quote", "caption")
+    """Whether a block may be a site's own line: code and headings stay. A picture is one too: the
+    same one in other articles of the site is an advert or a banner (Numerama's Carrefour logo)."""
+    return block["type"] in ("p", "li", "quote", "caption", "img")
+
+
+def picture_path(src):
+    """A picture's address without its query and its size suffix (-1024x666), the same for every copy."""
+    path = urllib.parse.urlsplit(str(src or "")).path.lower()
+    return re.sub(r"-\d+x\d+(?=\.\w+$)", "", path)
 
 
 def line_key(block):
-    return hashlib.sha1(" ".join(article.words(block).split()).lower().encode()).hexdigest()[:12]
+    text = "img " + picture_path(block.get("src")) if block["type"] == "img" else " ".join(article.words(block).split()).lower()
+    return hashlib.sha1(text.encode()).hexdigest()[:12]
 
 
 def excerpts(whole):
