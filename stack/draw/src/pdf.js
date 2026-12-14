@@ -8,10 +8,17 @@
 //                    found {current, total, state}      state: 'pending' | 'found' | 'none'
 //                    link {url}                         a web or mail link was clicked
 //                    key {key: 'find' | 'escape'}       keys Drive acts on
+//                    spot {id, ok, page, x, y, width, height, rotate}   where the signature is, in
+//                                                       PDF points (x, y: its lower left corner
+//                                                       as seen; rotate: the page's turn, degrees)
 //   Drive -> viewer: load {id, bytes: ArrayBuffer, background?, color?}
 //                    page {page}
 //                    zoom {to: 'in' | 'out' | 'page-width' | 'page-fit'}
 //                    find {query, again?, back?}, findclose
+//                    place {image: data URL of a PNG, ratio: width / height, color?}   Sign: the
+//                          picture shows on the page in front, to be moved (drag, or a tap
+//                          on a page) and sized (its corner) by hand
+//                    where {id}  ask for the spot;  unplace  takes the picture away
 // The file never leaves the browser; pages are drawn as they scroll into view.
 import * as pdfjs from 'pdfjs-dist';                    // first: the viewer takes it from globalThis
 import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
@@ -89,6 +96,7 @@ for (const type of ['click', 'auxclick']) {
     const href = e.target.closest?.('a[href]')?.getAttribute('href');
     if (href === undefined || href === null || href.startsWith('#')) return;
     e.preventDefault();
+    if (mark) return;                                    // placing a signature: a tap moves it
     if (type === 'click' && /^(https?|mailto):/i.test(href)) send({ type: 'link', url: href });
   }, true);
 }
@@ -112,6 +120,119 @@ container.addEventListener('wheel', (e) => {
   fit = null;
   viewer.updateScale({ scaleFactor: Math.min(1.25, Math.max(0.8, Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1) / 300))), origin: [e.clientX, e.clientY] });
 }, { passive: false });
+
+// Signing: one picture over the pages, kept as fractions of its page so that zooming and
+// resizing the window keep it in place. It lives in the scrolling box, not in the page,
+// whose children pdf.js clears when it draws again.
+let mark = null;                                         // {el, page, fx, fy, fw, ratio}
+const MIN_FW = 0.06;
+const pageDiv = (n) => viewer.getPageView(n - 1)?.div;
+function markSize(d) {                                   // in pixels, on page div d
+  const w = mark.fw * d.clientWidth;
+  return { w, h: w / mark.ratio };
+}
+function layoutMark() {
+  const d = mark && pageDiv(mark.page);
+  if (!d) return;
+  const { w, h } = markSize(d);
+  Object.assign(mark.el.style, { left: `${d.offsetLeft + mark.fx * d.clientWidth}px`, top: `${d.offsetTop + mark.fy * d.clientHeight}px`, width: `${w}px`, height: `${h}px` });
+}
+// The page under a point of the scrolling box's content, or the nearest.
+function pageAt(x, y) {
+  let best = 1, far = Infinity;
+  for (let n = 1; n <= viewer.pagesCount; n += 1) {
+    const d = pageDiv(n);
+    if (!d) continue;
+    const dy = y < d.offsetTop ? d.offsetTop - y : y > d.offsetTop + d.clientHeight ? y - d.offsetTop - d.clientHeight : 0;
+    const dx = x < d.offsetLeft ? d.offsetLeft - x : x > d.offsetLeft + d.clientWidth ? x - d.offsetLeft - d.clientWidth : 0;
+    if (dx + dy < far) { far = dx + dy; best = n; }
+    if (!far) break;
+  }
+  return best;
+}
+// Put the picture's top left at (x, y) of the content, on the page under its middle, inside it.
+function moveMark(x, y) {
+  const { w, h } = markSize(pageDiv(mark.page));
+  const n = pageAt(x + w / 2, y + h / 2);
+  const d = pageDiv(n);
+  mark.page = n;
+  mark.fw = Math.min(w / d.clientWidth, 1);           // the same size on a page of another width
+  const s = markSize(d);
+  mark.fx = Math.min(Math.max((x - d.offsetLeft) / d.clientWidth, 0), Math.max(0, 1 - s.w / d.clientWidth));
+  mark.fy = Math.min(Math.max((y - d.offsetTop) / d.clientHeight, 0), Math.max(0, 1 - s.h / d.clientHeight));
+  layoutMark();
+}
+const contentPoint = (e) => {
+  const r = container.getBoundingClientRect();
+  return { x: e.clientX - r.left + container.scrollLeft, y: e.clientY - r.top + container.scrollTop };
+};
+function place(m) {
+  unplace();
+  const ratio = Number(m.ratio);
+  if (!(ratio > 0) || !/^data:image\/png;base64,/.test(String(m.image))) return;
+  const el = document.createElement('div');
+  el.className = 'konbi-sign';
+  el.style.setProperty('--sign-color', /^[#\w(),.\s%-]{1,64}$/.test(String(m.color || '')) ? String(m.color) : '#2563eb');
+  const img = document.createElement('img');
+  img.src = String(m.image); img.alt = ''; img.draggable = false;
+  const grip = document.createElement('span');
+  grip.className = 'konbi-sign-grip';
+  el.append(img, grip);
+  container.append(el);
+  const page = viewer.currentPageNumber || 1;
+  const d = pageDiv(page);
+  // Bottom right, as signatures go; never taller than a quarter of the page.
+  const fw = Math.max(MIN_FW, Math.min(0.32, (0.25 * d.clientHeight * ratio) / d.clientWidth));
+  mark = { el, page, fx: 0.68 - fw / 2, fy: 0.72, fw, ratio };
+  const { w, h } = markSize(d);
+  mark.fx = Math.min(mark.fx, 1 - w / d.clientWidth);
+  mark.fy = Math.min(mark.fy, 1 - h / d.clientHeight);
+  layoutMark();
+  // Drag the picture; drag its corner to size it.
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    el.setPointerCapture(e.pointerId);
+    const start = contentPoint(e);
+    const box = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth };
+    const sizing = e.target === grip;
+    const onMove = (ev) => {
+      const p = contentPoint(ev);
+      if (sizing) {
+        const dd = pageDiv(mark.page);
+        const room = Math.min(dd.offsetLeft + dd.clientWidth - box.x, (dd.offsetTop + dd.clientHeight - box.y) * mark.ratio);
+        mark.fw = Math.min(Math.max(box.w + p.x - start.x, MIN_FW * dd.clientWidth), room) / dd.clientWidth;
+        layoutMark();
+      } else moveMark(box.x + p.x - start.x, box.y + p.y - start.y);
+    };
+    const onUp = () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); el.removeEventListener('pointercancel', onUp); };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+  });
+}
+function unplace() { mark?.el.remove(); mark = null; }
+// A tap on a page brings the picture there (a drag still scrolls or selects).
+let tapFrom = null;
+container.addEventListener('pointerdown', (e) => { tapFrom = mark && !mark.el.contains(e.target) ? { x: e.clientX, y: e.clientY } : null; });
+container.addEventListener('pointerup', (e) => {
+  if (!mark || !tapFrom || mark.el.contains(e.target) || Math.hypot(e.clientX - tapFrom.x, e.clientY - tapFrom.y) > 8) return;
+  const p = contentPoint(e);
+  const { w, h } = markSize(pageDiv(mark.page));
+  moveMark(p.x - w / 2, p.y - h / 2);
+});
+for (const name of ['scalechanging', 'pagesinit', 'pagerendered']) eventBus.on(name, () => requestAnimationFrame(layoutMark));
+// Where it is, in the page's own units: its lower left corner as seen, and its size.
+function spot(id) {
+  const view = mark && viewer.getPageView(mark.page - 1);
+  if (!view) { send({ type: 'spot', id, ok: false }); return; }
+  const v = view.viewport;
+  const left = mark.fx * v.width, top = mark.fy * v.height;
+  const w = mark.fw * v.width, h = w / mark.ratio;
+  const [x0, y0] = v.convertToPdfPoint(left, top + h);
+  const [x1, y1] = v.convertToPdfPoint(left + w, top + h);
+  const [x2, y2] = v.convertToPdfPoint(left, top);
+  send({ type: 'spot', id, ok: true, page: mark.page, x: x0, y: y0, width: Math.hypot(x1 - x0, y1 - y0), height: Math.hypot(x2 - x0, y2 - y0), rotate: ((v.rotation % 360) + 360) % 360 });
+}
 
 async function load(m) {
   document.body.style.background = String(m.background || '');
@@ -141,6 +262,9 @@ window.addEventListener('message', (e) => {
   else if (m.type === 'zoom') zoom(m.to);
   else if (m.type === 'find') find(m);
   else if (m.type === 'findclose') eventBus.dispatch('findbarclose', { source: window });
+  else if (m.type === 'place') place(m);
+  else if (m.type === 'where') spot(m.id);
+  else if (m.type === 'unplace') unplace();
 });
 
 await setupWorker();
