@@ -593,6 +593,7 @@ services:
   lists-service:
     logging: *logs
     image: konbi-lists-service:1.2.0
+    profiles: [lists]           # set aside (wiki decision 286): on only where COMPOSE_PROFILES says lists
     restart: unless-stopped
     environment:
       LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}

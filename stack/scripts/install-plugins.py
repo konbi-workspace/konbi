@@ -118,9 +118,9 @@ for z in zips:
         call("PUT", f"/api/admin/plugins/{pid}/config", {"key": key, "value": value})
     print(f"plugin {pid} {version}: installed, enabled for everyone")
 
-# Plugins set aside for now (wiki decision 285): their code stays in their repositories and their
+# Plugins set aside for now (wiki decisions 285, 286): their code stays in their repositories and their
 # data in plugin storage, but they are turned off where an earlier release had installed them.
-RETIRED = {"manager"}
+RETIRED = {"manager", "lists"}
 listed = call("GET", "/api/admin/plugins")
 listed = listed.get("plugins", listed) if isinstance(listed, dict) else listed
 for plugin in listed or []:

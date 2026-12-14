@@ -736,6 +736,10 @@ open, and the menu returns to the same place.
 
 ## Lists
 
+**Set aside for now** (wiki decision 286): `send.sh` no longer ships `bulwark-lists`,
+`install-plugins.py` turns it off, and `lists-service` runs only where `COMPOSE_PROFILES` says
+`lists` (with the plugin's zip installed by hand). The volume `lists-data` stays.
+
 A team's daily checklists and reports, in the webmail (`bulwark-lists`): today, filling in on a
 phone (boxes, temperatures against their limits, a note, a photo), follow-up over seven days with a
 spreadsheet of 30, and new lists from ready-made ones (in French),
