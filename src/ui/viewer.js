@@ -97,8 +97,9 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
       if (editing) return;                             // the editor has the keys
       if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft' && index > 0) onIndex(index - 1);
-      else if (e.key === 'ArrowRight' && index < list.length - 1) onIndex(index + 1);
+      // J and K go to the next and previous photo, vi style, as in Mail.
+      else if ((e.key === 'ArrowLeft' || e.key === 'k') && index > 0) onIndex(index - 1);
+      else if ((e.key === 'ArrowRight' || e.key === 'j') && index < list.length - 1) onIndex(index + 1);
       else if (e.key === 'f' || e.key === 'F') void toggleFav();
       else if (e.key === 'i' || e.key === 'I') setPanel((p) => !p);
       else if (e.key === 'Delete' && !trash) void del();

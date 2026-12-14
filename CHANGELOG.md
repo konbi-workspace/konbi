@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0
+
+- In the photo viewer, J goes to the next photo and K to the previous one, vi style, as in Mail.
+
 ## 1.20.2
 
 - The side menu's entries have their icons back; only the section headings are words only.
