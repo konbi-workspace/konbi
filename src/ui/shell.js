@@ -36,7 +36,7 @@ function NavRow({ icon, color, label, count, active, onClick, testid }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })),
+  icon ? h('span', { style: { display: 'flex', width: 16, color: active ? 'var(--color-primary)' : color } }, h(Icon, { name: icon, size: 'md' })) : null,
   h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, label),
   count ? h('span', { style: { fontSize: 12, color: 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' } }, count) : null);
 }
@@ -68,12 +68,12 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
     narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: onClose }) : null,
     h('span', { style: { flex: 1 } }, t('page.title'))),
   h('div', { style: { flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '6px 0' } },
-    h(NavRow, { icon: 'inbox', color: tint('--color-chart-1'), label: t('tags.all'), count: total, active: news && tag === null, testid: 'nav-all', onClick: () => onPick(null) }),
+    h(NavRow, { label: t('tags.all'), count: total, active: news && tag === null, testid: 'nav-all', onClick: () => onPick(null) }),
     h('div', { style: { display: 'flex', alignItems: 'center', gap: 4, padding: '12px 8px 4px 14px', fontSize: 12, color: 'var(--color-muted-foreground)' } },
       h('button', { type: 'button', 'data-testid': 'fold-tags', 'aria-expanded': !folded, onClick: fold,
         style: { ...plain, flex: 1, display: 'flex', alignItems: 'center', gap: 4, color: 'inherit', fontSize: 12 } },
         h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }),
-        h('span', { style: { display: 'flex', color: tint('--color-chart-5') } }, h(Icon, { name: 'tags', size: 'md' })), t('tags.title')),
+        t('tags.title')),   // the menu's first level: words only
       h(ToolbarButton, { icon: 'plus', label: t('tags.add'), compact: true, onClick: () => { setFolded(false); foldedTags = false; setNaming(''); } })),
     naming === null || folded ? null : h('form', { onSubmit: submit, style: { padding: '0 12px 6px 14px' } },
       h(Input, {
@@ -86,7 +86,7 @@ function Sidebar({ api, language, onLanguage, narrow, view, tag, tags, total, on
       active: news && tag === x.name, testid: 'nav-tag', onClick: () => onPick(x.name),
     }))),
   h('div', { style: { flex: 'none', borderTop: line, padding: '6px 0' } },
-    h(NavRow, { icon: 'rss', color: 'var(--color-muted-foreground)', label: t('view.sources'), active: view === 'sources', testid: 'nav-sources', onClick: onSources }),
+    h(NavRow, { label: t('view.sources'), active: view === 'sources', testid: 'nav-sources', onClick: onSources }),
     language ? h('div', { 'data-testid': 'language', style: { ...muted, padding: '6px 12px 6px 14px' } },
       h('span', { style: { display: 'block', marginBottom: 4 } }, t('language.title')),
       h(LanguageSelect, { api, value: language, onChange: onLanguage })) : null));

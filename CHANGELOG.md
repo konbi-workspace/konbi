@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.1
+
+- The side menu's first level is words only; the levels under it keep their icons.
+
 ## 2.15.0
 
 - On a phone, one header: the webmail’s takes the view’s title, buttons and menus (needs konbi88).
