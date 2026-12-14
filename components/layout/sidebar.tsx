@@ -1281,7 +1281,16 @@ function SharedAccountTags({
   const scope = useMemo(() => ({ loginId, accountId }), [loginId, accountId]);
   const { definitions, shared } = useAccountTags(scope);
   const nestedTags = useSettingsStore((s) => s.nestedTags);
-  const [expanded, setExpanded] = useState(true);
+  // konbi: folded or not as left, per shared account, in this browser like the other sections.
+  const foldKey = `${loginId}|${accountId}`;
+  const [expanded, setExpandedNow] = useState(() => !readStoredSet(SHARED_TAGS_FOLDED_KEY).has(foldKey));
+  const setExpanded = (change: (open: boolean) => boolean) => setExpandedNow((open) => {
+    const next = change(open);
+    const folded = readStoredSet(SHARED_TAGS_FOLDED_KEY);
+    if (next) folded.delete(foldKey); else folded.add(foldKey);
+    writeStoredSet(SHARED_TAGS_FOLDED_KEY, folded);
+    return next;
+  });
   const tree = useMemo(
     () => (nestedTags ? buildKeywordTree(definitions) : definitions.map((kw) => ({ ...kw, children: [], depth: 0 }))),
     [definitions, nestedTags],
@@ -1323,6 +1332,20 @@ function SharedAccountTags({
       </div>
     </TagScopeContext.Provider>
   );
+}
+
+// konbi: shared accounts whose tags section was folded, as `${loginId}|${accountId}`.
+const SHARED_TAGS_FOLDED_KEY = 'sidebarSharedTagsFolded';
+
+function readStoredSet(key: string): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : []);
+  } catch { return new Set(); }
+}
+
+function writeStoredSet(key: string, set: Set<string>): void {
+  try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* storage unavailable */ }
 }
 
 function DemoBanner({ ruled }: { ruled: boolean }) {
@@ -1729,7 +1752,15 @@ function SidebarImpl({
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set());
   const [showAllTags, setShowAllTags] = useState(false);
-  const [moreExpanded, setMoreExpanded] = useState(false);
+  // konbi: "Show more" stays open or closed as left.
+  const [moreExpanded, setMoreExpandedNow] = useState(() => {
+    try { return localStorage.getItem('sidebarMoreExpanded') === '1'; } catch { return false; }
+  });
+  const setMoreExpanded = useCallback((change: (prev: boolean) => boolean) => setMoreExpandedNow((prev) => {
+    const next = change(prev);
+    try { localStorage.setItem('sidebarMoreExpanded', next ? '1' : '0'); } catch { /* storage unavailable */ }
+    return next;
+  }), []);
   const [foldersExpanded, setFoldersExpanded] = useState(() => {
     try {
       const stored = localStorage.getItem('sidebarFoldersExpanded');
