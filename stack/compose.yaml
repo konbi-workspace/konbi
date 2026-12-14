@@ -113,6 +113,7 @@ services:
       KONBI_SIGN_IN_MASTER_USER: webmail@${MAIL_DOMAIN}
       KONBI_SIGN_IN_MASTER_PASSWORD: ${WEBMAIL_SIGN_IN_PASSWORD:?run scripts/gen-secrets.sh}
       SESSION_SECRET: ${BULWARK_SESSION_SECRET}
+      SETTINGS_SYNC_ENABLED: "true"   # Settings follow the account between browsers and devices (menus folded, theme…), kept in bulwark-data
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
