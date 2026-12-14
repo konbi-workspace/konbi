@@ -11,6 +11,7 @@ vi.mock('@/stores/toast-store', () => ({
 
 import { dispatchApiCall } from '../plugin-sandbox/host-api';
 import { pluginStoragePrefix } from '../plugin-sandbox/storage-scope';
+import { onSyncedStorageApplied } from '../plugin-sandbox/synced-prefs';
 import { generateAccountId } from '../account-utils';
 import { useAccountStore } from '@/stores/account-store';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -93,6 +94,16 @@ describe('a synced key from another browser', () => {
     await call('storage.set', ['prefs', { a: 1 }, { sync: true }]);
     pull({ 'ai-assistant|s:prefs': { at: Date.now() + 1000, gone: true } });
     expect(await call('storage.get', ['prefs'])).toBeNull();
+  });
+
+  // konbi: api.storage.onChange hears what arrived (a page that read before it came).
+  it('tells which keys arrived, and only those', async () => {
+    const heard: [string, string, string[]][] = [];
+    const stop = onSyncedStorageApplied((id, account, keys) => heard.push([id, account, keys]));
+    await call('storage.set', ['mine', 1, { sync: true }]);
+    pull({ 'ai-assistant|s:city': { at: Date.now() + 1000, v: { name: 'Lyon' } }, 'ai-assistant|s:mine': { at: 1, v: 0 } });
+    stop();
+    expect(heard).toEqual([['ai-assistant', ACCOUNT, ['city']]]);
   });
 
   it("doesn't replace a newer value set here", async () => {

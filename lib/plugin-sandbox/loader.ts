@@ -52,6 +52,8 @@ import { rememberDeclaredHooks } from '../plugin-send-guards';
 import type { SlotName } from '../plugin-types';
 import { PLUGIN_REFUSED_ERROR, pluginAllowed } from '../outgoing-hosts';
 import { PLUGIN_POLICY_REFUSED_ERROR, pluginMayRunByDesktopPolicy } from '../desktop/policy';
+import { onSyncedStorageApplied } from './synced-prefs';
+import { useAccountStore } from '@/stores/account-store';
 
 // ─── Hook-bus lookup (one flat map for name → bus) ────────────
 
@@ -102,6 +104,13 @@ export function setSandboxLocale(locale: string, regional?: RegionalSnapshot): v
   forEachInstance(null, (instance) => instance.setLocale(locale, reg));
   void themeHooks.onLocaleChange.emit({ locale });
 }
+
+// konbi: storage values that came from the account reach the plugin's frames (api.storage.onChange),
+// for the account they read, the active one.
+onSyncedStorageApplied((pluginId, accountId, keys) => {
+  if (useAccountStore.getState().activeAccountId !== accountId) return;
+  forEachInstance(pluginId, (instance) => instance.storageChanged(keys));
+});
 
 // ─── Bundle fetch ─────────────────────────────────────────────
 

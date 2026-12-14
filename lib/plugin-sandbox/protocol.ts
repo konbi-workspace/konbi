@@ -285,6 +285,8 @@ export interface ThemeChangeMsg { type: 'theme-change'; theme: ThemeSnapshot; }
 
 /** Host → sandbox: the user changed this plugin's settings. */
 export interface SettingsChangeMsg { type: 'settings-change'; settings: Record<string, unknown>; }
+// konbi: keys of the plugin's storage that the account's synced settings just changed in this browser.
+export interface StorageChangeMsg { type: 'storage-change'; keys: string[]; }
 
 /** Host → sandbox: a Bulwark feature that replaces plugins was turned on or off. */
 export interface HostChangeMsg { type: 'host-change'; features: HostFeaturesView; }
@@ -348,6 +350,7 @@ export type HostToSandbox =
   | LocaleChangeMsg
   | ThemeChangeMsg
   | SettingsChangeMsg
+  | StorageChangeMsg
   | HostChangeMsg
   | PropsUpdateMsg
   | SlotShouldShowMsg

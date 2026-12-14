@@ -187,6 +187,7 @@ export function importPluginSync(accountId: string, value: unknown): void {
   const record = readRecord(accountId);
   const merged = mergePluginSync(record, incoming);
   writeRecord(accountId, merged);
+  const changedKeys = new Map<string, string[]>();
   for (const [key, entry] of Object.entries(merged)) {
     if (record[key] && record[key].at >= entry.at) continue;
     const part = parsePluginSyncKey(key);
@@ -203,9 +204,24 @@ export function importPluginSync(accountId: string, value: unknown): void {
       try {
         if (entry.gone) localStorage.removeItem(storageKey);
         else localStorage.setItem(storageKey, JSON.stringify(entry.v));
+        changedKeys.set(part.pluginId, [...(changedKeys.get(part.pluginId) ?? []), part.key]);
       } catch {
         // Storage full or blocked.
       }
     }
   }
+  for (const [pluginId, keys] of changedKeys) {
+    for (const listener of storageListeners) {
+      try { listener(pluginId, accountId, keys); } catch { /* one listener must not stop the rest */ }
+    }
+  }
+}
+
+// konbi: a plugin that read its storage before the account's values arrived (just signed in,
+// another device) hears which keys changed, through api.storage.onChange (loader.ts).
+const storageListeners = new Set<(pluginId: string, accountId: string, keys: string[]) => void>();
+
+export function onSyncedStorageApplied(listener: (pluginId: string, accountId: string, keys: string[]) => void): () => void {
+  storageListeners.add(listener);
+  return () => { storageListeners.delete(listener); };
 }

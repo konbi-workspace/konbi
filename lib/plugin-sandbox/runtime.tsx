@@ -146,6 +146,8 @@ function formatDate(date: Date | number | string, options?: Intl.DateTimeFormatO
   return formatIntl(date, options ?? {});
 }
 const settingsListeners = new Set<(settings: Record<string, unknown>) => void>();
+// konbi: storage keys the account's synced settings changed (api.storage.onChange).
+const storageListeners = new Set<(keys: string[]) => void>();
 
 function applySettings(next: Record<string, unknown>): void {
   for (const key of Object.keys(settingsState)) delete settingsState[key];
@@ -629,6 +631,15 @@ function buildCoreApi(manifest: PluginManifest) {
         callApi('storage.set', options === undefined ? [key, value] : [key, value, options]),
       remove: (key: string) => callApi('storage.remove', [key]),
       keys: () => callApi('storage.keys', []),
+      /**
+       * konbi: `listener(keys)` when values of these keys arrive from the account (after signing
+       * in, or changed on another device), so what was read before them can be read again.
+       * Returns the function that stops listening.
+       */
+      onChange: (listener: (keys: string[]) => void) => {
+        storageListeners.add(listener);
+        return () => { storageListeners.delete(listener); };
+      },
     },
     user: {
       getAccounts: () => callApi('user.getAccounts', []),
@@ -1898,6 +1909,12 @@ function handleHostMessage(ev: MessageEvent): void {
 
     case 'settings-change':
       applySettings(msg.settings ?? {});
+      break;
+
+    case 'storage-change':
+      for (const listener of storageListeners) {
+        try { listener(Array.isArray(msg.keys) ? [...msg.keys] : []); } catch (err) { console.error('[plugin] storage listener failed', err); }
+      }
       break;
 
     case 'host-change':

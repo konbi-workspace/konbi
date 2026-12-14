@@ -769,6 +769,12 @@ export class SandboxInstance {
     this.send({ type: 'host-change', features });
   }
 
+  /** konbi: tell the frame which storage keys arrived from the account (api.storage.onChange). */
+  storageChanged(keys: string[]): void {
+    if (this.destroyed || keys.length === 0) return;
+    this.send({ type: 'storage-change', keys });
+  }
+
   /** Push the plugin's current settings (see effectiveSettings). */
   setSettings(settings: Record<string, unknown>): void {
     if (this.destroyed) return;
