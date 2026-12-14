@@ -71,7 +71,7 @@ function NavRow({ icon, label, count, active, indent, color, title, onClick }) {
     onMouseEnter: (e) => { if (!active) e.currentTarget.style.background = 'color-mix(in srgb, var(--color-muted) 60%, transparent)'; },
     onMouseLeave: (e) => { if (!active) e.currentTarget.style.background = 'transparent'; },
   },
-  h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })),
+  icon ? h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color || (active ? 'var(--color-primary)' : 'var(--color-muted-foreground)') } }, h(Icon, { name: icon, size: 'md' })) : null,
   h('span', { style: styles.label }, label),
   count === undefined || count === null ? null : h('span', { style: styles.count }, count));
 }
@@ -167,7 +167,8 @@ function Group({ label, icon, color, open, onToggle, first = false, current = fa
   const style = { ...styles.group, ...(first ? styles.groupFirst : {}), ...(over ? { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)' } : {}) };
   // With onLabel the title opens something (Home) and the chevron alone folds the group.
   const chevron = h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: 'xs' });
-  const mark = h('span', { 'data-testid': 'section-icon', 'data-section': icon, style: { display: 'flex', flex: 'none', color } }, h(Icon, { name: icon, size: 'md' }));
+  // The menu's first level is words only (lip, 2026-12-14): icons stay on what is under it.
+  const mark = null;
   return h('div', null,
     onLabel
       ? h('div', { style: { ...style, cursor: 'default' }, ...(dropTo ? dropTo(setOver) : {}) },
@@ -334,9 +335,9 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, bu
         people.available ? h(NavRow, { icon: 'users', color: ICON_COLORS.people, label: t('app.people'), count: people.data ? people.data.owned.length || undefined : undefined, active: route.kind === 'people', onClick: () => go(SECTIONS.people) }) : null),
       tagMenu,
       h('div', { style: { height: 1, background: 'var(--color-border)', margin: '8px 14px' } }),
-      bullets ? h(NavRow, { icon: 'notebook', color: BULLETS_COLOR, label: `${t('bullets.title')} (${t('bullets.beta')})`, active: route.kind === 'bullets', onClick: () => go(pagePath(BULLETS_PATH)) }) : null,
-      sync.available ? h(NavRow, { icon: 'refresh', color: ICON_COLORS.shares, label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
-      h(NavRow, { icon: 'device-laptop', color: ICON_COLORS.home, label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
+      bullets ? h(NavRow, { label: `${t('bullets.title')} (${t('bullets.beta')})`, active: route.kind === 'bullets', onClick: () => go(pagePath(BULLETS_PATH)) }) : null,
+      sync.available ? h(NavRow, { label: `${t('sync.title')} (${t('sync.beta')})`, count: sync.state?.offers?.length || undefined, active: route.kind === 'sync', onClick: () => go(SECTIONS.sync) }) : null,
+      h(NavRow, { label: t('help.title'), active: route.kind === 'help', onClick: () => go(SECTIONS.help) })),
     h(DriveUsage, { api, usage }));
 
   // Phones: the menu covers the page while open; each view's toolbar has the button (MenuButton).

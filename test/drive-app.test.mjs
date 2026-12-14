@@ -213,12 +213,12 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"]')).toBe(null));
     expect(within(screen.getByTestId('drive-list')).queryByText('NAS')).toBe(null);
   });
-  it('gives every section of the menu its coloured icon', async () => {
+  it("keeps the menu's first level to words, icons under it", async () => {
     start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
-    await screen.findByRole('tree', { name: 'app.network' });
-    const icons = screen.getAllByTestId('section-icon');
-    expect(icons.map((i) => i.dataset.section)).toEqual(expect.arrayContaining(['home', 'server', 'link']));
-    expect(icons.every((i) => i.style.color.includes('--color-'))).toBe(true);
+    const tree = await screen.findByRole('tree', { name: 'app.network' });
+    expect(screen.queryAllByTestId('section-icon')).toEqual([]);
+    expect(screen.getByRole('button', { name: 'help.title' }).querySelector('[data-icon]')).toBe(null);
+    expect(tree.querySelector('[data-path="/NAS"] [data-icon="server"]')).toBeTruthy();
   });
   it('opens the file full size on a click where there is no room for the pane', async () => {
     width = 380;

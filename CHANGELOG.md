@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.84.1
+
+- The side menu's first level is words only; the levels under it keep their icons.
+
 ## 0.84.0
 
 - **Bullets** is marked beta (badge in the bar, "(beta)" in the menu), and credits SilverBullet (Zef Hemel and contributors, MIT, with its source) under the notebook, in Help and in Settings' credits.
