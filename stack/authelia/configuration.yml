@@ -39,10 +39,6 @@ access_control:
       policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
     - domain: bullets.{{ env "BASE_DOMAIN" }}
       policy: one_factor   # Bullets: the webmail's own session; each person their own space (Caddy)
-    - domain: '{{ env "HELP_HOST" }}'
-      resources: ['^/equipe([/?].*)?$']
-      subject: 'group:{{ env "DOCS_GROUP" }}'
-      policy: one_factor   # the documentation's team edition (handbook); the rest is public (Caddy)
     - domain: penpot.{{ env "BASE_DOMAIN" }}
       resources: ['^/konbi/session$']
       policy: one_factor   # Penpot asks whether a session is there before signing in (Caddy)

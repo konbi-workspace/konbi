@@ -45,7 +45,6 @@ services:
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
       PENPOT_SITE: ${PENPOT_URL:-http://penpot.invalid}     # .env.example: Penpot, the design tool
       BULLETS_SITE: ${BULLETS_URL:-http://bullets.invalid}  # .env.example: Bullets, set aside (wiki decision 294)
-      HELP_SITE: ${HELP_HOST:-http://help.invalid}           # .env.example: the documentation
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -53,7 +52,6 @@ services:
       - ${ICONS_DIR:-./icons}:/etc/caddy/icons:ro   # the brand's icon, served in place of each app's
       - caddy-data:/data
       - caddy-config:/config
-      - help-site:/srv/help:ro          # the documentation, as the help service builds it
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
       vault: {}                   # to Vaultwarden, for the Bitwarden apps
@@ -165,8 +163,6 @@ services:
     environment:
       X_AUTHELIA_CONFIG_FILTERS: template
       BASE_DOMAIN: ${BASE_DOMAIN}
-      HELP_HOST: ${HELP_HOST:-help.invalid}           # the documentation's name: its team part needs DOCS_GROUP
-      DOCS_GROUP: ${DOCS_GROUP:-konbi}
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD: ${LLDAP_AUTHELIA_BIND_PASSWORD}
       AUTHELIA_SESSION_SECRET: ${AUTHELIA_SESSION_SECRET}
@@ -616,21 +612,6 @@ services:
     volumes:
       - lists-data:/pb_data
     mem_limit: 256m
-
-  # help.konbi.cc: the documentation, built with Starlight from a folder of Markdown files in a
-  # person's Drive, shared with the team (README "Documentation"); built again after each change.
-  help:
-    logging: *logs
-    image: konbi-help:0.1.0       # built from the docs repository (site/Dockerfile)
-    profiles: [help]              # on only where COMPOSE_PROFILES says help and DOCS_FOLDER is set
-    restart: unless-stopped
-    network_mode: none            # reads a folder, writes a folder: no network at all
-    environment:
-      DOCS_SOURCE: /drive/data/${DOCS_FOLDER:-none}
-    volumes:
-      - sftpgo-data:/drive:ro
-      - help-site:/out
-    mem_limit: 512m               # a build peaks near 300 MB; at rest about 30 MB
 
   news-miniflux:
     logging: *logs
@@ -1106,7 +1087,6 @@ networks:
   sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
 
 volumes:
-  help-site:
   hooks-state:
   admin-state:
   immich-data:
