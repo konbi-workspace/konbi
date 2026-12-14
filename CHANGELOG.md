@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+
+- The city kept with the account is shown as soon as it arrives (just signed in, or chosen on another device); before, the page stayed empty until reloaded. Needs webmail konbi103 (`api.storage.onChange`).
+
 ## 1.8.0
 
 - The next 24 hours wide and tall, with the sky and the wind each hour; the wind, the sun, the moon's phase and the zodiac signs below.

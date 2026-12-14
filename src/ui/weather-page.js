@@ -28,6 +28,16 @@ export function WeatherPage() {
     }, () => setCity(null));
   }, [api]);
 
+  // The city kept with the account can come after the page read (just signed in, chosen on
+  // another device): read it again then. A webmail before konbi103 has no onChange.
+  useEffect(() => api.storage.onChange?.((keys) => {
+    if (!keys.includes(KEY)) return;
+    void Promise.resolve(api.storage.get(KEY)).then((kept) => {
+      if (!kept) return;
+      setWeather(null); setPicked(0); setCity(kept);
+    }, () => {});
+  }), [api]);
+
   const load = useCallback(async (where) => {
     setProblem(null);
     try {
