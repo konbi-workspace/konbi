@@ -942,6 +942,25 @@ services:
     networks: [penpot, default]
     mem_limit: 1536m
 
+  # Penpot's accounts from LLDAP (README, "Penpot"): everyone has one and is in the shared team;
+  # someone gone from LLDAP is blocked. Shares the back's network: Penpot's PREPL listens on the
+  # back's localhost only, and from there LLDAP and Penpot's database are reachable too.
+  penpot-sync:
+    logging: *logs
+    image: konbi-sftpgo-hooks
+    profiles: [penpot]
+    command: ["python", "-u", "/app/penpot_sync.py"]
+    restart: unless-stopped
+    environment:
+      TEAM_NAME: ${TEAM_NAME:-konbi}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}      # read only (lldap_strict_readonly)
+      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      PENPOT_DB_PASSWORD: ${PENPOT_DB_PASSWORD:-}
+    network_mode: service:penpot-backend
+    depends_on: [penpot-backend, lldap]
+    mem_limit: 64m
+
   penpot-exporter:
     logging: *logs
     image: penpotapp/exporter:2.20.0

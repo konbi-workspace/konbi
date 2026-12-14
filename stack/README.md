@@ -721,6 +721,7 @@ Unit tests of `sftpgo-hooks`, each run as
 |---|---|
 | `test_drive_service.py` | Drive's service on port 8004, and which keys are handed out |
 | `test_key_routes.py` | Which plugin key opens which route |
+| `test_penpot_sync.py` | Penpot's accounts and shared team from LLDAP (Penpot faked) |
 | `test_places.py` | Moving shared folders |
 | `test_shares.py` | Folders shared with people and groups: rights, groups, re-sharing, a folder that moves, who may be picked |
 | `test_search.py` | Drive's search by name |
@@ -778,15 +779,23 @@ On the webmail's **Home** page only (not in its menu), shown inside it.
 - **Turn it on:** a DNS record `penpot.<domain>`, then in `.env` `COMPOSE_PROFILES=penpot` and
   `PENPOT_URL=https://penpot.<domain>`; `./scripts/up.sh`. Off by default: it needs about 1.5 GB
   of memory (six containers: front, back, exporter, MCP, PostgreSQL, Valkey).
-- **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page); the first
-  sign-in makes the Penpot account. Penpot's own passwords and registration are off. Penpot's
+- **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page, the address
+  and name in the ID token: claims policy `id-token-profile`). Penpot's own passwords and
+  registration are off. Penpot's
   sign-in screen never shows: `signin/penpot.js` (loaded by Caddy through Penpot's first script,
   `js/event-callbacks.js`) starts konbi's sign-in by itself. Inside the webmail, when Authelia's
   session has ended, a button opens it in a tab (Authelia's page refuses to be framed) and Penpot
   opens by itself once it is done. Signing out of Penpot signs straight back in: sign out of konbi.
-- **Teams:** each person starts with their own drafts; to work together, one makes a team in
-  Penpot and invites the others by their address (no mail is sent: a person already signed in once
-  is added at once).
+- **Accounts from LLDAP:** `penpot-sync` (`sftpgo-hooks/penpot_sync.py`, every minute) gives each
+  person in LLDAP a Penpot account before their first sign-in (service accounts left out), with
+  LLDAP's name. Everyone is in one shared team named after `TEAM_NAME`, LLDAP's administrators as
+  its administrators, one of them its owner; each person also keeps their own drafts. Someone
+  removed from LLDAP is blocked in Penpot, signed out (sessions and access keys deleted) and leaves
+  the shared team; their files stay, and they are unblocked if they come back. Penpot accounts of
+  its own (Claude's) are left alone. Accounts are made through Penpot's PREPL, which listens on
+  the back's localhost only: `penpot-sync` shares the back's network. Once by hand:
+  `docker compose run --rm penpot-sync python3 /app/penpot_sync.py --once`.
+- **Teams:** other teams are made in Penpot, and anyone can be added since everyone has an account.
 - **AI:** Penpot's MCP server is on: each person can make a key in Penpot (**Your account >
   Integrations**) for an assistant that reads and edits their files.
 - **Backup:** its database (`pg_dumpall`, like Immich's) and `penpot-assets` (images, fonts),
