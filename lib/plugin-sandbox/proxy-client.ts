@@ -20,6 +20,8 @@ export const MAX_PROXY_BUFFERED_BYTES = 25 * 1024 * 1024;
 /** Largest request body; matches MAX_PROXY_REQUEST_BYTES on the server. */
 export const MAX_PROXY_UPLOAD_BYTES = 100 * 1024 * 1024;
 export const MAX_STREAMS_PER_PLUGIN = 8;
+/** konbi: requests past the eight wait their turn, up to this many; only past it is one refused. */
+export const MAX_WAITING_PER_PLUGIN = 400;
 
 type ResponseType = 'text' | 'json' | 'arraybuffer' | 'stream';
 
@@ -46,6 +48,8 @@ export interface ProxyResult {
 const HEADER_NAME_RE = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 const STREAM_ID_RE = /^[a-z0-9]{6,40}$/;
 const running = new Map<string, Map<string, AbortController>>();
+/** konbi: requests waiting for one of their plugin's eight places, first come first served. */
+const queued = new Map<string, Array<{ streamId: string; controller: AbortController; wake: () => void }>>();
 
 function credentialSpec(plugin: InstalledPlugin, credentialId: unknown) {
   if (typeof credentialId !== 'string') throw new Error('credentialId must be a string');
@@ -136,12 +140,44 @@ function track(pluginId: string, streamId: string, controller: AbortController):
     streams = new Map();
     running.set(pluginId, streams);
   }
-  if (streams.size >= MAX_STREAMS_PER_PLUGIN) throw new Error(`At most ${MAX_STREAMS_PER_PLUGIN} proxy requests at once`);
   streams.set(streamId, controller);
+  let done = false;
   return () => {
+    if (done) return;
+    done = true;
     streams!.delete(streamId);
     if (streams!.size === 0) running.delete(pluginId);
+    const waiting = queued.get(pluginId);
+    const next = waiting?.shift();
+    if (waiting && !waiting.length) queued.delete(pluginId);
+    next?.wake();
   };
+}
+
+/**
+ * konbi: one of the plugin's eight places, once there is one. A plugin that asks for more
+ * at once (a grid of photos, a month of the timeline and a preview) used to get the error
+ * "At most 8 proxy requests at once" for the ninth; now the ninth waits for a place.
+ * api.proxy.cancel takes a waiting request out of the line.
+ */
+async function place(pluginId: string, streamId: string, controller: AbortController): Promise<() => void> {
+  while ((running.get(pluginId)?.size ?? 0) >= MAX_STREAMS_PER_PLUGIN) {
+    let waiting = queued.get(pluginId);
+    if (!waiting) { waiting = []; queued.set(pluginId, waiting); }
+    if (waiting.length >= MAX_WAITING_PER_PLUGIN) throw new Error(`At most ${MAX_STREAMS_PER_PLUGIN + MAX_WAITING_PER_PLUGIN} proxy requests at once`);
+    const line = waiting;
+    await new Promise<void>((resolve, reject) => {
+      const entry = { streamId, controller, wake: resolve };
+      line.push(entry);
+      controller.signal.addEventListener('abort', () => {
+        const at = line.indexOf(entry);
+        if (at >= 0) line.splice(at, 1);
+        if (!line.length && queued.get(pluginId) === line) queued.delete(pluginId);
+        reject(new DOMException('The request was cancelled', 'AbortError'));
+      }, { once: true });
+    });
+  }
+  return track(pluginId, streamId, controller);
 }
 
 /** Upload with progress reports; resolves with a fetch-like Response. */
@@ -185,7 +221,7 @@ export async function proxyFetch(plugin: InstalledPlugin, args: unknown[], sink:
   if (init.capture) headers['x-bulwark-capture'] = JSON.stringify(init.capture);
 
   const controller = new AbortController();
-  const untrack = track(plugin.id, streamId, controller);
+  const untrack = await place(plugin.id, streamId, controller);
   let streaming = false;
   try {
     let res: Response;
@@ -256,10 +292,13 @@ export async function proxyFetch(plugin: InstalledPlugin, args: unknown[], sink:
 export function proxyCancel(plugin: InstalledPlugin, streamId: unknown): void {
   if (typeof streamId !== 'string') return;
   running.get(plugin.id)?.get(streamId)?.abort();
+  queued.get(plugin.id)?.find((w) => w.streamId === streamId)?.controller.abort();
 }
 
 /** Stop everything a plugin has running (it was turned off). */
 export function cancelPluginProxyRequests(pluginId: string): void {
+  for (const w of [...(queued.get(pluginId) ?? [])]) w.controller.abort();
+  queued.delete(pluginId);
   for (const controller of running.get(pluginId)?.values() ?? []) controller.abort();
   running.delete(pluginId);
 }
