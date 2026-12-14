@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- Feed's own tags are no longer listed apart; a konbi tag still lists Feed's articles of the same name.
+
 ## 0.7.0
 
 - Feed: a tag lists the articles of Feed's tag of the same name, and Feed's other tags are listed apart.

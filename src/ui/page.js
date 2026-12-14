@@ -8,7 +8,6 @@ import { tagService } from '../lib/service.js';
 import { hashtags } from '../lib/memos.js';
 import { offerInMail } from '../lib/mail.js';
 import { offerInPhotos, thumbnail } from '../lib/photos.js';
-import { feedTags } from '../lib/news.js';
 import { gather, openArticle, openChat, openEvent, openFile, openMail, openMemo, openPhotos } from '../lib/items.js';
 import { Dots, Edit } from './panel.js';
 
@@ -71,7 +70,6 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
   const [service, setService] = useState(undefined);
   const [tags, setTags] = useState(null);
   const [found, setFound] = useState(null);
-  const [themes, setThemes] = useState([]);              // Feed's own tags
   const [name, setName] = useState('');
   const [color, setColor] = useState('#2563eb');
   const [editing, setEditing] = useState(false);
@@ -88,13 +86,10 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
     void tagService(api).then((s) => { setService(s); if (s) read(s).catch(() => setTags(false)); else setTags(false); });
   }, [active, api, read]);
 
-  useEffect(() => { if (active) void feedTags(api).then(setThemes, () => {}); }, [active, api]);
-
-  // Feed's tags that no konbi tag already names: listed apart, with their articles only.
-  const feeds = themes.filter((n) => !tags?.some?.((x) => x.name.trim().toLocaleLowerCase() === n.trim().toLocaleLowerCase()))
-    .map((n) => ({ id: `feed:${encodeURIComponent(n)}`, name: n, color: 'var(--color-muted-foreground)', feed: true }));
+  // Feed's own tags are no longer listed here (lip, 2026-12-14); a konbi tag still shows Feed's
+  // articles of the same name.
   const wanted = /^tag\/(.+)$/.exec(at)?.[1];
-  const tag = tags ? [...tags, ...feeds].find((x) => x.id === wanted) ?? (narrow ? null : tags[0] ?? feeds[0] ?? null) : null;
+  const tag = tags ? tags.find((x) => x.id === wanted) ?? (narrow ? null : tags[0] ?? null) : null;
   useEffect(() => {
     setEditing(false);
     if (!active || !tag || !service) return undefined;
@@ -129,8 +124,6 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
     h(ShellBar, { on: narrow, title: t('panel.title'), lead: 'none', bar: 'div', barProps: { style: header } }, t('panel.title')),
     h('div', { style: { flex: 1, overflowY: 'auto', padding: '6px 0' } },
       tags.map(row),
-      feeds.length ? h('div', { style: { padding: '10px 14px 4px', fontSize: 12, fontWeight: 600, color: muted } }, t('page.feed')) : null,
-      feeds.map(row),
       !tags.length ? h('p', { style: { padding: '0 14px', color: muted, fontSize: 13 } }, t('panel.none')) : null),
     h('form', { onSubmit: add, style: { padding: 12, borderTop: line, display: 'flex', flexDirection: 'column', gap: 8 } },
       h(Dots, { t, value: color, pick: setColor }),
