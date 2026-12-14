@@ -271,6 +271,9 @@ class Mine(unittest.TestCase):
         said = self.r.news(unread=True)
         lines = len(said["top"]) + len(said["items"])
         self.assertEqual((lines, said["total"], next(t["count"] for t in said["tags"] if t["name"] == "Lyon")), (59, 59, 59))
+        # with the read ones shown, the menu counts them too; the badge still the ones left
+        said = self.r.news(unread=False)
+        self.assertEqual((said["total"], said["listed"], next(t["count"] for t in said["tags"] if t["name"] == "Lyon")), (59, 60, 60))
 
     def test_every_category_is_listed_ones_own_first(self):
         self.r.articles = []

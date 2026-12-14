@@ -750,12 +750,14 @@ class Reader:
         while any(turn < len(q) for q in queues.values()):
             picks += [shown(queues[t][turn]) for t in (*names, "") if turn < len(queues.get(t, ()))]
             turn += 1
-        # the counts are of the lines left to read, in each category and in all
+        # the counts are of the lines left to read, in each category and in all ("total", the
+        # app's badge); with the read ones shown, the menu counts every line ("listed", the tags)
         left = [s for s in stories.values() if read_at(s) is None]
+        counted = left if unread else list(stories.values())
         count = defaultdict(int)
-        for s in left:
+        for s in counted:
             for theme in themes(s): count[theme] += 1
-        return {"ready": ready, "since": since, "busy": self.pending > 0, "tag": tag, "total": len(left),
+        return {"ready": ready, "since": since, "busy": self.pending > 0, "tag": tag, "total": len(left), "listed": len(counted),
                 "language": {"choice": self.s["lang"], "to": to}, "translating": translator.want(wanted),
                 "tags": [{"name": n, "count": count[n]} for n in names], "top": headlines, "items": picks}
 
