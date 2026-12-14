@@ -22,6 +22,7 @@ import { AccountArchiveSettings } from './account-archive-settings';
 import { SignOutRow } from './sign-out-row';
 import { YourNameRow } from './your-name-row';
 import { EmailAddressesSection } from './identity-settings';
+import { SignatureDetailsSection } from './signature-details-section';
 import { MultipleAccountsSection } from './layout-settings';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
@@ -241,7 +242,9 @@ export function AccountSettings() {
       {/* konbi: the person's photo, kept in the directory by the Password app. */}
       {managed && <PluginIframeSlot pluginId="account" slot="settings-page" extraProps={PHOTO_SECTION} />}
 
-      <EmailAddressesSection />
+      {/* konbi: the addresses are the directory's; their signatures are in Composing > Signatures.
+          What an organisation signature asks for still shows. */}
+      {managed ? <SignatureDetailsSection /> : <EmailAddressesSection />}
 
       {/* Logged-in accounts list */}
       {accounts.length > (managed ? 1 : 0) && (
