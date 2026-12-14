@@ -8,7 +8,8 @@
   var KEY = "konbi-penpot-tries";
   var busy = false, waiting = null, panel = null;
 
-  function onSignInPage() { return /^#\/auth(\/|$|\?)/.test(location.hash); }
+  // Penpot 2.20 names its screens in the query (?screen=auth-login), older ones in the hash.
+  function onSignInPage() { return /[?&]screen=auth-/.test(location.search) || /^#\/auth(\/|$|\?)/.test(location.hash); }
 
   // Tries in the last two minutes: a failing sign-in shows the button instead of looping.
   function tries() {
@@ -59,9 +60,11 @@
   }
 
   // The tab opened from the button: once signed in, it closes itself and the frame carries on.
-  if (!framed && window.opener && /[?&]konbi-signin\b/.test(location.search)) {
+  if (!framed && window.name === "konbi-penpot-signin") {
     var done = setInterval(function () {
-      if (location.hash && !onSignInPage()) { clearInterval(done); try { window.close(); } catch (e) {} }
+      if (/[?&]screen=/.test(location.search + location.hash) && !onSignInPage()) {
+        clearInterval(done); try { window.close(); } catch (e) {}
+      }
     }, 1000);
   }
 
@@ -93,7 +96,7 @@
       panel.innerHTML = '<div class="box"><p style="margin:0">' + text + '</p><button type="button">Se connecter / Sign in</button>' + after + "</div>";
       panel.querySelector("button").onclick = function () {
         try { sessionStorage.removeItem(KEY); } catch (e) {}
-        if (framed) window.open("/?konbi-signin#/auth/login", "_blank");
+        if (framed) window.open("/", "konbi-penpot-signin");
         else { busy = true; start(); }
       };
     }
