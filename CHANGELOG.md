@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.85.2
+
+- The Bullets folder shows its orange notebook in the file list too, as in the side menu.
+
 ## 0.85.1
 
 - The side menu's entries have their icons back; only the section headings are words only.
