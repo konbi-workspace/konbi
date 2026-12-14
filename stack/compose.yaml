@@ -100,15 +100,16 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005,http://lists-service:8090
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"lists/service":{"url":"http://lists-service:8090/provision","secretEnv":"LISTS_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
       BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}    # signs requests for appointment keys only
+      LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}        # signs requests for checklist keys only
       MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
@@ -545,7 +546,7 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
-    image: konbi-news-service:1.4.5
+    image: konbi-news-service:1.4.6
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -554,11 +555,26 @@ services:
       NEWS_MEMBER_GROUP: mail                                     # who has news: every mail account
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}
       NEWS_MINIFLUX_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
+      LISTS_EMBED_SECRET: ${LISTS_EMBED_SECRET}                   # lists-service asks for the local model
     volumes: [news-state:/state]
     networks: [default, news]
     depends_on: [lldap, news-miniflux, news-rss-bridge]
     mem_limit: 2g                                                 # sorting: about 900 MB; two translation models: 300 MB
     cpus: 2
+
+  # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
+  lists-service:
+    logging: *logs
+    image: konbi-lists-service:1.0.0
+    restart: unless-stopped
+    environment:
+      LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}
+      LISTS_EMBED_SECRET: ${LISTS_EMBED_SECRET}
+      LISTS_ADMINS: ${LISTS_ADMINS:-${ADMIN_USER:-admin}@${MAIL_DOMAIN}}   # who makes places and names teams
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+    volumes:
+      - lists-data:/pb_data
+    mem_limit: 256m
 
   news-miniflux:
     logging: *logs
@@ -881,6 +897,7 @@ volumes:
   caddy-config:
   lldap-data:
   stalwart-data:
+  lists-data:
   vaultwarden-data:
   vault-service-state:
   vpn-data:

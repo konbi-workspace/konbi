@@ -748,6 +748,25 @@ Unit tests of `sftpgo-hooks`, each run as
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are
 open, and the menu returns to the same place.
 
+## Lists
+
+A team's daily checklists and reports, in the webmail (`bulwark-lists`): today, filling in on a
+phone (boxes, temperatures against their limits, a note, a photo), follow-up over seven days with a
+spreadsheet of 30, and new lists from ready-made ones (in French).
+
+`lists-service` is [PocketBase](https://pocketbase.io) (MIT, pinned release) with konbi's hooks
+(`lists-service/pb_hooks`). Its own API and dashboard are closed: the hooks answer `/provision`
+(Bulwark's, signed) and `/konbi` (the app's, with the person's key), and only the webmail reaches it.
+
+**Who sees what.** `LISTS_ADMINS` (by default the administrator) makes places and names their
+people: *staff* see and fill in their place's lists, a *manager* also follows and changes them.
+
+**Local AI.** The closest templates to a described list, and notes that keep coming back, use the
+small model of Feed (`news-service`, `/embed`, `LISTS_EMBED_SECRET`): it compares texts, it writes
+none. Without it the app shows all templates.
+
+Check the service: `docker build -t konbi-lists-service:1.0.0 lists-service && tests/lists_smoke.sh`.
+
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this
