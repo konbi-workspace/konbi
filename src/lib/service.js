@@ -38,6 +38,8 @@ export async function adminService(api) {
     defaults: () => call('GET', '/admin/defaults'),
     setDefaults: (d) => call('PUT', '/admin/defaults', d),
     journal: () => call('GET', '/admin/journal'),
+    secondFactors: () => call('GET', '/admin/second-factors'),
+    resetSecondFactor: (uid) => call('POST', one(uid, '/second-factor/reset'), { confirm: uid }),
   };
 }
 

@@ -4,11 +4,16 @@
 import { adminService } from './service.js';
 
 let admin = false;
+let consoles = [];
 export const isAdmin = () => admin;
+/** The servers' own consoles ({id, url}), for Home's Administration section. */
+export const adminConsoles = () => consoles;
 export async function checkAdmin(api) {
   try {
     const svc = await adminService(api);
-    admin = !!svc && !!(await svc.whoami())?.admin;
-  } catch { admin = false; }
+    const me = svc ? await svc.whoami() : null;
+    admin = !!me?.admin;
+    consoles = admin && Array.isArray(me.consoles) ? me.consoles.filter((c) => /^https:\/\//.test(c?.url || '')) : [];
+  } catch { admin = false; consoles = []; }
   return admin;
 }

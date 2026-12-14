@@ -1,14 +1,15 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "author": "konbi",
-  "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings. For the server's administrators only.",
+  "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings; second factors and the servers' consoles in Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",
   "permissions": [
     "ui:settings-section",
     "http:proxy",
-    "compose:open"
+    "compose:open",
+    "ui:app-page"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -194,7 +195,24 @@
       "err.address needed": "Give the group an address before adding other ones.",
       "err.person disabled": "A disabled account can't be added.",
       "err.upstream": "A server did not answer. Try again.",
-      "link.failed": "The invitation couldn't be sent by mail. Send it yourself:"
+      "link.failed": "The invitation couldn't be sent by mail. Send it yourself:",
+      "mfa.title": "Second factor",
+      "mfa.intro": "Everyone signs in to the webmail, Drive and Photos with their password and a second factor: an authenticator app or a security key. Someone without one sets it up at their next sign-in, with a code sent to their address.",
+      "mfa.passwordOnly": "Mail programs (IMAP, SMTP), calendar and contacts sync, WebDAV, SFTP and the Bitwarden apps still sign in with the password only.",
+      "mfa.app": "Authenticator app since {since}",
+      "mfa.appUsed": "Authenticator app since {since}, last used {used}",
+      "mfa.keys": "Security keys: {count}",
+      "mfa.none": "None yet",
+      "mfa.on": "On",
+      "mfa.toSetUp": "At next sign-in",
+      "mfa.reset": "Reset",
+      "mfa.resetWhat": "Removes their authenticator app and keys: they set one up again at their next sign-in.",
+      "mfa.resetConfirm": "Reset",
+      "mfa.cancel": "Cancel",
+      "mfa.resetDone": "{name} will set up a second factor at their next sign-in.",
+      "console.stalwart": "Mail server",
+      "console.sftpgo": "File server",
+      "err.authelia unavailable": "The sign-in service's records can't be read right now."
     },
     "fr": {
       "page.title": "Utilisateurs et groupes",
@@ -377,7 +395,24 @@
       "err.address needed": "Donnez une adresse au groupe avant d'en ajouter d'autres.",
       "err.person disabled": "Un compte désactivé ne peut pas être ajouté.",
       "err.upstream": "Un serveur n'a pas répondu. Réessayez.",
-      "link.failed": "L'invitation n'a pas pu être envoyée par mail. Envoyez-la vous-même :"
+      "link.failed": "L'invitation n'a pas pu être envoyée par mail. Envoyez-la vous-même :",
+      "mfa.title": "Double authentification",
+      "mfa.intro": "Chacun se connecte au webmail, à Drive et à Photos avec son mot de passe et un second facteur : une application d'authentification ou une clé de sécurité. Qui n'en a pas le configure à sa prochaine connexion, avec un code envoyé à son adresse.",
+      "mfa.passwordOnly": "Les logiciels de messagerie (IMAP, SMTP), la synchronisation de l'agenda et des contacts, WebDAV, SFTP et les applications Bitwarden se connectent toujours avec le mot de passe seul.",
+      "mfa.app": "Application d'authentification depuis le {since}",
+      "mfa.appUsed": "Application d'authentification depuis le {since}, utilisée le {used}",
+      "mfa.keys": "Clés de sécurité : {count}",
+      "mfa.none": "Pas encore",
+      "mfa.on": "Activée",
+      "mfa.toSetUp": "À la prochaine connexion",
+      "mfa.reset": "Réinitialiser",
+      "mfa.resetWhat": "Supprime son application d'authentification et ses clés : la personne en configurera une nouvelle à sa prochaine connexion.",
+      "mfa.resetConfirm": "Réinitialiser",
+      "mfa.cancel": "Annuler",
+      "mfa.resetDone": "{name} configurera un second facteur à sa prochaine connexion.",
+      "console.stalwart": "Serveur mail",
+      "console.sftpgo": "Serveur de fichiers",
+      "err.authelia unavailable": "Les données du service de connexion sont illisibles pour le moment."
     }
   },
   "credentials": {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 (2026-12-14)
+
+- Home > Administration (webmail konbi106), administrators only: Second factor (who has an authenticator app or security keys, reset for a lost phone), then the mail and file servers' consoles in a new tab.
+
 ## 0.9.0 (2026-12-10)
 
 - Credits in Settings: the software this app is built on, with licences and sources.

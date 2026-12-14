@@ -53,6 +53,21 @@ id stays `admin`). This replaces the read-only Groups screen above.
 - A person's **name** and **outside address** are edited on the Account tab.
 - Service: `infra/stack/sftpgo-hooks/admin_groups.py`.
 
+## Home > Administration (0.10.0, 2026-12-14)
+
+Asked by lip: "dans la home, une section administration avec déjà ce MFA", then "admin de
+stalwart aussi et de sftpgo". For administrators only, the plugin gives the webmail pages with
+`admin: true` (webmail konbi106): Home lists them in an **Administration** section under the apps,
+nowhere else.
+
+- **Second factor** (`ui/second-factors.js`): each person, what they have (authenticator app
+  since, last used; number of security keys) or "At next sign-in"; **Reset** (asked twice)
+  removes the app and keys, journaled. `GET /admin/second-factors`,
+  `POST /admin/people/<uid>/second-factor/reset {confirm: uid}` (stack `admin_mfa.py`).
+- **Mail server** and **File server**: Stalwart's and SFTPGo's own consoles (`whoami` gives their
+  addresses), opened in a new tab (`link`); each keeps its own sign-in.
+- Not yet: Memos (no public address), the reverse SSH tunnels.
+
 ## What "create a person" does (in this order; each step can be retried)
 
 1. LLDAP: the person (uid, email = `<uid>@<mail domain>`, names, groups, aliases in the
