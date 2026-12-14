@@ -169,6 +169,9 @@ services:
       AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
       AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
       AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET: ${AUTHELIA_OIDC_HMAC_SECRET}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"                     # the name in authenticator apps and on its mails
+      AUTHELIA_NOTIFIER_SMTP_PASSWORD: ${MAILER_PASSWORD}     # second-factor codes go out as no-reply@, through Stalwart
     volumes:
       - ./authelia/configuration.yml:/config/configuration.yml:ro
       - ./secrets:/secrets:ro

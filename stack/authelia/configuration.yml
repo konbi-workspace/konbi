@@ -65,8 +65,23 @@ storage:
   # encryption_key: AUTHELIA_STORAGE_ENCRYPTION_KEY
 
 notifier:
-  filesystem:
-    filename: /config/notification.txt   # one-time codes land here (README, "Not ready for real use")
+  # One-time codes (adding a second factor, resetting it) go to the person's address in LLDAP,
+  # sent as no-reply@ through Stalwart like the stack's other mail.
+  smtp:
+    address: submissions://stalwart:465
+    username: no-reply@{{ env "MAIL_DOMAIN" }}
+    # password: AUTHELIA_NOTIFIER_SMTP_PASSWORD (MAILER_PASSWORD)
+    sender: '{{ env "BRAND_NAME" }} <no-reply@{{ env "MAIL_DOMAIN" }}>'
+    identifier: mail.{{ env "BASE_DOMAIN" }}
+    subject: '{title}'
+    tls:
+      skip_verify: true   # inside the stack: Stalwart's own certificate
+
+totp:
+  issuer: '{{ env "BRAND_NAME" }}'   # the name authenticator apps show
+
+webauthn:
+  display_name: '{{ env "BRAND_NAME" }}'   # security keys and passkeys as second factor
 
 identity_providers:
   oidc:
