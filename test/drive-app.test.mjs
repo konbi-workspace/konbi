@@ -213,11 +213,11 @@ describe('Drive', () => {
     await waitFor(() => expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"]')).toBe(null));
     expect(within(screen.getByTestId('drive-list')).queryByText('NAS')).toBe(null);
   });
-  it("keeps the menu's first level to words, icons under it", async () => {
+  it('keeps section headings to words, icons on the entries', async () => {
     start('', { dirs: { '/': ['NAS', 'Mine'] }, mounts: [{ id: 'n', name: 'NAS', path: '/NAS' }] });
     const tree = await screen.findByRole('tree', { name: 'app.network' });
     expect(screen.queryAllByTestId('section-icon')).toEqual([]);
-    expect(screen.getByRole('button', { name: 'help.title' }).querySelector('[data-icon]')).toBe(null);
+    expect(screen.getByRole('button', { name: 'help.title' }).querySelector('[data-icon]')).toBeTruthy();
     expect(tree.querySelector('[data-path="/NAS"] [data-icon="server"]')).toBeTruthy();
   });
   it('opens the file full size on a click where there is no room for the pane', async () => {
