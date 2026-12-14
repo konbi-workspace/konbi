@@ -93,31 +93,6 @@ function judge(items, answers) {
   return { kept, issues };
 }
 
-// ---- the local model (Feed's, in news-service) ---------------------------------------------
-/** Vectors of texts, or null when the model can't be asked: the app then does without. */
-function embed(texts) {
-  const secret = $os.getenv("LISTS_EMBED_SECRET");
-  if (!secret || !texts.length) return null;
-  try {
-    const res = $http.send({ url: "http://news-service:8000/embed", method: "POST", timeout: 60, headers: { "X-Lists-Secret": secret, "Content-Type": "application/json" }, body: JSON.stringify({ texts }) });
-    return res.statusCode === 200 ? res.json.vectors : null;
-  } catch (_) { return null; }
-}
-const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
-
-/** Remarks that say the same thing, the most repeated first. */
-function recurring(remarks) {
-  const vectors = embed(remarks.map((r) => r.text));
-  if (!vectors) return null;
-  const groups = [];
-  remarks.forEach((remark, i) => {
-    const near = groups.find((g) => dot(g.vector, vectors[i]) >= 0.6);
-    if (near) { near.count++; near.places[remark.place] = true; if (remark.text.length < near.text.length) near.text = remark.text; }
-    else groups.push({ vector: vectors[i], text: remark.text, count: 1, places: { [remark.place]: true } });
-  });
-  return groups.filter((g) => g.count > 1).sort((a, b) => b.count - a.count).slice(0, 5).map((g) => ({ text: g.text, count: g.count, places: Object.keys(g.places) }));
-}
-
 // ---- what the app asks ---------------------------------------------------------------------
 function cleanList(raw) {
   const name = String(raw.name || "").trim().slice(0, 80);
@@ -165,14 +140,13 @@ const OPS = {
     return { issues };
   },
 
-  /** Seven days of the places this person manages, and what keeps coming back over two weeks. */
+  /** Seven days of the places this person manages. */
   follow(me, q) {
     const now = clock(q);
     const days = [6, 5, 4, 3, 2, 1, 0].map((n) => shift(now.day, -n));
-    const remarks = [];
     const places = placesOf(me).filter((p) => p.role === "manager").map((place) => {
       const lists = listsOf(place.id), checklists = lists.filter((l) => l.kind === "checklist");
-      const runs = runsSince(place.id, shift(now.day, -13));
+      const runs = runsSince(place.id, days[0]);
       let done = 0, due = 0;
       // Nothing was expected before the place was made (or first filled in).
       const made = byId("places", place.id).getString("created").slice(0, 10);
@@ -186,20 +160,11 @@ const OPS = {
       });
       const byList = {};
       for (const l of lists) byList[l.id] = l;
-      for (const r of runs) {
-        if (r.note) remarks.push({ text: r.note, place: place.name });
-        const list = byList[r.list];
-        if (list && list.kind === "report") {
-          const record = parsed(byId("runs", r.id), "answers");
-          const said = list.items.filter((i) => i.type === "text" && i.required).map((i) => record[i.id]).filter(Boolean).join(" ");
-          if (said) remarks.push({ text: said, place: place.name });
-        }
-      }
-      const latest = runs.filter((r) => r.day >= days[0] && (r.issues.length || r.note || r.photo)).slice(-8).reverse()
+      const latest = runs.filter((r) => r.issues.length || r.note || r.photo).slice(-8).reverse()
         .map((r) => ({ ...r, list: byList[r.list] ? byList[r.list].name : "" }));
       return { id: place.id, name: place.name, done, due, week, latest };
     });
-    return { places, recurring: recurring(remarks.slice(-150)) };
+    return { places };
   },
 
   photo(me, q) {
@@ -228,18 +193,9 @@ const OPS = {
     return { rows };
   },
 
-  /** The ready-made lists, the closest to what is asked first. */
-  templates(me, q) {
-    const asked = String(q.q || "").trim().slice(0, 200);
-    let found = templates, ai = false;
-    if (asked) {
-      const vectors = embed([asked, ...templates.map((t) => `${t.name} : ${t.about}`)]);
-      if (vectors) {
-        ai = true;
-        found = templates.map((t, i) => ({ t, near: dot(vectors[0], vectors[i + 1]) })).sort((a, b) => b.near - a.near).slice(0, 3).map((x) => x.t);
-      }
-    }
-    return { ai, templates: found.map(({ about, ...t }) => ({ ...t, items: t.items.map((i, n) => ({ id: `i${n}`, ...i })) })) };
+  /** The ready-made lists. */
+  templates() {
+    return { templates: templates.map((t) => ({ ...t, items: t.items.map((i, n) => ({ id: `i${n}`, ...i })) })) };
   },
 
   "list.save"(me, q) {

@@ -546,7 +546,7 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
-    image: konbi-news-service:1.4.6
+    image: konbi-news-service:1.4.5
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
@@ -555,7 +555,6 @@ services:
       NEWS_MEMBER_GROUP: mail                                     # who has news: every mail account
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}
       NEWS_MINIFLUX_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
-      LISTS_EMBED_SECRET: ${LISTS_EMBED_SECRET}                   # lists-service asks for the local model
     volumes: [news-state:/state]
     networks: [default, news]
     depends_on: [lldap, news-miniflux, news-rss-bridge]
@@ -565,11 +564,10 @@ services:
   # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
   lists-service:
     logging: *logs
-    image: konbi-lists-service:1.0.0
+    image: konbi-lists-service:1.1.0
     restart: unless-stopped
     environment:
       LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}
-      LISTS_EMBED_SECRET: ${LISTS_EMBED_SECRET}
       LISTS_ADMINS: ${LISTS_ADMINS:-${ADMIN_USER:-admin}@${MAIL_DOMAIN}}   # who makes places and names teams
       MAIL_DOMAIN: ${MAIL_DOMAIN}
     volumes:

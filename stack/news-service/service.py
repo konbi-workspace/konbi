@@ -286,24 +286,11 @@ def api_handler(news):
                 return self.send(200, said)
             raise Refused(404, "not found")
 
-        def embed(self):
-            """Texts to vectors for another service of konbi's (lists-service): the model is here once."""
-            import model
-            shared = os.environ.get("LISTS_EMBED_SECRET", "")
-            if len(shared) < 32 or not hmac.compare_digest(shared.encode(), self.headers.get("X-Lists-Secret", "").encode()):
-                raise Refused(401, "unknown key")
-            try: texts = json.loads(self.body())["texts"]
-            except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad json") from e
-            if not isinstance(texts, list) or len(texts) > 200: raise Refused(400, "bad request")
-            vectors = model.embed([str(t)[:500] for t in texts])
-            self.send(200, {"vectors": [[round(float(x), 5) for x in v] for v in vectors]})
-
         def handle_any(self):
             def work():
                 self.person = None
                 path, _, query = self.path.partition("?")
                 if self.command == "GET" and path == "/healthz": return self.send(200, {"ok": True})
-                if self.command == "POST" and path == "/embed": return self.embed()
                 key = self.headers.get("Authorization", "")
                 self.person = news.person_of(key[7:]) if key.startswith("Bearer ") else None
                 if not self.person: raise Refused(401, "unknown key")

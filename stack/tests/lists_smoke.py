@@ -47,7 +47,7 @@ assert op(noa, "list.remove", id=close["id"])[0] == 403
 follow = op(boss, "follow")[1]
 assert {p["name"] for p in follow["places"]} == {"Halles", "Port"} and len(follow["places"][0]["week"]) == 7
 rows = op(boss, "export")[1]["rows"]; assert len(rows) == 2 and rows[1][5] == "Frigo : 7 °C ; Congélateur : 7 °C", rows
-found = op(boss, "templates", q="friteuse")[1]; assert found["ai"] is False and len(found["templates"]) == 10
+found = op(boss, "templates")[1]; assert len(found["templates"]) == 10
 assert op(boss, "list.save", list={**found["templates"][4], "place": there, "id": ""})[0] == 200
 assert op(noa, "team", place=here)[0] == 403
 assert op(boss, "team", place=here)[1]["members"] == [{"email": "noa@x.test", "role": "staff"}]

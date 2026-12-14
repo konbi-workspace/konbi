@@ -1,4 +1,4 @@
-// The ready-made lists (a restaurant's, to start from). `about` is what a search is compared with.
+// The ready-made lists (a restaurant's, to start from). `about` holds more words a search finds it by.
 const check = (label) => ({ type: "check", label });
 const cold = [{ type: "temp", label: "Frigo", min: 0, max: 4 }, { type: "temp", label: "Congélateur", min: -40, max: -18 }];
 const t = (id, name, kind, due, about, items) => ({ id, name, kind, due, about, items });

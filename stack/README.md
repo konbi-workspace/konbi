@@ -761,11 +761,7 @@ spreadsheet of 30, and new lists from ready-made ones (in French).
 **Who sees what.** `LISTS_ADMINS` (by default the administrator) makes places and names their
 people: *staff* see and fill in their place's lists, a *manager* also follows and changes them.
 
-**Local AI.** The closest templates to a described list, and notes that keep coming back, use the
-small model of Feed (`news-service`, `/embed`, `LISTS_EMBED_SECRET`): it compares texts, it writes
-none. Without it the app shows all templates.
-
-Check the service: `docker build -t konbi-lists-service:1.0.0 lists-service && tests/lists_smoke.sh`.
+Check the service: `docker build -t konbi-lists-service:1.1.0 lists-service && tests/lists_smoke.sh`.
 
 ## Removed parts
 
