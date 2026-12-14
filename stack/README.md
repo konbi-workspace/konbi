@@ -6,14 +6,14 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password (see [Signing in](#signing-in)) |
+| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
 | https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://draw.dev.konbi.cc | konbi draw 0.7.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links, placing a signature for Drive's Sign; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
 | https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
-| https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password (+2FA for admin pages) |
+| https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password and a second factor (authenticator app or security key) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
 | SFTP `:2222` on `mail.` (not published on the dev server) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (Let's Encrypt via Cloudflare DNS-01 when configured; otherwise self-signed) |
@@ -82,6 +82,15 @@ Photos in it.
   limit its own oldest. A person removed from LLDAP keeps an open session for up to 12 hours.
 - `files.` and `photos.` send their web start pages to the webmail. Shared links, WebDAV,
   CalDAV, mail programs (IMAP, SMTP) and the Photos mobile app work as before.
+- **A second factor is required** (since 2026-12-14): the webmail, and Drive's and Photos' sign-in
+  through Authelia (OIDC), ask for an authenticator app's code (TOTP) or a security key/passkey after
+  the password. Someone without one sets it up at their first sign-in: Authelia mails a one-time
+  code to their address in LLDAP (as `no-reply@`, through Stalwart), then shows the QR code. Lost
+  phone: `docker compose exec authelia authelia storage user totp delete <user>` (and
+  `... user webauthn delete <user> --all`), then they set it up again. Mail programs (IMAP, SMTP),
+  CalDAV/CardDAV, WebDAV, SFTP, the Photos mobile app's server password and the Bitwarden apps
+  still sign in with the password only. On dev, `tests/e2e_login.py` signs in with the password
+  only and needs a second factor for alice before it passes again.
 - Admin pages (`ldap.`, SFTPGo's `/web/admin`) stay behind Authelia with 2FA
   and then their own login. The webmail's plugin admin (`/admin`) and `stalwart.` keep their
   own passwords.
@@ -232,9 +241,8 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | `webmail-signin` | `mail` | `webmail@`: opens a person's mailbox once signed in; it can open every mailbox ([Signing in](#signing-in)) |
 | `directory-sync` | `mail`, the team, each group with an address | Writes the address books (`sftpgo-hooks/directory.py`); password `DIRECTORY_SYNC_PASSWORD`. As a member it can read what the team shares through konbi@; left out of the directory |
 
-Authelia's notifier writes one-time codes, for setting up 2FA, to
-`/config/notification.txt` in the `authelia` container:
-`docker compose exec authelia cat /config/notification.txt`.
+Authelia mails its one-time codes (setting up a second factor) to the person's address in LLDAP,
+as `no-reply@` through Stalwart (`MAILER_PASSWORD`); it does not start if Stalwart refuses that account.
 
 ## Known limits (dev)
 
@@ -715,10 +723,10 @@ This is a development stack, and the install instructions above are not a produc
   `stalwart.<BASE_DOMAIN>` at the hosting provider and configure/verify MX, SPF, DKIM and DMARC
   for the real mail domain. Stalwart can publish DKIM and SPF through Cloudflare when configured;
   see [DNS records](#dns-records). The dev mail domain `konbi.test` cannot send real mail.
-- **Second-factor delivery is unfinished.** Authelia writes enrollment codes to a file in the
-  container instead of sending them through a production notifier. Password reset by mail is
-  implemented for accounts with an outside address, but that depends on the configured mailer
-  account and working outbound mail.
+- **Second-factor codes and password resets go out by mail** through Stalwart as `no-reply@`
+  (since 2026-12-14 for Authelia's codes). A code sent to an address on this server is read in
+  the webmail, so set up a second factor while still signed in, or read it in a mail program.
+  Password reset by mail needs an outside address on the account and working outbound mail.
 - **Backups are implemented; the whole stack was restored once, in isolation.** On 2026-12-08 the export was
   pulled over SFTP and all 15 services booted from it on the build server, with their data checked (directory,
   mail, Drive files byte for byte, Photos originals, Syncthing identity). Not yet: the browser interface, mail
