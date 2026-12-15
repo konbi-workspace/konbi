@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2
+
+- "More information" opens through the webmail (the plain link was blocked in the page).
+- "Add to my calendar" on each outing (needs calendar:write).
+
+## 0.2.1
+
+- A colour for each kind of outing (and for films): accent on the card, a dot on the chips.
+
 ## 0.2.0
 
 - A page of Calendar (like Weather), with its own tile on Home.

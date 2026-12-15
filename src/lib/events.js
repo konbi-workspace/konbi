@@ -81,3 +81,16 @@ export async function nearby(api, city, period, now = new Date()) {
   return (data.results || []).map((r) => readEvent(r, window, now)).filter((e) => e && !seen.has(e.title + e.next) && seen.add(e.title + e.next))
     .sort((a, b) => a.next - b.next);
 }
+
+const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+/** An outing as a calendar event (api.calendar.createEvent); the same uid, so adding twice makes one. */
+export function asCalendarEvent(event) {
+  const end = event.nextEnd > event.next ? event.nextEnd : new Date(event.next.getTime() + 3600000);
+  return {
+    uid: `${String(event.id).replace(/[^A-Za-z0-9._:-]/g, '').slice(0, 60)}-${event.next.getTime()}`,
+    title: event.title.slice(0, 200), start: iso(event.next), end: iso(end),
+    ...(event.place ? { location: event.place.slice(0, 200) } : {}),
+    ...(event.link ? { description: event.link } : {}),
+  };
+}

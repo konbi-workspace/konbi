@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cinemaWeek } from '../src/lib/movies.js';
-import { categoryOf, nearby, occurrences, readEvent, windowOf } from '../src/lib/events.js';
+import { asCalendarEvent, categoryOf, nearby, occurrences, readEvent, windowOf } from '../src/lib/events.js';
 
 const monday = new Date(2026, 11, 14, 10);   // Monday 14 December 2026
 
@@ -63,5 +63,14 @@ describe('cinema week', () => {
     expect(cinemaWeek(new Date(2026, 11, 15))).toEqual({ from: '2026-12-09', to: '2026-12-15' });   // Tuesday
     expect(cinemaWeek(new Date(2026, 11, 16))).toEqual({ from: '2026-12-16', to: '2026-12-22' });   // Wednesday
     expect(cinemaWeek(new Date(2026, 11, 20))).toEqual({ from: '2026-12-16', to: '2026-12-22' });   // Sunday
+  });
+});
+
+describe('calendar event', () => {
+  it('turns an outing into an event with a stable uid', () => {
+    const x = { id: '123', title: 'Concert', place: 'Le Bar', link: 'https://openagenda.com/x', next: new Date('2026-12-18T19:00:00Z'), nextEnd: new Date('2026-12-18T21:00:00Z') };
+    expect(asCalendarEvent(x)).toEqual({ uid: '123-1797620400000', title: 'Concert', start: '2026-12-18T19:00:00Z', end: '2026-12-18T21:00:00Z', location: 'Le Bar', description: 'https://openagenda.com/x' });
+    expect(asCalendarEvent(x).uid).toBe(asCalendarEvent({ ...x }).uid);
+    expect(asCalendarEvent({ ...x, nextEnd: x.next }).end).toBe('2026-12-18T20:00:00Z');   // no end: an hour
   });
 });
