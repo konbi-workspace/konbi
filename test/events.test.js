@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { categoryOf, nearby, occurrences, readEvent, windowOf } from '../src/lib/events.js';
+
+const monday = new Date(2026, 11, 14, 10);   // Monday 14 December 2026
+
+describe('windows', () => {
+  it('today, the weekend and the week', () => {
+    expect(windowOf('today', monday).to).toEqual(new Date(2026, 11, 14));
+    expect(windowOf('weekend', monday)).toEqual({ from: new Date(2026, 11, 19), to: new Date(2026, 11, 20) });
+    expect(windowOf('weekend', new Date(2026, 11, 20, 9)).from).toEqual(new Date(2026, 11, 20));   // on Sunday: today only
+    expect(windowOf('week', monday).to).toEqual(new Date(2026, 11, 20));
+    expect(windowOf('month', monday).to).toEqual(new Date(2027, 0, 13));
+  });
+});
+
+describe('occurrences', () => {
+  const timings = JSON.stringify([{ begin: '2026-12-18T20:00:00+01:00', end: '2026-12-18T22:00:00+01:00' }, { begin: '2026-12-19T20:00:00+01:00', end: '2026-12-19T22:00:00+01:00' }, { begin: '2026-12-26T20:00:00+01:00', end: '2026-12-26T22:00:00+01:00' }]);
+  it('keeps those inside the window, soonest first', () => {
+    expect(occurrences(timings, windowOf('weekend', monday))).toHaveLength(1);
+    expect(occurrences(timings, windowOf('month', monday))).toHaveLength(3);
+    expect(occurrences('not json', windowOf('week', monday))).toEqual([]);
+  });
+  it('reads a record, and drops one with nothing in the window', () => {
+    const record = { uid: '1', title_fr: ' Concert <b>jazz</b> ', timings, location_name: 'Le Bar', keywords_fr: ['Jazz'], canonicalurl: 'https://openagenda.com/x', conditions_fr: 'Gratuit' };
+    const event = readEvent(record, windowOf('month', monday));
+    expect(event).toMatchObject({ title: 'Concert jazz', free: true, more: 2, category: 'concert', link: 'https://openagenda.com/x' });
+    expect(readEvent(record, windowOf('today', monday))).toBeNull();
+    expect(readEvent({ ...record, canonicalurl: 'javascript:alert(1)' }, windowOf('month', monday)).link).toBeNull();
+  });
+});
+
+describe('what is left out', () => {
+  it('drops webinars and what already ended today', () => {
+    const t = JSON.stringify([{ begin: '2026-12-14T08:00:00+01:00', end: '2026-12-14T09:00:00+01:00' }]);
+    expect(readEvent({ uid: '1', title_fr: 'Webinaire Google', timings: t }, windowOf('month', monday), new Date('2026-12-14T00:00:00+01:00'))).toBeNull();
+    expect(readEvent({ uid: '2', title_fr: 'Concert', timings: t }, windowOf('today', monday), new Date('2026-12-14T12:00:00+01:00'))).toBeNull();
+  });
+});
+
+describe('categories', () => {
+  it('guesses from the title and the keywords', () => {
+    expect(categoryOf({ title: 'Dégustation de vins', keywords: [] })).toBe('food');
+    expect(categoryOf({ title: 'Brocante', keywords: [] })).toBe('market');
+    expect(categoryOf({ title: 'Réunion', keywords: [] })).toBe('other');
+  });
+});
+
+describe('nearby', () => {
+  it('asks the open data near the city and sorts by date', async () => {
+    let asked = '';
+    const api = { http: { fetch: async (url) => { asked = decodeURIComponent(url.replace(/\+/g, ' ')); return { ok: true, bodyText: JSON.stringify({ results: [
+      { uid: 'b', title_fr: 'B', timings: JSON.stringify([{ begin: '2026-12-16T20:00:00+01:00', end: '2026-12-16T21:00:00+01:00' }]) },
+      { uid: 'a', title_fr: 'A', timings: JSON.stringify([{ begin: '2026-12-15T20:00:00+01:00', end: '2026-12-15T21:00:00+01:00' }]) }] }) }; } } };
+    const found = await nearby(api, { latitude: 48.85, longitude: 2.35 }, 'week', monday);
+    expect(found.map((e) => e.title)).toEqual(['A', 'B']);
+    expect(asked).toContain('POINT(2.35 48.85)');
+  });
+});
