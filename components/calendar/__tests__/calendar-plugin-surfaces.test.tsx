@@ -194,7 +194,7 @@ describe('calendar-day-header and mini-calendar-marks', () => {
     expect(headerOf('2026-09-09').querySelector('[data-plugin-surface="calendar-day-header"]')).toHaveTextContent('Feast day');
   });
 
-  it('shows the label in the month cell header, as a dot on phones', () => {
+  it('shows the label in the month cell header; on phones, a dot only where one is asked', () => {
     act(() => setDayLabels('hol', 'Holidays', [
       { date: '2026-09-09', text: 'Feast day' },
       { date: '2026-09-10', dot: true, title: 'Dot only' },
@@ -210,11 +210,10 @@ describe('calendar-day-header and mini-calendar-marks', () => {
 
     render(<CalendarMonthView {...month} isMobile />);
     const dots = [...document.querySelectorAll<HTMLElement>('[data-plugin-surface="calendar-day-header"]')];
-    expect(dots).toHaveLength(2);
-    for (const dot of dots) expect(dot).toHaveAttribute('data-compact');
-    expect(dots[0].closest('[role="gridcell"]')?.querySelector('[data-day-button]')?.getAttribute('aria-label')).toMatch(/9/);
-    expect(dots[0].title).toBe('Feast day (Holidays)');
-    expect(dots[1].title).toBe('Dot only (Holidays)');
+    expect(dots).toHaveLength(1);
+    expect(dots[0]).toHaveAttribute('data-compact');
+    expect(dots[0].closest('[role="gridcell"]')?.querySelector('[data-day-button]')?.getAttribute('aria-label')).toMatch(/10/);
+    expect(dots[0].title).toBe('Dot only (Holidays)');
   });
 
   it('marks days with a dot in the small month calendar', () => {

@@ -34,9 +34,10 @@ interface PluginDayLabelProps {
   date: string;
   className?: string;
   /**
-   * calendar-day-header only: no room for text (the phone month view), so a
-   * dot stands for the day's labels; their text is its tooltip and is read
-   * out by screen readers.
+   * calendar-day-header only: no room for text (the phone month view). konbi:
+   * only labels that ask for a dot show one; a label with text alone (the
+   * weather) shows nothing here, so that a dot keeps meaning "something on
+   * this day". Their text is its tooltip and is read out by screen readers.
    */
   compact?: boolean;
 }
@@ -62,7 +63,7 @@ export function PluginDayLabel({ surface, date, className, compact }: PluginDayL
   }
 
   if (compact) {
-    const shown = labels.filter((l) => l.text || l.dot);
+    const shown = labels.filter((l) => l.dot);
     if (shown.length === 0) return null;
     return (
       <span
