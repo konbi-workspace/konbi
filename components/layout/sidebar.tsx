@@ -46,6 +46,7 @@ import {
   MoreVertical,
   Layers,
   Tags,
+  Search,
 } from "@/components/icons";
 import { cn, buildMailboxTree, MailboxNode } from "@/lib/utils";
 import { readFolded, writeFolded, useFoldedFromAccount, parseFoldedBool, parseFoldedSet } from "@/lib/folded-menus";
@@ -67,6 +68,8 @@ import { useContextMenu } from "@/hooks/use-context-menu";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useDeviceDetection, useMediaQuery } from "@/hooks/use-media-query";
 import { IconButton } from "@/components/ui/icon-button";
+import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
+import type { SavedSearch } from "@/lib/jmap/search-utils";
 import { MailboxContextMenu, type MailboxContextTarget, type MailboxNotificationActions } from "./mailbox-context-menu";
 import { useAccountStore } from '@/stores/account-store';
 import { useShallow } from "zustand/react/shallow";
@@ -75,6 +78,8 @@ import type { UnifiedMailboxRole } from '@/lib/jmap/types';
 import type { UnifiedMailboxCounts } from '@/lib/unified-mailbox';
 import { useDragDropContext } from "@/contexts/drag-drop-context";
 import { useMailboxDrop } from "@/hooks/use-mailbox-drop";
+import { useDragHoverOpen } from "@/hooks/use-drag-hover-open";
+import { favoriteFolderIds, swapFavoriteFolders, toggleFavoriteFolder } from "@/lib/favorite-folders";
 import { MAILBOX_DRAG_MIME } from "@/components/pro/pro-shell-drop";
 import { useTagDrop } from "@/hooks/use-tag-drop";
 import { sidebarFolded, useUIStore } from "@/stores/ui-store";
@@ -84,7 +89,7 @@ import { useVacationStore } from "@/stores/vacation-store";
 import { useManagedAccountStore } from "@/stores/managed-account-store";
 import { useSettingsStore, getKeywordVisibility } from "@/stores/settings-store";
 import { usePolicyStore } from "@/stores/policy-store";
-import { useEmailStore, buildTagViewAccountClients } from "@/stores/email-store";
+import { useEmailStore, buildTagViewAccountClients, type EmailRestoreBatch, type CrossAccountMoveReceipt } from "@/stores/email-store";
 import { trashAndJunkIds, unifiedRoleMailboxIds } from "@/lib/unified-mailbox";
 import { toast } from "@/stores/toast-store";
 import { toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
@@ -113,6 +118,9 @@ import { batchToastTitle } from "@/lib/selection-toast";
 
 interface SidebarProps {
   mailboxes: Mailbox[];
+  savedSearches?: SavedSearch[];
+  onOpenSavedSearch?: (search: SavedSearch) => void;
+  onManageSavedSearch?: (search: SavedSearch, action: "rename" | "delete") => void;
   selectedMailbox?: string;
   selectedKeyword?: string | null;
   onMailboxSelect?: (mailboxId: string) => void;
@@ -789,6 +797,7 @@ function SidebarSectionHeader({
   railKey,
   dragProps,
   className,
+  onDragHoverOpen,
 }: {
   label: string;
   expanded: boolean;
@@ -810,7 +819,25 @@ function SidebarSectionHeader({
   /** Makes the header a drag source (a shared account being reordered). */
   dragProps?: React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean };
   className?: string;
+  /** Opens the closed section when dragged mail rests on its heading (#1952). */
+  onDragHoverOpen?: () => void;
 }) {
+  const { isDragging: mailDragging } = useDragDropContext();
+  const [dragOver, setDragOver] = useState(false);
+  useEffect(() => {
+    if (!mailDragging) setDragOver(false);
+  }, [mailDragging]);
+  useDragHoverOpen(dragOver && mailDragging && !expanded && !isCollapsed && !!onDragHoverOpen, () => onDragHoverOpen?.());
+  // Only watches where the drag is; the heading takes no drop.
+  const hoverOpenHandlers = onDragHoverOpen && mailDragging && !expanded
+    ? {
+        onDragEnter: () => setDragOver(true),
+        onDragLeave: (e: React.DragEvent<HTMLDivElement>) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false);
+        },
+        onDrop: () => setDragOver(false),
+      }
+    : undefined;
   if (isCollapsed) {
     // One thin rule between sections. A sub-section (a shared account, the
     // folders inside a Pro account group) draws none: under a section's own
@@ -833,6 +860,7 @@ function SidebarSectionHeader({
   return (
     <div
       {...dragProps}
+      {...hoverOpenHandlers}
       onContextMenu={onContextMenu}
       data-rail-key={railKey}
       className={cn(
@@ -949,7 +977,92 @@ interface MailboxTreeItemProps {
   onRowDragEnd?: () => void;
 }
 
+const MAILBOX_ROW_BATCH = 250;
+const MAX_AUTO_EXPANDED_MAILBOXES = 1000;
+
+/** Render a bounded number of visible folders, keeping each subtree together
+ * in traversal order. Paging siblings alone still mounts thousands of rows
+ * when several expanded folders each have many children. */
+function MailboxTreeRows({
+  nodes,
+  renderAfterNode,
+  renderAfterChild,
+  ...props
+}: Omit<MailboxTreeItemProps, 'node'> & {
+  nodes: MailboxNode[];
+  renderAfterNode?: (node: MailboxNode) => React.ReactNode;
+}) {
+  const t = useTranslations('sidebar');
+  const [limit, setLimit] = useState(MAILBOX_ROW_BATCH);
+  const rows = useMemo(() => {
+    const result: { node: MailboxNode; root: boolean; after: React.ReactNode[] }[] = [];
+    const walk = (items: MailboxNode[], depth: number) => {
+      for (const node of items) {
+        result.push({ node, root: depth === 0, after: [] });
+        if (!props.isCollapsed && props.expandedFolders.has(node.id)) walk(node.children, depth + 1);
+        // Scheduled belongs after Drafts and its descendants, even when a
+        // batch ends inside that subtree. Compact shared accounts attach it
+        // to a direct child; ordinary sections attach it to a root folder.
+        const after = depth === 0 ? renderAfterNode?.(node) : depth === 1 ? renderAfterChild?.(node) : null;
+        if (after) result[result.length - 1].after.push(after);
+      }
+    };
+    walk(nodes, 0);
+    return result;
+  }, [nodes, props.isCollapsed, props.expandedFolders, renderAfterNode, renderAfterChild]);
+  // Keep a folder opened from search or a keyboard shortcut visible, along
+  // with its preceding parents, without resetting paging on unread updates.
+  const selectedIndex = rows.findIndex(({ node }) => node.id === props.selectedMailbox);
+  const visibleCount = Math.max(limit, selectedIndex + 1);
+  return <>
+    {rows.slice(0, visibleCount).map(({ node, root, after }) => (
+      <Fragment key={node.id}>
+        <MailboxTreeItem
+          {...props}
+          node={node}
+          sharedAccountName={root ? props.sharedAccountName : undefined}
+          initials={root ? props.initials : false}
+          onRowDragStart={root ? props.onRowDragStart : undefined}
+          onRowDragEnd={root ? props.onRowDragEnd : undefined}
+        />
+        {after.map((item, index) => <Fragment key={index}>{item}</Fragment>)}
+      </Fragment>
+    ))}
+    {visibleCount < rows.length && (
+      <SidebarRow
+        icon={<MoreHorizontal className="w-4 h-4 text-muted-foreground" />}
+        label={t('show_more')}
+        depth={0}
+        isSelected={false}
+        isCollapsed={props.isCollapsed}
+        onClick={() => setLimit(visibleCount + MAILBOX_ROW_BATCH)}
+      />
+    )}
+  </>;
+}
+
 const MailboxTreeItem = memo(MailboxTreeItemRow, sameTreeItemProps);
+
+/** What a folder row says when mail dropped on it moved, or didn't. */
+function useFolderMoveToasts() {
+  const tNotifications = useTranslations('notifications');
+  const tListExtra = useTranslations('mail_list_extra');
+  const tRoot = useTranslations();
+  return {
+    onSuccess: (count: number, mailboxName: string, restore: EmailRestoreBatch[] | null, receipts: CrossAccountMoveReceipt[]) => {
+      // One line: "Moved to Family", not "Email moved. Moved to Family." (mail-18)
+      toastWithUndo(
+        count === 1
+          ? tListExtra('moved_to', { mailbox: mailboxName })
+          : batchToastTitle(tRoot, 'move', count, useSettingsStore.getState().disableThreading, mailboxName),
+        undoMoveAction(useAuthStore.getState().client, restore, undoLabels(tNotifications), receipts),
+      );
+    },
+    onError: () => {
+      toast.error(tNotifications('move_failed'), tNotifications('move_error'));
+    },
+  };
+}
 
 function MailboxTreeItemRow({
   node,
@@ -963,15 +1076,12 @@ function MailboxTreeItemRow({
   dragAccountId = null,
   pickOnly = false,
   sharedAccountName,
-  renderAfterChild,
   initials = false,
   onRowDragStart,
   onRowDragEnd,
 }: MailboxTreeItemProps) {
-  const tNotifications = useTranslations('notifications');
-  const tListExtra = useTranslations('mail_list_extra');
-  const tRoot = useTranslations();
   const tSidebar = useTranslations('sidebar');
+  const moveToasts = useFolderMoveToasts();
   const hasChildren = node.children.length > 0;
   const isExpanded = expandedFolders.has(node.id);
   // Folded, no subfolders show, so no folder is drawn open.
@@ -1010,22 +1120,17 @@ function MailboxTreeItemRow({
       : undefined;
 
   const { isDragging: globalDragging } = useDragDropContext();
-  const { dropHandlers, isValidDropTarget } = useMailboxDrop({
+  const { dropHandlers, isValidDropTarget, isDropTarget } = useMailboxDrop({
     mailbox: node,
     accountId: dragAccountId ?? undefined,
-    onSuccess: (count, mailboxName, restore, receipts) => {
-      // One line: "Moved to Family", not "Email moved. Moved to Family." (mail-18)
-      toastWithUndo(
-        count === 1
-          ? tListExtra('moved_to', { mailbox: mailboxName })
-          : batchToastTitle(tRoot, 'move', count, useSettingsStore.getState().disableThreading, mailboxName),
-        undoMoveAction(useAuthStore.getState().client, restore, undoLabels(tNotifications), receipts),
-      );
-    },
-    onError: () => {
-      toast.error(tNotifications('move_failed'), tNotifications('move_error'));
-    },
+    ...moveToasts,
   });
+  // Dragged mail resting on a closed folder opens it, so a subfolder can
+  // take the drop (#1952). It stays open afterwards.
+  useDragHoverOpen(
+    !!isDropTarget && globalDragging && !pickOnly && hasChildren && !isExpanded && !isCollapsed,
+    () => onToggleExpand(node.id),
+  );
 
   return (
     <>
@@ -1061,24 +1166,6 @@ function MailboxTreeItemRow({
         muted={muted}
         subfolderUnread={hasChildren && (isCollapsed || !isExpanded) ? subtreeUnread(node) : 0}
       />
-
-      {hasChildren && isExpanded && !isCollapsed && node.children.map((child) => (
-        <Fragment key={child.id}>
-          <MailboxTreeItem
-            node={child}
-            selectedMailbox={selectedMailbox}
-            expandedFolders={expandedFolders}
-            onMailboxSelect={onMailboxSelect}
-            onToggleExpand={onToggleExpand}
-            isCollapsed={isCollapsed}
-            colorful={colorful}
-            onContextMenu={onContextMenu}
-            dragAccountId={dragAccountId}
-            pickOnly={pickOnly}
-          />
-          {renderAfterChild?.(child)}
-        </Fragment>
-      ))}
     </>
   );
 }
@@ -1350,6 +1437,55 @@ function writeStoredSet(key: string, set: Set<string>): void {
   writeFolded(key, JSON.stringify([...set]));
 }
 
+/**
+ * A favourite folder (#1965): a shortcut at the top of the folder list to a
+ * folder that stays where it is in the tree. It opens the folder, shows its
+ * counts and takes dropped mail like the folder's own row.
+ */
+function FavoriteFolderRow({
+  node,
+  label,
+  selectedMailbox,
+  onSelect,
+  isCollapsed,
+  colorful,
+  onContextMenu,
+}: {
+  node: MailboxNode;
+  label: string;
+  selectedMailbox: string;
+  onSelect?: (id: string) => void;
+  isCollapsed: boolean;
+  colorful: boolean;
+  onContextMenu?: (e: React.MouseEvent, node: MailboxNode) => void;
+}) {
+  const { isDragging } = useDragDropContext();
+  const { dropHandlers, isValidDropTarget } = useMailboxDrop({ mailbox: node, ...useFolderMoveToasts() });
+  const countMode = useSettingsStore((s) => s.folderCountModes?.[node.id]);
+  const Icon = getIconForMailbox(node.role, false, false, node.id);
+  const isSelected = selectedMailbox === node.id;
+  return (
+    <div data-testid="favorite-folder" data-favorite-id={node.id}>
+      <SidebarRow
+        icon={<Icon className={getIconClass(isSelected, false, colorful, node.role)} />}
+        label={label}
+        testRole={node.role}
+        testShared={node.isShared}
+        isSelected={isSelected}
+        unread={node.unreadEmails}
+        total={node.totalEmails}
+        countMode={countMode}
+        onClick={() => onSelect?.(node.id)}
+        isCollapsed={isCollapsed}
+        dropHandlers={isDragging ? (dropHandlers as Record<string, unknown>) : undefined}
+        isValidDropTarget={isValidDropTarget}
+        onContextMenu={onContextMenu ? (e) => onContextMenu(e, node) : undefined}
+        railKey={`favorite:${node.id}`}
+      />
+    </div>
+  );
+}
+
 function DemoBanner({ ruled }: { ruled: boolean }) {
   const t = useTranslations('sidebar');
   const { isDemoMode, loginDemo } = useAuthStore(useShallow((state) => ({ isDemoMode: state.isDemoMode, loginDemo: state.loginDemo })));
@@ -1460,6 +1596,9 @@ export function VacationBanner() {
 
 function SidebarImpl({
   mailboxes = [],
+  savedSearches,
+  onOpenSavedSearch,
+  onManageSavedSearch,
   selectedMailbox = "",
   selectedKeyword = null,
   onMailboxSelect,
@@ -1499,6 +1638,13 @@ function SidebarImpl({
   onDrawerChange,
 }: SidebarProps) {
   const router = useRouter();
+  const tSaved = useTranslations("saved_searches");
+  const savedSearchMenu = useContextMenu<SavedSearch>();
+  const runSavedSearchAction = (action: "rename" | "delete") => {
+    const search = savedSearchMenu.contextMenu.data;
+    savedSearchMenu.closeContextMenu();
+    if (search) onManageSavedSearch?.(search, action);
+  };
   // The rail is a desktop thing. Below that the sidebar is a drawer, opened to
   // read the folder names, whatever the collapse button last said on a wider
   // window. A compact desktop (or Pro pane) starts with the rail.
@@ -1915,7 +2061,9 @@ function SidebarImpl({
         }
         return ids;
       };
-      setExpandedFolders(new Set(collectExpandable(tree)));
+      // Large imports should first show their top-level folders; saved
+      // expansion choices above still take precedence.
+      setExpandedFolders(new Set(mailboxes.length <= MAX_AUTO_EXPANDED_MAILBOXES ? collectExpandable(tree) : []));
     }
   }, [mailboxes]);
 
@@ -1969,6 +2117,23 @@ function SidebarImpl({
   const sharedAccounts = allSharedAccounts.filter(n =>
     isSharedMailAccountVisible(n.accountId, showSharedMailAccounts, hiddenSharedIds));
 
+  // Favourite folders of the active login, own and shared, at any depth
+  // (#1965). One whose folder is gone stays stored but isn't listed.
+  const favoriteFolders = useSettingsStore(s => s.favoriteFolders);
+  const nodesById = useMemo(() => {
+    const byId = new Map<string, MailboxNode>();
+    const walk = (nodes: MailboxNode[]) => nodes.forEach((n) => { byId.set(n.id, n); walk(n.children); });
+    walk(mailboxTree);
+    return byId;
+  }, [mailboxTree]);
+  const favoriteNodes = favoriteFolderIds(favoriteFolders, activeAccountId)
+    .flatMap((id) => {
+      const node = nodesById.get(id);
+      return node && !node.id.startsWith('shared-') ? [node] : [];
+    });
+  const favoritesShown = favoriteNodes.length > 0;
+  const favoritesHeadingId = useId();
+
   // Mountain View's navigation is one flat list of the few places mail
   // actually goes, with everything else - the folders you made, the shared
   // ones, the labels - behind a single "More". The "Folders" and "Tags"
@@ -1981,7 +2146,7 @@ function SidebarImpl({
   // own; without one they read as part of that section, and collapsing it
   // seemed to leave half of it behind (#1470).
   const unifiedSectionShown = showUnified || anyCrossViewEnabled;
-  const mvFoldersHeadless = mvFlat && !unifiedSectionShown;
+  const mvFoldersHeadless = mvFlat && !unifiedSectionShown && !favoritesShown;
   const isPrimaryFolder = (node: MailboxNode) =>
     node.role === 'inbox' || node.role === 'sent' || node.role === 'drafts';
   // Everywhere else the folders the user made sit in a "Your folders" section
@@ -2114,16 +2279,16 @@ function SidebarImpl({
           icon={<SectionIcon kind="folders" small={sub} />}
           expanded={expanded}
           onToggle={() => toggleCustomFolders(key)}
+          onDragHoverOpen={() => toggleCustomFolders(key)}
           onAdd={active && onCreateFolder ? () => onCreateFolder() : undefined}
           addTitle={t("create_folder")}
           isCollapsed={isCollapsed}
           sub={sub}
           testId={`section-your-folders-header-${key}`}
         />
-        {((expanded && !isCollapsed) || isCollapsed) && tree.map((node) => (
-          <MailboxTreeItem
-            key={node.id}
-            node={node}
+        {((expanded && !isCollapsed) || isCollapsed) && (
+          <MailboxTreeRows
+            nodes={tree}
             selectedMailbox={selected}
             expandedFolders={expandedFolders}
             onMailboxSelect={onSelect}
@@ -2134,7 +2299,7 @@ function SidebarImpl({
             dragAccountId={dragAccountId}
             initials={tree.length > 1}
           />
-        ))}
+        )}
       </div>
     );
   };
@@ -2172,6 +2337,7 @@ function SidebarImpl({
           icon={<SectionIcon kind="shared" small={sub} />}
           expanded={expanded}
           onToggle={onToggle}
+          onDragHoverOpen={onToggle}
           isCollapsed={isCollapsed}
           sub={sub}
           testId="section-shared"
@@ -2209,8 +2375,8 @@ function SidebarImpl({
                 const inboxHasSubfolders = (account.children.find((child) => child.id === compact.id)?.children.length ?? 0) > 0;
                 return (
                   <div key={account.id} data-testid="compact-shared-mailbox" {...dropTarget?.handlers} className={dropTarget?.className}>
-                    <MailboxTreeItem
-                      node={compact}
+                    <MailboxTreeRows
+                      nodes={[compact]}
                       sharedAccountName={account.name}
                       selectedMailbox={selected}
                       expandedFolders={expandedFolders}
@@ -2270,6 +2436,7 @@ function SidebarImpl({
                     label={account.name}
                     expanded={accountExpanded}
                     onToggle={() => toggleSharedAccount(account.id)}
+                    onDragHoverOpen={() => toggleSharedAccount(account.id)}
                     isCollapsed={isCollapsed}
                     sub
                     icon={<User className="w-3.5 h-3.5 text-muted-foreground" />}
@@ -2286,23 +2453,21 @@ function SidebarImpl({
                   />
                   {accountExpanded && !isCollapsed && (
                     <>
-                      {account.children.map((child) => (
-                        <Fragment key={child.id}>
-                          <MailboxTreeItem
-                            node={child}
-                            selectedMailbox={selected}
-                            expandedFolders={expandedFolders}
-                            onMailboxSelect={onSelect}
-                            onToggleExpand={treeHandlers.onToggleExpand}
-                            isCollapsed={isCollapsed}
-                            colorful={colorfulSidebarIcons}
-                            onContextMenu={active ? treeHandlers.onMailboxContextMenu : undefined}
-                            pickOnly={!active}
-                          />
+                      <MailboxTreeRows
+                        nodes={account.children}
+                        selectedMailbox={selected}
+                        expandedFolders={expandedFolders}
+                        onMailboxSelect={onSelect}
+                        onToggleExpand={treeHandlers.onToggleExpand}
+                        isCollapsed={isCollapsed}
+                        colorful={colorfulSidebarIcons}
+                        onContextMenu={active ? treeHandlers.onMailboxContextMenu : undefined}
+                        pickOnly={!active}
+                        renderAfterNode={(child) => <>
                           {active && child.role === 'drafts' && menuAccountId
                             && renderScheduledRow(`${account.id}-scheduled`, { accountId: menuAccountId })}
-                        </Fragment>
-                      ))}
+                        </>}
+                      />
                       {active && menuAccountId && !account.children.some((child) => child.role === 'drafts')
                         && renderScheduledRow(`${account.id}-scheduled`, { accountId: menuAccountId })}
                       {active && menuAccountId && activeAccountId && (
@@ -2577,6 +2742,34 @@ function SidebarImpl({
       const other = sharedNeighbour(accountId, direction);
       if (other) moveSharedAccount(accountId, other);
     },
+  };
+
+  const favoriteNeighbour = (mailboxId: string, direction: 'up' | 'down') => {
+    const index = favoriteNodes.findIndex((n) => n.id === mailboxId);
+    return index < 0 ? undefined : favoriteNodes[index + (direction === 'up' ? -1 : 1)]?.id;
+  };
+  const favoriteActions = activeAccountId ? {
+    has: (mailboxId: string) => favoriteFolderIds(favoriteFolders, activeAccountId).includes(mailboxId),
+    toggle: (mailboxId: string) => {
+      const { favoriteFolders: current, updateSetting } = useSettingsStore.getState();
+      updateSetting('favoriteFolders', toggleFavoriteFolder(current, activeAccountId, mailboxId));
+    },
+    canMove: (mailboxId: string, direction: 'up' | 'down') => !!favoriteNeighbour(mailboxId, direction),
+    move: (mailboxId: string, direction: 'up' | 'down') => {
+      const other = favoriteNeighbour(mailboxId, direction);
+      if (!other) return;
+      const { favoriteFolders: current, updateSetting } = useSettingsStore.getState();
+      updateSetting('favoriteFolders', swapFavoriteFolders(current, activeAccountId, mailboxId, other));
+    },
+  } : undefined;
+  const handleFavoriteContextMenu = (e: React.MouseEvent, node: MailboxNode) => {
+    const mailbox = mailboxes.find(mb => mb.id === node.id);
+    if (!mailbox) return;
+    openMailboxContextMenu(e, { kind: "mailbox", mailbox, hasChildren: node.children.length > 0, favorite: true });
+  };
+  const favoriteLabel = (node: MailboxNode) => {
+    const name = localizeMailboxName(node.role, node.name, (k) => t(`mailboxes.${k}`));
+    return node.isShared && node.accountName ? `${name} · ${node.accountName}` : name;
   };
 
   const [sharedDragId, setSharedDragId] = useState<string | null>(null);
@@ -2860,6 +3053,32 @@ function SidebarImpl({
         data-pane="folders"
         onKeyDown={isCollapsed ? moveInRail : undefined}
       >
+        {favoritesShown && (
+          <div data-testid="section-favorites" role="group" aria-labelledby={favoritesHeadingId}>
+            {isCollapsed ? (
+              <span id={favoritesHeadingId} className="sr-only">{t("favorites")}</span>
+            ) : (
+              <div className="w-full flex items-center px-3 pt-3 pb-1 select-none">
+                <Star className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
+                <span id={favoritesHeadingId} className="ms-1.5 text-sm font-semibold text-foreground truncate">
+                  {t("favorites")}
+                </span>
+              </div>
+            )}
+            {favoriteNodes.map((node) => (
+              <FavoriteFolderRow
+                key={node.id}
+                node={node}
+                label={favoriteLabel(node)}
+                selectedMailbox={selectedKeyword || (useMultiAccount && viewingAccountId !== null) ? "" : selectedMailbox}
+                onSelect={useMultiAccount ? (mailboxId) => onAccountMailboxSelect?.(null, mailboxId) : onMailboxSelect}
+                isCollapsed={isCollapsed}
+                colorful={colorfulSidebarIcons}
+                onContextMenu={handleFavoriteContextMenu}
+              />
+            ))}
+          </div>
+        )}
         {unifiedSectionShown && (
           <div>
             <SidebarSectionHeader
@@ -2868,7 +3087,7 @@ function SidebarImpl({
               expanded={unifiedExpanded}
               onToggle={toggleUnified}
               isCollapsed={isCollapsed}
-              first
+              first={!favoritesShown}
               status={unifiedProgress && (
                 <span
                   className="ms-2 text-xs font-normal tabular-nums text-muted-foreground animate-pulse"
@@ -2945,7 +3164,7 @@ function SidebarImpl({
                   onSettings={isActive ? openFolderSettings : undefined}
                   settingsTitle={isActive ? t('settings') : undefined}
                   isCollapsed={isCollapsed}
-                  first={!showUnified && account.id === connectedAccounts[0]?.id}
+                  first={!showUnified && !favoritesShown && account.id === connectedAccounts[0]?.id}
                   icon={<User className="w-3.5 h-3.5 text-muted-foreground" />}
                 />
                 {((expanded && !isCollapsed) || isCollapsed) && (
@@ -2959,24 +3178,22 @@ function SidebarImpl({
                       </div>
                     ) : (
                       <>
-                        {tree.filter(isSystemFolder).map((node) => (
-                          <Fragment key={node.id}>
-                            <MailboxTreeItem
-                              node={node}
-                              selectedMailbox={selectedKeyword || !isViewing ? "" : selectedMailbox}
-                              expandedFolders={expandedFolders}
-                              onMailboxSelect={(mailboxId) =>
-                                onAccountMailboxSelect?.(isActive ? null : account.id, mailboxId)
-                              }
-                              onToggleExpand={treeHandlers.onToggleExpand}
-                              isCollapsed={isCollapsed}
-                              colorful={colorfulSidebarIcons}
-                              onContextMenu={isActive ? treeHandlers.onMailboxContextMenu : undefined}
-                              dragAccountId={isActive ? null : account.id}
-                            />
+                        <MailboxTreeRows
+                          nodes={tree.filter(isSystemFolder)}
+                          selectedMailbox={selectedKeyword || !isViewing ? "" : selectedMailbox}
+                          expandedFolders={expandedFolders}
+                          onMailboxSelect={(mailboxId) =>
+                            onAccountMailboxSelect?.(isActive ? null : account.id, mailboxId)
+                          }
+                          onToggleExpand={treeHandlers.onToggleExpand}
+                          isCollapsed={isCollapsed}
+                          colorful={colorfulSidebarIcons}
+                          onContextMenu={isActive ? treeHandlers.onMailboxContextMenu : undefined}
+                          dragAccountId={isActive ? null : account.id}
+                          renderAfterNode={(node) => <>
                             {isActive && node.role === 'drafts' && renderScheduledRow(`scheduled-${account.id}`)}
-                          </Fragment>
-                        ))}
+                          </>}
+                        />
                         {isActive && !tree.some((node) => node.role === 'drafts') && renderScheduledRow(`scheduled-${account.id}`)}
                         {renderCustomFolders(account.id, tree.filter((node) => !isSystemFolder(node)), {
                           sub: true,
@@ -3014,7 +3231,7 @@ function SidebarImpl({
                 onSettings={openFolderSettings}
                 settingsTitle={t('settings')}
                 isCollapsed={isCollapsed}
-                first={!unifiedSectionShown}
+                first={!unifiedSectionShown && !favoritesShown}
               />
             )}
             {(mvFoldersHeadless || (foldersExpanded && !isCollapsed) || isCollapsed) && (
@@ -3028,18 +3245,16 @@ function SidebarImpl({
                   </div>
                 ) : (
                   <>
-                    {primaryTree.map((node) => (
-                      <Fragment key={node.id}>
-                        <MailboxTreeItem
-                          node={node}
-                          selectedMailbox={selectedKeyword ? "" : selectedMailbox}
-                          expandedFolders={expandedFolders}
-                          onMailboxSelect={onMailboxSelect}
-                          onToggleExpand={treeHandlers.onToggleExpand}
-                          isCollapsed={isCollapsed}
-                          colorful={colorfulSidebarIcons}
-                          onContextMenu={treeHandlers.onMailboxContextMenu}
-                        />
+                    <MailboxTreeRows
+                      nodes={primaryTree}
+                      selectedMailbox={selectedKeyword ? "" : selectedMailbox}
+                      expandedFolders={expandedFolders}
+                      onMailboxSelect={onMailboxSelect}
+                      onToggleExpand={treeHandlers.onToggleExpand}
+                      isCollapsed={isCollapsed}
+                      colorful={colorfulSidebarIcons}
+                      onContextMenu={treeHandlers.onMailboxContextMenu}
+                      renderAfterNode={(node) => <>
                         {node.role === 'drafts' && renderScheduledRow('scheduled')}
                         {/* Mountain View lists Starred right under the Inbox. */}
                         {mvFlat && node.role === 'inbox' && onOpenStarred && (
@@ -3054,8 +3269,8 @@ function SidebarImpl({
                             isCollapsed={false}
                           />
                         )}
-                      </Fragment>
-                    ))}
+                      </>}
+                    />
                     {!primaryTree.some((node) => node.role === 'drafts') && renderScheduledRow('scheduled')}
                     {mvFlat && (
                       <SidebarRow
@@ -3070,10 +3285,9 @@ function SidebarImpl({
                         isCollapsed={false}
                       />
                     )}
-                    {mvFlat && moreExpanded && moreTree.map((node) => (
-                      <MailboxTreeItem
-                        key={node.id}
-                        node={node}
+                    {mvFlat && moreExpanded && (
+                      <MailboxTreeRows
+                        nodes={moreTree}
                         selectedMailbox={selectedKeyword ? "" : selectedMailbox}
                         expandedFolders={expandedFolders}
                         onMailboxSelect={onMailboxSelect}
@@ -3082,7 +3296,7 @@ function SidebarImpl({
                         colorful={colorfulSidebarIcons}
                         onContextMenu={treeHandlers.onMailboxContextMenu}
                       />
-                    ))}
+                    )}
                   </>
                 )}
               </>
@@ -3111,19 +3325,16 @@ function SidebarImpl({
                 </button>
               )}
             </div>
-            {labelTree.map((node) => (
-              <MailboxTreeItem
-                key={node.id}
-                node={node}
-                selectedMailbox={selectedKeyword ? "" : selectedMailbox}
-                expandedFolders={expandedFolders}
-                onMailboxSelect={onMailboxSelect}
-                onToggleExpand={treeHandlers.onToggleExpand}
-                isCollapsed={isCollapsed}
-                colorful={colorfulSidebarIcons}
-                onContextMenu={treeHandlers.onMailboxContextMenu}
-              />
-            ))}
+            <MailboxTreeRows
+              nodes={labelTree}
+              selectedMailbox={selectedKeyword ? "" : selectedMailbox}
+              expandedFolders={expandedFolders}
+              onMailboxSelect={onMailboxSelect}
+              onToggleExpand={treeHandlers.onToggleExpand}
+              isCollapsed={isCollapsed}
+              colorful={colorfulSidebarIcons}
+              onContextMenu={treeHandlers.onMailboxContextMenu}
+            />
           </div>
         )}
 
@@ -3138,6 +3349,42 @@ function SidebarImpl({
 
         {!tagsAboveShared && renderTags()}
 
+        {!!savedSearches?.length && (
+          <section aria-label={tSaved("title")}>
+            {!isCollapsed && <h2 className="px-3 pt-3 pb-1 text-xs font-medium text-muted-foreground">{tSaved("title")}</h2>}
+            {savedSearches.map((search) => (
+              <div key={search.id} className="relative [&>div:first-child]:pe-8">
+                <SidebarRow
+                  icon={<Search className="size-4" />}
+                  label={search.name}
+                  onClick={() => onOpenSavedSearch?.(search)}
+                  isCollapsed={isCollapsed}
+                  railKey={`saved-search:${search.id}`}
+                />
+                {!isCollapsed && (
+                  <IconButton
+                    label={tSaved("actions", { name: search.name })}
+                    aria-haspopup="menu"
+                    aria-expanded={savedSearchMenu.contextMenu.isOpen && savedSearchMenu.contextMenu.data?.id === search.id}
+                    className="absolute end-1 top-1/2 -translate-y-1/2"
+                    onClick={(event) => savedSearchMenu.openContextMenuFrom(event.currentTarget, search, "end")}
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </IconButton>
+                )}
+              </div>
+            ))}
+            <ContextMenu
+              ref={savedSearchMenu.menuRef}
+              isOpen={savedSearchMenu.contextMenu.isOpen}
+              position={savedSearchMenu.contextMenu.position}
+              onClose={savedSearchMenu.closeContextMenu}
+            >
+              <ContextMenuItem icon={Pencil} label={tSaved("rename_item")} onClick={() => runSavedSearchAction("rename")} />
+              <ContextMenuItem icon={Trash2} label={tSaved("delete")} destructive onClick={() => runSavedSearchAction("delete")} />
+            </ContextMenu>
+          </section>
+        )}
         {!isCollapsed && <PluginSidebarSections mailboxId={selectedKeyword ? null : selectedMailbox || null} />}
         {!isCollapsed && <PluginSlot name="sidebar-widget" className="border-t border-border" />}
       </nav>
@@ -3182,6 +3429,7 @@ function SidebarImpl({
         onHideFolder={hideFolder}
         sharedAccountOrder={activeAccountId ? sharedAccountOrder : undefined}
         notifications={notificationActions}
+        favorites={favoriteActions}
       />
     </div>
   );

@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Нещодавні облікові записи",
     "recent_accounts_hint": "Виберіть нещодавній обліковий запис стрілками вгору й униз. Натисніть Delete, щоб прибрати виділений запис із цього списку.",
-    "remove_account_from_list": "Прибрати {username} із цього списку"
+    "remove_account_from_list": "Прибрати {username} із цього списку",
+    "web_app": {
+      "entry_title": "Введіть код із браузера",
+      "code_label": "Код",
+      "continue": "Продовжити",
+      "cancel": "Скасувати",
+      "start_again": "Почати знову",
+      "wrong_code": "Неправильний код. {count, plural, one {Залишилася # спроба} few {Залишилося # спроби} many {Залишилося # спроб} other {Залишилося # спроби}}.",
+      "not_ready": "Спершу завершіть вхід у браузері.",
+      "failed": "Не вдалося увійти. Спробуйте ще раз.",
+      "expired": "Термін дії цього входу минув.",
+      "display_title": "Введіть цей код у {app}",
+      "display_warning": "Вводьте його лише в {app} на цьому пристрої. Нікому не повідомляйте цей код."
+    }
   },
   "session_limits": {
     "idle_title": "Ви ще тут?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "Використано {percent}% з {total}",
     "accessibility": "Доступність",
     "folder_hidden": "Теку приховано. Показати її знову можна в Налаштування › Теки та мітки.",
-    "folder_hide_failed": "Не вдалося приховати теку."
+    "folder_hide_failed": "Не вдалося приховати теку.",
+    "favorites": "Обране"
   },
   "account_unread": {
     "others": "Непрочитані в інших облікових записах: {count}",
@@ -1230,7 +1244,19 @@
       "back": "Назад до редагування"
     },
     "placeholder_words": {
-      "before": ["ваше", "ваш", "ваша", "ваші", "твоє", "твій", "твоя", "вставте", "вкажіть", "введіть", "додайте"],
+      "before": [
+        "ваше",
+        "ваш",
+        "ваша",
+        "ваші",
+        "твоє",
+        "твій",
+        "твоя",
+        "вставте",
+        "вкажіть",
+        "введіть",
+        "додайте"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1988,17 @@
         "relax": "Розслабтеся"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Звук",
         "description": "Виберіть звук для сповіщень",
@@ -3546,7 +3572,8 @@
         "label": "Ширина тексту",
         "description": "Обмежує рядки в листах приблизно 80 символами, щоб очам не доводилося далеко переміщуватися.",
         "full": "На всю ширину",
-        "comfortable": "Близько 80 символів"
+        "comfortable": "Близько 80 символів",
+        "centered": "По центру"
       },
       "reading_mask": {
         "label": "Маска для читання",
@@ -4147,8 +4174,7 @@
       "manage": "Керувати правилами",
       "senders_count": "{count, plural, one {# відправника} few {# відправників} many {# відправників} other {# відправника}}",
       "cross_account": "Виберіть листи з одного облікового запису",
-      "opaque_hint": "Ваші фільтри відредаговано вручну. Відкрийте налаштування фільтрів"
-,
+      "opaque_hint": "Ваші фільтри відредаговано вручну. Відкрийте налаштування фільтрів",
       "loading": "Завантаження правил…",
       "load_failed": "Не вдалося завантажити правила",
       "none": "Правил поки немає",
@@ -4252,7 +4278,9 @@
     "placeholder_folder_name": "Ім'я папки",
     "create": "Створити",
     "rename_confirm": "Перейменувати",
-    "hide_folder": "Приховати з бічної панелі"
+    "hide_folder": "Приховати з бічної панелі",
+    "add_to_favorites": "Додати до обраного",
+    "remove_from_favorites": "Вилучити з обраного"
   },
   "mail_p2_folders": {
     "all_folders": "Усі папки",
@@ -7498,7 +7526,13 @@
     "resize_side_panel": "Змінити розмір бічної області",
     "admin_pages": "Сторінки адміністрування",
     "admin_search": "Пошук сторінками адміністрування",
-    "back": "Назад"
+    "back": "Назад",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Виконано вихід із {name}",
+    "app_offline": "Немає з’єднання з {name}",
+    "app_unknown": "Лічильник {name} невідомий",
+    "app_silent": "Немає відповіді від {name}",
+    "app_sign_in": "Увійти в новій вкладці"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7589,8 @@
     "unread": "Непрочитане",
     "unread_count": "Непрочитаних: {count}",
     "level_error": "Помилка",
-    "level_warning": "Попередження"
+    "level_warning": "Попередження",
+    "dismiss": "Сховати"
   },
   "accessibility_panel": {
     "title": "Доступність",
@@ -8760,5 +8795,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "Збережені пошуки",
+    "save": "Зберегти пошук",
+    "update": "Оновити збережений пошук",
+    "name": "Назва пошуку",
+    "rename": "Перейменувати збережений пошук",
+    "rename_item": "Перейменувати…",
+    "delete": "Видалити збережений пошук",
+    "confirm_delete": "Видалити збережений пошук «{name}»?",
+    "actions": "Дії для «{name}»",
+    "plugin_filter": "Щоб зберегти цей пошук, приберіть фільтр розширення.",
+    "account_scope": "Щоб зберегти пошук, відкрийте папку в активному поштовому обліковому записі."
+  },
+  "save_as_template": {
+    "read_failed": "Не вдалося прочитати лист. Спробуйте ще раз.",
+    "images_dropped": "{count, plural, one {# зображення не вдалося завантажити, його пропущено.} few {# зображення не вдалося завантажити, їх пропущено.} many {# зображень не вдалося завантажити, їх пропущено.} other {# зображення не вдалося завантажити, їх пропущено.}}",
+    "too_large_to_sync": "Цей шаблон більший за 8 КБ, які сервер зберігає на один шаблон, тому він залишиться лише в цьому браузері."
   }
 }

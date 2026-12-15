@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Сүүлийн бүртгэлүүд",
     "recent_accounts_hint": "Дээш, доош сумаар сүүлийн бүртгэлээ сонгоно уу. Тодруулсан бүртгэлийг энэ жагсаалтаас хасахын тулд Delete дарна уу.",
-    "remove_account_from_list": "{username}-г энэ жагсаалтаас хасах"
+    "remove_account_from_list": "{username}-г энэ жагсаалтаас хасах",
+    "web_app": {
+      "entry_title": "Хөтөч дээр харагдаж буй кодыг оруулна уу",
+      "code_label": "Код",
+      "continue": "Үргэлжлүүлэх",
+      "cancel": "Цуцлах",
+      "start_again": "Дахин эхлэх",
+      "wrong_code": "Код буруу байна. {count, plural, one {# оролдлого үлдлээ} other {# оролдлого үлдлээ}}.",
+      "not_ready": "Эхлээд хөтөч дээр нэвтрэлтээ дуусгана уу.",
+      "failed": "Нэвтэрч чадсангүй. Дахин оролдоно уу.",
+      "expired": "Энэ нэвтрэлтийн хугацаа дууссан.",
+      "display_title": "Энэ кодыг {app}-д оруулна уу",
+      "display_warning": "Үүнийг зөвхөн энэ төхөөрөмж дээрх {app}-д оруулна уу. Энэ кодыг хэнд ч бүү өгөөрэй."
+    }
   },
   "session_limits": {
     "idle_title": "Та одоо ч энд байна уу?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{total}-с {percent}% ашигласан",
     "accessibility": "Хүртээмж",
     "folder_hidden": "Хавтсыг нуусан. Тохиргоо › Хавтас ба шошго хэсгээс дахин харуулж болно.",
-    "folder_hide_failed": "Хавтсыг нууж чадсангүй."
+    "folder_hide_failed": "Хавтсыг нууж чадсангүй.",
+    "favorites": "Дуртай"
   },
   "account_unread": {
     "others": "Бусад бүртгэлд уншаагүй: {count}",
@@ -1233,8 +1247,13 @@
       "back": "Засварлах руу буцах"
     },
     "placeholder_words": {
-      "before": ["таны", "чиний"],
-      "after": ["оруулна уу"],
+      "before": [
+        "таны",
+        "чиний"
+      ],
+      "after": [
+        "оруулна уу"
+      ],
       "unfinished": []
     },
     "schedule_send": "Хуваарь илгээх",
@@ -2010,17 +2029,17 @@
         "error_teardown": "Энэ хөтөч дээр push унтарсан ч шуудангийн сервер эсвэл релейд холбогдож чадсангүй. Мэдэгдэл хэдэн өдрийн турш ирсээр байж магадгүй. Эртхэн зогсоохын тулд онлайн болсныхоо дараа нарийвчилсан тохиргоог асааж, Бүртгэлтэй төхөөрөмжүүд хэсгээс энэ төхөөрөмжийг цуцална уу."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Дуу",
         "description": "Мэдэгдэл авахын тулд ямар дууг тоглуулахаа сонгоно уу",
@@ -3546,7 +3565,8 @@
         "label": "Унших өргөн",
         "description": "Мессежийн мөрийг ойролцоогоор 80 тэмдэгтэд барьж, нүд тийм хол явах шаардлагагүй болгоно.",
         "full": "Бүтэн өргөн",
-        "comfortable": "Ойролцоогоор 80 тэмдэгт"
+        "comfortable": "Ойролцоогоор 80 тэмдэгт",
+        "centered": "Голлуулсан"
       },
       "reading_mask": {
         "label": "Унших маск",
@@ -4147,8 +4167,7 @@
       "manage": "Дүрмүүдийг удирдах",
       "senders_count": "{count, plural, one {# илгээгч} other {# илгээгч}}",
       "cross_account": "Нэг бүртгэлийн захиануудыг сонгоно уу",
-      "opaque_hint": "Таны шүүлтүүрийг гараар засварласан байна. Шүүлтүүрийн тохиргоог нээнэ үү"
-,
+      "opaque_hint": "Таны шүүлтүүрийг гараар засварласан байна. Шүүлтүүрийн тохиргоог нээнэ үү",
       "loading": "Дүрмүүдийг ачаалж байна…",
       "load_failed": "Дүрмүүдийг ачаалж чадсангүй",
       "none": "Одоогоор дүрэм алга",
@@ -4252,7 +4271,9 @@
     "delete_with_contents_title": "Хавтас хоосон биш байна",
     "delete_with_contents_message": "\"{name}\" хавтсанд одоо ч {count} зурвас байна. Хавтас болон бүх зурвасыг устгах уу? Үүнийг буцаах боломжгүй.",
     "delete_with_contents_confirm": "Хавтас болон зурвасыг устгах",
-    "hide_folder": "Хажуугийн самбараас нуух"
+    "hide_folder": "Хажуугийн самбараас нуух",
+    "add_to_favorites": "Дуртайд нэмэх",
+    "remove_from_favorites": "Дуртайгаас хасах"
   },
   "mail_p2_folders": {
     "all_folders": "Бүх хавтас",
@@ -7498,7 +7519,13 @@
     "resize_side_panel": "Хажуугийн хэсгийн хэмжээг өөрчлөх",
     "admin_pages": "Админ хуудсууд",
     "admin_search": "Админ хуудсуудаас хайх",
-    "back": "Буцах"
+    "back": "Буцах",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "{name}-с гарсан",
+    "app_offline": "{name}-тэй холболт алга",
+    "app_unknown": "{name}-ийн тоо тодорхойгүй",
+    "app_silent": "{name}-с хариу алга",
+    "app_sign_in": "Шинэ табд нэвтрэх"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7582,8 @@
     "unread": "Уншаагүй",
     "unread_count": "Уншаагүй: {count}",
     "level_error": "Алдаа",
-    "level_warning": "Анхааруулга"
+    "level_warning": "Анхааруулга",
+    "dismiss": "Хаах"
   },
   "accessibility_panel": {
     "title": "Хүртээмж",
@@ -8760,5 +8788,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Захидлыг уншиж чадсангүй. Дахин оролдоно уу.",
+    "images_dropped": "{count, plural, other {# зургийг ачаалж чадаагүй тул орхисон.}}",
+    "too_large_to_sync": "Энэ загвар серверийн нэг загварт хадгалдаг 8 KB-аас том тул зөвхөн энэ хөтөч дээр үлдэнэ."
+  },
+  "saved_searches": {
+    "title": "Хадгалсан хайлтууд",
+    "save": "Хайлтыг хадгалах",
+    "update": "Хадгалсан хайлтыг шинэчлэх",
+    "name": "Хайлтын нэр",
+    "rename": "Хадгалсан хайлтын нэрийг өөрчлөх",
+    "rename_item": "Нэр өөрчлөх…",
+    "delete": "Хадгалсан хайлтыг устгах",
+    "confirm_delete": "«{name}» хадгалсан хайлтыг устгах уу?",
+    "actions": "{name} хайлтын үйлдлүүд",
+    "plugin_filter": "Энэ хайлтыг хадгалахын тулд нэмэлтийн шүүлтүүрийг арилгана уу.",
+    "account_scope": "Хайлт хадгалахын тулд идэвхтэй шуудангийн бүртгэл дэх хавтсыг нээнэ үү."
   }
 }

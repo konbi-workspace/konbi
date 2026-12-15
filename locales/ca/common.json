@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Comptes recents",
     "recent_accounts_hint": "Feu servir les fletxes amunt i avall per triar un compte recent. Premeu Supr per treure el compte marcat d'aquesta llista.",
-    "remove_account_from_list": "Treu {username} d'aquesta llista"
+    "remove_account_from_list": "Treu {username} d'aquesta llista",
+    "web_app": {
+      "entry_title": "Introdueix el codi del navegador",
+      "code_label": "Codi",
+      "continue": "Continua",
+      "cancel": "Cancel·la",
+      "start_again": "Torna a començar",
+      "wrong_code": "Codi incorrecte. {count, plural, one {Queda # intent} other {Queden # intents}}.",
+      "not_ready": "Primer acaba d'iniciar la sessió al navegador.",
+      "failed": "No s'ha pogut iniciar la sessió. Torna-ho a provar.",
+      "expired": "Aquest inici de sessió ha caducat.",
+      "display_title": "Introdueix aquest codi a {app}",
+      "display_warning": "Introdueix-lo només a {app} en aquest dispositiu. No donis mai aquest codi a ningú."
+    }
   },
   "session_limits": {
     "idle_title": "Encara hi sou?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}% de {total} utilitzat",
     "accessibility": "Accessibilitat",
     "folder_hidden": "Carpeta amagada. La podeu tornar a mostrar a Configuració › Carpetes i etiquetes.",
-    "folder_hide_failed": "No s'ha pogut amagar la carpeta."
+    "folder_hide_failed": "No s'ha pogut amagar la carpeta.",
+    "favorites": "Preferits"
   },
   "account_unread": {
     "others": "Sense llegir en altres comptes: {count}",
@@ -1233,7 +1247,17 @@
       "back": "Torna a l'edició"
     },
     "placeholder_words": {
-      "before": ["el teu", "la teva", "el vostre", "la vostra", "insereix", "inseriu", "afegeix", "afegiu", "escriviu"],
+      "before": [
+        "el teu",
+        "la teva",
+        "el vostre",
+        "la vostra",
+        "insereix",
+        "inseriu",
+        "afegeix",
+        "afegiu",
+        "escriviu"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2034,17 @@
         "error_teardown": "Les notificacions push estan desactivades en aquest navegador, però no s'ha pogut accedir al servidor de correu o al repetidor. Encara poden arribar notificacions durant uns dies. Per aturar-les abans, activa la configuració avançada quan tornis a tenir connexió i revoca aquest dispositiu a Dispositius registrats."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "So",
         "description": "Trieu quin so es reprodueix per a les notificacions",
@@ -3546,7 +3570,8 @@
         "label": "Amplada de lectura",
         "description": "Limita les línies dels missatges a uns 80 caràcters perquè els ulls no hagin de fer tant recorregut.",
         "full": "Amplada completa",
-        "comfortable": "Uns 80 caràcters"
+        "comfortable": "Uns 80 caràcters",
+        "centered": "Centrada"
       },
       "reading_mask": {
         "label": "Màscara de lectura",
@@ -4147,8 +4172,7 @@
       "manage": "Gestiona les regles",
       "senders_count": "{count, plural, one {# remitent} other {# remitents}}",
       "cross_account": "Selecciona missatges d'un sol compte",
-      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres"
-,
+      "opaque_hint": "Els teus filtres s'han editat a mà. Obre la configuració dels filtres",
       "loading": "S'estan carregant les regles…",
       "load_failed": "No s'han pogut carregar les regles",
       "none": "Encara no hi ha regles",
@@ -4252,7 +4276,9 @@
     "delete_with_contents_title": "La carpeta no està buida",
     "delete_with_contents_message": "La carpeta \"{name}\" encara conté {count, plural, one {1 missatge} other {# missatges}}. Vols suprimir la carpeta i tots els seus missatges? No es pot desfer.",
     "delete_with_contents_confirm": "Suprimeix la carpeta i els missatges",
-    "hide_folder": "Amaga de la barra lateral"
+    "hide_folder": "Amaga de la barra lateral",
+    "add_to_favorites": "Afegeix als preferits",
+    "remove_from_favorites": "Treu dels preferits"
   },
   "mail_p2_folders": {
     "all_folders": "Totes les carpetes",
@@ -7498,7 +7524,13 @@
     "resize_side_panel": "Canvia la mida del tauler lateral",
     "admin_pages": "Pàgines d'administració",
     "admin_search": "Cerca a les pàgines d'administració",
-    "back": "Enrere"
+    "back": "Enrere",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Sessió tancada a {name}",
+    "app_offline": "Sense connexió amb {name}",
+    "app_unknown": "Recompte de {name} desconegut",
+    "app_silent": "Sense resposta de {name}",
+    "app_sign_in": "Inicia la sessió en una pestanya nova"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7587,8 @@
     "unread": "No llegida",
     "unread_count": "{count} sense llegir",
     "level_error": "Error",
-    "level_warning": "Avís"
+    "level_warning": "Avís",
+    "dismiss": "Descarta"
   },
   "accessibility_panel": {
     "title": "Accessibilitat",
@@ -8760,5 +8793,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "No s'ha pogut llegir el missatge. Torna-ho a provar.",
+    "images_dropped": "{count, plural, one {No s'ha pogut carregar una imatge i s'ha deixat fora.} other {No s'han pogut carregar # imatges i s'han deixat fora.}}",
+    "too_large_to_sync": "Aquesta plantilla supera els 8 kB que el servidor desa per plantilla, així que només es quedarà en aquest navegador."
+  },
+  "saved_searches": {
+    "title": "Cerques desades",
+    "save": "Desa la cerca",
+    "update": "Actualitza la cerca desada",
+    "name": "Nom de la cerca",
+    "rename": "Canvia el nom de la cerca desada",
+    "rename_item": "Canvia el nom…",
+    "delete": "Suprimeix la cerca desada",
+    "confirm_delete": "Vols suprimir la cerca desada «{name}»?",
+    "actions": "Accions per a {name}",
+    "plugin_filter": "Treu el filtre del connector per desar aquesta cerca.",
+    "account_scope": "Obre una carpeta del compte de correu actiu per desar una cerca."
   }
 }

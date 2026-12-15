@@ -11,7 +11,7 @@ import { getRenderableHtmlBody } from "@/lib/email-body-selection";
 import { mailLanguage } from "@/lib/mail-language";
 import { htmlToReadableText } from "@/lib/html-to-readable-text";
 import { pauseAnimatedImages } from "@/lib/animated-images";
-import { applyMailTextSize, mailFitOptions } from "@/lib/mail-reading";
+import { applyMailTextSize, mailFitOptions, plainReadingMeasure } from "@/lib/mail-reading";
 import { useMailReading } from "@/hooks/use-mail-reading";
 import { useReadAloud } from "@/hooks/use-read-aloud";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
@@ -210,6 +210,7 @@ import { ResizeHandle } from "@/components/layout/resize-handle";
 import { emailHooks, renderHooks } from "@/lib/plugin-hooks";
 import { emitThreadExpand } from "@/lib/plugin-thread-expand";
 import { gateLinkClick, linkCheckActive, linkText, resolveExternalLink } from "@/lib/plugin-hook-result";
+import { gateAppLinkClick, isPlainLinkClick, openCheckedLink } from "@/lib/sidebar-app-links";
 import type { AttachmentInfo, AttachmentPreview } from "@/lib/plugin-types";
 import { useAttachmentDrag, isDragOutSupported, type AttachmentDragSource } from "@/hooks/use-attachment-drag";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
@@ -3739,7 +3740,7 @@ export function EmailViewer({
   const reading = useMailReading({ wide: !isMobile });
   const readingRef = useRef(reading);
   readingRef.current = reading;
-  fitBodyToWidthRef.current = mailFitOptions(isMobile, reading.fitWidth);
+  fitBodyToWidthRef.current = { ...mailFitOptions(isMobile, reading.fitWidth), readingMeasure: reading.comfortableWidth };
   const [emailViewDarkOverride, setEmailViewDarkOverride] = useQuietState<boolean | null>(null);
   const isDark = emailViewDarkOverride !== null
     ? emailViewDarkOverride
@@ -3910,7 +3911,27 @@ export function EmailViewer({
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [replyComposerOpen, email?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- once per reply opened
 
-  const showReplyDraft = !!email && !!replyDraft && !mvReplyRow && !replyComposerOpen && !isDraft && !isScheduled;
+  // Mountain View on a computer shows it above Reply, until it opens in place (#1937).
+  const showReplyDraft = !!email && !!replyDraft && !mvMobileViewer && !replyComposerOpen && !(mvViewer && mvInlineComposer) && !isDraft && !isScheduled;
+  const replyDraftCard = replyDraft && (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-destructive shrink-0">
+        <File className="w-4 h-4" />
+        {tList('draft')}
+      </span>
+      <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{replyDraft.preview}</span>
+      <span className="flex shrink-0 gap-2">
+        <Button variant="outline" size="sm" className="gap-1.5" onClick={replyDraft.onEdit} data-testid="reply-draft-edit">
+          <Pencil className="w-4 h-4" />
+          {t('edit_draft')}
+        </Button>
+        <Button variant="ghost" size="sm" className="gap-1.5" onClick={replyDraft.onDiscard} data-testid="reply-draft-discard">
+          <Trash2 className="w-4 h-4" />
+          {tComposer('discard')}
+        </Button>
+      </span>
+    </div>
+  );
   const showQuickReply = !!email && quickReplyEnabled && !mvReplyRow && !replyComposerOpen && !showReplyDraft && !isDraft && !isScheduled && !isBodyLoading && !isInJunkFolder
     && (!effectiveEmailContent.isHtml || iframeReady);
   // The plain-text body, where reader-above-quote mounts between text and quote.
@@ -4049,6 +4070,7 @@ export function EmailViewer({
           applyEmailDarkMode(doc, {
             remoteContentAllowed: !effectiveEmailContent.externalBlocked,
             canvas: readSurfaceColor(iframe, EMAIL_DARK_CANVAS),
+            ownDarkStyles: emailHasNativeDarkMode,
           });
         }
 
@@ -4191,9 +4213,12 @@ export function EmailViewer({
           };
           // A plugin returns false to stop the link or { href } to send it
           // somewhere else (a web address only).
+          const plain = isPlainLinkClick(ev);
           const target = await resolveExternalLink(ctx);
-          if (!target) return;
-          window.open(target, '_blank', 'noopener,noreferrer');
+          // A link to an admin inline app (a chat's permalink) opens that app
+          // in its pane, as its rail button does, at that address; with a
+          // modifier key, a new tab as before.
+          if (target) openCheckedLink(target, plain);
         };
         doc.addEventListener('click', onLinkClick, true);
         doc.addEventListener('auxclick', onLinkClick, true);
@@ -4216,7 +4241,7 @@ export function EmailViewer({
     } catch {
       // Cross-origin restrictions - iframe will still display content
     }
-  }, [recolorDark, effectiveEmailContent.externalBlocked, email?.id, t, openCidPartLink, onBodySelection, selectionMenu.openRef, setBodyMention]);
+  }, [recolorDark, emailHasNativeDarkMode, effectiveEmailContent.externalBlocked, email?.id, t, openCidPartLink, onBodySelection, selectionMenu.openRef, setBodyMention]);
 
   // Wire up the iframe as soon as its sandboxed document has parsed, rather than
   // waiting for the iframe 'load' event. 'load' also waits on every subresource,
@@ -5571,7 +5596,7 @@ export function EmailViewer({
         // Mountain View indents the bodies under the sender's name (60px for
         // the open message, 80px for the others); the card makes room for it
         // so their lines still hold about 80 characters.
-        style={readingCard ? { '--reading-card-width': mvViewer ? `calc(${reading.cardWidth} + 4rem)` : reading.cardWidth } as CSSProperties : undefined}
+        style={readingCard ? { '--reading-card-width': mvViewer && reading.comfortableWidth ? `calc(${reading.cardWidth} + 4rem)` : reading.cardWidth } as CSSProperties : undefined}
         data-reading-card={readingCard ? "" : undefined}
       >
 
@@ -6174,13 +6199,13 @@ export function EmailViewer({
                 onContextMenu={(e) => selectionMenu.onElementContextMenu(e, email?.id)}
                 // A plain-text body renders in the page, not the iframe: its
                 // links go through the link check here.
-                onClick={(e) => gateLinkClick(e, { emailId: email?.id })}
+                onClick={(e) => gateAppLinkClick(e, { emailId: email?.id })}
                 onAuxClick={(e) => gateLinkClick(e, { emailId: email?.id })}
                 dangerouslySetInnerHTML={plainBodyHtml}
                 style={{
                   ...(plainTextFont === 'mono' && { fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace' }),
                   fontSize: reading.plainFontSize(14),
-                  ...(reading.comfortableWidth && { maxWidth: '80ch', marginInline: 'auto' }),
+                  ...(reading.comfortableWidth && { maxWidth: plainReadingMeasure(plainTextFont === 'mono'), marginInline: 'auto' }),
                   lineHeight: '1.6',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',
@@ -6223,6 +6248,13 @@ export function EmailViewer({
             </div>
           )}
 
+          {/* Mountain View: the reply already started, above Reply (#1937). */}
+          {showReplyDraft && replyDraft && mvViewer && (
+            <div data-testid="reply-draft" className="px-6 lg:ps-[80px] pt-6">
+              {replyDraftCard}
+            </div>
+          )}
+
           {/* Mountain View: Reply / Reply all / Forward as buttons under the message. */}
           {mvReplyRow && !mvAwaitingConversation && !(mvViewer && mvInlineComposer) && !isDraft && !isScheduled && !isBodyLoading && (effectiveEmailContent.isHtml ? iframeReady : true) && (
             <div
@@ -6245,25 +6277,9 @@ export function EmailViewer({
           )}
 
           {/* The reply already started on this message, as Gmail shows it. */}
-          {showReplyDraft && replyDraft && (
+          {showReplyDraft && replyDraft && !mvViewer && (
             <div ref={quickReplyBoxRef} data-quick-reply-box="" data-toast-avoid="bottom" data-testid="reply-draft" className="bg-background border-t border-border px-6 mt-auto" style={{ paddingBlock: 'var(--density-header-py)' }}>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-destructive shrink-0">
-                  <File className="w-4 h-4" />
-                  {tList('draft')}
-                </span>
-                <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{replyDraft.preview}</span>
-                <span className="flex shrink-0 gap-2">
-                  <Button variant="outline" size="sm" className="gap-1.5" onClick={replyDraft.onEdit} data-testid="reply-draft-edit">
-                    <Pencil className="w-4 h-4" />
-                    {t('edit_draft')}
-                  </Button>
-                  <Button variant="ghost" size="sm" className="gap-1.5" onClick={replyDraft.onDiscard} data-testid="reply-draft-discard">
-                    <Trash2 className="w-4 h-4" />
-                    {tComposer('discard')}
-                  </Button>
-                </span>
-              </div>
+              {replyDraftCard}
             </div>
           )}
 

@@ -90,7 +90,20 @@
     },
     "recent_accounts": "最近使用的帳號",
     "recent_accounts_hint": "用上下方向鍵選擇最近使用的帳號。按 Delete 鍵可將反白的帳號從此清單中移除。",
-    "remove_account_from_list": "從此清單中移除 {username}"
+    "remove_account_from_list": "從此清單中移除 {username}",
+    "web_app": {
+      "entry_title": "輸入瀏覽器中顯示的代碼",
+      "code_label": "代碼",
+      "continue": "繼續",
+      "cancel": "取消",
+      "start_again": "重新開始",
+      "wrong_code": "代碼錯誤。還剩 {count, plural, other {# 次}}機會。",
+      "not_ready": "請先在瀏覽器中完成登入。",
+      "failed": "無法登入。請再試一次。",
+      "expired": "此次登入已過期。",
+      "display_title": "在 {app} 中輸入此代碼",
+      "display_warning": "只在此裝置上的 {app} 中輸入。切勿將此代碼告訴任何人。"
+    }
   },
   "session_limits": {
     "idle_title": "您還在嗎？",
@@ -249,7 +262,8 @@
     "mv_storage_used": "已使用 {total} 中的 {percent}%",
     "accessibility": "無障礙",
     "folder_hidden": "資料夾已隱藏。可在 設定 › 資料夾與標籤 中重新顯示。",
-    "folder_hide_failed": "無法隱藏該資料夾。"
+    "folder_hide_failed": "無法隱藏該資料夾。",
+    "favorites": "我的最愛"
   },
   "account_unread": {
     "others": "其他帳號中的未讀郵件：{count}",
@@ -1233,7 +1247,16 @@
       "back": "繼續編輯"
     },
     "placeholder_words": {
-      "before": ["您的-", "你的-", "貴公司-", "插入-", "輸入-", "填寫-", "新增-", "在此-"],
+      "before": [
+        "您的-",
+        "你的-",
+        "貴公司-",
+        "插入-",
+        "輸入-",
+        "填寫-",
+        "新增-",
+        "在此-"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2033,17 @@
         "error_teardown": "此瀏覽器的推播已關閉，但無法連線到郵件伺服器或中繼。通知可能還會持續幾天。如需盡快停止，請在恢復連線後開啟進階設定，並在已註冊裝置中撤銷此裝置。"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "聲音",
         "description": "選擇通知時播放的聲音",
@@ -3546,7 +3569,8 @@
         "label": "閱讀寬度",
         "description": "將郵件中的每行限制在約 80 個字元，減少眼睛移動的距離。",
         "full": "全寬",
-        "comfortable": "約 80 個字元"
+        "comfortable": "約 80 個字元",
+        "centered": "置中"
       },
       "reading_mask": {
         "label": "閱讀遮罩",
@@ -4147,8 +4171,7 @@
       "manage": "管理規則",
       "senders_count": "{count, plural, other {# 位寄件者}}",
       "cross_account": "請選取同一個帳號中的郵件",
-      "opaque_hint": "你的篩選規則曾被手動編輯。請開啟篩選規則設定"
-,
+      "opaque_hint": "你的篩選規則曾被手動編輯。請開啟篩選規則設定",
       "loading": "正在載入規則…",
       "load_failed": "無法載入規則",
       "none": "尚無規則",
@@ -4252,7 +4275,9 @@
     "delete_with_contents_title": "資料夾不是空的",
     "delete_with_contents_message": "資料夾「{name}」中仍有 {count} 封郵件。要刪除該資料夾及其所有郵件嗎？此操作無法復原。",
     "delete_with_contents_confirm": "刪除資料夾和郵件",
-    "hide_folder": "從側邊欄隱藏"
+    "hide_folder": "從側邊欄隱藏",
+    "add_to_favorites": "加入我的最愛",
+    "remove_from_favorites": "從我的最愛中移除"
   },
   "mail_p2_folders": {
     "all_folders": "所有信件匣",
@@ -7498,7 +7523,13 @@
     "resize_side_panel": "調整側面板大小",
     "admin_pages": "管理頁面",
     "admin_search": "搜尋管理頁面",
-    "back": "返回"
+    "back": "返回",
+    "name_count": "{name}，{count}",
+    "app_signed_out": "已登出 {name}",
+    "app_offline": "無法連線至 {name}",
+    "app_unknown": "{name} 的數量不明",
+    "app_silent": "{name} 沒有回應",
+    "app_sign_in": "在新分頁中登入"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7586,8 @@
     "unread": "未讀",
     "unread_count": "{count} 則未讀",
     "level_error": "錯誤",
-    "level_warning": "警告"
+    "level_warning": "警告",
+    "dismiss": "忽略"
   },
   "accessibility_panel": {
     "title": "無障礙",
@@ -8760,5 +8792,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "無法讀取郵件。請再試一次。",
+    "images_dropped": "{count, plural, other {有 # 張圖片無法載入，已略過。}}",
+    "too_large_to_sync": "此範本超過伺服器為每個範本保存的 8 KB 上限，因此只會保留在此瀏覽器中。"
+  },
+  "saved_searches": {
+    "title": "已儲存的搜尋",
+    "save": "儲存搜尋",
+    "update": "更新已儲存的搜尋",
+    "name": "搜尋名稱",
+    "rename": "重新命名已儲存的搜尋",
+    "rename_item": "重新命名…",
+    "delete": "刪除已儲存的搜尋",
+    "confirm_delete": "要刪除已儲存的搜尋「{name}」嗎？",
+    "actions": "「{name}」的操作",
+    "plugin_filter": "移除外掛程式的篩選條件，即可儲存這項搜尋。",
+    "account_scope": "在目前的郵件帳號中開啟資料夾，即可儲存搜尋。"
   }
 }

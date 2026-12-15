@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Nedávne účty",
     "recent_accounts_hint": "Šípkami nahor a nadol vyberte nedávny účet. Klávesom Delete odstránite označený účet z tohto zoznamu.",
-    "remove_account_from_list": "Odstrániť {username} z tohto zoznamu"
+    "remove_account_from_list": "Odstrániť {username} z tohto zoznamu",
+    "web_app": {
+      "entry_title": "Zadajte kód z prehliadača",
+      "code_label": "Kód",
+      "continue": "Pokračovať",
+      "cancel": "Zrušiť",
+      "start_again": "Začať znova",
+      "wrong_code": "Nesprávny kód. {count, plural, one {Zostáva # pokus} few {Zostávajú # pokusy} many {Zostáva # pokusu} other {Zostáva # pokusov}}.",
+      "not_ready": "Najprv dokončite prihlásenie v prehliadači.",
+      "failed": "Prihlásenie zlyhalo. Skúste to znova.",
+      "expired": "Platnosť tohto prihlásenia vypršala.",
+      "display_title": "Zadajte tento kód v aplikácii {app}",
+      "display_warning": "Zadajte ho len v aplikácii {app} na tomto zariadení. Tento kód nikdy nikomu nedávajte."
+    }
   },
   "session_limits": {
     "idle_title": "Ste tu ešte?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "Využité {percent} % z {total}",
     "accessibility": "Prístupnosť",
     "folder_hidden": "Priečinok je skrytý. Znova ho zobrazíte v Nastavenia › Priečinky a štítky.",
-    "folder_hide_failed": "Priečinok sa nepodarilo skryť."
+    "folder_hide_failed": "Priečinok sa nepodarilo skryť.",
+    "favorites": "Obľúbené"
   },
   "account_unread": {
     "others": "Neprečítané v ostatných účtoch: {count}",
@@ -1233,7 +1247,16 @@
       "back": "Späť na úpravu"
     },
     "placeholder_words": {
-      "before": ["vaše", "váš", "vaša", "tvoje", "vložte", "doplňte", "zadajte", "uveďte"],
+      "before": [
+        "vaše",
+        "váš",
+        "vaša",
+        "tvoje",
+        "vložte",
+        "doplňte",
+        "zadajte",
+        "uveďte"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1965,17 +1988,17 @@
         "relax": "Relaxačný"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Zvuk",
         "description": "Vyberte zvuk, ktorý sa prehrá pri oznámení",
@@ -3546,7 +3569,8 @@
         "label": "Šírka čítania",
         "description": "Obmedzí riadky v správach na približne 80 znakov, aby oči nemuseli prechádzať veľké vzdialenosti.",
         "full": "Plná šírka",
-        "comfortable": "Približne 80 znakov"
+        "comfortable": "Približne 80 znakov",
+        "centered": "Na stred"
       },
       "reading_mask": {
         "label": "Maska na čítanie",
@@ -4147,8 +4171,7 @@
       "manage": "Spravovať pravidlá",
       "senders_count": "{count, plural, one {# odosielateľa} few {# odosielateľov} many {# odosielateľa} other {# odosielateľov}}",
       "cross_account": "Vyberte správy z jedného účtu",
-      "opaque_hint": "Vaše filtre boli upravené ručne. Otvorte nastavenia filtrov"
-,
+      "opaque_hint": "Vaše filtre boli upravené ručne. Otvorte nastavenia filtrov",
       "loading": "Načítavajú sa pravidlá…",
       "load_failed": "Pravidlá sa nepodarilo načítať",
       "none": "Zatiaľ žiadne pravidlá",
@@ -4252,7 +4275,9 @@
     "delete_with_contents_title": "Priečinok nie je prázdny",
     "delete_with_contents_message": "Priečinok „{name}“ stále obsahuje {count, plural, one {1 správu} few {# správy} other {# správ}}. Odstrániť priečinok aj všetky jeho správy? Túto akciu nie je možné vrátiť späť.",
     "delete_with_contents_confirm": "Odstrániť priečinok a správy",
-    "hide_folder": "Skryť z bočného panela"
+    "hide_folder": "Skryť z bočného panela",
+    "add_to_favorites": "Pridať do obľúbených",
+    "remove_from_favorites": "Odstrániť z obľúbených"
   },
   "mail_p2_folders": {
     "all_folders": "Všetky priečinky",
@@ -7498,7 +7523,13 @@
     "resize_side_panel": "Zmeniť veľkosť bočnej oblasti",
     "admin_pages": "Stránky správy",
     "admin_search": "Hľadať na stránkach správy",
-    "back": "Späť"
+    "back": "Späť",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Odhlásené z {name}",
+    "app_offline": "Žiadne spojenie s {name}",
+    "app_unknown": "Počet z {name} neznámy",
+    "app_silent": "Žiadna odpoveď od {name}",
+    "app_sign_in": "Prihlásiť sa na novej karte"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7586,8 @@
     "unread": "Neprečítané",
     "unread_count": "Neprečítané: {count}",
     "level_error": "Chyba",
-    "level_warning": "Varovanie"
+    "level_warning": "Varovanie",
+    "dismiss": "Zavrieť"
   },
   "accessibility_panel": {
     "title": "Prístupnosť",
@@ -8760,5 +8792,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Správu sa nepodarilo prečítať. Skúste to znova.",
+    "images_dropped": "{count, plural, one {Jeden obrázok sa nepodarilo načítať a bol vynechaný.} few {# obrázky sa nepodarilo načítať a boli vynechané.} other {# obrázkov sa nepodarilo načítať a boli vynechané.}}",
+    "too_large_to_sync": "Táto šablóna je väčšia ako 8 KB, ktoré server ukladá na jednu šablónu, takže zostane iba v tomto prehliadači."
+  },
+  "saved_searches": {
+    "title": "Uložené vyhľadávania",
+    "save": "Uložiť vyhľadávanie",
+    "update": "Aktualizovať uložené vyhľadávanie",
+    "name": "Názov vyhľadávania",
+    "rename": "Premenovať uložené vyhľadávanie",
+    "rename_item": "Premenovať…",
+    "delete": "Odstrániť uložené vyhľadávanie",
+    "confirm_delete": "Odstrániť uložené vyhľadávanie „{name}“?",
+    "actions": "Akcie pre {name}",
+    "plugin_filter": "Ak chcete uložiť toto vyhľadávanie, odstráňte filter doplnku.",
+    "account_scope": "Ak chcete uložiť vyhľadávanie, otvorte priečinok v aktívnom poštovom účte."
   }
 }

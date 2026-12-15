@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Son hesaplar",
     "recent_accounts_hint": "Son kullanılan bir hesabı seçmek için yukarı ve aşağı ok tuşlarını kullanın. Vurgulanan hesabı bu listeden kaldırmak için Delete tuşuna basın.",
-    "remove_account_from_list": "{username} hesabını bu listeden kaldır"
+    "remove_account_from_list": "{username} hesabını bu listeden kaldır",
+    "web_app": {
+      "entry_title": "Tarayıcınızdaki kodu girin",
+      "code_label": "Kod",
+      "continue": "Devam",
+      "cancel": "İptal",
+      "start_again": "Baştan başla",
+      "wrong_code": "Yanlış kod. {count, plural, one {# deneme} other {# deneme}} kaldı.",
+      "not_ready": "Önce tarayıcıda oturum açmayı tamamlayın.",
+      "failed": "Oturum açılamadı. Tekrar deneyin.",
+      "expired": "Bu oturum açma işleminin süresi doldu.",
+      "display_title": "Bu kodu {app} uygulamasına girin",
+      "display_warning": "Yalnızca bu cihazdaki {app} uygulamasına girin. Bu kodu asla kimseyle paylaşmayın."
+    }
   },
   "session_limits": {
     "idle_title": "Hâlâ orada mısınız?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{total} alanın %{percent} kadarı kullanıldı",
     "accessibility": "Erişilebilirlik",
     "folder_hidden": "Klasör gizlendi. Ayarlar › Klasörler ve etiketler bölümünden yeniden gösterebilirsiniz.",
-    "folder_hide_failed": "Klasör gizlenemedi."
+    "folder_hide_failed": "Klasör gizlenemedi.",
+    "favorites": "Favoriler"
   },
   "account_unread": {
     "others": "Diğer hesaplarda okunmamış: {count}",
@@ -1233,8 +1247,19 @@
       "back": "Düzenlemeye dön"
     },
     "placeholder_words": {
-      "before": ["şirketinizin", "buraya"],
-      "after": ["ekleyin", "girin", "yazın", "-ınız", "-iniz", "-unuz", "-ünüz"],
+      "before": [
+        "şirketinizin",
+        "buraya"
+      ],
+      "after": [
+        "ekleyin",
+        "girin",
+        "yazın",
+        "-ınız",
+        "-iniz",
+        "-unuz",
+        "-ünüz"
+      ],
       "unfinished": []
     },
     "schedule_send": "Göndermeyi zamanla",
@@ -1962,17 +1987,17 @@
         "relax": "Rahatla"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Ses",
         "description": "Bildirimler için hangi sesin çalınacağını seçin",
@@ -3546,7 +3571,8 @@
         "label": "Okuma genişliği",
         "description": "İletilerdeki satırları yaklaşık 80 karakterle sınırlar, böylece gözleriniz uzağa gitmek zorunda kalmaz.",
         "full": "Tam genişlik",
-        "comfortable": "Yaklaşık 80 karakter"
+        "comfortable": "Yaklaşık 80 karakter",
+        "centered": "Ortalanmış"
       },
       "reading_mask": {
         "label": "Okuma maskesi",
@@ -4147,8 +4173,7 @@
       "manage": "Kuralları yönet",
       "senders_count": "{count, plural, one {# gönderen} other {# gönderen}}",
       "cross_account": "Tek bir hesaptan iletiler seçin",
-      "opaque_hint": "Filtreleriniz elle düzenlenmiş. Filtre ayarlarını açın"
-,
+      "opaque_hint": "Filtreleriniz elle düzenlenmiş. Filtre ayarlarını açın",
       "loading": "Kurallar yükleniyor…",
       "load_failed": "Kurallar yüklenemedi",
       "none": "Henüz kural yok",
@@ -4252,7 +4277,9 @@
     "delete_with_contents_title": "Klasör boş değil",
     "delete_with_contents_message": "\"{name}\" klasöründe hâlâ {count} ileti var. Klasör ve tüm iletileri silinsin mi? Bu işlem geri alınamaz.",
     "delete_with_contents_confirm": "Klasörü ve iletileri sil",
-    "hide_folder": "Kenar çubuğundan gizle"
+    "hide_folder": "Kenar çubuğundan gizle",
+    "add_to_favorites": "Favorilere ekle",
+    "remove_from_favorites": "Favorilerden kaldır"
   },
   "mail_p2_folders": {
     "all_folders": "Tüm klasörler",
@@ -7498,7 +7525,13 @@
     "resize_side_panel": "Yan paneli yeniden boyutlandır",
     "admin_pages": "Yönetim sayfaları",
     "admin_search": "Yönetim sayfalarında ara",
-    "back": "Geri"
+    "back": "Geri",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "{name} oturumu kapandı",
+    "app_offline": "{name} ile bağlantı yok",
+    "app_unknown": "{name} sayısı bilinmiyor",
+    "app_silent": "{name} yanıt vermiyor",
+    "app_sign_in": "Yeni sekmede oturum aç"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7588,8 @@
     "unread": "Okunmamış",
     "unread_count": "{count} okunmamış",
     "level_error": "Hata",
-    "level_warning": "Uyarı"
+    "level_warning": "Uyarı",
+    "dismiss": "Kapat"
   },
   "accessibility_panel": {
     "title": "Erişilebilirlik",
@@ -8760,5 +8794,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "İleti okunamadı. Yeniden deneyin.",
+    "images_dropped": "{count, plural, one {Bir görsel yüklenemedi ve dışarıda bırakıldı.} other {# görsel yüklenemedi ve dışarıda bırakıldı.}}",
+    "too_large_to_sync": "Bu şablon, sunucunun şablon başına sakladığı 8 KB'tan büyük; bu yüzden yalnızca bu tarayıcıda kalacak."
+  },
+  "saved_searches": {
+    "title": "Kayıtlı aramalar",
+    "save": "Aramayı kaydet",
+    "update": "Kayıtlı aramayı güncelle",
+    "name": "Arama adı",
+    "rename": "Kayıtlı aramayı yeniden adlandır",
+    "rename_item": "Yeniden adlandır…",
+    "delete": "Kayıtlı aramayı sil",
+    "confirm_delete": "“{name}” adlı kayıtlı arama silinsin mi?",
+    "actions": "{name} için işlemler",
+    "plugin_filter": "Bu aramayı kaydetmek için eklenti filtresini kaldırın.",
+    "account_scope": "Aramayı kaydetmek için etkin posta hesabında bir klasör açın."
   }
 }

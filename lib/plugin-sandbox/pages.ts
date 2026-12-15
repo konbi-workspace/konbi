@@ -11,8 +11,8 @@ export interface PluginPage {
   /** Name of a host icon (see components/icons). */
   icon?: string;
   /**
-   * A count on the page's rail entry, drawn like Mail's unread count (konbi): e.g. unread
-   * messages. 0 or absent shows none; the plugin calls setPages again to change it.
+   * A count on the page's navigation entry, drawn like the mail's unread
+   * count and honouring the user's unread-count style. 0 or none: no mark.
    */
   badge?: number;
   /**
@@ -74,10 +74,8 @@ export function checkPages(value: unknown): PluginPage[] {
       if (typeof p.icon !== 'string' || !ICON_RE.test(p.icon)) throw new Error(`pages[${i}].icon is invalid`);
       out.icon = p.icon;
     }
-    if (p.badge !== undefined) {
-      if (typeof p.badge !== 'number' || !Number.isInteger(p.badge) || p.badge < 0 || p.badge > 99999) throw new Error(`pages[${i}].badge must be a whole number from 0`);
-      if (p.badge > 0) out.badge = p.badge;
-    }
+    const badge = checkBadge(p.badge, `pages[${i}].badge`);
+    if (badge) out.badge = badge;
     if (p.keepAlive !== undefined) {
       if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);
       if (p.keepAlive) out.keepAlive = true;
@@ -116,6 +114,15 @@ export function checkPages(value: unknown): PluginPage[] {
   });
 }
 
+/** A page's count: a whole number from 0, or null / undefined for none. */
+export function checkBadge(value: unknown, name = 'badge'): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${name} must be a whole number from 0, or null`);
+  }
+  return value || undefined;
+}
+
 const byPlugin = new Map<string, RegisteredPage[]>();
 const listeners = new Set<() => void>();
 let snapshot: RegisteredPage[] | null = null;
@@ -135,6 +142,23 @@ export function subscribePages(listener: () => void): () => void {
 export function setPluginPages(pluginId: string, pluginName: string, pages: PluginPage[]): void {
   if (pages.length === 0) byPlugin.delete(pluginId);
   else byPlugin.set(pluginId, pages.map((p) => ({ ...p, pluginId, pluginName })));
+  changed();
+}
+
+/**
+ * Changes the count on one of the plugin's pages (`api.ui.setPageBadge`)
+ * without declaring its pages again. null or 0 removes it.
+ */
+export function setPluginPageBadge(pluginId: string, pageId: unknown, badge: unknown): void {
+  const pages = byPlugin.get(pluginId);
+  const index = pages?.findIndex((p) => p.id === pageId) ?? -1;
+  if (!pages || index < 0) throw new Error(`ui.setPageBadge: "${String(pageId)}" is not a page of this plugin`);
+  const next = checkBadge(badge);
+  const page = pages[index];
+  if (page.badge === next) return;
+  const { badge: _old, ...rest } = page;
+  const updated: RegisteredPage = next ? { ...rest, badge: next } : rest;
+  byPlugin.set(pluginId, pages.map((p, i) => (i === index ? updated : p)));
   changed();
 }
 

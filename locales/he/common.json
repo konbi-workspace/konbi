@@ -89,7 +89,20 @@
     "jmap_server_auto_picked": "שרת שנבחר מדומיין הדוא״ל שלך.",
     "recent_accounts": "חשבונות אחרונים",
     "recent_accounts_hint": "השתמשו במקשי החצים למעלה ולמטה כדי לבחור חשבון אחרון. הקישו Delete כדי להסיר את החשבון המסומן מהרשימה.",
-    "remove_account_from_list": "הסרת {username} מהרשימה"
+    "remove_account_from_list": "הסרת {username} מהרשימה",
+    "web_app": {
+      "entry_title": "הזינו את הקוד מהדפדפן",
+      "code_label": "קוד",
+      "continue": "המשך",
+      "cancel": "ביטול",
+      "start_again": "התחלה מחדש",
+      "wrong_code": "קוד שגוי. {count, plural, one {נותר ניסיון אחד} two {נותרו שני ניסיונות} other {נותרו # ניסיונות}}.",
+      "not_ready": "סיימו קודם את הכניסה בדפדפן.",
+      "failed": "הכניסה נכשלה. נסו שוב.",
+      "expired": "תוקף הכניסה הזו פג.",
+      "display_title": "הזינו את הקוד הזה ב־{app}",
+      "display_warning": "הזינו אותו רק ב־{app} במכשיר הזה. לעולם אל תמסרו את הקוד הזה לאף אחד."
+    }
   },
   "session_limits": {
     "idle_title": "עדיין כאן?",
@@ -248,7 +261,8 @@
     "mv_storage_used": "נוצלו {percent}% מתוך {total}",
     "accessibility": "נגישות",
     "folder_hidden": "התיקייה הוסתרה. אפשר להציג אותה שוב בהגדרות › תיקיות ותגיות.",
-    "folder_hide_failed": "לא ניתן היה להסתיר את התיקייה."
+    "folder_hide_failed": "לא ניתן היה להסתיר את התיקייה.",
+    "favorites": "מועדפים"
   },
   "account_unread": {
     "others": "לא נקראו בחשבונות האחרים: {count}",
@@ -1177,8 +1191,16 @@
       "back": "חזור לעריכה"
     },
     "placeholder_words": {
-      "before": ["הכנס", "הכניסו", "הזן", "הוסף"],
-      "after": ["שלך", "שלכם"],
+      "before": [
+        "הכנס",
+        "הכניסו",
+        "הזן",
+        "הוסף"
+      ],
+      "after": [
+        "שלך",
+        "שלכם"
+      ],
       "unfinished": []
     },
     "schedule_send": "תזמן שליחה",
@@ -1906,17 +1928,17 @@
         "relax": "תירגע"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "צליל",
         "description": "בחר איזה צליל להפעיל עבור התראות",
@@ -3491,7 +3513,8 @@
         "label": "רוחב קריאה",
         "description": "מגביל את השורות בהודעות לכ-80 תווים, כדי שהעיניים לא יצטרכו לנוע רחוק.",
         "full": "רוחב מלא",
-        "comfortable": "כ-80 תווים"
+        "comfortable": "כ-80 תווים",
+        "centered": "ממורכז"
       },
       "reading_mask": {
         "label": "מסכת קריאה",
@@ -4092,8 +4115,7 @@
       "manage": "ניהול כללים",
       "senders_count": "{count, plural, one {שולח אחד} other {# שולחים}}",
       "cross_account": "בחר הודעות מחשבון אחד",
-      "opaque_hint": "המסננים שלך נערכו ידנית. פתח את הגדרות המסננים"
-,
+      "opaque_hint": "המסננים שלך נערכו ידנית. פתח את הגדרות המסננים",
       "loading": "טוען כללים…",
       "load_failed": "לא ניתן לטעון את הכללים",
       "none": "אין עדיין כללים",
@@ -6175,7 +6197,9 @@
     "delete_with_contents_title": "התיקייה אינה ריקה",
     "delete_with_contents_message": "התיקייה \"{name}\" עדיין מכילה {count, plural, one {הודעה אחת} other {# הודעות}}. למחוק את התיקייה ואת כל ההודעות שבה? לא ניתן לבטל פעולה זו.",
     "delete_with_contents_confirm": "מחיקת התיקייה וההודעות",
-    "hide_folder": "הסתרה מסרגל הצד"
+    "hide_folder": "הסתרה מסרגל הצד",
+    "add_to_favorites": "הוספה למועדפים",
+    "remove_from_favorites": "הסרה מהמועדפים"
   },
   "mail_p2_folders": {
     "all_folders": "כל התיקיות",
@@ -7499,7 +7523,13 @@
     "resize_side_panel": "שינוי גודל החלונית הצדדית",
     "admin_pages": "דפי ניהול",
     "admin_search": "חיפוש בדפי הניהול",
-    "back": "חזרה"
+    "back": "חזרה",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "התנתקת מ-{name}",
+    "app_offline": "אין חיבור ל-{name}",
+    "app_unknown": "הספירה של {name} אינה ידועה",
+    "app_silent": "אין תשובה מ-{name}",
+    "app_sign_in": "התחברות בכרטיסייה חדשה"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7556,7 +7586,8 @@
     "unread": "לא נקרא",
     "unread_count": "לא נקראו: {count}",
     "level_error": "שגיאה",
-    "level_warning": "אזהרה"
+    "level_warning": "אזהרה",
+    "dismiss": "התעלם"
   },
   "accessibility_panel": {
     "title": "נגישות",
@@ -8761,5 +8792,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "חיפושים שמורים",
+    "save": "שמירת חיפוש",
+    "update": "עדכון חיפוש שמור",
+    "name": "שם החיפוש",
+    "rename": "שינוי שם החיפוש השמור",
+    "rename_item": "שנה שם…",
+    "delete": "מחיקת חיפוש שמור",
+    "confirm_delete": "למחוק את החיפוש השמור „{name}”?",
+    "actions": "פעולות עבור {name}",
+    "plugin_filter": "כדי לשמור את החיפוש הזה, יש להסיר את מסנן התוסף.",
+    "account_scope": "כדי לשמור חיפוש, יש לפתוח תיקייה בחשבון הדואר הפעיל."
+  },
+  "save_as_template": {
+    "read_failed": "לא ניתן היה לקרוא את ההודעה. נסו שוב.",
+    "images_dropped": "{count, plural, one {תמונה אחת לא נטענה והושמטה.} other {# תמונות לא נטענו והושמטו.}}",
+    "too_large_to_sync": "התבנית גדולה מ־8 KB שהשרת שומר לכל תבנית, ולכן היא תישאר רק בדפדפן הזה."
   }
 }

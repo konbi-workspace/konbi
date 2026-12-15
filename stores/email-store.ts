@@ -47,6 +47,7 @@ import type { StorageQuota } from "@/lib/quota";
 import { isArchiveActionEnabled } from "@/lib/archive-gate";
 import { getOutboxHooks } from "@/lib/offline/outbox-hooks";
 import { isAppLockOn } from "@/lib/app-lock/state";
+import { isOnlyInMailboxes } from "@/lib/reply-drafts";
 import { useOfflineStore } from "@/lib/offline/state";
 import {
   READ_FILTER, UNREAD_FILTER, andFilters, unreadSectionSize, isUnreadFirstView, mergeUnreadSection,
@@ -1294,7 +1295,8 @@ async function applyEmailDeltaNow(client: IJMAPClient, newState: string | null, 
   if (!isCurrentView()) return true;
   // A reply saved, sent or thrown away elsewhere in the account: the rows'
   // "Draft" markers follow (#1798).
-  const draftThreads = withDraftChanges(get().draftThreads, [...arrived, ...updatedEmails], delta.destroyed);
+  const trashIds = new Set(mailboxes.filter((mb) => mb.role === 'trash').map((mb) => mb.id));
+  const draftThreads = withDraftChanges(get().draftThreads, [...arrived, ...updatedEmails], delta.destroyed, trashIds);
   if (draftThreads) set({ draftThreads });
   const updatedById = new Map(updatedEmails.map((e) => [e.id, e]));
   // Another client changed the read/star/tag state a keyword order (#718)
@@ -1979,18 +1981,20 @@ function draftThreadsPatch(
 /**
  * `current` after an Email/changes delta (#1798): `seen` are the changed
  * messages as read now, `destroyed` the ids gone. Null when no draft came,
- * went or moved to another conversation.
+ * went or moved to another conversation. A draft moved to Trash (`trashIds`)
+ * keeps $draft there, and is gone as a draft (#1950).
  */
 export function withDraftChanges(
   current: ReadonlyMap<string, string>,
-  seen: readonly Pick<Email, 'id' | 'threadId' | 'keywords'>[],
+  seen: readonly Pick<Email, 'id' | 'threadId' | 'keywords' | 'mailboxIds'>[],
   destroyed: readonly string[],
+  trashIds: ReadonlySet<string> = new Set(),
 ): Map<string, string> | null {
   let next: Map<string, string> | null = null;
   const edit = () => (next ??= new Map(current));
   for (const id of destroyed) if (current.has(id)) edit().delete(id);
   for (const email of seen) {
-    if (email.keywords?.$draft && email.threadId) {
+    if (email.keywords?.$draft && email.threadId && !isOnlyInMailboxes(email.mailboxIds, trashIds)) {
       if (current.get(email.id) !== email.threadId) edit().set(email.id, email.threadId);
     } else if (current.has(email.id)) {
       edit().delete(email.id);
@@ -2407,6 +2411,24 @@ export async function loadAccountMailboxes(
 export function invalidateUnifiedMailboxes(client?: object): void {
   if (client) unifiedMailboxCache.delete(client);
   else unifiedMailboxGeneration++;
+}
+
+/**
+ * The options every unified browse, load-more, search and refresh builds its
+ * account list with. Without the cross-account option (the user's opt-in plus
+ * the admin feature) the scope is the active login, so another login's mail
+ * never lands in this one's Unified Inbox (#1964).
+ */
+export function unifiedScopeOptions(): { includeGroup: boolean; scopeToClientAccountId?: string } {
+  const settings = useSettingsStore.getState();
+  const crossAccount = settings.unifiedCrossAccount
+    && usePolicyStore.getState().isFeatureEnabled('unifiedCrossAccountEnabled');
+  return {
+    includeGroup: settings.includeGroupInUnified,
+    scopeToClientAccountId: crossAccount
+      ? undefined
+      : (useAccountStore.getState().activeAccountId ?? undefined),
+  };
 }
 
 export async function buildUnifiedAccountClients(
@@ -4054,6 +4076,9 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
     isUnifiedView: false,
     unifiedRole: null,
     crossView: null,
+    // Leave the Scheduled view: its list would stay over the folder (#1944).
+    isScheduledView: false,
+    scheduledAccountScope: null,
   })),
   fetchAccountMailboxes: async (client, accountId, clientAccountId) => {
     try {
@@ -4475,8 +4500,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
           return;
         }
         const emailsPerPage = useSettingsStore.getState().emailsPerPage;
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (!isCurrentView()) return;
         const hasFilters = !isFilterEmpty(searchFilters);
         const result = crossView
@@ -4733,9 +4757,8 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       set({ isLoadingMore: true, error: null });
       try {
         const emailsPerPage = useSettingsStore.getState().emailsPerPage;
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
         const position = positionsByAccount(emails);
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         const hasFilters = !isFilterEmpty(get().searchFilters);
         const result = hasFilters
           ? await advancedSearchCrossViewEmails(built, crossView, buildJMAPFilter(searchQuery, get().searchFilters, undefined, knownTagIds()), emailsPerPage, position)
@@ -4772,9 +4795,8 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       set({ isLoadingMore: true, error: null });
       try {
         const emailsPerPage = useSettingsStore.getState().emailsPerPage;
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
         const position = positionsByAccount(emails);
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         const { searchFilters } = get();
         const hasFilters = !isFilterEmpty(searchFilters);
         const result = hasFilters
@@ -5129,7 +5151,12 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
         currentMailbox = mailboxes.find(mb => inAccountFolder(email, mb));
       } else {
         isTarget = singleEmailMatcher(emailId, emailKey);
-        row = get().emails.find(isTarget);
+        // The reader may show a message the list no longer holds (the Unread
+        // filter drops it once it is read): delete the open message then, as
+        // markAsSpam does (#695, #1958).
+        const { emails: listedRows, selectedEmail } = get();
+        row = listedRows.find(isTarget)
+          ?? (selectedEmail && isTarget(selectedEmail) ? selectedEmail : undefined);
         if (!row) return false;
         const listed = row;
         email = listed;
@@ -6160,15 +6187,13 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       let unifiedErrors;
 
       if (isUnifiedView && crossView) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (!isCurrentSearch()) return;
         result = await searchCrossViewEmails(built, crossView, query, emailsPerPage, 0);
         unifiedErrors = result.errors;
         
       } else if (isUnifiedView && unifiedRole) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (!isCurrentSearch()) return;
         result = await searchUnifiedEmails(built, unifiedRole, query, emailsPerPage, 0);
         unifiedErrors = result.errors;
@@ -6305,8 +6330,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
         result = await emailsByIdAcrossAccounts(buildTagViewAccountClients(client), pluginList);
         unifiedErrors = result.errors;
       } else if (isUnifiedView && crossView) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (!isCurrentSearch()) return;
         // Cross views apply the advanced filter (text + fields) on top of the
         // view membership; an empty filter degrades to a plain membership query.
@@ -6316,8 +6340,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
         unifiedErrors = result.errors;
 
       } else if (isUnifiedView && unifiedRole) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (!isCurrentSearch()) return;
         result = await advancedSearchUnifiedEmails(
           built,
@@ -7659,14 +7682,12 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       if (get().isUnifiedView && get().crossView) {
         const isSameView = captureViewToken();
         const view = get().crossView!;
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const accounts = await buildUnifiedAccountClients({ includeGroup });
+        const accounts = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (isSameView()) await get().fetchCrossView(accounts, view);
       } else if (get().isUnifiedView && get().unifiedRole) {
         const isSameView = captureViewToken();
         const role = get().unifiedRole!;
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const accounts = await buildUnifiedAccountClients({ includeGroup });
+        const accounts = await buildUnifiedAccountClients(unifiedScopeOptions());
         if (isSameView()) await get().fetchUnifiedEmails(accounts, role);
       } else {
         await get().fetchEmails(client, selectedMailbox);
@@ -7852,10 +7873,13 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       if (accountChanges?.Calendar || accountChanges?.CalendarEvent) {
         const calendarStore = useCalendarStore.getState();
         if (calendarStore.supportsCalendar) {
-          calendarStore.fetchCalendars(client);
+          // A changed event reloads this account's events only, not the list
+          // of calendars or the calendars shared with the user (#1857).
+          if (accountChanges.Calendar) calendarStore.fetchCalendars(client);
           const { dateRange, selectedCalendarIds } = calendarStore;
           if (dateRange && selectedCalendarIds.length > 0) {
-            calendarStore.fetchEvents(client, dateRange.start, dateRange.end);
+            if (accountChanges.Calendar) calendarStore.fetchEvents(client, dateRange.start, dateRange.end);
+            else calendarStore.fetchEvents(client, dateRange.start, dateRange.end, { accountIds: [accountId] });
           }
           // Refresh tasks when calendar events change (e.g. task created via CalDAV)
           const { useTaskStore } = await import('./task-store');
@@ -7947,8 +7971,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
       // Set when the whole loaded list was re-queried in a keyword order.
       let keepOpenThread = false;
       if (!selectedKeyword && isUnifiedView && crossView) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         result = hasFilters
           ? await advancedSearchCrossViewEmails(built, crossView, buildJMAPFilter(searchQuery, searchFilters, undefined, knownTagIds()), emailsPerPage, 0)
           : searchQuery
@@ -7956,8 +7979,7 @@ export const useEmailStore = create<EmailStore>((set, get) => ({
             : await fetchCrossViewEmails(built, crossView, emailsPerPage, 0);
         unifiedErrors = result.errors;
       } else if (!selectedKeyword && isUnifiedView && unifiedRole) {
-        const includeGroup = useSettingsStore.getState().includeGroupInUnified;
-        const built = await buildUnifiedAccountClients({ includeGroup });
+        const built = await buildUnifiedAccountClients(unifiedScopeOptions());
         result = hasFilters
           ? await advancedSearchUnifiedEmails(built, unifiedRole, (mailboxId) => buildJMAPFilter(searchQuery, searchFilters, mailboxId, knownTagIds()), emailsPerPage, 0)
           : searchQuery

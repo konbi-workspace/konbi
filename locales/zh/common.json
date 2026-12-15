@@ -90,7 +90,20 @@
     },
     "recent_accounts": "最近使用的账户",
     "recent_accounts_hint": "用上下方向键选择最近使用的账户。按 Delete 键可将高亮的账户从此列表中移除。",
-    "remove_account_from_list": "从此列表中移除 {username}"
+    "remove_account_from_list": "从此列表中移除 {username}",
+    "web_app": {
+      "entry_title": "输入浏览器中显示的代码",
+      "code_label": "代码",
+      "continue": "继续",
+      "cancel": "取消",
+      "start_again": "重新开始",
+      "wrong_code": "代码错误。还剩 {count, plural, other {# 次}}机会。",
+      "not_ready": "请先在浏览器中完成登录。",
+      "failed": "无法登录。请重试。",
+      "expired": "此次登录已过期。",
+      "display_title": "在 {app} 中输入此代码",
+      "display_warning": "只在此设备上的 {app} 中输入。切勿将此代码告诉任何人。"
+    }
   },
   "session_limits": {
     "idle_title": "您还在吗？",
@@ -249,7 +262,8 @@
     "mv_storage_used": "已使用 {total} 中的 {percent}%",
     "accessibility": "无障碍",
     "folder_hidden": "文件夹已隐藏。可在 设置 › 文件夹与标签 中重新显示。",
-    "folder_hide_failed": "无法隐藏该文件夹。"
+    "folder_hide_failed": "无法隐藏该文件夹。",
+    "favorites": "收藏夹"
   },
   "account_unread": {
     "others": "其他账户中的未读邮件：{count}",
@@ -1230,7 +1244,16 @@
       "back": "返回编辑"
     },
     "placeholder_words": {
-      "before": ["您的-", "你的-", "贵公司-", "插入-", "输入-", "填写-", "添加-", "在此-"],
+      "before": [
+        "您的-",
+        "你的-",
+        "贵公司-",
+        "插入-",
+        "输入-",
+        "填写-",
+        "添加-",
+        "在此-"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1985,17 @@
         "relax": "放松"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "声音",
         "description": "选择通知时播放的声音",
@@ -3546,7 +3569,8 @@
         "label": "阅读宽度",
         "description": "将邮件中的每行限制在约 80 个字符，减少眼睛移动的距离。",
         "full": "全宽",
-        "comfortable": "约 80 个字符"
+        "comfortable": "约 80 个字符",
+        "centered": "居中"
       },
       "reading_mask": {
         "label": "阅读遮罩",
@@ -4147,8 +4171,7 @@
       "manage": "管理规则",
       "senders_count": "{count, plural, other {# 个发件人}}",
       "cross_account": "请选择同一账户中的邮件",
-      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置"
-,
+      "opaque_hint": "你的过滤器已被手动编辑。请打开过滤器设置",
       "loading": "正在加载规则…",
       "load_failed": "无法加载规则",
       "none": "暂无规则",
@@ -4252,7 +4275,9 @@
     "placeholder_folder_name": "文件夹名称",
     "create": "创建",
     "rename_confirm": "重命名",
-    "hide_folder": "从侧边栏隐藏"
+    "hide_folder": "从侧边栏隐藏",
+    "add_to_favorites": "添加到收藏夹",
+    "remove_from_favorites": "从收藏夹中移除"
   },
   "mail_p2_folders": {
     "all_folders": "所有文件夹",
@@ -7498,7 +7523,13 @@
     "resize_side_panel": "调整侧面板大小",
     "admin_pages": "管理页面",
     "admin_search": "搜索管理页面",
-    "back": "返回"
+    "back": "返回",
+    "name_count": "{name}，{count}",
+    "app_signed_out": "已退出 {name}",
+    "app_offline": "无法连接 {name}",
+    "app_unknown": "{name} 的数量未知",
+    "app_silent": "{name} 无响应",
+    "app_sign_in": "在新标签页中登录"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7586,8 @@
     "unread": "未读",
     "unread_count": "{count} 条未读",
     "level_error": "错误",
-    "level_warning": "警告"
+    "level_warning": "警告",
+    "dismiss": "忽略"
   },
   "accessibility_panel": {
     "title": "无障碍",
@@ -8760,5 +8792,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "已保存的搜索",
+    "save": "保存搜索",
+    "update": "更新已保存的搜索",
+    "name": "搜索名称",
+    "rename": "重命名已保存的搜索",
+    "rename_item": "重命名…",
+    "delete": "删除已保存的搜索",
+    "confirm_delete": "删除已保存的搜索“{name}”？",
+    "actions": "“{name}”的操作",
+    "plugin_filter": "移除插件筛选条件即可保存此搜索。",
+    "account_scope": "在当前邮件账户中打开一个文件夹，即可保存搜索。"
+  },
+  "save_as_template": {
+    "read_failed": "无法读取邮件。请重试。",
+    "images_dropped": "{count, plural, other {有 # 张图片无法加载，已略去。}}",
+    "too_large_to_sync": "此模板超过了服务器为每个模板保存的 8 KB 上限，因此只会保留在此浏览器中。"
   }
 }

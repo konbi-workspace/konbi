@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Недавние учётные записи",
     "recent_accounts_hint": "Выберите недавнюю учётную запись стрелками вверх и вниз. Нажмите Delete, чтобы убрать выделенную запись из этого списка.",
-    "remove_account_from_list": "Убрать {username} из этого списка"
+    "remove_account_from_list": "Убрать {username} из этого списка",
+    "web_app": {
+      "entry_title": "Введите код из браузера",
+      "code_label": "Код",
+      "continue": "Продолжить",
+      "cancel": "Отмена",
+      "start_again": "Начать заново",
+      "wrong_code": "Неверный код. {count, plural, one {Осталась # попытка} few {Осталось # попытки} many {Осталось # попыток} other {Осталось # попытки}}.",
+      "not_ready": "Сначала завершите вход в браузере.",
+      "failed": "Не удалось войти. Попробуйте ещё раз.",
+      "expired": "Срок действия этого входа истёк.",
+      "display_title": "Введите этот код в {app}",
+      "display_warning": "Вводите его только в {app} на этом устройстве. Никому не сообщайте этот код."
+    }
   },
   "session_limits": {
     "idle_title": "Вы ещё здесь?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "Использовано {percent}% из {total}",
     "accessibility": "Специальные возможности",
     "folder_hidden": "Папка скрыта. Показать её снова можно в разделе Настройки › Папки и метки.",
-    "folder_hide_failed": "Не удалось скрыть папку."
+    "folder_hide_failed": "Не удалось скрыть папку.",
+    "favorites": "Избранное"
   },
   "account_unread": {
     "others": "Непрочитанные в других аккаунтах: {count}",
@@ -1230,7 +1244,20 @@
       "back": "Вернуться к редактированию"
     },
     "placeholder_words": {
-      "before": ["ваше", "ваш", "ваша", "ваши", "твоё", "твое", "твой", "твоя", "вставьте", "укажите", "введите", "добавьте"],
+      "before": [
+        "ваше",
+        "ваш",
+        "ваша",
+        "ваши",
+        "твоё",
+        "твое",
+        "твой",
+        "твоя",
+        "вставьте",
+        "укажите",
+        "введите",
+        "добавьте"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1989,17 @@
         "relax": "Релакс"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Звук",
         "description": "Выберите звук для уведомлений",
@@ -3546,7 +3573,8 @@
         "label": "Ширина текста",
         "description": "Ограничивает строки в письмах примерно 80 символами, чтобы глазам не приходилось далеко перемещаться.",
         "full": "Во всю ширину",
-        "comfortable": "Около 80 символов"
+        "comfortable": "Около 80 символов",
+        "centered": "По центру"
       },
       "reading_mask": {
         "label": "Маска для чтения",
@@ -4147,8 +4175,7 @@
       "manage": "Управление правилами",
       "senders_count": "{count, plural, one {# отправителя} few {# отправителей} many {# отправителей} other {# отправителя}}",
       "cross_account": "Выберите письма из одной учётной записи",
-      "opaque_hint": "Ваши фильтры отредактированы вручную. Откройте настройки фильтров"
-,
+      "opaque_hint": "Ваши фильтры отредактированы вручную. Откройте настройки фильтров",
       "loading": "Загрузка правил…",
       "load_failed": "Не удалось загрузить правила",
       "none": "Правил пока нет",
@@ -4252,7 +4279,9 @@
     "placeholder_folder_name": "Имя папки",
     "create": "Создать",
     "rename_confirm": "Переименовать",
-    "hide_folder": "Скрыть с боковой панели"
+    "hide_folder": "Скрыть с боковой панели",
+    "add_to_favorites": "Добавить в избранное",
+    "remove_from_favorites": "Удалить из избранного"
   },
   "mail_p2_folders": {
     "all_folders": "Все папки",
@@ -7498,7 +7527,13 @@
     "resize_side_panel": "Изменить размер боковой области",
     "admin_pages": "Страницы администрирования",
     "admin_search": "Поиск по страницам администрирования",
-    "back": "Назад"
+    "back": "Назад",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Выполнен выход из {name}",
+    "app_offline": "Нет соединения с {name}",
+    "app_unknown": "Счётчик {name} неизвестен",
+    "app_silent": "Нет ответа от {name}",
+    "app_sign_in": "Войти в новой вкладке"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7590,8 @@
     "unread": "Непрочитанное",
     "unread_count": "Непрочитанных: {count}",
     "level_error": "Ошибка",
-    "level_warning": "Предупреждение"
+    "level_warning": "Предупреждение",
+    "dismiss": "Скрыть"
   },
   "accessibility_panel": {
     "title": "Специальные возможности",
@@ -8760,5 +8796,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "Сохранённые поиски",
+    "save": "Сохранить поиск",
+    "update": "Обновить сохранённый поиск",
+    "name": "Название поиска",
+    "rename": "Переименовать сохранённый поиск",
+    "rename_item": "Переименовать…",
+    "delete": "Удалить сохранённый поиск",
+    "confirm_delete": "Удалить сохранённый поиск «{name}»?",
+    "actions": "Действия для «{name}»",
+    "plugin_filter": "Удалите фильтр дополнения, чтобы сохранить этот поиск.",
+    "account_scope": "Чтобы сохранить поиск, откройте папку в активной учётной записи почты."
+  },
+  "save_as_template": {
+    "read_failed": "Не удалось прочитать письмо. Повторите попытку.",
+    "images_dropped": "{count, plural, one {# изображение не удалось загрузить, оно пропущено.} few {# изображения не удалось загрузить, они пропущены.} many {# изображений не удалось загрузить, они пропущены.} other {# изображения не удалось загрузить, они пропущены.}}",
+    "too_large_to_sync": "Этот шаблон больше 8 КБ, которые сервер хранит на один шаблон, поэтому он останется только в этом браузере."
   }
 }

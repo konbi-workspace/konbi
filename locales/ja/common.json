@@ -90,7 +90,20 @@
     },
     "recent_accounts": "最近のアカウント",
     "recent_accounts_hint": "上下の矢印キーで最近のアカウントを選びます。Delete キーで選択中のアカウントをこの一覧から削除します。",
-    "remove_account_from_list": "{username} をこの一覧から削除"
+    "remove_account_from_list": "{username} をこの一覧から削除",
+    "web_app": {
+      "entry_title": "ブラウザに表示されたコードを入力",
+      "code_label": "コード",
+      "continue": "続ける",
+      "cancel": "キャンセル",
+      "start_again": "最初からやり直す",
+      "wrong_code": "コードが違います。残り{count, plural, other {#回}}です。",
+      "not_ready": "先にブラウザでサインインを完了してください。",
+      "failed": "サインインできませんでした。もう一度お試しください。",
+      "expired": "このサインインは期限切れです。",
+      "display_title": "このコードを{app}に入力してください",
+      "display_warning": "このデバイスの{app}にだけ入力してください。このコードは誰にも教えないでください。"
+    }
   },
   "session_limits": {
     "idle_title": "まだ使用中ですか？",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{total} のうち {percent}% を使用中",
     "accessibility": "アクセシビリティ",
     "folder_hidden": "フォルダーを非表示にしました。設定 › フォルダーとタグで再表示できます。",
-    "folder_hide_failed": "フォルダーを非表示にできませんでした。"
+    "folder_hide_failed": "フォルダーを非表示にできませんでした。",
+    "favorites": "お気に入り"
   },
   "account_unread": {
     "others": "他のアカウントの未読: {count}",
@@ -1230,8 +1244,18 @@
       "back": "編集に戻る"
     },
     "placeholder_words": {
-      "before": ["あなたの-", "貴社の-", "御社の-"],
-      "after": ["-を入力", "-を記入", "-を挿入", "-を追加", "-を入れる"],
+      "before": [
+        "あなたの-",
+        "貴社の-",
+        "御社の-"
+      ],
+      "after": [
+        "-を入力",
+        "-を記入",
+        "-を挿入",
+        "-を追加",
+        "-を入れる"
+      ],
       "unfinished": []
     },
     "add_link": "リンクを追加",
@@ -1962,17 +1986,17 @@
         "relax": "リラックス"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "音",
         "description": "通知に使用する音を選択",
@@ -3546,7 +3570,8 @@
         "label": "閲覧幅",
         "description": "メッセージの行を約80文字に収め、視線の移動を少なくします。",
         "full": "全幅",
-        "comfortable": "約80文字"
+        "comfortable": "約80文字",
+        "centered": "中央寄せ"
       },
       "reading_mask": {
         "label": "閲覧マスク",
@@ -4147,8 +4172,7 @@
       "manage": "ルールを管理",
       "senders_count": "{count, plural, other {送信者 # 人}}",
       "cross_account": "1 つのアカウントのメールを選択してください",
-      "opaque_hint": "フィルターは手動で編集されています。フィルター設定を開いてください"
-,
+      "opaque_hint": "フィルターは手動で編集されています。フィルター設定を開いてください",
       "loading": "ルールを読み込み中…",
       "load_failed": "ルールを読み込めませんでした",
       "none": "ルールはまだありません",
@@ -4252,7 +4276,9 @@
     "placeholder_folder_name": "フォルダー名",
     "create": "作成",
     "rename_confirm": "名前を変更",
-    "hide_folder": "サイドバーから非表示"
+    "hide_folder": "サイドバーから非表示",
+    "add_to_favorites": "お気に入りに追加",
+    "remove_from_favorites": "お気に入りから削除"
   },
   "mail_p2_folders": {
     "all_folders": "すべてのフォルダー",
@@ -7498,7 +7524,13 @@
     "resize_side_panel": "サイドパネルのサイズを変更",
     "admin_pages": "管理ページ",
     "admin_search": "管理ページを検索",
-    "back": "戻る"
+    "back": "戻る",
+    "name_count": "{name}、{count}",
+    "app_signed_out": "{name} からサインアウトしました",
+    "app_offline": "{name} に接続できません",
+    "app_unknown": "{name} の件数は不明です",
+    "app_silent": "{name} から応答がありません",
+    "app_sign_in": "新しいタブでサインイン"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7587,8 @@
     "unread": "未読",
     "unread_count": "未読 {count} 件",
     "level_error": "エラー",
-    "level_warning": "警告"
+    "level_warning": "警告",
+    "dismiss": "非表示"
   },
   "accessibility_panel": {
     "title": "アクセシビリティ",
@@ -8760,5 +8793,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "保存済みの検索",
+    "save": "検索を保存",
+    "update": "保存済みの検索を更新",
+    "name": "検索名",
+    "rename": "保存済みの検索の名前を変更",
+    "rename_item": "名前を変更…",
+    "delete": "保存済みの検索を削除",
+    "confirm_delete": "保存済みの検索「{name}」を削除しますか？",
+    "actions": "「{name}」の操作",
+    "plugin_filter": "この検索を保存するには、プラグインのフィルターを解除してください。",
+    "account_scope": "検索を保存するには、使用中のメールアカウントのフォルダーを開いてください。"
+  },
+  "save_as_template": {
+    "read_failed": "メッセージを読み込めませんでした。もう一度お試しください。",
+    "images_dropped": "{count, plural, other {# 件の画像を読み込めなかったため、含めませんでした。}}",
+    "too_large_to_sync": "このテンプレートはサーバーがテンプレートごとに保存できる 8 KB を超えているため、このブラウザーにのみ保存されます。"
   }
 }

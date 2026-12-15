@@ -90,7 +90,20 @@
     },
     "recent_accounts": "최근 계정",
     "recent_accounts_hint": "위아래 화살표 키로 최근 계정을 고르세요. Delete 키를 누르면 선택한 계정이 이 목록에서 삭제됩니다.",
-    "remove_account_from_list": "이 목록에서 {username} 삭제"
+    "remove_account_from_list": "이 목록에서 {username} 삭제",
+    "web_app": {
+      "entry_title": "브라우저에 표시된 코드를 입력하세요",
+      "code_label": "코드",
+      "continue": "계속",
+      "cancel": "취소",
+      "start_again": "다시 시작",
+      "wrong_code": "코드가 틀렸습니다. {count, plural, other {#번}} 남았습니다.",
+      "not_ready": "먼저 브라우저에서 로그인을 완료하세요.",
+      "failed": "로그인하지 못했습니다. 다시 시도하세요.",
+      "expired": "이 로그인은 만료되었습니다.",
+      "display_title": "이 코드를 {app}에 입력하세요",
+      "display_warning": "이 기기의 {app}에만 입력하세요. 이 코드를 누구에게도 알려 주지 마세요."
+    }
   },
   "session_limits": {
     "idle_title": "아직 계신가요?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{total} 중 {percent}% 사용",
     "accessibility": "접근성",
     "folder_hidden": "폴더를 숨겼습니다. 설정 › 폴더 및 태그에서 다시 표시할 수 있습니다.",
-    "folder_hide_failed": "폴더를 숨기지 못했습니다."
+    "folder_hide_failed": "폴더를 숨기지 못했습니다.",
+    "favorites": "즐겨찾기"
   },
   "account_unread": {
     "others": "다른 계정의 읽지 않은 메일: {count}",
@@ -1230,8 +1244,16 @@
       "back": "편집으로 돌아가기"
     },
     "placeholder_words": {
-      "before": ["귀하의", "당신의", "고객님의"],
-      "after": ["입력", "삽입", "추가"],
+      "before": [
+        "귀하의",
+        "당신의",
+        "고객님의"
+      ],
+      "after": [
+        "입력",
+        "삽입",
+        "추가"
+      ],
       "unfinished": []
     },
     "add_link": "링크 추가",
@@ -1962,17 +1984,17 @@
         "relax": "차분하게"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "소리",
         "description": "알림이 올 때 재생할 소리를 선택해 주세요",
@@ -3546,7 +3568,8 @@
         "label": "읽기 너비",
         "description": "메시지의 한 줄을 약 80자로 제한해서 시선을 멀리 옮기지 않아도 돼요.",
         "full": "전체 너비",
-        "comfortable": "약 80자"
+        "comfortable": "약 80자",
+        "centered": "가운데 정렬"
       },
       "reading_mask": {
         "label": "읽기 마스크",
@@ -4147,8 +4170,7 @@
       "manage": "규칙 관리",
       "senders_count": "{count, plural, other {보낸 사람 #명}}",
       "cross_account": "한 계정의 메일만 선택하세요",
-      "opaque_hint": "필터가 직접 편집되었어요. 필터 설정을 여세요"
-,
+      "opaque_hint": "필터가 직접 편집되었어요. 필터 설정을 여세요",
       "loading": "규칙을 불러오는 중…",
       "load_failed": "규칙을 불러올 수 없습니다",
       "none": "아직 규칙이 없습니다",
@@ -4252,7 +4274,9 @@
     "placeholder_folder_name": "폴더 이름",
     "create": "만들기",
     "rename_confirm": "이름 바꾸기",
-    "hide_folder": "사이드바에서 숨기기"
+    "hide_folder": "사이드바에서 숨기기",
+    "add_to_favorites": "즐겨찾기에 추가",
+    "remove_from_favorites": "즐겨찾기에서 제거"
   },
   "mail_p2_folders": {
     "all_folders": "모든 폴더",
@@ -7498,7 +7522,13 @@
     "resize_side_panel": "사이드 패널 크기 조정",
     "admin_pages": "관리 페이지",
     "admin_search": "관리 페이지 검색",
-    "back": "뒤로"
+    "back": "뒤로",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "{name}에서 로그아웃됨",
+    "app_offline": "{name}에 연결되지 않음",
+    "app_unknown": "{name}의 개수를 알 수 없음",
+    "app_silent": "{name}에서 응답 없음",
+    "app_sign_in": "새 탭에서 로그인"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7585,8 @@
     "unread": "읽지 않음",
     "unread_count": "읽지 않음 {count}개",
     "level_error": "오류",
-    "level_warning": "경고"
+    "level_warning": "경고",
+    "dismiss": "무시"
   },
   "accessibility_panel": {
     "title": "접근성",
@@ -8760,5 +8791,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "저장된 검색",
+    "save": "검색 저장",
+    "update": "저장된 검색 업데이트",
+    "name": "검색 이름",
+    "rename": "저장된 검색 이름 바꾸기",
+    "rename_item": "이름 바꾸기…",
+    "delete": "저장된 검색 삭제",
+    "confirm_delete": "저장된 검색 ‘{name}’을 삭제하시겠습니까?",
+    "actions": "{name} 작업",
+    "plugin_filter": "이 검색을 저장하려면 플러그인 필터를 해제하세요.",
+    "account_scope": "검색을 저장하려면 활성 메일 계정에서 폴더를 여세요."
+  },
+  "save_as_template": {
+    "read_failed": "메시지를 읽지 못했어요. 다시 시도하세요.",
+    "images_dropped": "{count, plural, other {이미지 #개를 불러오지 못해 제외했어요.}}",
+    "too_large_to_sync": "이 템플릿은 서버가 템플릿마다 저장하는 8 KB보다 커서 이 브라우저에만 남아요."
   }
 }

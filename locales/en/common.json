@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Recent accounts",
     "recent_accounts_hint": "Use the up and down arrow keys to pick a recent account. Press Delete to remove the highlighted one from this list.",
-    "remove_account_from_list": "Remove {username} from this list"
+    "remove_account_from_list": "Remove {username} from this list",
+    "web_app": {
+      "entry_title": "Enter the code from your browser",
+      "code_label": "Code",
+      "continue": "Continue",
+      "cancel": "Cancel",
+      "start_again": "Start again",
+      "wrong_code": "Wrong code. {count, plural, one {# try} other {# tries}} left.",
+      "not_ready": "Finish signing in in your browser first.",
+      "failed": "Couldn't sign in. Try again.",
+      "expired": "This sign-in has expired.",
+      "display_title": "Enter this code in {app}",
+      "display_warning": "Only enter it in {app} on this device. Never give this code to anyone."
+    }
   },
   "session_limits": {
     "idle_title": "Are you still there?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}% of {total} used",
     "accessibility": "Accessibility",
     "folder_hidden": "Folder hidden. Show it again in Settings › Folders & tags.",
-    "folder_hide_failed": "Couldn't hide the folder."
+    "folder_hide_failed": "Couldn't hide the folder.",
+    "favorites": "Favourites"
   },
   "account_unread": {
     "others": "Unread in other accounts: {count}",
@@ -1235,9 +1249,21 @@
       "back": "Back to editing"
     },
     "placeholder_words": {
-      "before": ["your", "insert", "enter", "add"],
+      "before": [
+        "your",
+        "insert",
+        "enter",
+        "add"
+      ],
       "after": [],
-      "unfinished": ["TODO", "TBD", "TBA", "TBC", "FIXME", "XXX"]
+      "unfinished": [
+        "TODO",
+        "TBD",
+        "TBA",
+        "TBC",
+        "FIXME",
+        "XXX"
+      ]
     },
     "schedule_send": "Schedule send",
     "schedule_send_description": "Pick when to send it.",
@@ -3546,7 +3572,8 @@
         "label": "Reading width",
         "description": "Keeps lines in messages to about 80 characters, so your eyes don't have to travel as far.",
         "full": "Full width",
-        "comfortable": "About 80 characters"
+        "comfortable": "About 80 characters",
+        "centered": "Centered"
       },
       "reading_mask": {
         "label": "Reading mask",
@@ -4251,7 +4278,9 @@
     "delete_with_contents_title": "Folder is not empty",
     "delete_with_contents_message": "The folder \"{name}\" still contains {count, plural, one {1 message} other {# messages}}. Delete the folder and all of its messages? This cannot be undone.",
     "delete_with_contents_confirm": "Delete folder and messages",
-    "hide_folder": "Hide from sidebar"
+    "hide_folder": "Hide from sidebar",
+    "add_to_favorites": "Add to Favourites",
+    "remove_from_favorites": "Remove from Favourites"
   },
   "mail_p2_folders": {
     "all_folders": "All folders",
@@ -7497,7 +7526,13 @@
     "resize_side_panel": "Resize side panel",
     "admin_pages": "Admin pages",
     "admin_search": "Search admin pages",
-    "back": "Back"
+    "back": "Back",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Signed out of {name}",
+    "app_offline": "No connection to {name}",
+    "app_unknown": "{name}'s count is unknown",
+    "app_silent": "No answer from {name}",
+    "app_sign_in": "Sign in in a new tab"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7554,7 +7589,8 @@
     "unread": "Unread",
     "unread_count": "{count} unread",
     "level_error": "Error",
-    "level_warning": "Warning"
+    "level_warning": "Warning",
+    "dismiss": "Dismiss"
   },
   "accessibility_panel": {
     "title": "Accessibility",
@@ -8759,5 +8795,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Couldn't read the message. Try again.",
+    "images_dropped": "{count, plural, one {One image couldn't be loaded and was left out.} other {# images couldn't be loaded and were left out.}}",
+    "too_large_to_sync": "This template is larger than the 8 KB the server keeps per template, so it will stay in this browser only."
+  },
+  "saved_searches": {
+    "title": "Saved searches",
+    "save": "Save search",
+    "update": "Update saved search",
+    "name": "Search name",
+    "rename": "Rename saved search",
+    "rename_item": "Rename…",
+    "delete": "Delete saved search",
+    "confirm_delete": "Delete the saved search “{name}”?",
+    "actions": "Actions for {name}",
+    "plugin_filter": "Remove the plugin filter to save this search.",
+    "account_scope": "Open a folder in the active mail account to save a search."
   }
 }

@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Legutóbbi fiókok",
     "recent_accounts_hint": "A fel és le nyíllal válasszon egy legutóbbi fiókot. A Delete billentyűvel eltávolítja a kijelölt fiókot a listából.",
-    "remove_account_from_list": "{username} eltávolítása a listából"
+    "remove_account_from_list": "{username} eltávolítása a listából",
+    "web_app": {
+      "entry_title": "Add meg a böngészőben látható kódot",
+      "code_label": "Kód",
+      "continue": "Tovább",
+      "cancel": "Mégse",
+      "start_again": "Újrakezdés",
+      "wrong_code": "Hibás kód. {count, plural, one {Még # próbálkozás} other {Még # próbálkozás}}.",
+      "not_ready": "Előbb fejezd be a bejelentkezést a böngészőben.",
+      "failed": "A bejelentkezés nem sikerült. Próbáld újra.",
+      "expired": "Ez a bejelentkezés lejárt.",
+      "display_title": "Add meg ezt a kódot itt: {app}",
+      "display_warning": "Csak ezen az eszközön add meg itt: {app}. Soha senkinek ne add át ezt a kódot."
+    }
   },
   "session_limits": {
     "idle_title": "Itt vagy még?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{total} {percent}%-a foglalt",
     "accessibility": "Kisegítő lehetőségek",
     "folder_hidden": "A mappa el van rejtve. A Beállítások › Mappák és címkék alatt újra megjelenítheti.",
-    "folder_hide_failed": "A mappát nem sikerült elrejteni."
+    "folder_hide_failed": "A mappát nem sikerült elrejteni.",
+    "favorites": "Kedvencek"
   },
   "account_unread": {
     "others": "Olvasatlan a többi fiókban: {count}",
@@ -1233,7 +1247,13 @@
       "back": "Vissza a szerkesztéshez"
     },
     "placeholder_words": {
-      "before": ["az ön", "a te", "írja be", "illessze be", "adja meg"],
+      "before": [
+        "az ön",
+        "a te",
+        "írja be",
+        "illessze be",
+        "adja meg"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2030,17 @@
         "error_teardown": "A push ki van kapcsolva ebben a böngészőben, de a levelezőszerver vagy a relay nem volt elérhető. Néhány napig még érkezhetnek értesítések. Ha hamarabb le szeretnéd állítani őket, amint újra online vagy, kapcsold be a speciális beállításokat, és vond vissza ezt az eszközt a Regisztrált eszközök résznél."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Hang",
         "description": "Válaszd ki az értesítésekhez használt hangot",
@@ -3546,7 +3566,8 @@
         "label": "Olvasási szélesség",
         "description": "Az üzenetek sorait körülbelül 80 karakterre korlátozza, hogy a szemnek ne kelljen messzire követnie a sort.",
         "full": "Teljes szélesség",
-        "comfortable": "Körülbelül 80 karakter"
+        "comfortable": "Körülbelül 80 karakter",
+        "centered": "Középre igazítva"
       },
       "reading_mask": {
         "label": "Olvasómaszk",
@@ -4147,8 +4168,7 @@
       "manage": "Szabályok kezelése",
       "senders_count": "{count, plural, one {# feladó} other {# feladó}}",
       "cross_account": "Egyetlen fiók üzeneteit válaszd ki",
-      "opaque_hint": "A szűrőidet kézzel szerkesztették. Nyisd meg a szűrőbeállításokat"
-,
+      "opaque_hint": "A szűrőidet kézzel szerkesztették. Nyisd meg a szűrőbeállításokat",
       "loading": "Szabályok betöltése…",
       "load_failed": "Nem sikerült betölteni a szabályokat",
       "none": "Még nincsenek szabályok",
@@ -4252,7 +4272,9 @@
     "delete_with_contents_title": "A mappa nem üres",
     "delete_with_contents_message": "A(z) „{name}” mappa még {count, plural, one {1 üzenetet} other {# üzenetet}} tartalmaz. Törlöd a mappát az összes üzenetével együtt? Ez nem vonható vissza.",
     "delete_with_contents_confirm": "Mappa és üzenetek törlése",
-    "hide_folder": "Elrejtés az oldalsávról"
+    "hide_folder": "Elrejtés az oldalsávról",
+    "add_to_favorites": "Hozzáadás a kedvencekhez",
+    "remove_from_favorites": "Eltávolítás a kedvencek közül"
   },
   "mail_p2_folders": {
     "all_folders": "Összes mappa",
@@ -7498,7 +7520,13 @@
     "resize_side_panel": "Oldalpanel átméretezése",
     "admin_pages": "Adminisztrációs oldalak",
     "admin_search": "Keresés az adminisztrációs oldalakon",
-    "back": "Vissza"
+    "back": "Vissza",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Kijelentkezve: {name}",
+    "app_offline": "Nincs kapcsolat: {name}",
+    "app_unknown": "{name}: a szám ismeretlen",
+    "app_silent": "{name} nem válaszol",
+    "app_sign_in": "Bejelentkezés új lapon"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7583,8 @@
     "unread": "Olvasatlan",
     "unread_count": "{count} olvasatlan",
     "level_error": "Hiba",
-    "level_warning": "Figyelmeztetés"
+    "level_warning": "Figyelmeztetés",
+    "dismiss": "Elutasítás"
   },
   "accessibility_panel": {
     "title": "Kisegítő lehetőségek",
@@ -8760,5 +8789,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Nem sikerült beolvasni az üzenetet. Próbálja újra.",
+    "images_dropped": "{count, plural, one {Egy képet nem sikerült betölteni, ezért kimaradt.} other {# képet nem sikerült betölteni, ezért kimaradtak.}}",
+    "too_large_to_sync": "Ez a sablon nagyobb annál a 8 KB-nál, amennyit a szerver sablononként tárol, ezért csak ebben a böngészőben marad meg."
+  },
+  "saved_searches": {
+    "title": "Mentett keresések",
+    "save": "Keresés mentése",
+    "update": "Mentett keresés frissítése",
+    "name": "Keresés neve",
+    "rename": "Mentett keresés átnevezése",
+    "rename_item": "Átnevezés…",
+    "delete": "Mentett keresés törlése",
+    "confirm_delete": "Törli a(z) „{name}” mentett keresést?",
+    "actions": "Műveletek: {name}",
+    "plugin_filter": "A keresés mentéséhez távolítsa el a bővítmény szűrőjét.",
+    "account_scope": "Keresés mentéséhez nyisson meg egy mappát az aktív levelezési fiókban."
   }
 }

@@ -79,6 +79,19 @@
       "confirm": "Hand over to the app",
       "cancel": "Stay in the webmail"
     },
+    "web_app": {
+      "entry_title": "Sisesta brauseris kuvatud kood",
+      "code_label": "Kood",
+      "continue": "Jätka",
+      "cancel": "Tühista",
+      "start_again": "Alusta uuesti",
+      "wrong_code": "Vale kood. {count, plural, one {Jäänud # katse} other {Jäänud # katset}}.",
+      "not_ready": "Lõpeta esmalt sisselogimine brauseris.",
+      "failed": "Sisselogimine ebaõnnestus. Proovi uuesti.",
+      "expired": "See sisselogimine on aegunud.",
+      "display_title": "Sisesta see kood rakendusse {app}",
+      "display_warning": "Sisesta see ainult rakendusse {app} selles seadmes. Ära anna seda koodi kunagi kellelegi."
+    },
     "oauth_completing": "Sisselogimise lõpetamine...",
     "oauth_error": {
       "title": "Autentimine ebaõnnestus",
@@ -217,6 +230,7 @@
     "show_fewer_tags": "Näita vähem",
     "folders": "Kaustad",
     "your_folders": "Sinu kaustad",
+    "favorites": "Lemmikud",
     "create_folder": "Loo kaust",
     "show_more": "Rohkem",
     "show_fewer": "Vähem",
@@ -3544,8 +3558,9 @@
       },
       "reading_width": {
         "label": "Lugemislaius",
-        "description": "Hoiab kirjade read umbes 80 tähemärgi pikkused, et silmad ei peaks nii kaugele liikuma.",
+        "description": "Ei lase kirjadel laiale ekraanile laiali venida, et silmad ei peaks nii kaugele liikuma.",
         "full": "Täislaius",
+        "centered": "Keskel",
         "comfortable": "Umbes 80 tähemärki"
       },
       "reading_mask": {
@@ -4211,6 +4226,8 @@
     "hide_shared_account": "Peida külgribalt",
     "move_shared_account_up": "Liiguta üles",
     "move_shared_account_down": "Liiguta alla",
+    "add_to_favorites": "Lisa lemmikutesse",
+    "remove_from_favorites": "Eemalda lemmikutest",
     "mute_notifications": "Vaigista märguanded",
     "unmute_notifications": "Lõpeta märguannete vaigistus",
     "mute_account_notifications": "Vaigista selle konto märguanded",
@@ -5799,6 +5816,11 @@
     "menu": "Loo sündmus…",
     "link_line": "E-kiri: {link}"
   },
+  "save_as_template": {
+    "read_failed": "Kirja ei õnnestunud lugeda. Proovige uuesti.",
+    "images_dropped": "{count, plural, one {Üht pilti ei õnnestunud laadida ja see jäeti välja.} other {# pilti ei õnnestunud laadida ja need jäeti välja.}}",
+    "too_large_to_sync": "See mall on suurem kui 8 KB, mida server ühe malli kohta hoiab, seega jääb see ainult sellesse brauserisse."
+  },
   "free_busy_share": {
     "button": "Jaga minu vaba/hõivatud aega grupiga {group}",
     "already": "Sinu vaba/hõivatud aeg on jagatud grupiga {group}",
@@ -6058,6 +6080,19 @@
     "stop_sharing_confirm": "Lõpeta jagamine",
     "stopped_sharing": "Kasutajal {name} pole enam ligipääsu üksusele {item}",
     "stop_sharing_failed": "{item} jagamist ei õnnestunud lõpetada"
+  },
+  "saved_searches": {
+    "title": "Salvestatud otsingud",
+    "save": "Salvesta otsing",
+    "update": "Uuenda salvestatud otsingut",
+    "name": "Otsingu nimi",
+    "rename": "Nimeta salvestatud otsing ümber",
+    "rename_item": "Nimeta ümber…",
+    "delete": "Kustuta salvestatud otsing",
+    "confirm_delete": "Kas kustutada salvestatud otsing „{name}“?",
+    "actions": "Toimingud: {name}",
+    "plugin_filter": "Selle otsingu salvestamiseks eemalda pistikprogrammi filter.",
+    "account_scope": "Otsingu salvestamiseks ava aktiivsel meilikontol mõni kaust."
   },
   "advanced_search": {
     "title": "Täpsem otsing",
@@ -7489,6 +7524,12 @@
     "message_list": "Kirjade loend",
     "reading_pane": "Lugemispaan",
     "name_unread": "{name}, Lugemata: {count}",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "{name}: välja logitud",
+    "app_offline": "Ühendus puudub: {name}",
+    "app_unknown": "{name}: arv teadmata",
+    "app_silent": "{name} ei vasta",
+    "app_sign_in": "Logi sisse uuel vahekaardil",
     "expand_folder": "Laienda {name}",
     "collapse_folder": "Ahenda {name}",
     "resize_sidebar": "Muuda külgriba suurust",
@@ -7553,6 +7594,7 @@
     "close": "Sulge",
     "unread": "Lugemata",
     "unread_count": "{count} lugemata",
+    "dismiss": "Loobu",
     "level_error": "Viga",
     "level_warning": "Hoiatus"
   },

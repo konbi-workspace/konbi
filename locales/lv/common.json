@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Nesenie konti",
     "recent_accounts_hint": "Ar augšup un lejup bulttaustiņiem izvēlieties nesenu kontu. Nospiediet Delete, lai noņemtu iezīmēto kontu no šī saraksta.",
-    "remove_account_from_list": "Noņemt {username} no šī saraksta"
+    "remove_account_from_list": "Noņemt {username} no šī saraksta",
+    "web_app": {
+      "entry_title": "Ievadiet pārlūkā redzamo kodu",
+      "code_label": "Kods",
+      "continue": "Turpināt",
+      "cancel": "Atcelt",
+      "start_again": "Sākt no jauna",
+      "wrong_code": "Nepareizs kods. {count, plural, zero {Atlikuši # mēģinājumi} one {Atlicis # mēģinājums} other {Atlikuši # mēģinājumi}}.",
+      "not_ready": "Vispirms pabeidziet pierakstīšanos pārlūkā.",
+      "failed": "Neizdevās pierakstīties. Mēģiniet vēlreiz.",
+      "expired": "Šīs pierakstīšanās derīgums ir beidzies.",
+      "display_title": "Ievadiet šo kodu lietotnē {app}",
+      "display_warning": "Ievadiet to tikai lietotnē {app} šajā ierīcē. Nekad nevienam nedodiet šo kodu."
+    }
   },
   "session_limits": {
     "idle_title": "Vai jūs vēl esat šeit?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "Izmantoti {percent}% no {total}",
     "accessibility": "Pieejamība",
     "folder_hidden": "Mape paslēpta. To var atkal parādīt sadaļā Iestatījumi › Mapes un tagi.",
-    "folder_hide_failed": "Mapi neizdevās paslēpt."
+    "folder_hide_failed": "Mapi neizdevās paslēpt.",
+    "favorites": "Izlase"
   },
   "account_unread": {
     "others": "Nelasītas citos kontos: {count}",
@@ -1230,7 +1244,16 @@
       "back": "Atpakaļ pie rediģēšanas"
     },
     "placeholder_words": {
-      "before": ["jūsu", "tavs", "tava", "ievadiet", "ierakstiet", "ievietojiet", "pievienojiet", "norādiet"],
+      "before": [
+        "jūsu",
+        "tavs",
+        "tava",
+        "ievadiet",
+        "ierakstiet",
+        "ievietojiet",
+        "pievienojiet",
+        "norādiet"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1985,17 @@
         "relax": "Relaksējošs"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Skaņa",
         "description": "Izvēlieties skaņu paziņojumiem",
@@ -3546,7 +3569,8 @@
         "label": "Lasīšanas platums",
         "description": "Ierobežo rindas ziņās līdz aptuveni 80 rakstzīmēm, lai acīm nebūtu tālu jāpārvietojas.",
         "full": "Pilns platums",
-        "comfortable": "Aptuveni 80 rakstzīmes"
+        "comfortable": "Aptuveni 80 rakstzīmes",
+        "centered": "Centrēts"
       },
       "reading_mask": {
         "label": "Lasīšanas maska",
@@ -4147,8 +4171,7 @@
       "manage": "Pārvaldīt noteikumus",
       "senders_count": "{count, plural, zero {# sūtītājiem} one {# sūtītāja} other {# sūtītājiem}}",
       "cross_account": "Izvēlieties vēstules no viena konta",
-      "opaque_hint": "Jūsu filtri ir rediģēti manuāli. Atveriet filtru iestatījumus"
-,
+      "opaque_hint": "Jūsu filtri ir rediģēti manuāli. Atveriet filtru iestatījumus",
       "loading": "Ielādē kārtulas…",
       "load_failed": "Neizdevās ielādēt kārtulas",
       "none": "Vēl nav kārtulu",
@@ -4252,7 +4275,9 @@
     "placeholder_folder_name": "Mapes nosaukums",
     "create": "Izveidot",
     "rename_confirm": "Pārsaukt",
-    "hide_folder": "Paslēpt no sānjoslas"
+    "hide_folder": "Paslēpt no sānjoslas",
+    "add_to_favorites": "Pievienot izlasei",
+    "remove_from_favorites": "Noņemt no izlases"
   },
   "mail_p2_folders": {
     "all_folders": "Visas mapes",
@@ -7498,7 +7523,13 @@
     "resize_side_panel": "Mainīt sānu paneļa izmēru",
     "admin_pages": "Administrēšanas lapas",
     "admin_search": "Meklēt administrēšanas lapās",
-    "back": "Atpakaļ"
+    "back": "Atpakaļ",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Izrakstījies no {name}",
+    "app_offline": "Nav savienojuma ar {name}",
+    "app_unknown": "{name} skaits nav zināms",
+    "app_silent": "Nav atbildes no {name}",
+    "app_sign_in": "Pierakstīties jaunā cilnē"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7586,8 @@
     "unread": "Nelasīts",
     "unread_count": "Nelasīti: {count}",
     "level_error": "Kļūda",
-    "level_warning": "Brīdinājums"
+    "level_warning": "Brīdinājums",
+    "dismiss": "Noraidīt"
   },
   "accessibility_panel": {
     "title": "Pieejamība",
@@ -8760,5 +8792,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "Saglabātie meklējumi",
+    "save": "Saglabāt meklējumu",
+    "update": "Atjaunināt saglabāto meklējumu",
+    "name": "Meklējuma nosaukums",
+    "rename": "Pārdēvēt saglabāto meklējumu",
+    "rename_item": "Pārsaukt…",
+    "delete": "Dzēst saglabāto meklējumu",
+    "confirm_delete": "Vai dzēst saglabāto meklējumu „{name}”?",
+    "actions": "Darbības ar {name}",
+    "plugin_filter": "Lai saglabātu šo meklējumu, noņemiet spraudņa filtru.",
+    "account_scope": "Lai saglabātu meklējumu, atveriet mapi aktīvajā pasta kontā."
+  },
+  "save_as_template": {
+    "read_failed": "Neizdevās nolasīt vēstuli. Mēģiniet vēlreiz.",
+    "images_dropped": "{count, plural, one {# attēlu neizdevās ielādēt, un tas tika izlaists.} other {# attēlus neizdevās ielādēt, un tie tika izlaisti.}}",
+    "too_large_to_sync": "Šī veidne ir lielāka par 8 KB, ko serveris glabā vienai veidnei, tāpēc tā paliks tikai šajā pārlūkā."
   }
 }

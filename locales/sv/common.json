@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Senaste konton",
     "recent_accounts_hint": "Använd upp- och nedpiltangenterna för att välja ett senast använt konto. Tryck på Delete för att ta bort det markerade kontot från listan.",
-    "remove_account_from_list": "Ta bort {username} från listan"
+    "remove_account_from_list": "Ta bort {username} från listan",
+    "web_app": {
+      "entry_title": "Ange koden från webbläsaren",
+      "code_label": "Kod",
+      "continue": "Fortsätt",
+      "cancel": "Avbryt",
+      "start_again": "Börja om",
+      "wrong_code": "Fel kod. {count, plural, one {# försök} other {# försök}} kvar.",
+      "not_ready": "Slutför först inloggningen i webbläsaren.",
+      "failed": "Det gick inte att logga in. Försök igen.",
+      "expired": "Den här inloggningen har gått ut.",
+      "display_title": "Ange den här koden i {app}",
+      "display_warning": "Ange den bara i {app} på den här enheten. Ge aldrig koden till någon."
+    }
   },
   "session_limits": {
     "idle_title": "Är du fortfarande kvar?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent} % av {total} använt",
     "accessibility": "Tillgänglighet",
     "folder_hidden": "Mappen är dold. Visa den igen i Inställningar › Mappar och etiketter.",
-    "folder_hide_failed": "Det gick inte att dölja mappen."
+    "folder_hide_failed": "Det gick inte att dölja mappen.",
+    "favorites": "Favoriter"
   },
   "account_unread": {
     "others": "Olästa i andra konton: {count}",
@@ -3561,7 +3575,8 @@
         "label": "Läsbredd",
         "description": "Håller raderna i meddelanden på cirka 80 tecken, så att blicken inte behöver röra sig lika långt.",
         "full": "Full bredd",
-        "comfortable": "Cirka 80 tecken"
+        "comfortable": "Cirka 80 tecken",
+        "centered": "Centrerad"
       },
       "reading_mask": {
         "label": "Läsmask",
@@ -4266,7 +4281,9 @@
     "delete_with_contents_title": "Mappen är inte tom",
     "delete_with_contents_message": "Mappen ”{name}” innehåller fortfarande {count, plural, one {1 meddelande} other {# meddelanden}}. Ta bort mappen och alla dess meddelanden? Det går inte att ångra.",
     "delete_with_contents_confirm": "Ta bort mapp och meddelanden",
-    "hide_folder": "Dölj i sidopanelen"
+    "hide_folder": "Dölj i sidopanelen",
+    "add_to_favorites": "Lägg till i favoriter",
+    "remove_from_favorites": "Ta bort från favoriter"
   },
   "mail_p2_folders": {
     "all_folders": "Alla mappar",
@@ -7512,7 +7529,13 @@
     "resize_side_panel": "Ändra storlek på sidopanelen",
     "admin_pages": "Adminsidor",
     "admin_search": "Sök på adminsidor",
-    "back": "Bakåt"
+    "back": "Bakåt",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Utloggad från {name}",
+    "app_offline": "Ingen anslutning till {name}",
+    "app_unknown": "Antalet för {name} är okänt",
+    "app_silent": "Inget svar från {name}",
+    "app_sign_in": "Logga in i en ny flik"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7569,7 +7592,8 @@
     "unread": "Oläst",
     "unread_count": "{count} olästa",
     "level_error": "Fel",
-    "level_warning": "Varning"
+    "level_warning": "Varning",
+    "dismiss": "Avvisa"
   },
   "accessibility_panel": {
     "title": "Tillgänglighet",
@@ -8774,5 +8798,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Det gick inte att läsa meddelandet. Försök igen.",
+    "images_dropped": "{count, plural, one {En bild kunde inte läsas in och utelämnades.} other {# bilder kunde inte läsas in och utelämnades.}}",
+    "too_large_to_sync": "Mallen är större än de 8 KB som servern sparar per mall, så den finns bara kvar i den här webbläsaren."
+  },
+  "saved_searches": {
+    "title": "Sparade sökningar",
+    "save": "Spara sökning",
+    "update": "Uppdatera sparad sökning",
+    "name": "Sökningens namn",
+    "rename": "Byt namn på sparad sökning",
+    "rename_item": "Byt namn…",
+    "delete": "Ta bort sparad sökning",
+    "confirm_delete": "Vill du ta bort den sparade sökningen ”{name}”?",
+    "actions": "Åtgärder för {name}",
+    "plugin_filter": "Ta bort tilläggets filter för att spara den här sökningen.",
+    "account_scope": "Öppna en mapp i det aktiva e-postkontot för att spara en sökning."
   }
 }

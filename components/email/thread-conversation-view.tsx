@@ -7,6 +7,7 @@ import { EMAIL_SANITIZE_CONFIG, TRANSPARENT_BLOCKED_PIXEL, blockExternalResource
 import { gateLinkClick, linkCheckActive, linkText, resolveExternalLink } from "@/lib/plugin-hook-result";
 import { HELD_LINK_CSS, holdFrameLinks, releaseFrameLinks } from "@/lib/email-frame-links";
 import { gateMessageLink } from "@/lib/link-gate-holder";
+import { gateAppLinkClick, isPlainLinkClick, openCheckedLink } from "@/lib/sidebar-app-links";
 import { stripBidiControls } from "@/lib/bidi";
 import { requestInternalMailto } from "@/lib/protocol-handlers/mailto";
 import { emailListDate } from "@/lib/email-date";
@@ -28,7 +29,7 @@ import { fitEmailBodyWidth } from "@/lib/email-fit-width";
 import { mailLanguage } from "@/lib/mail-language";
 import { htmlToReadableText } from "@/lib/html-to-readable-text";
 import { pauseAnimatedImages } from "@/lib/animated-images";
-import { applyMailTextSize, mailFitOptions } from "@/lib/mail-reading";
+import { applyMailTextSize, mailFitOptions, plainReadingMeasure } from "@/lib/mail-reading";
 import { useMailReading } from "@/hooks/use-mail-reading";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
 import { DARK_PENDING_CLASS, EMAIL_DARK_CANVAS, applyEmailDarkMode, emailDarkModeCss, readSurfaceColor } from "@/lib/email-dark-mode";
@@ -669,18 +670,19 @@ function EmailCard({
               email={email}
               blobSource={blobSource}
               onPrint={onPrint}
-              hasExtra={readerActions.length > 0}
               className="w-auto h-8 px-2 flex-shrink-0 rounded-md border border-border"
               iconClassName="w-4 h-4"
-            >
-              <PluginActions
-                surface="reader-actions"
-                variant="menu"
-                context={plugin.idProps}
-                target={plugin.actionTarget}
-                mailboxRole={mailboxRole ?? null}
-              />
-            </ConversationMessageMenu>
+              renderExtraActions={readerActions.length > 0 ? (closeMenu) => (
+                <PluginActions
+                  surface="reader-actions"
+                  variant="menu"
+                  context={plugin.idProps}
+                  target={plugin.actionTarget}
+                  mailboxRole={mailboxRole ?? null}
+                  onRan={closeMenu}
+                />
+              ) : undefined}
+            />
           </div>
         </div>
       )}
@@ -1087,12 +1089,20 @@ export function ConversationEmailBody({
         // Fit desktop-width mail to the screen before measuring: the transform
         // leaves the layout height untouched, so scale the box by hand.
         // Phones always; any screen with "Fit wide mail" on.
-        const scale = fitEmailBodyWidth(doc, reading.fitWidth ? mailFitOptions(true, true) : {});
+        const scale = fitEmailBodyWidth(doc, { ...(reading.fitWidth ? mailFitOptions(true, true) : {}), readingMeasure: reading.comfortableWidth });
         iframe.style.height = Math.ceil(measureEmailFrameHeight(doc) * scale) + 'px';
       };
       resize();
       const ro = new ResizeObserver(resize);
       ro.observe(doc.body);
+      let frameWidth = iframe.clientWidth;
+      const frameRo = new ResizeObserver(() => {
+        if (iframe.contentDocument !== doc) { frameRo.disconnect(); return; }
+        if (iframe.clientWidth === frameWidth) return;
+        frameWidth = iframe.clientWidth;
+        resize();
+      });
+      frameRo.observe(iframe);
       doc.querySelectorAll('a, area').forEach((a) => {
         a.setAttribute('target', '_blank');
         a.setAttribute('rel', 'noopener noreferrer');
@@ -1116,8 +1126,10 @@ export function ConversationEmailBody({
         ev.preventDefault();
         ev.stopPropagation();
         if (!isOpenableLinkHref(href)) return;
+        const plain = isPlainLinkClick(ev);
         void resolveExternalLink({ href, target: link.getAttribute('target') ?? undefined, emailId: email.id, text: linkText(link) })
-          .then((target) => { if (target) window.open(target, '_blank', 'noopener,noreferrer'); });
+          // An admin inline app's link opens the app in its pane (email-viewer's gate).
+          .then((target) => { if (target) openCheckedLink(target, plain); });
       };
       doc.addEventListener('click', onLinkClick, true);
       doc.addEventListener('auxclick', onLinkClick, true);
@@ -1135,7 +1147,7 @@ export function ConversationEmailBody({
     } catch {
       // contentDocument may be inaccessible under stricter sandboxes; ignore.
     }
-  }, [t, isDark, allowExternal, email.id, selectionMenu.openRef, reading.textFactor, reading.minFontSize, reading.overrideStyles, reading.fitWidth, reading.pauseImages]);
+  }, [t, isDark, allowExternal, email.id, selectionMenu.openRef, reading.textFactor, reading.minFontSize, reading.overrideStyles, reading.fitWidth, reading.comfortableWidth, reading.pauseImages]);
 
   // Set the frame up once its document has parsed, as the reader does:
   // the load event also waits for every picture, and the links stay
@@ -1360,13 +1372,13 @@ export function ConversationEmailBody({
               "[&_table]:border-collapse [&_td]:p-2 [&_th]:p-2",
               "[&_img]:max-w-full [&_img]:h-auto"
             )}
-            style={{ whiteSpace: 'pre-wrap', ...(plainTextFont === 'mono' && { fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace' }), fontSize: reading.plainFontSize(13), ...(reading.comfortableWidth && { maxWidth: '80ch', marginInline: 'auto' }) }}
+            style={{ whiteSpace: 'pre-wrap', ...(plainTextFont === 'mono' && { fontFamily: 'ui-monospace, "SF Mono", Consolas, monospace' }), fontSize: reading.plainFontSize(13), ...(reading.comfortableWidth && { maxWidth: plainReadingMeasure(plainTextFont === 'mono'), marginInline: 'auto' }) }}
             data-plugin-source="email-body"
             data-email-id={email.id}
             onContextMenu={(e) => selectionMenu.onElementContextMenu(e, email.id)}
             // A plain-text body renders in the page, not the iframe: its
             // links go through the link check here.
-            onClick={(e) => gateLinkClick(e, { emailId: email.id })}
+            onClick={(e) => gateAppLinkClick(e, { emailId: email.id })}
             onAuxClick={(e) => gateLinkClick(e, { emailId: email.id })}
             dangerouslySetInnerHTML={plainBodyHtml}
           />

@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Conturi recente",
     "recent_accounts_hint": "Folosiți săgețile sus și jos pentru a alege un cont recent. Apăsați Delete pentru a scoate contul evidențiat din această listă.",
-    "remove_account_from_list": "Scoate {username} din această listă"
+    "remove_account_from_list": "Scoate {username} din această listă",
+    "web_app": {
+      "entry_title": "Introdu codul din browser",
+      "code_label": "Cod",
+      "continue": "Continuă",
+      "cancel": "Anulează",
+      "start_again": "Începe din nou",
+      "wrong_code": "Cod greșit. {count, plural, one {A mai rămas # încercare} few {Au mai rămas # încercări} other {Au mai rămas # de încercări}}.",
+      "not_ready": "Termină mai întâi conectarea în browser.",
+      "failed": "Conectarea nu a reușit. Încearcă din nou.",
+      "expired": "Această conectare a expirat.",
+      "display_title": "Introdu acest cod în {app}",
+      "display_warning": "Introdu-l doar în {app} pe acest dispozitiv. Nu da niciodată acest cod nimănui."
+    }
   },
   "session_limits": {
     "idle_title": "Mai sunteți aici?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}% din {total} folosit",
     "accessibility": "Accesibilitate",
     "folder_hidden": "Dosar ascuns. Îl puteți afișa din nou în Setări › Dosare și etichete.",
-    "folder_hide_failed": "Dosarul nu a putut fi ascuns."
+    "folder_hide_failed": "Dosarul nu a putut fi ascuns.",
+    "favorites": "Favorite"
   },
   "account_unread": {
     "others": "Necitite în alte conturi: {count}",
@@ -1233,8 +1247,18 @@
       "back": "Înapoi la editare"
     },
     "placeholder_words": {
-      "before": ["introduceți", "inserați", "adăugați", "completați"],
-      "after": ["tău", "ta", "dvs.", "dumneavoastră"],
+      "before": [
+        "introduceți",
+        "inserați",
+        "adăugați",
+        "completați"
+      ],
+      "after": [
+        "tău",
+        "ta",
+        "dvs.",
+        "dumneavoastră"
+      ],
       "unfinished": []
     },
     "schedule_send": "Programează trimiterea",
@@ -2010,17 +2034,17 @@
         "error_teardown": "Push este dezactivat în acest browser, dar serverul de e-mail sau releul nu au putut fi accesate. Notificările pot continua să sosească câteva zile. Pentru a le opri mai devreme, când ești din nou online activează setările avansate și revocă acest dispozitiv la Dispozitive înregistrate."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Sunet",
         "description": "Alegeți ce sunet să se redea pentru notificări",
@@ -3546,7 +3570,8 @@
         "label": "Lățimea de citire",
         "description": "Limitează rândurile din mesaje la aproximativ 80 de caractere, ca privirea să nu aibă de parcurs distanțe mari.",
         "full": "Lățime completă",
-        "comfortable": "Aproximativ 80 de caractere"
+        "comfortable": "Aproximativ 80 de caractere",
+        "centered": "Centrată"
       },
       "reading_mask": {
         "label": "Mască de citire",
@@ -4147,8 +4172,7 @@
       "manage": "Gestionați regulile",
       "senders_count": "{count, plural, one {# expeditor} few {# expeditori} other {# de expeditori}}",
       "cross_account": "Selectați mesaje dintr-un singur cont",
-      "opaque_hint": "Filtrele dvs. au fost editate manual. Deschideți setările filtrelor"
-,
+      "opaque_hint": "Filtrele dvs. au fost editate manual. Deschideți setările filtrelor",
       "loading": "Se încarcă regulile…",
       "load_failed": "Regulile nu au putut fi încărcate",
       "none": "Nicio regulă încă",
@@ -4252,7 +4276,9 @@
     "delete_with_contents_title": "Dosarul nu este gol",
     "delete_with_contents_message": "Dosarul „{name}” încă mai conține {count, plural, one {1 mesaj} other {# mesaje}}. Ștergi dosarul și toate mesajele sale? Acțiunea nu poate fi anulată.",
     "delete_with_contents_confirm": "Șterge dosarul și mesajele",
-    "hide_folder": "Ascunde din bara laterală"
+    "hide_folder": "Ascunde din bara laterală",
+    "add_to_favorites": "Adaugă la favorite",
+    "remove_from_favorites": "Elimină din favorite"
   },
   "mail_p2_folders": {
     "all_folders": "Toate dosarele",
@@ -7498,7 +7524,13 @@
     "resize_side_panel": "Redimensionează panoul lateral",
     "admin_pages": "Pagini de administrare",
     "admin_search": "Caută în paginile de administrare",
-    "back": "Înapoi"
+    "back": "Înapoi",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Deconectat de la {name}",
+    "app_offline": "Nicio conexiune cu {name}",
+    "app_unknown": "Numărul din {name} necunoscut",
+    "app_silent": "Niciun răspuns de la {name}",
+    "app_sign_in": "Conectează-te într-o filă nouă"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7587,8 @@
     "unread": "Necitită",
     "unread_count": "Necitite: {count}",
     "level_error": "Eroare",
-    "level_warning": "Avertisment"
+    "level_warning": "Avertisment",
+    "dismiss": "Respinge"
   },
   "accessibility_panel": {
     "title": "Accesibilitate",
@@ -8760,5 +8793,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Mesajul nu a putut fi citit. Încearcă din nou.",
+    "images_dropped": "{count, plural, one {O imagine nu a putut fi încărcată și a fost omisă.} few {# imagini nu au putut fi încărcate și au fost omise.} other {# de imagini nu au putut fi încărcate și au fost omise.}}",
+    "too_large_to_sync": "Acest șablon depășește cei 8 KB pe care serverul îi păstrează pentru fiecare șablon, așa că va rămâne doar în acest browser."
+  },
+  "saved_searches": {
+    "title": "Căutări salvate",
+    "save": "Salvează căutarea",
+    "update": "Actualizează căutarea salvată",
+    "name": "Numele căutării",
+    "rename": "Redenumește căutarea salvată",
+    "rename_item": "Redenumire…",
+    "delete": "Șterge căutarea salvată",
+    "confirm_delete": "Ștergi căutarea salvată „{name}”?",
+    "actions": "Acțiuni pentru {name}",
+    "plugin_filter": "Elimină filtrul extensiei pentru a salva această căutare.",
+    "account_scope": "Deschide un dosar din contul de e-mail activ pentru a salva o căutare."
   }
 }

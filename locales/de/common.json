@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Zuletzt verwendete Konten",
     "recent_accounts_hint": "Wählen Sie mit den Pfeiltasten nach oben und unten ein zuletzt verwendetes Konto. Mit Entf entfernen Sie das markierte Konto aus dieser Liste.",
-    "remove_account_from_list": "{username} aus dieser Liste entfernen"
+    "remove_account_from_list": "{username} aus dieser Liste entfernen",
+    "web_app": {
+      "entry_title": "Code aus dem Browser eingeben",
+      "code_label": "Code",
+      "continue": "Weiter",
+      "cancel": "Abbrechen",
+      "start_again": "Neu beginnen",
+      "wrong_code": "Falscher Code. {count, plural, one {Noch # Versuch} other {Noch # Versuche}}.",
+      "not_ready": "Schließen Sie zuerst die Anmeldung im Browser ab.",
+      "failed": "Anmeldung fehlgeschlagen. Versuchen Sie es erneut.",
+      "expired": "Diese Anmeldung ist abgelaufen.",
+      "display_title": "Geben Sie diesen Code in {app} ein",
+      "display_warning": "Geben Sie ihn nur in {app} auf diesem Gerät ein. Geben Sie diesen Code nie an andere weiter."
+    }
   },
   "session_limits": {
     "idle_title": "Sind Sie noch da?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent} % von {total} belegt",
     "accessibility": "Barrierefreiheit",
     "folder_hidden": "Ordner ausgeblendet. Unter Einstellungen › Ordner & Tags können Sie ihn wieder einblenden.",
-    "folder_hide_failed": "Der Ordner konnte nicht ausgeblendet werden."
+    "folder_hide_failed": "Der Ordner konnte nicht ausgeblendet werden.",
+    "favorites": "Favoriten"
   },
   "account_unread": {
     "others": "Ungelesen in anderen Konten: {count}",
@@ -1230,8 +1244,19 @@
       "back": "Zurück zur Bearbeitung"
     },
     "placeholder_words": {
-      "before": ["ihr", "ihre", "ihren", "dein", "deine", "deinen"],
-      "after": ["einfügen", "eintragen", "ergänzen"],
+      "before": [
+        "ihr",
+        "ihre",
+        "ihren",
+        "dein",
+        "deine",
+        "deinen"
+      ],
+      "after": [
+        "einfügen",
+        "eintragen",
+        "ergänzen"
+      ],
       "unfinished": []
     },
     "add_link": "Link hinzufügen",
@@ -1962,17 +1987,17 @@
         "relax": "Entspannt"
       },
       "push_all": {
-          "title": "Alle Konten",
-          "description": "Push-Benachrichtigungen für mehrere Konten auf einmal ein- oder ausschalten. Ein einziges Browser-Abonnement gilt für alle.",
-          "select_all": "Alle verbundenen Konten auswählen",
-          "state_on": "Benachrichtigungen an",
-          "state_off": "Benachrichtigungen aus",
-          "enable_selected": "Für ausgewählte aktivieren",
-          "disable_selected": "Für ausgewählte deaktivieren",
-          "result_enabled": "Benachrichtigungen für {count} Konten aktiviert.",
-          "result_partial": "Für {enabled} Konten aktiviert; {failed} konnten nicht aktiviert werden.",
-          "result_disabled": "Benachrichtigungen für {count} Konten deaktiviert."
-        },
+        "title": "Alle Konten",
+        "description": "Push-Benachrichtigungen für mehrere Konten auf einmal ein- oder ausschalten. Ein einziges Browser-Abonnement gilt für alle.",
+        "select_all": "Alle verbundenen Konten auswählen",
+        "state_on": "Benachrichtigungen an",
+        "state_off": "Benachrichtigungen aus",
+        "enable_selected": "Für ausgewählte aktivieren",
+        "disable_selected": "Für ausgewählte deaktivieren",
+        "result_enabled": "Benachrichtigungen für {count} Konten aktiviert.",
+        "result_partial": "Für {enabled} Konten aktiviert; {failed} konnten nicht aktiviert werden.",
+        "result_disabled": "Benachrichtigungen für {count} Konten deaktiviert."
+      },
       "sound_selection": {
         "title": "Ton",
         "description": "Wählen Sie den Ton für Benachrichtigungen",
@@ -3546,7 +3571,8 @@
         "label": "Lesebreite",
         "description": "Begrenzt Zeilen in Nachrichten auf etwa 80 Zeichen, damit die Augen keine weiten Wege gehen müssen.",
         "full": "Volle Breite",
-        "comfortable": "Etwa 80 Zeichen"
+        "comfortable": "Etwa 80 Zeichen",
+        "centered": "Zentriert"
       },
       "reading_mask": {
         "label": "Lesemaske",
@@ -4251,7 +4277,9 @@
     "delete_with_contents_title": "Ordner ist nicht leer",
     "delete_with_contents_message": "Der Ordner „{name}“ enthält noch {count, plural, one {1 Nachricht} other {# Nachrichten}}. Ordner samt allen Nachrichten löschen? Das kann nicht rückgängig gemacht werden.",
     "delete_with_contents_confirm": "Ordner und Nachrichten löschen",
-    "hide_folder": "In Seitenleiste ausblenden"
+    "hide_folder": "In Seitenleiste ausblenden",
+    "add_to_favorites": "Zu Favoriten hinzufügen",
+    "remove_from_favorites": "Aus Favoriten entfernen"
   },
   "mail_p2_folders": {
     "all_folders": "Alle Ordner",
@@ -7497,7 +7525,13 @@
     "resize_side_panel": "Größe des Seitenbereichs ändern",
     "admin_pages": "Admin-Seiten",
     "admin_search": "Admin-Seiten durchsuchen",
-    "back": "Zurück"
+    "back": "Zurück",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Bei {name} abgemeldet",
+    "app_offline": "Keine Verbindung zu {name}",
+    "app_unknown": "Anzahl von {name} unbekannt",
+    "app_silent": "Keine Antwort von {name}",
+    "app_sign_in": "In neuem Tab anmelden"
   },
   "plugin_pages": {
     "back": "Zurück",
@@ -7554,7 +7588,8 @@
     "unread": "Ungelesen",
     "unread_count": "{count} ungelesen",
     "level_error": "Fehler",
-    "level_warning": "Warnung"
+    "level_warning": "Warnung",
+    "dismiss": "Ausblenden"
   },
   "accessibility_panel": {
     "title": "Barrierefreiheit",
@@ -8759,5 +8794,23 @@
     "down": "{name} nach hinten",
     "show_phone": "{name} in der Telefonleiste",
     "show_computer": "{name} in der Computerleiste"
+  },
+  "saved_searches": {
+    "title": "Gespeicherte Suchen",
+    "save": "Suche speichern",
+    "update": "Gespeicherte Suche aktualisieren",
+    "name": "Name der Suche",
+    "rename": "Gespeicherte Suche umbenennen",
+    "rename_item": "Umbenennen…",
+    "delete": "Gespeicherte Suche löschen",
+    "confirm_delete": "Die gespeicherte Suche „{name}“ löschen?",
+    "actions": "Aktionen für {name}",
+    "plugin_filter": "Entfernen Sie den Plugin-Filter, um diese Suche zu speichern.",
+    "account_scope": "Öffnen Sie einen Ordner im aktiven E-Mail-Konto, um eine Suche zu speichern."
+  },
+  "save_as_template": {
+    "read_failed": "Die Nachricht konnte nicht gelesen werden. Versuchen Sie es erneut.",
+    "images_dropped": "{count, plural, one {Ein Bild konnte nicht geladen werden und wurde weggelassen.} other {# Bilder konnten nicht geladen werden und wurden weggelassen.}}",
+    "too_large_to_sync": "Diese Vorlage ist größer als die 8 KB, die der Server pro Vorlage speichert, und bleibt daher nur in diesem Browser."
   }
 }

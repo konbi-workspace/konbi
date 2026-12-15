@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Nylege kontoar",
     "recent_accounts_hint": "Bruk piltastane opp og ned for å velje ein nyleg konto. Trykk Delete for å fjerne den utheva frå lista.",
-    "remove_account_from_list": "Fjern {username} frå lista"
+    "remove_account_from_list": "Fjern {username} frå lista",
+    "web_app": {
+      "entry_title": "Skriv inn koden frå nettlesaren",
+      "code_label": "Kode",
+      "continue": "Hald fram",
+      "cancel": "Avbryt",
+      "start_again": "Start på nytt",
+      "wrong_code": "Feil kode. {count, plural, one {# forsøk} other {# forsøk}} att.",
+      "not_ready": "Fullfør innlogginga i nettlesaren først.",
+      "failed": "Kunne ikkje logge inn. Prøv igjen.",
+      "expired": "Denne innlogginga har gått ut.",
+      "display_title": "Skriv inn denne koden i {app}",
+      "display_warning": "Skriv han berre inn i {app} på denne eininga. Gje aldri denne koden til nokon."
+    }
   },
   "session_limits": {
     "idle_title": "Er du der framleis?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent} % av {total} brukt",
     "accessibility": "Tilgjenge",
     "folder_hidden": "Mappa er gøymd. Vis ho att under Innstillingar › Mapper og etikettar.",
-    "folder_hide_failed": "Kunne ikkje gøyma mappa."
+    "folder_hide_failed": "Kunne ikkje gøyma mappa.",
+    "favorites": "Favorittar"
   },
   "account_unread": {
     "others": "Ulesne i andre kontoar: {count}",
@@ -3554,7 +3568,8 @@
         "label": "Lesebreidd",
         "description": "Held linjene i meldingar til om lag 80 teikn, slik at augo ikkje treng å flytte seg så langt.",
         "full": "Full breidd",
-        "comfortable": "Om lag 80 teikn"
+        "comfortable": "Om lag 80 teikn",
+        "centered": "Midtstilt"
       },
       "reading_mask": {
         "label": "Lesemaske",
@@ -4259,7 +4274,9 @@
     "delete_with_contents_title": "Mappa er ikkje tom",
     "delete_with_contents_message": "Mappa «{name}» inneheld framleis {count, plural, one {1 melding} other {# meldingar}}. Slette mappa og alle meldingane i ho? Dette kan ikkje angrast.",
     "delete_with_contents_confirm": "Slett mappa og meldingane",
-    "hide_folder": "Gøym frå sidefeltet"
+    "hide_folder": "Gøym frå sidefeltet",
+    "add_to_favorites": "Legg til i favorittar",
+    "remove_from_favorites": "Fjern frå favorittar"
   },
   "mail_p2_folders": {
     "all_folders": "Alle mapper",
@@ -7505,7 +7522,13 @@
     "resize_side_panel": "Endre storleik på sidepanel",
     "admin_pages": "Admin-sider",
     "admin_search": "Søk etter admin-sider",
-    "back": "Tilbake"
+    "back": "Tilbake",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logga ut av {name}",
+    "app_offline": "Inga tilkopling til {name}",
+    "app_unknown": "Talet frå {name} er ukjent",
+    "app_silent": "Ikkje svar frå {name}",
+    "app_sign_in": "Logg inn i ei ny fane"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7562,7 +7585,8 @@
     "unread": "Ulesne",
     "unread_count": "{count} ulesne",
     "level_error": "Feil",
-    "level_warning": "Vilkår"
+    "level_warning": "Vilkår",
+    "dismiss": "Avvis"
   },
   "accessibility_panel": {
     "title": "Tilgjengelegheit",
@@ -8767,5 +8791,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Klarte ikkje lese meldinga. Prøv igjen.",
+    "images_dropped": "{count, plural, one {Eitt bilete kunne ikkje lastast inn og vart utelate.} other {# bilete kunne ikkje lastast inn og vart utelatne.}}",
+    "too_large_to_sync": "Malen er større enn dei 8 KB tenaren held per mal, så han blir berre liggjande i denne nettlesaren."
+  },
+  "saved_searches": {
+    "title": "Lagra søk",
+    "save": "Lagre søk",
+    "update": "Oppdater lagra søk",
+    "name": "Namn på søket",
+    "rename": "Gje lagra søk nytt namn",
+    "rename_item": "Gi nytt namn …",
+    "delete": "Slett lagra søk",
+    "confirm_delete": "Vil du slette det lagra søket «{name}»?",
+    "actions": "Handlingar for {name}",
+    "plugin_filter": "Fjern filteret frå programtillegget for å lagre dette søket.",
+    "account_scope": "Opne ei mappe i den aktive e-postkontoen for å lagre eit søk."
   }
 }

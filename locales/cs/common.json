@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Nedávné účty",
     "recent_accounts_hint": "Šipkami nahoru a dolů vyberte nedávný účet. Klávesou Delete odeberete označený účet z tohoto seznamu.",
-    "remove_account_from_list": "Odebrat {username} z tohoto seznamu"
+    "remove_account_from_list": "Odebrat {username} z tohoto seznamu",
+    "web_app": {
+      "entry_title": "Zadejte kód z prohlížeče",
+      "code_label": "Kód",
+      "continue": "Pokračovat",
+      "cancel": "Zrušit",
+      "start_again": "Začít znovu",
+      "wrong_code": "Špatný kód. {count, plural, one {Zbývá # pokus} few {Zbývají # pokusy} many {Zbývá # pokusu} other {Zbývá # pokusů}}.",
+      "not_ready": "Nejdřív dokončete přihlášení v prohlížeči.",
+      "failed": "Přihlášení se nezdařilo. Zkuste to znovu.",
+      "expired": "Platnost tohoto přihlášení vypršela.",
+      "display_title": "Zadejte tento kód v aplikaci {app}",
+      "display_warning": "Zadejte ho jen v aplikaci {app} na tomto zařízení. Tento kód nikdy nikomu nedávejte."
+    }
   },
   "session_limits": {
     "idle_title": "Jste tu ještě?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "Využito {percent} % z {total}",
     "accessibility": "Přístupnost",
     "folder_hidden": "Složka je skrytá. Znovu ji zobrazíte v Nastavení › Složky a štítky.",
-    "folder_hide_failed": "Složku se nepodařilo skrýt."
+    "folder_hide_failed": "Složku se nepodařilo skrýt.",
+    "favorites": "Oblíbené"
   },
   "account_unread": {
     "others": "Nepřečtené v ostatních účtech: {count}",
@@ -1230,7 +1244,17 @@
       "back": "Zpět k úpravám"
     },
     "placeholder_words": {
-      "before": ["vaše", "váš", "vaši", "tvoje", "tvůj", "vložte", "doplňte", "zadejte", "uveďte"],
+      "before": [
+        "vaše",
+        "váš",
+        "vaši",
+        "tvoje",
+        "tvůj",
+        "vložte",
+        "doplňte",
+        "zadejte",
+        "uveďte"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1986,17 @@
         "relax": "Relaxační"
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Zvuk",
         "description": "Vyberte zvuk, který se přehraje při oznámení",
@@ -3546,7 +3570,8 @@
         "label": "Šířka čtení",
         "description": "Omezí řádky ve zprávách na zhruba 80 znaků, aby oči nemusely tolik cestovat.",
         "full": "Plná šířka",
-        "comfortable": "Zhruba 80 znaků"
+        "comfortable": "Zhruba 80 znaků",
+        "centered": "Na střed"
       },
       "reading_mask": {
         "label": "Čtecí maska",
@@ -4147,8 +4172,7 @@
       "manage": "Spravovat pravidla",
       "senders_count": "{count, plural, one {# odesílatele} few {# odesílatelů} many {# odesílatele} other {# odesílatelů}}",
       "cross_account": "Vyberte zprávy z jednoho účtu",
-      "opaque_hint": "Vaše filtry byly upraveny ručně. Otevřete nastavení filtrů"
-,
+      "opaque_hint": "Vaše filtry byly upraveny ručně. Otevřete nastavení filtrů",
       "loading": "Načítání pravidel…",
       "load_failed": "Pravidla se nepodařilo načíst",
       "none": "Zatím žádná pravidla",
@@ -4252,7 +4276,9 @@
     "delete_with_contents_title": "Složka není prázdná",
     "delete_with_contents_message": "Složka „{name}“ stále obsahuje {count, plural, one {1 zprávu} few {# zprávy} other {# zpráv}}. Smazat složku i všechny její zprávy? Tuto akci nelze vrátit.",
     "delete_with_contents_confirm": "Smazat složku i zprávy",
-    "hide_folder": "Skrýt z postranního panelu"
+    "hide_folder": "Skrýt z postranního panelu",
+    "add_to_favorites": "Přidat do oblíbených",
+    "remove_from_favorites": "Odebrat z oblíbených"
   },
   "mail_p2_folders": {
     "all_folders": "Všechny složky",
@@ -7498,7 +7524,13 @@
     "resize_side_panel": "Změnit velikost bočního panelu",
     "admin_pages": "Stránky správy",
     "admin_search": "Hledat ve stránkách správy",
-    "back": "Zpět"
+    "back": "Zpět",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Odhlášeno z {name}",
+    "app_offline": "Žádné spojení s {name}",
+    "app_unknown": "Počet z {name} neznámý",
+    "app_silent": "Žádná odpověď od {name}",
+    "app_sign_in": "Přihlásit se na nové kartě"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7587,8 @@
     "unread": "Nepřečtené",
     "unread_count": "Nepřečtené: {count}",
     "level_error": "Chyba",
-    "level_warning": "Upozornění"
+    "level_warning": "Upozornění",
+    "dismiss": "Skrýt"
   },
   "accessibility_panel": {
     "title": "Přístupnost",
@@ -8760,5 +8793,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "Uložená hledání",
+    "save": "Uložit hledání",
+    "update": "Aktualizovat uložené hledání",
+    "name": "Název hledání",
+    "rename": "Přejmenovat uložené hledání",
+    "rename_item": "Přejmenovat…",
+    "delete": "Smazat uložené hledání",
+    "confirm_delete": "Smazat uložené hledání „{name}“?",
+    "actions": "Akce pro {name}",
+    "plugin_filter": "Chcete-li toto hledání uložit, odeberte filtr doplňku.",
+    "account_scope": "Chcete-li uložit hledání, otevřete složku v aktivním poštovním účtu."
+  },
+  "save_as_template": {
+    "read_failed": "Zprávu se nepodařilo přečíst. Zkuste to znovu.",
+    "images_dropped": "{count, plural, one {Jeden obrázek se nepodařilo načíst a byl vynechán.} few {# obrázky se nepodařilo načíst a byly vynechány.} other {# obrázků se nepodařilo načíst a byly vynechány.}}",
+    "too_large_to_sync": "Tato šablona je větší než 8 KB, které server ukládá na jednu šablonu, takže zůstane jen v tomto prohlížeči."
   }
 }

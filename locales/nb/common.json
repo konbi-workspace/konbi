@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Nylige kontoer",
     "recent_accounts_hint": "Bruk pil opp og pil ned for å velge en nylig konto. Trykk Delete for å fjerne den markerte fra listen.",
-    "remove_account_from_list": "Fjern {username} fra listen"
+    "remove_account_from_list": "Fjern {username} fra listen",
+    "web_app": {
+      "entry_title": "Skriv inn koden fra nettleseren",
+      "code_label": "Kode",
+      "continue": "Fortsett",
+      "cancel": "Avbryt",
+      "start_again": "Start på nytt",
+      "wrong_code": "Feil kode. {count, plural, one {# forsøk} other {# forsøk}} igjen.",
+      "not_ready": "Fullfør innloggingen i nettleseren først.",
+      "failed": "Kunne ikke logge inn. Prøv igjen.",
+      "expired": "Denne innloggingen er utløpt.",
+      "display_title": "Skriv inn denne koden i {app}",
+      "display_warning": "Skriv den bare inn i {app} på denne enheten. Gi aldri denne koden til noen."
+    }
   },
   "session_limits": {
     "idle_title": "Er du der fortsatt?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent} % av {total} brukt",
     "accessibility": "Tilgjengelighet",
     "folder_hidden": "Mappen er skjult. Vis den igjen under Innstillinger › Mapper og etiketter.",
-    "folder_hide_failed": "Kunne ikke skjule mappen."
+    "folder_hide_failed": "Kunne ikke skjule mappen.",
+    "favorites": "Favoritter"
   },
   "account_unread": {
     "others": "Uleste i andre kontoer: {count}",
@@ -1233,7 +1247,14 @@
       "back": "Tilbake til redigering"
     },
     "placeholder_words": {
-      "before": ["din", "ditt", "dine", "sett inn", "legg til", "skriv"],
+      "before": [
+        "din",
+        "ditt",
+        "dine",
+        "sett inn",
+        "legg til",
+        "skriv"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2031,17 @@
         "error_teardown": "Push er av i denne nettleseren, men e-postserveren eller reléet kunne ikke nås. Varsler kan fortsette å komme i noen dager. For å stoppe dem tidligere, slå på avanserte innstillinger når du er på nett igjen, og tilbakekall denne enheten under Registrerte enheter."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Lyd",
         "description": "Velg hvilken lyd som skal spilles av for varsler",
@@ -3546,7 +3567,8 @@
         "label": "Lesebredde",
         "description": "Holder linjene i meldinger på rundt 80 tegn, slik at øynene slipper å bevege seg så langt.",
         "full": "Full bredde",
-        "comfortable": "Rundt 80 tegn"
+        "comfortable": "Rundt 80 tegn",
+        "centered": "Midtstilt"
       },
       "reading_mask": {
         "label": "Lesemaske",
@@ -4147,8 +4169,7 @@
       "manage": "Administrer regler",
       "senders_count": "{count, plural, one {# avsender} other {# avsendere}}",
       "cross_account": "Velg meldinger fra én konto",
-      "opaque_hint": "Filtrene dine er redigert for hånd. Åpne filterinnstillingene"
-,
+      "opaque_hint": "Filtrene dine er redigert for hånd. Åpne filterinnstillingene",
       "loading": "Laster inn regler…",
       "load_failed": "Kunne ikke laste inn reglene",
       "none": "Ingen regler ennå",
@@ -4252,7 +4273,9 @@
     "delete_with_contents_title": "Mappen er ikke tom",
     "delete_with_contents_message": "Mappen «{name}» inneholder fortsatt {count, plural, one {1 melding} other {# meldinger}}. Slette mappen og alle meldingene i den? Dette kan ikke angres.",
     "delete_with_contents_confirm": "Slett mappe og meldinger",
-    "hide_folder": "Skjul fra sidepanelet"
+    "hide_folder": "Skjul fra sidepanelet",
+    "add_to_favorites": "Legg til i favoritter",
+    "remove_from_favorites": "Fjern fra favoritter"
   },
   "mail_p2_folders": {
     "all_folders": "Alle mapper",
@@ -7498,7 +7521,13 @@
     "resize_side_panel": "Endre størrelse på sideruten",
     "admin_pages": "Administrasjonssider",
     "admin_search": "Søk i administrasjonssider",
-    "back": "Tilbake"
+    "back": "Tilbake",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logget ut av {name}",
+    "app_offline": "Ingen forbindelse til {name}",
+    "app_unknown": "Antall fra {name} ukjent",
+    "app_silent": "Ikke svar fra {name}",
+    "app_sign_in": "Logg inn i en ny fane"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7584,8 @@
     "unread": "Ulest",
     "unread_count": "{count} uleste",
     "level_error": "Feil",
-    "level_warning": "Advarsel"
+    "level_warning": "Advarsel",
+    "dismiss": "Avvis"
   },
   "accessibility_panel": {
     "title": "Tilgjengelighet",
@@ -8760,5 +8790,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Kunne ikke lese meldingen. Prøv igjen.",
+    "images_dropped": "{count, plural, one {Ett bilde kunne ikke lastes inn og ble utelatt.} other {# bilder kunne ikke lastes inn og ble utelatt.}}",
+    "too_large_to_sync": "Malen er større enn de 8 KB serveren lagrer per mal, så den blir bare liggende i denne nettleseren."
+  },
+  "saved_searches": {
+    "title": "Lagrede søk",
+    "save": "Lagre søk",
+    "update": "Oppdater lagret søk",
+    "name": "Navn på søket",
+    "rename": "Gi lagret søk nytt navn",
+    "rename_item": "Gi nytt navn…",
+    "delete": "Slett lagret søk",
+    "confirm_delete": "Vil du slette det lagrede søket «{name}»?",
+    "actions": "Handlinger for {name}",
+    "plugin_filter": "Fjern programtilleggets filter for å lagre dette søket.",
+    "account_scope": "Åpne en mappe i den aktive e-postkontoen for å lagre et søk."
   }
 }

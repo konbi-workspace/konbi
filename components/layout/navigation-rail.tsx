@@ -36,6 +36,7 @@ import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
 import { useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
+import type { RegisteredPage } from "@/lib/plugin-sandbox/pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
 import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
@@ -44,7 +45,7 @@ import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
 import { writeRailHints, type RailHint } from "@/lib/boot-skeleton/hints";
 import { usePrefetchAfterStart } from "@/hooks/use-prefetch-after-start";
 import { savePendingMailto } from "@/lib/protocol-handlers/session";
-import { appBadgeMark, useSidebarAppFramesStore } from "@/stores/sidebar-app-frames-store";
+import { SidebarAppBadge, useSidebarAppBadges } from "@/components/layout/sidebar-app-badge";
 
 /** The built-in apps and Settings, as the rail and its host name them. */
 export type RailItemId = 'home' | 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings';
@@ -344,14 +345,17 @@ export function NavigationRail({
   // at all. A dot keeps the count in the link's name; hidden drops it too.
   const unreadCountStyle = useSettingsStore((s) => s.unreadCountStyle);
   const badgeShown = (item: NavItem) => item.badge != null && item.badge > 0 && unreadCountStyle !== 'hidden';
-  // Counts that inline apps report from their frame (bulwark:app-badge).
-  const appBadges = useSidebarAppFramesStore((s) => s.badges);
-  const appMark = (appId: string) => (unreadCountStyle === 'hidden' ? null : appBadgeMark(appBadges[appId]));
-  const appName = (app: { id: string; name: string }) =>
-    appMark(app.id) ? tShell("name_unread", { name: app.name, count: appBadges[app.id]?.count ?? 0 }) : undefined;
+  // Counts that inline apps report from their frame (bulwark:app-badge), or
+  // a mark that their count cannot be trusted ("!" signed out, "?").
+  const appBadge = useSidebarAppBadges();
   // "Mail, 3 unread": the badge itself is hidden from screen readers.
   const itemName = (item: NavItem) =>
     badgeShown(item) ? tShell("name_unread", { name: t(item.labelKey), count: item.badge ?? 0 }) : t(item.labelKey);
+  // A plugin page's count (api.ui.setPages / setPageBadge), drawn and named
+  // like the mail's, under the same style; its name "Calls, 2".
+  const pageBadgeShown = (page: RegisteredPage) => page.badge != null && page.badge > 0 && unreadCountStyle !== 'hidden';
+  const pageName = (page: RegisteredPage) =>
+    pageBadgeShown(page) ? tShell("name_count", { name: page.title, count: page.badge ?? 0 }) : undefined;
   // Said with the admin entry; its dot alone is not announced.
   const updateLabel = hasUpdate ? tShell(updateImportant ? "update_important" : "update_available") : null;
 
@@ -544,16 +548,17 @@ export function NavigationRail({
                   : "text-muted-foreground hover:text-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
+              aria-label={pageName(page)}
             >
               <div className={cn(
                 "relative",
                 mountainView && isActive && "min-w-14 rounded-full bg-primary/15 px-4 py-[3px]"
               )}>
                 <PageIcon className="w-5 h-5" />
-                {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (unreadCountStyle === 'dot' ? (
-                  <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
+                {pageBadgeShown(page) && (unreadCountStyle === 'dot' ? (
+                  <span aria-hidden="true" data-testid="rail-page-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
                 ) : (
-                  <span aria-hidden="true" data-testid="rail-plugin-badge" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
+                  <span aria-hidden="true" data-testid="rail-page-count" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
                     {page.badge! > 99 ? "99+" : page.badge}
                   </span>
                 ))}
@@ -588,21 +593,12 @@ export function NavigationRail({
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              aria-label={appName(app)}
+              aria-label={appBadge(app).label}
+              title={appBadge(app).stateText}
             >
               <div className="relative">
                 <SidebarAppIcon app={app} className="w-5 h-5" />
-                {(() => {
-                  const mark = appMark(app.id);
-                  if (!mark) return null;
-                  return unreadCountStyle === 'dot' || 'dot' in mark ? (
-                    <span aria-hidden="true" data-testid="rail-app-dot" className="absolute -top-0.5 -end-1 w-2.5 h-2.5 rounded-full bg-red-500" />
-                  ) : (
-                    <span aria-hidden="true" data-testid="rail-app-count" className="absolute -top-1.5 -end-2.5 flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1">
-                      {mark.number > 99 ? "99+" : mark.number}
-                    </span>
-                  );
-                })()}
+                <SidebarAppBadge mark={appBadge(app).mark} placement="icon" />
                 {isActive && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />
                 )}
@@ -814,7 +810,7 @@ export function NavigationRail({
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
-              aria-label={collapsed ? page.title : undefined}
+              aria-label={pageName(page) ?? (collapsed ? page.title : undefined)}
               // konbi: an app's tooltip is its title and nothing else (a translated title
               // beside the plugin's name would say the same app twice).
               title={page.title}
@@ -822,9 +818,19 @@ export function NavigationRail({
             >
               <PageIcon className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
               {!collapsed && <span className="truncate">{page.title}</span>}
-              {(page.badge ?? 0) > 0 && unreadCountStyle !== 'hidden' && (collapsed
-                ? <span aria-hidden="true" data-testid="rail-plugin-dot" className="absolute top-1 end-1 w-2 h-2 rounded-full bg-red-500" />
-                : <span data-testid="rail-plugin-badge" className="ms-auto text-xs font-semibold text-primary">{page.badge! > 99 ? "99+" : page.badge}</span>)}
+              {pageBadgeShown(page) && (unreadCountStyle === 'dot' ? (
+                <span aria-hidden="true" data-testid="rail-page-dot" className={cn(
+                  "absolute w-2.5 h-2.5 rounded-full bg-red-500",
+                  collapsed ? "top-1 end-1" : "end-2.5"
+                )} />
+              ) : (
+                <span aria-hidden="true" data-testid="rail-page-count" className={cn(
+                  "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1",
+                  collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
+                )}>
+                  {page.badge! > 99 ? "99+" : page.badge}
+                </span>
+              ))}
             </Link>
           );
         })}
@@ -863,29 +869,13 @@ export function NavigationRail({
                   ? "bg-primary/10 text-primary font-medium"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
-              title={collapsed ? app.name : undefined}
-              aria-label={appName(app)}
+              title={appBadge(app).stateText ?? (collapsed ? app.name : undefined)}
+              aria-label={appBadge(app).label}
               style={collapsed ? undefined : { paddingBlock: 'var(--density-sidebar-py)' }}
             >
               <SidebarAppIcon app={app} className={cn("w-[18px] h-[18px] flex-shrink-0", isActive && "text-primary")} />
               {!collapsed && <span className="truncate">{app.name}</span>}
-              {(() => {
-                const mark = appMark(app.id);
-                if (!mark) return null;
-                return unreadCountStyle === 'dot' || 'dot' in mark ? (
-                  <span aria-hidden="true" data-testid="rail-app-dot" className={cn(
-                    "absolute w-2.5 h-2.5 rounded-full bg-red-500",
-                    collapsed ? "top-1 end-1" : "end-2.5"
-                  )} />
-                ) : (
-                  <span aria-hidden="true" data-testid="rail-app-count" className={cn(
-                    "absolute flex items-center justify-center min-w-[16px] h-4 text-[0.625rem] font-bold rounded-full bg-red-600 text-white px-1",
-                    collapsed ? "-top-0.5 -end-0.5" : "end-1.5"
-                  )}>
-                    {mark.number > 99 ? "99+" : mark.number}
-                  </span>
-                );
-              })()}
+              <SidebarAppBadge mark={appBadge(app).mark} placement={collapsed ? "rail-collapsed" : "rail-expanded"} />
             </button>
           );
         })}

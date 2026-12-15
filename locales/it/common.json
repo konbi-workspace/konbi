@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Account recenti",
     "recent_accounts_hint": "Usa le frecce su e giù per scegliere un account recente. Premi Canc per togliere l'account evidenziato da questo elenco.",
-    "remove_account_from_list": "Togli {username} da questo elenco"
+    "remove_account_from_list": "Togli {username} da questo elenco",
+    "web_app": {
+      "entry_title": "Inserisci il codice mostrato nel browser",
+      "code_label": "Codice",
+      "continue": "Continua",
+      "cancel": "Annulla",
+      "start_again": "Ricomincia",
+      "wrong_code": "Codice errato. {count, plural, one {Resta # tentativo} other {Restano # tentativi}}.",
+      "not_ready": "Completa prima l'accesso nel browser.",
+      "failed": "Accesso non riuscito. Riprova.",
+      "expired": "Questo accesso è scaduto.",
+      "display_title": "Inserisci questo codice in {app}",
+      "display_warning": "Inseriscilo solo in {app} su questo dispositivo. Non dare mai questo codice a nessuno."
+    }
   },
   "session_limits": {
     "idle_title": "Ci sei ancora?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}% di {total} utilizzato",
     "accessibility": "Accessibilità",
     "folder_hidden": "Cartella nascosta. Puoi mostrarla di nuovo in Impostazioni › Cartelle ed etichette.",
-    "folder_hide_failed": "Impossibile nascondere la cartella."
+    "folder_hide_failed": "Impossibile nascondere la cartella.",
+    "favorites": "Preferiti"
   },
   "account_unread": {
     "others": "Non letti negli altri account: {count}",
@@ -1230,7 +1244,19 @@
       "back": "Torna alla modifica"
     },
     "placeholder_words": {
-      "before": ["il tuo", "la tua", "i tuoi", "le tue", "il suo", "la sua", "inserisci", "inserire", "aggiungi", "aggiungere", "indica"],
+      "before": [
+        "il tuo",
+        "la tua",
+        "i tuoi",
+        "le tue",
+        "il suo",
+        "la sua",
+        "inserisci",
+        "inserire",
+        "aggiungi",
+        "aggiungere",
+        "indica"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -1962,17 +1988,17 @@
         "relax": "Rilassante"
       },
       "push_all": {
-          "title": "Tutti gli account",
-          "description": "Attiva o disattiva le notifiche per più account in una volta sola. Una sola iscrizione del browser li serve tutti.",
-          "select_all": "Seleziona tutti gli account collegati",
-          "state_on": "notifiche attive",
-          "state_off": "notifiche non attive",
-          "enable_selected": "Attiva per i selezionati",
-          "disable_selected": "Disattiva per i selezionati",
-          "result_enabled": "Notifiche attivate per {count} account.",
-          "result_partial": "Attivate per {enabled} account; {failed} non è stato possibile attivarle.",
-          "result_disabled": "Notifiche disattivate per {count} account."
-        },
+        "title": "Tutti gli account",
+        "description": "Attiva o disattiva le notifiche per più account in una volta sola. Una sola iscrizione del browser li serve tutti.",
+        "select_all": "Seleziona tutti gli account collegati",
+        "state_on": "notifiche attive",
+        "state_off": "notifiche non attive",
+        "enable_selected": "Attiva per i selezionati",
+        "disable_selected": "Disattiva per i selezionati",
+        "result_enabled": "Notifiche attivate per {count} account.",
+        "result_partial": "Attivate per {enabled} account; {failed} non è stato possibile attivarle.",
+        "result_disabled": "Notifiche disattivate per {count} account."
+      },
       "sound_selection": {
         "title": "Suono",
         "description": "Scegli quale suono riprodurre per le notifiche",
@@ -3546,7 +3572,8 @@
         "label": "Larghezza di lettura",
         "description": "Limita le righe nei messaggi a circa 80 caratteri, così gli occhi non devono spostarsi troppo.",
         "full": "Larghezza intera",
-        "comfortable": "Circa 80 caratteri"
+        "comfortable": "Circa 80 caratteri",
+        "centered": "Centrato"
       },
       "reading_mask": {
         "label": "Maschera di lettura",
@@ -4147,8 +4174,7 @@
       "manage": "Gestisci regole",
       "senders_count": "{count, plural, one {# mittente} other {# mittenti}}",
       "cross_account": "Seleziona messaggi di un solo account",
-      "opaque_hint": "I tuoi filtri sono stati modificati a mano. Apri le impostazioni dei filtri"
-,
+      "opaque_hint": "I tuoi filtri sono stati modificati a mano. Apri le impostazioni dei filtri",
       "loading": "Caricamento delle regole…",
       "load_failed": "Impossibile caricare le regole",
       "none": "Nessuna regola",
@@ -4252,7 +4278,9 @@
     "placeholder_folder_name": "Nome cartella",
     "create": "Crea",
     "rename_confirm": "Rinomina",
-    "hide_folder": "Nascondi dalla barra laterale"
+    "hide_folder": "Nascondi dalla barra laterale",
+    "add_to_favorites": "Aggiungi ai preferiti",
+    "remove_from_favorites": "Rimuovi dai preferiti"
   },
   "mail_p2_folders": {
     "all_folders": "Tutte le cartelle",
@@ -7498,7 +7526,13 @@
     "resize_side_panel": "Ridimensiona il pannello laterale",
     "admin_pages": "Pagine di amministrazione",
     "admin_search": "Cerca nelle pagine di amministrazione",
-    "back": "Indietro"
+    "back": "Indietro",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Disconnesso da {name}",
+    "app_offline": "Nessuna connessione a {name}",
+    "app_unknown": "Conteggio di {name} sconosciuto",
+    "app_silent": "Nessuna risposta da {name}",
+    "app_sign_in": "Accedi in una nuova scheda"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7589,8 @@
     "unread": "Non letta",
     "unread_count": "{count} non lette",
     "level_error": "Errore",
-    "level_warning": "Avviso"
+    "level_warning": "Avviso",
+    "dismiss": "Ignora"
   },
   "accessibility_panel": {
     "title": "Accessibilità",
@@ -8760,5 +8795,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "saved_searches": {
+    "title": "Ricerche salvate",
+    "save": "Salva ricerca",
+    "update": "Aggiorna ricerca salvata",
+    "name": "Nome della ricerca",
+    "rename": "Rinomina ricerca salvata",
+    "rename_item": "Rinomina…",
+    "delete": "Elimina ricerca salvata",
+    "confirm_delete": "Eliminare la ricerca salvata «{name}»?",
+    "actions": "Azioni per {name}",
+    "plugin_filter": "Rimuovi il filtro del plugin per salvare questa ricerca.",
+    "account_scope": "Apri una cartella dell’account di posta attivo per salvare una ricerca."
+  },
+  "save_as_template": {
+    "read_failed": "Impossibile leggere il messaggio. Riprova.",
+    "images_dropped": "{count, plural, one {Un'immagine non è stata caricata ed è stata omessa.} other {# immagini non sono state caricate e sono state omesse.}}",
+    "too_large_to_sync": "Questo modello supera gli 8 KB che il server conserva per modello, quindi resterà solo in questo browser."
   }
 }

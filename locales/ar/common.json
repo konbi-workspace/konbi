@@ -90,7 +90,20 @@
     },
     "recent_accounts": "الحسابات الأخيرة",
     "recent_accounts_hint": "استخدم مفتاحي السهم لأعلى ولأسفل لاختيار حساب حديث. اضغط Delete لإزالة الحساب المحدد من هذه القائمة.",
-    "remove_account_from_list": "إزالة {username} من هذه القائمة"
+    "remove_account_from_list": "إزالة {username} من هذه القائمة",
+    "web_app": {
+      "entry_title": "أدخل الرمز الظاهر في متصفحك",
+      "code_label": "الرمز",
+      "continue": "متابعة",
+      "cancel": "إلغاء",
+      "start_again": "البدء من جديد",
+      "wrong_code": "رمز خاطئ. {count, plural, zero {لم تتبق أي محاولة} one {تتبقى محاولة واحدة} two {تتبقى محاولتان} few {تتبقى # محاولات} many {تتبقى # محاولة} other {تتبقى # محاولة}}.",
+      "not_ready": "أكمل تسجيل الدخول في متصفحك أولاً.",
+      "failed": "تعذّر تسجيل الدخول. حاول مرة أخرى.",
+      "expired": "انتهت صلاحية عملية تسجيل الدخول هذه.",
+      "display_title": "أدخل هذا الرمز في {app}",
+      "display_warning": "أدخله فقط في {app} على هذا الجهاز. لا تعطِ هذا الرمز لأي شخص أبداً."
+    }
   },
   "session_limits": {
     "idle_title": "هل ما زلت هنا؟",
@@ -249,7 +262,8 @@
     "mv_storage_used": "تم استخدام {percent}% من {total}",
     "accessibility": "إمكانية الوصول",
     "folder_hidden": "تم إخفاء المجلد. يمكنك إظهاره مجددًا من الإعدادات › المجلدات والوسوم.",
-    "folder_hide_failed": "تعذّر إخفاء المجلد."
+    "folder_hide_failed": "تعذّر إخفاء المجلد.",
+    "favorites": "المفضلة"
   },
   "account_unread": {
     "others": "غير مقروءة في الحسابات الأخرى: {count}",
@@ -1233,7 +1247,12 @@
       "back": "العودة إلى التعديل"
     },
     "placeholder_words": {
-      "before": ["أدخل", "ادخل", "أضف", "اكتب"],
+      "before": [
+        "أدخل",
+        "ادخل",
+        "أضف",
+        "اكتب"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2029,17 @@
         "error_teardown": "تم إيقاف الإشعارات الفورية في هذا المتصفح، لكن تعذر الوصول إلى خادم البريد أو المرحّل. قد تستمر الإشعارات في الوصول لبضعة أيام. لإيقافها أسرع، فعّل الإعدادات المتقدمة عندما تعود إلى الاتصال وألغِ هذا الجهاز ضمن الأجهزة المسجلة."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "الصوت",
         "description": "اختر الصوت الذي يُشغَّل للإشعارات",
@@ -3546,7 +3565,8 @@
         "label": "عرض القراءة",
         "description": "يُبقي الأسطر في الرسائل بحدود 80 حرفًا، فلا تضطر عيناك إلى التنقل بعيدًا.",
         "full": "العرض الكامل",
-        "comfortable": "نحو 80 حرفًا"
+        "comfortable": "نحو 80 حرفًا",
+        "centered": "في المنتصف"
       },
       "reading_mask": {
         "label": "قناع القراءة",
@@ -4147,8 +4167,7 @@
       "manage": "إدارة القواعد",
       "senders_count": "{count, plural, one {مرسل واحد} two {مرسلَين} few {# مرسلين} many {# مرسلًا} other {# مرسل}}",
       "cross_account": "حدد رسائل من حساب واحد",
-      "opaque_hint": "تم تعديل مرشحاتك يدويًا. افتح إعدادات المرشحات"
-,
+      "opaque_hint": "تم تعديل مرشحاتك يدويًا. افتح إعدادات المرشحات",
       "loading": "جارٍ تحميل القواعد…",
       "load_failed": "تعذّر تحميل القواعد",
       "none": "لا توجد قواعد بعد",
@@ -4252,7 +4271,9 @@
     "delete_with_contents_title": "المجلد ليس فارغًا",
     "delete_with_contents_message": "لا يزال المجلد \"{name}\" يحتوي على {count, plural, one {رسالة واحدة} other {# رسائل}}. هل تريد حذف المجلد وكل رسائله؟ لا يمكن التراجع عن هذا.",
     "delete_with_contents_confirm": "حذف المجلد والرسائل",
-    "hide_folder": "إخفاء من الشريط الجانبي"
+    "hide_folder": "إخفاء من الشريط الجانبي",
+    "add_to_favorites": "إضافة إلى المفضلة",
+    "remove_from_favorites": "إزالة من المفضلة"
   },
   "mail_p2_folders": {
     "all_folders": "كل المجلدات",
@@ -7498,7 +7519,13 @@
     "resize_side_panel": "تغيير حجم اللوحة الجانبية",
     "admin_pages": "صفحات الإدارة",
     "admin_search": "البحث في صفحات الإدارة",
-    "back": "رجوع"
+    "back": "رجوع",
+    "name_count": "{name}، {count}",
+    "app_signed_out": "تم تسجيل الخروج من {name}",
+    "app_offline": "لا يوجد اتصال بـ {name}",
+    "app_unknown": "عدد {name} غير معروف",
+    "app_silent": "لا يوجد رد من {name}",
+    "app_sign_in": "تسجيل الدخول في علامة تبويب جديدة"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7582,8 @@
     "unread": "غير مقروء",
     "unread_count": "غير المقروءة: {count}",
     "level_error": "خطأ",
-    "level_warning": "تحذير"
+    "level_warning": "تحذير",
+    "dismiss": "إزالة"
   },
   "accessibility_panel": {
     "title": "إمكانية الوصول",
@@ -8760,5 +8788,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "تعذّرت قراءة الرسالة. حاول مرة أخرى.",
+    "images_dropped": "{count, plural, one {تعذّر تحميل صورة واحدة فتُركت.} other {تعذّر تحميل # من الصور فتُركت.}}",
+    "too_large_to_sync": "هذا القالب أكبر من 8 KB التي يحفظها الخادم لكل قالب، لذا سيبقى في هذا المتصفح فقط."
+  },
+  "saved_searches": {
+    "title": "عمليات البحث المحفوظة",
+    "save": "حفظ البحث",
+    "update": "تحديث البحث المحفوظ",
+    "name": "اسم البحث",
+    "rename": "إعادة تسمية البحث المحفوظ",
+    "rename_item": "إعادة تسمية…",
+    "delete": "حذف البحث المحفوظ",
+    "confirm_delete": "هل تريد حذف البحث المحفوظ «{name}»؟",
+    "actions": "إجراءات {name}",
+    "plugin_filter": "أزل عامل تصفية الإضافة لحفظ هذا البحث.",
+    "account_scope": "افتح مجلدًا في حساب البريد النشط لحفظ البحث."
   }
 }

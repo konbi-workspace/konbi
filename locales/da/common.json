@@ -90,7 +90,20 @@
     },
     "recent_accounts": "Seneste konti",
     "recent_accounts_hint": "Brug pil op og pil ned til at vælge en nylig konto. Tryk på Delete for at fjerne den markerede fra listen.",
-    "remove_account_from_list": "Fjern {username} fra listen"
+    "remove_account_from_list": "Fjern {username} fra listen",
+    "web_app": {
+      "entry_title": "Indtast koden fra din browser",
+      "code_label": "Kode",
+      "continue": "Fortsæt",
+      "cancel": "Annuller",
+      "start_again": "Start forfra",
+      "wrong_code": "Forkert kode. {count, plural, one {# forsøg} other {# forsøg}} tilbage.",
+      "not_ready": "Gør først login færdigt i din browser.",
+      "failed": "Kunne ikke logge ind. Prøv igen.",
+      "expired": "Dette login er udløbet.",
+      "display_title": "Indtast denne kode i {app}",
+      "display_warning": "Indtast den kun i {app} på denne enhed. Giv aldrig koden til andre."
+    }
   },
   "session_limits": {
     "idle_title": "Er du der stadig?",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}% af {total} brugt",
     "accessibility": "Tilgængelighed",
     "folder_hidden": "Mappen er skjult. Vis den igen under Indstillinger › Mapper og tags.",
-    "folder_hide_failed": "Mappen kunne ikke skjules."
+    "folder_hide_failed": "Mappen kunne ikke skjules.",
+    "favorites": "Favoritter"
   },
   "account_unread": {
     "others": "Ulæste i andre konti: {count}",
@@ -1232,7 +1246,14 @@
       "back": "Tilbage til redigering"
     },
     "placeholder_words": {
-      "before": ["din", "dit", "dine", "indsæt", "tilføj", "skriv"],
+      "before": [
+        "din",
+        "dit",
+        "dine",
+        "indsæt",
+        "tilføj",
+        "skriv"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -2010,17 +2031,17 @@
         "error_teardown": "Push er slået fra i denne browser, men mailserveren eller relayet kunne ikke nås. Der kan stadig komme notifikationer i nogle dage. Vil du stoppe dem før, så slå avancerede indstillinger til, når du er online igen, og tilbagekald denne enhed under Registrerede enheder."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "Lyd",
         "description": "Vælg hvilken lyd der skal afspilles for notifikationer",
@@ -3546,7 +3567,8 @@
         "label": "Læsebredde",
         "description": "Holder linjerne i beskeder på omkring 80 tegn, så dine øjne ikke skal flytte sig så langt.",
         "full": "Fuld bredde",
-        "comfortable": "Omkring 80 tegn"
+        "comfortable": "Omkring 80 tegn",
+        "centered": "Centreret"
       },
       "reading_mask": {
         "label": "Læsemaske",
@@ -4147,8 +4169,7 @@
       "manage": "Administrer regler",
       "senders_count": "{count, plural, one {# afsender} other {# afsendere}}",
       "cross_account": "Vælg beskeder fra én konto",
-      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne"
-,
+      "opaque_hint": "Dine filtre er redigeret manuelt. Åbn filterindstillingerne",
       "loading": "Indlæser regler…",
       "load_failed": "Reglerne kunne ikke indlæses",
       "none": "Ingen regler endnu",
@@ -4252,7 +4273,9 @@
     "delete_with_contents_title": "Mappen er ikke tom",
     "delete_with_contents_message": "Mappen \"{name}\" indeholder stadig {count, plural, one {1 besked} other {# beskeder}}. Slet mappen og alle dens beskeder? Dette kan ikke fortrydes.",
     "delete_with_contents_confirm": "Slet mappe og beskeder",
-    "hide_folder": "Skjul i sidepanelet"
+    "hide_folder": "Skjul i sidepanelet",
+    "add_to_favorites": "Føj til favoritter",
+    "remove_from_favorites": "Fjern fra favoritter"
   },
   "mail_p2_folders": {
     "all_folders": "Alle mapper",
@@ -7498,7 +7521,13 @@
     "resize_side_panel": "Tilpas størrelsen på sideruden",
     "admin_pages": "Administrationssider",
     "admin_search": "Søg i administrationssider",
-    "back": "Tilbage"
+    "back": "Tilbage",
+    "name_count": "{name}, {count}",
+    "app_signed_out": "Logget ud af {name}",
+    "app_offline": "Ingen forbindelse til {name}",
+    "app_unknown": "Antal fra {name} ukendt",
+    "app_silent": "Intet svar fra {name}",
+    "app_sign_in": "Log ind i en ny fane"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7584,8 @@
     "unread": "Ulæst",
     "unread_count": "{count} ulæste",
     "level_error": "Fejl",
-    "level_warning": "Advarsel"
+    "level_warning": "Advarsel",
+    "dismiss": "Afvis"
   },
   "accessibility_panel": {
     "title": "Tilgængelighed",
@@ -8760,5 +8790,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "Meddelelsen kunne ikke læses. Prøv igen.",
+    "images_dropped": "{count, plural, one {Ét billede kunne ikke indlæses og blev udeladt.} other {# billeder kunne ikke indlæses og blev udeladt.}}",
+    "too_large_to_sync": "Skabelonen er større end de 8 KB, serveren gemmer pr. skabelon, så den bliver kun i denne browser."
+  },
+  "saved_searches": {
+    "title": "Gemte søgninger",
+    "save": "Gem søgning",
+    "update": "Opdater gemt søgning",
+    "name": "Søgningens navn",
+    "rename": "Omdøb gemt søgning",
+    "rename_item": "Omdøb…",
+    "delete": "Slet gemt søgning",
+    "confirm_delete": "Vil du slette den gemte søgning »{name}«?",
+    "actions": "Handlinger for {name}",
+    "plugin_filter": "Fjern pluginfilteret for at gemme denne søgning.",
+    "account_scope": "Åbn en mappe i den aktive mailkonto for at gemme en søgning."
   }
 }

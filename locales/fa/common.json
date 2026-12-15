@@ -90,7 +90,20 @@
     },
     "recent_accounts": "حساب‌های اخیر",
     "recent_accounts_hint": "با کلیدهای جهت‌نمای بالا و پایین یک حساب اخیر را انتخاب کنید. برای حذف حساب انتخاب‌شده از این فهرست، Delete را بزنید.",
-    "remove_account_from_list": "حذف {username} از این فهرست"
+    "remove_account_from_list": "حذف {username} از این فهرست",
+    "web_app": {
+      "entry_title": "کد نمایش‌داده‌شده در مرورگر را وارد کنید",
+      "code_label": "کد",
+      "continue": "ادامه",
+      "cancel": "لغو",
+      "start_again": "شروع دوباره",
+      "wrong_code": "کد اشتباه است. {count, plural, one {# تلاش باقی مانده} other {# تلاش باقی مانده}}.",
+      "not_ready": "ابتدا ورود را در مرورگر کامل کنید.",
+      "failed": "ورود ممکن نشد. دوباره تلاش کنید.",
+      "expired": "مهلت این ورود به پایان رسیده است.",
+      "display_title": "این کد را در {app} وارد کنید",
+      "display_warning": "آن را فقط در {app} روی همین دستگاه وارد کنید. این کد را هرگز به کسی ندهید."
+    }
   },
   "session_limits": {
     "idle_title": "هنوز اینجا هستید؟",
@@ -249,7 +262,8 @@
     "mv_storage_used": "{percent}٪ از {total} استفاده شده",
     "accessibility": "دسترس‌پذیری",
     "folder_hidden": "پوشه پنهان شد. از تنظیمات › پوشه‌ها و برچسب‌ها دوباره نمایشش دهید.",
-    "folder_hide_failed": "پنهان کردن پوشه ممکن نشد."
+    "folder_hide_failed": "پنهان کردن پوشه ممکن نشد.",
+    "favorites": "موارد دلخواه"
   },
   "account_unread": {
     "others": "خوانده‌نشده در حساب‌های دیگر: {count}",
@@ -1234,7 +1248,11 @@
     },
     "placeholder_words": {
       "before": [],
-      "after": ["شما", "وارد کنید", "اضافه کنید"],
+      "after": [
+        "شما",
+        "وارد کنید",
+        "اضافه کنید"
+      ],
       "unfinished": []
     },
     "schedule_send": "زمان‌بندی ارسال",
@@ -2010,17 +2028,17 @@
         "error_teardown": "اعلان فوری در این مرورگر خاموش شد، اما دسترسی به سرور ایمیل یا رله ممکن نبود. ممکن است تا چند روز اعلان‌ها برسند. برای قطع زودتر آن‌ها، وقتی دوباره آنلاین شدید تنظیمات پیشرفته را روشن کنید و این دستگاه را در بخش دستگاه‌های ثبت‌شده لغو کنید."
       },
       "push_all": {
-          "title": "All accounts",
-          "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
-          "select_all": "Select every connected account",
-          "state_on": "notifications on",
-          "state_off": "notifications off",
-          "enable_selected": "Enable for selected",
-          "disable_selected": "Disable for selected",
-          "result_enabled": "Notifications enabled for {count} accounts.",
-          "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
-          "result_disabled": "Notifications disabled for {count} accounts."
-        },
+        "title": "All accounts",
+        "description": "Turn push on or off for several accounts at once. One browser subscription serves them all.",
+        "select_all": "Select every connected account",
+        "state_on": "notifications on",
+        "state_off": "notifications off",
+        "enable_selected": "Enable for selected",
+        "disable_selected": "Disable for selected",
+        "result_enabled": "Notifications enabled for {count} accounts.",
+        "result_partial": "Enabled for {enabled} accounts; {failed} could not be enabled.",
+        "result_disabled": "Notifications disabled for {count} accounts."
+      },
       "sound_selection": {
         "title": "صدا",
         "description": "صدای پخش شده برای اعلان‌ها",
@@ -3546,7 +3564,8 @@
         "label": "عرض خواندن",
         "description": "خطوط پیام‌ها را حدود ۸۰ نویسه نگه می‌دارد تا چشم‌هایتان مجبور نباشد مسیر زیادی را طی کند.",
         "full": "عرض کامل",
-        "comfortable": "حدود ۸۰ نویسه"
+        "comfortable": "حدود ۸۰ نویسه",
+        "centered": "وسط‌چین"
       },
       "reading_mask": {
         "label": "ماسک خواندن",
@@ -4147,8 +4166,7 @@
       "manage": "مدیریت قانون‌ها",
       "senders_count": "{count, plural, one {# فرستنده} other {# فرستنده}}",
       "cross_account": "پیام‌هایی از یک حساب انتخاب کنید",
-      "opaque_hint": "فیلترهای شما دستی ویرایش شده‌اند. تنظیمات فیلترها را باز کنید"
-,
+      "opaque_hint": "فیلترهای شما دستی ویرایش شده‌اند. تنظیمات فیلترها را باز کنید",
       "loading": "در حال بارگذاری قوانین…",
       "load_failed": "بارگذاری قوانین ممکن نشد",
       "none": "هنوز قانونی وجود ندارد",
@@ -4252,7 +4270,9 @@
     "delete_with_contents_title": "پوشه خالی نیست",
     "delete_with_contents_message": "پوشه «{name}» هنوز شامل {count, plural, one {۱ پیام} other {# پیام}} است. پوشه و همه پیام‌های آن حذف شود؟ این عمل قابل بازگشت نیست.",
     "delete_with_contents_confirm": "حذف پوشه و پیام‌ها",
-    "hide_folder": "پنهان کردن از نوار کناری"
+    "hide_folder": "پنهان کردن از نوار کناری",
+    "add_to_favorites": "افزودن به موارد دلخواه",
+    "remove_from_favorites": "حذف از موارد دلخواه"
   },
   "mail_p2_folders": {
     "all_folders": "همه پوشه‌ها",
@@ -7498,7 +7518,13 @@
     "resize_side_panel": "تغییر اندازه پنل کناری",
     "admin_pages": "صفحه‌های مدیریت",
     "admin_search": "جستجو در صفحه‌های مدیریت",
-    "back": "بازگشت"
+    "back": "بازگشت",
+    "name_count": "{name}، {count}",
+    "app_signed_out": "از {name} خارج شده‌اید",
+    "app_offline": "اتصال به {name} برقرار نیست",
+    "app_unknown": "تعداد {name} نامشخص است",
+    "app_silent": "پاسخی از {name} نیامد",
+    "app_sign_in": "ورود در زبانه‌ای جدید"
   },
   "plugin_pages": {
     "back": "Back",
@@ -7555,7 +7581,8 @@
     "unread": "خوانده‌نشده",
     "unread_count": "{count} خوانده‌نشده",
     "level_error": "خطا",
-    "level_warning": "هشدار"
+    "level_warning": "هشدار",
+    "dismiss": "رد کردن"
   },
   "accessibility_panel": {
     "title": "دسترس‌پذیری",
@@ -8760,5 +8787,23 @@
     "down": "Move {name} later",
     "show_phone": "{name} in the phone's bar",
     "show_computer": "{name} in the computer's bar"
+  },
+  "save_as_template": {
+    "read_failed": "خواندن پیام ممکن نشد. دوباره امتحان کنید.",
+    "images_dropped": "{count, plural, one {یک تصویر بارگذاری نشد و کنار گذاشته شد.} other {# تصویر بارگذاری نشدند و کنار گذاشته شدند.}}",
+    "too_large_to_sync": "این قالب بزرگ‌تر از ۸ KB است که سرور برای هر قالب نگه می‌دارد، پس فقط در این مرورگر می‌ماند."
+  },
+  "saved_searches": {
+    "title": "جستجوهای ذخیره‌شده",
+    "save": "ذخیرهٔ جستجو",
+    "update": "به‌روزرسانی جستجوی ذخیره‌شده",
+    "name": "نام جستجو",
+    "rename": "تغییر نام جستجوی ذخیره‌شده",
+    "rename_item": "تغییر نام…",
+    "delete": "حذف جستجوی ذخیره‌شده",
+    "confirm_delete": "جستجوی ذخیره‌شدهٔ «{name}» حذف شود؟",
+    "actions": "عملیات برای {name}",
+    "plugin_filter": "برای ذخیرهٔ این جستجو، فیلتر افزونه را بردارید.",
+    "account_scope": "برای ذخیرهٔ جستجو، پوشه‌ای را در حساب ایمیل فعال باز کنید."
   }
 }
