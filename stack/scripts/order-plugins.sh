@@ -1,5 +1,5 @@
 #!/bin/sh
-# Order of the plugin pages in Bulwark's app bar (lip, 2026-11-27): after the built-in apps,
+# Order of the plugin pages in Bulwark's app bar (decision of 2026-11-27): after the built-in apps,
 # Drive, Photos, News, Chat; Vault sits at the bottom of the bar. Bulwark lists pages in its plugin registry's order;
 # an update keeps a plugin's place, so run this once after installing a new plugin.
 # Usage: scripts/order-plugins.sh [ids...]   (default: drive photos news chat vault)

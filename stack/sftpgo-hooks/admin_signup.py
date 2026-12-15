@@ -1,4 +1,4 @@
-"""Open sign-up (lip, 2026-12-15): anyone may ask for an account at mail.<domain>/inscription.
+"""Open sign-up (decision of 2026-12-15): anyone may ask for an account at mail.<domain>/inscription.
 
 The person gives a name, an address of their own and, if they like, a username. A link goes to
 that address (it proves the address is theirs); opening it makes the account: LLDAP, mailbox,

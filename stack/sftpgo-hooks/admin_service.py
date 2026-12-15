@@ -283,7 +283,7 @@ class Admin(admin_groups.Groups):
             try: self.sync_space(uid)
             except Exception as e: store.journal_add(who, "failure", uid, f"space limits not set: {str(e)[:120]}")
         person = self.view(self.ldap.person(uid))
-        # The link is shown to the administrator even when it was mailed (lip, 2026-12-15): only its
+        # The link is shown to the administrator even when it was mailed (decision of 2026-12-15): only its
         # hash is kept, so this is the one time it can be seen.
         return {"person": person, "link": link, "message": self.message(who, p, link, lang) if link and not how.get("sentTo") else None, **how}
 
