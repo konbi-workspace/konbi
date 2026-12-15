@@ -7,7 +7,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 | URL | Service | Signs in with |
 |---|---|---|
 | https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
-| https://stalwart.dev.konbi.cc | Stalwart 1.1.0 (JMAP, the webmail's connection) | LLDAP password |
+| https://stalwart.dev.konbi.cc | Stalwart 1.3.0 (JMAP, the webmail's connection) | LLDAP password |
 | https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
