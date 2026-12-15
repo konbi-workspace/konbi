@@ -64,8 +64,33 @@ nowhere else.
   since, last used; number of security keys) or "At next sign-in"; **Reset** (asked twice)
   removes the app and keys, journaled. `GET /admin/second-factors`,
   `POST /admin/people/<uid>/second-factor/reset {confirm: uid}` (stack `admin_mfa.py`).
-- **Mail server** and **File server**: Stalwart's and SFTPGo's own consoles (`whoami` gives their
-  addresses), opened in a new tab (`link`); each keeps its own sign-in.
+- **Mail server** (0.11.0, 2026-12-15; `ui/mail-server.js`, stack `admin_mail.py`): lip asked
+  "integrate mail server and sftpgo config with bulwark theme, don't show entreprise options".
+  A page of its own, side menu (tabs under 760 px) shared with File server (`ui/server-page.js`):
+  - *Overview*: host, each domain (receives mail, what Stalwart keeps itself: DNS, DKIM,
+    certificates; name+tag@; its DNS records), certificates (warned 3 weeks before the end),
+    counts; at the foot, a link to Stalwart's console for anything else.
+  - *Outgoing queue*: each recipient's status; **Try now**, **Give up** (asked twice).
+  - *Anti-spam*: on/off, strictness lenient 8 / balanced 5 / strict 3, refuse from 15, greylist
+    30 min, trust contacts / replies, learn; **Update the spam rules** (a Stalwart task).
+  - *Security*: automatic bans (wrong passwords, relaying/unknown addresses, scans: per day,
+    0 = never) and how long a ban lasts; blocked addresses (by hand, 1–365 days or for ever) and
+    never-banned networks.
+  - *Reports received*: DMARC and TLS summaries.
+  - Hidden on purpose: everything of Stalwart's Enterprise edition (licence, tenants, archiving,
+    AI spam, alerts, metrics and trace history, cluster), storage, listeners, directory/OIDC,
+    branding. No server log (none is kept). Per-person blocked senders stay in Mail's settings.
+  - Through Stalwart's management JMAP (`x:<Object>/...`) as service account `mail-admin`
+    (LLDAP, `MAIL_ADMIN_PASSWORD`), given only the `sys*` permissions these need
+    (`setup-stalwart.sh`). `GET/POST /admin/mail/...`; changes are journaled.
+- **File server** (0.12.0, 2026-12-15; `ui/files-server.js`, stack `admin_files.py`): *Connected
+  now* (protocol, since, transfers; **Cut off**), *Space* (biggest first, limit, last sign-in),
+  *Network folders* (named as in Drive; **Test** waits for the SSH greeting, so a reverse tunnel
+  open with nobody behind says "No answer"), *Shared folders* (from the directory, read only),
+  *Watched addresses* (SFTPGo's defender; **Forgive**). Accounts and folders stay made from the
+  directory; nothing here creates them. At the foot of *Connected now*, a link to SFTPGo's
+  console. `GET /admin/files/...`, `DELETE .../connections/<id>`, `.../blocked/<id>`,
+  `POST .../folders/<name>/test` (SFTPGo's admin REST API).
 - Not yet: Memos (no public address), the reverse SSH tunnels.
 
 ## What "create a person" does (in this order; each step can be retried)

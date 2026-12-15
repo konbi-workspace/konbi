@@ -55,6 +55,14 @@ export async function adminService(api) {
     allow: (address) => call('POST', '/admin/mail/allowed', { address }),
     unallow: (id) => call('DELETE', `/admin/mail/allowed/${encodeURIComponent(id)}`),
     mailReports: () => call('GET', '/admin/mail/reports'),
+    // Home > Administration > File server (admin_files.py)
+    connections: () => call('GET', '/admin/files/connections'),
+    disconnect: (id) => call('DELETE', `/admin/files/connections/${encodeURIComponent(id)}`),
+    space: () => call('GET', '/admin/files/space'),
+    folders: () => call('GET', '/admin/files/folders'),
+    testFolder: (name) => call('POST', `/admin/files/folders/${encodeURIComponent(name)}/test`),
+    filesBlocked: () => call('GET', '/admin/files/blocked'),
+    filesUnblock: (id) => call('DELETE', `/admin/files/blocked/${encodeURIComponent(id)}`),
   };
 }
 

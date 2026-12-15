@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
-import { adminPages } from '../src/index.js';
 import { VIEWS } from '../src/ui/mail-server.js';
 import { REJECT_SCORE, reportVerdict, soon, statusKey, strictnessOf } from '../src/lib/mail.js';
 
@@ -30,13 +29,6 @@ describe('the plain parts', () => {
   it('has every text in French too', () => {
     const fr = JSON.parse(readFileSync('manifest.json', 'utf8')).locales.fr;
     expect(Object.keys(en).filter((k) => k.startsWith('mail.') && !(k in fr))).toEqual([]);
-  });
-});
-
-describe('Administration', () => {
-  it('has the mail server as a page of its own; the file server stays a link', () => {
-    const pages = adminPages(t, [{ id: 'stalwart', url: 'https://stalwart.example.com/' }, { id: 'sftpgo', url: 'https://files.example.com/web/admin' }]);
-    expect(pages.map((p) => [p.id, p.link])).toEqual([['second-factor', undefined], ['mail-server', undefined], ['sftpgo', 'https://files.example.com/web/admin']]);
   });
 });
 

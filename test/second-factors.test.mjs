@@ -7,9 +7,8 @@ const t = (k, v = {}) => k + (Object.keys(v).length ? ' ' + JSON.stringify(v) : 
 const api = { i18n: { t, getLocale: () => 'en' } };
 
 describe('Administration', () => {
-  it('lists the second factors, the mail server, then each console with its link', () => {
-    const pages = adminPages(t, [{ id: 'stalwart', url: 'https://stalwart.example.com/' }, { id: 'other', url: 'https://x.example.com' }]);
-    expect(pages.map((p) => [p.id, p.admin, p.link])).toEqual([['second-factor', true, undefined], ['mail-server', true, undefined]]);
+  it('lists the second factors, then the two servers\' own pages: no console link', () => {
+    expect(adminPages(t).map((p) => [p.id, p.admin, p.link])).toEqual([['second-factor', true, undefined], ['mail-server', true, undefined], ['file-server', true, undefined]]);
   });
   it('says what each person has', () => {
     expect(factorLine(api, { app: null, keys: 0 })).toBe('mfa.none');

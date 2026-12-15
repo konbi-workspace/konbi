@@ -1,11 +1,12 @@
 // Home > Administration > Mail server: the settings of the mail server a small team needs,
 // in the webmail's look (admin_mail.py in the stack talks to Stalwart). No Enterprise option.
-import { createElement as h, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Card, EmptyState, Input, ListRow, Loading, Segmented, Select, SettingRow, Switch, Table, Tabs, Text } from '@plugin-host/ui';
-import { adminService, errorText } from '../lib/service.js';
+import { createElement as h, useState } from 'react';
+import { Badge, Button, Card, EmptyState, Input, ListRow, Segmented, Select, SettingRow, Switch, Table, Text } from '@plugin-host/ui';
+import { errorText } from '../lib/service.js';
 import { adminConsoles } from '../lib/admin.js';
 import { BAN_COUNTS, BAN_DAYS, REJECT_SCORE, STRICTNESS, reportVerdict, soon, statusKey, strictnessOf, when } from '../lib/mail.js';
-import { Header, Loaded, useLoad } from './parts.js';
+import { Loaded, useLoad } from './parts.js';
+import { ServerPage } from './server-page.js';
 
 export const SECTIONS = ['overview', 'queue', 'spam', 'security', 'reports'];
 const ICONS = { overview: 'layout-dashboard', queue: 'send', spam: 'shield-alert', security: 'shield-lock', reports: 'file-text' };
@@ -13,10 +14,10 @@ const ICONS = { overview: 'layout-dashboard', queue: 'send', spam: 'shield-alert
 /** "1 day", "7 days": no plural forms in the plugin's texts. */
 const dayText = (t, n) => (n === 1 ? t('mail.day') : t('mail.days', { count: n }));
 
-const wrap = { maxWidth: 880, padding: 16, display: 'flex', flexDirection: 'column', gap: 16, boxSizing: 'border-box' };
+export const wrap = { maxWidth: 880, padding: 16, display: 'flex', flexDirection: 'column', gap: 16, boxSizing: 'border-box' };
 
 /** Runs a change, says so in a toast, and reloads what shows it. */
-function useAct(api, after) {
+export function useAct(api, after) {
   const [busy, setBusy] = useState(false);
   const act = async (fn, done) => {
     setBusy(true);
@@ -27,7 +28,7 @@ function useAct(api, after) {
   return [busy, act];
 }
 
-function Tile({ label, value, tone }) {
+export function Tile({ label, value, tone }) {
   return h('div', { style: { flex: '1 1 150px', padding: 14, borderRadius: 12, border: '1px solid var(--color-border)', background: 'var(--color-card)' } },
     h('div', { style: { fontSize: 13, color: 'var(--color-muted-foreground)' } }, label),
     h('div', { style: { fontSize: 24, fontWeight: 600, marginTop: 4, color: tone === 'accent' ? 'var(--color-primary)' : 'inherit' } }, value));
@@ -166,31 +167,7 @@ function Reports({ api, svc }) {
 
 export const VIEWS = { overview: Overview, queue: Queue, spam: Spam, security: Security, reports: Reports };
 
-function Nav({ api, value, onChange }) {
-  const t = api.i18n.t;
-  return h('nav', { 'aria-label': t('mail.title'), style: { width: 220, flex: 'none', padding: 8, borderInlineEnd: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box' } },
-    SECTIONS.map((id) => h('button', { key: id, type: 'button', 'aria-current': value === id ? 'page' : undefined, onClick: () => onChange(id),
-      style: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, padding: '0 12px', border: 0, borderRadius: 10, cursor: 'pointer', font: 'inherit', fontSize: 14, textAlign: 'start',
-        background: value === id ? 'var(--color-sidebar-accent, var(--color-accent))' : 'transparent', color: value === id ? 'var(--color-sidebar-accent-foreground, var(--color-accent-foreground))' : 'inherit', fontWeight: value === id ? 500 : 400 } },
-    t(`mail.section.${id}`))));
-}
-
 export function MailServerPage({ api }) {
   const t = api.i18n.t;
-  const [svc, setSvc] = useState(undefined);
-  const [view, setView] = useState('overview');
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => { adminService(api).then(setSvc, () => setSvc(null)); }, []);
-  useEffect(() => {
-    const f = () => setNarrow(window.innerWidth < 760);
-    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
-  }, []);
-  if (svc === undefined) return h(Loading, { label: t('loading') });
-  if (!svc) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'warning' }, t('unavailable')));
-  const View = VIEWS[view];
-  const body = h('div', { style: { flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto' } }, h(View, { key: view, api, svc, go: setView }));
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
-    h(Header, { title: t('mail.title') }),
-    narrow ? h(Tabs, { label: t('mail.title'), value: view, onChange: setView, tabs: SECTIONS.map((id) => ({ id, label: t(`mail.section.${id}`), icon: ICONS[id] })) }) : null,
-    h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } }, narrow ? null : h(Nav, { api, value: view, onChange: setView }), body));
+  return h(ServerPage, { api, title: t('mail.title'), sections: SECTIONS.map((id) => ({ id, label: t(`mail.section.${id}`), icon: ICONS[id] })), views: VIEWS });
 }

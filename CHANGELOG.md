@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.1
+
+- File server: network and shared folders go by their name in Drive.
+
+## 0.12.0
+
+- Home > Administration > File server: a page of its own in place of the link to SFTPGo's console. Who is connected now (cut someone off), each person's space, network folders with a test that tells a silent tunnel from a server that answers, shared folders, and the addresses the defender watches or bans (forgive one). The console stays one link away.
+- The mail and file server pages share their layout (side menu, tabs on a phone).
+
 ## 0.11.0
 
 - Home > Administration > Mail server: a page of its own in the webmail's look, in place of the link to Stalwart's console. Overview (domain, what the server manages itself, certificates, counts), outgoing queue (try now, give up), anti-spam (strictness, refusing the most suspicious, delaying unknown senders, trust, learning, updating the rules), security (automatic bans, blocked and never-banned addresses), reports received (DMARC, TLS). Nothing of Stalwart's Enterprise edition. The console stays one link away, at the foot of the overview.
