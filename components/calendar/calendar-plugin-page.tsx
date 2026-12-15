@@ -11,7 +11,14 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { cn } from "@/lib/utils";
 
 /** Each entry under the calendars has its colour (with coloured sidebar icons on), by what it is. */
-const ENTRY_COLOR: Record<string, string> = { "calendar-clock": "text-chart-4/80", sun: "text-warning/80", users: "text-chart-2/80" };
+const ENTRY_COLOR: Record<string, string> = {
+  "calendar-clock": "text-chart-4/80", // appointments: red
+  sun: "text-warning/80",              // weather: amber
+  users: "text-chart-2/80",            // team: green
+  clock: "text-pink-500/80",           // pomodoro: pink
+  puzzle: "text-chart-5/80",           // word search: violet
+  ticket: "text-teal-500/80",          // events: teal
+};
 
 export const calendarPageKey = (page: Pick<RegisteredPage, "pluginId" | "id">) => `${page.pluginId}/${page.id}`;
 
