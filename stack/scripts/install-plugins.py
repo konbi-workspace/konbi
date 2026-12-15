@@ -17,7 +17,6 @@ BASE = f"https://mail.{env['BASE_DOMAIN']}"
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn": False,   # keys are handed out: no "Connect" page here
                      "editorUrl": f"https://text.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
-                     "bulletsUrl": env.get("BULLETS_URL", ""),   # empty: no Bullets in Drive (set aside, decision 294)
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}"},   # no SFTP or FTP
           # Photos (bulwark-immich): each person's Immich key is handed out too.
           "photos": {"serverUrl": env.get("PHOTOS_URL") or f"https://photos.{env['BASE_DOMAIN']}"}}
@@ -65,21 +64,6 @@ if not calendars.get("freeBusyGroup"):
     group = f"{env.get('TEAM_NAME') or 'konbi'}@{env['MAIL_DOMAIN']}"
     policy.setdefault("organisation", {})["calendars"] = {**calendars, "freeBusyGroup": group}
     changed.append(f"free/busy shared with {group}")
-# konbi: the stack's apps that are sites of their own, on the webmail's Home page for everyone (not
-# in its menu: wiki decision 272) and shown inside it.
-own = [{"id": "penpot", "name": "Penpot", "url": env["PENPOT_URL"].rstrip("/") + "/", "icon": "PenTool",
-        "openMode": "inline", "showOnMobile": True, "homeOnly": True}] if env.get("PENPOT_URL") else []
-pinned = policy.get("defaultSidebarApps") or []
-for app in own:
-    old = next((x for x in pinned if x.get("url", "").rstrip("/") == app["url"].rstrip("/")), None)
-    if old is None:
-        pinned = [*pinned, app]; policy["defaultSidebarApps"] = pinned; changed.append(f"{app['name']} on Home")
-    elif not old.get("homeOnly"):
-        old["homeOnly"] = True; policy["defaultSidebarApps"] = pinned; changed.append(f"{app['name']} on Home only")
-# Penpot turned off (no PENPOT_URL): its tile leaves Home; its data stays (README, "Penpot").
-def is_penpot(app): return app.get("id") in ("penpot", "admin-app-penpot")   # the webmail prefixes ids with admin-app-
-if not env.get("PENPOT_URL") and any(is_penpot(x) for x in pinned):
-    policy["defaultSidebarApps"] = [x for x in pinned if not is_penpot(x)]; changed.append("Penpot off Home")
 if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
@@ -97,7 +81,7 @@ def for_this_server(path):
     with zipfile.ZipFile(io.BytesIO(raw)) as zin:
         manifest = json.loads(zin.read("manifest.json"))
         if "frameOrigins" not in manifest: return raw
-        origins = [CONFIG[manifest["id"]][key] for key in ("editorUrl", "drawUrl", "bulletsUrl") if CONFIG.get(manifest["id"], {}).get(key)]
+        origins = [CONFIG[manifest["id"]][key] for key in ("editorUrl", "drawUrl") if CONFIG.get(manifest["id"], {}).get(key)]
         if not origins or manifest["frameOrigins"] == origins: return raw
         manifest["frameOrigins"] = origins
         out = io.BytesIO()

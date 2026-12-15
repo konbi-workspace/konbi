@@ -39,11 +39,6 @@ access_control:
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
     - domain: photos.{{ env "BASE_DOMAIN" }}
       policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
-    - domain: bullets.{{ env "BASE_DOMAIN" }}
-      policy: one_factor   # Bullets: the webmail's own session; each person their own space (Caddy)
-    - domain: penpot.{{ env "BASE_DOMAIN" }}
-      resources: ['^/konbi/session$']
-      policy: one_factor   # Penpot asks whether a session is there before signing in (Caddy)
 
 session:
   # A working day, as long as the webmail's own session; "Remember me" keeps it a month.
@@ -95,7 +90,7 @@ identity_providers:
           - policy: one_factor
             subject: 'group:files'
     claims_policies:
-      id-token-profile:      # SFTPGo, Photos and Penpot read who it is from the ID token
+      id-token-profile:      # SFTPGo and Photos read who it is from the ID token
         id_token: [preferred_username, email, name, groups]
     jwks:
       - key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
@@ -119,15 +114,5 @@ identity_providers:
           - https://photos.{{ env "BASE_DOMAIN" }}/auth/login
           - https://photos.{{ env "BASE_DOMAIN" }}/user-settings
           - app.immich:///oauth-callback
-        scopes: [openid, profile, email]
-        token_endpoint_auth_method: client_secret_post
-      - client_id: penpot
-        client_name: Penpot
-        client_secret: {{ secret "/secrets/penpot-oidc-secret.hash" }}
-        authorization_policy: one_factor
-        consent_mode: implicit   # our own app: signing in once is enough
-        claims_policy: id-token-profile   # Penpot reads the address and name from the ID token
-        redirect_uris:
-          - https://penpot.{{ env "BASE_DOMAIN" }}/api/auth/oidc/callback
         scopes: [openid, profile, email]
         token_endpoint_auth_method: client_secret_post

@@ -13,19 +13,6 @@ x-hosts: &caddy-aliases
     - dav.${BASE_DOMAIN}
     - photos.${BASE_DOMAIN}
 
-x-penpot: &penpot-env
-  PENPOT_PUBLIC_URI: ${PENPOT_URL:-http://penpot.invalid}
-  # Sign-in with konbi's account only; a first sign-in makes the Penpot account. MCP and access
-  # tokens: each person can give an AI assistant a key of their own. prepl: manage.py, inside the
-  # back only. No admin console (the back's manage.py does its work).
-  PENPOT_FLAGS: >-
-    enable-login-with-oidc enable-oidc-registration disable-login-with-password disable-registration
-    disable-email-verification disable-onboarding disable-dashboard-templates-section enable-mcp
-    enable-access-tokens enable-prepl-server disable-admin-console
-  PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY:-}
-  PENPOT_TELEMETRY_ENABLED: "false"
-  PENPOT_REDIS_URI: redis://penpot-valkey/0
-
 # Every container's log goes to the host's journal (journald), which keeps it across the container's
 # recreation (every deploy) and bounds it by size and age (scripts/prepare-server.sh: 1 GB, 90 days).
 # `docker logs <name>` and `docker compose logs` read it as before; so does `journalctl CONTAINER_NAME=<name>`.
@@ -54,8 +41,6 @@ services:
       BRAND_NAME: ${BRAND_NAME:-konbi}
       PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
       VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
-      PENPOT_SITE: ${PENPOT_URL:-http://penpot.invalid}     # .env.example: Penpot, the design tool
-      BULLETS_SITE: ${BULLETS_URL:-http://bullets.invalid}  # .env.example: Bullets, set aside (wiki decision 294)
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
@@ -66,8 +51,6 @@ services:
     networks:
       default: *caddy-aliases     # containers reach every public hostname through Caddy
       vault: {}                   # to Vaultwarden, for the Bitwarden apps
-      bullets: {}                 # to SilverBullet and the service that makes its spaces
-      penpot: {}                  # to Penpot's front (only where COMPOSE_PROFILES says penpot)
 
   lldap:
     logging: *logs
@@ -139,16 +122,15 @@ services:
       # What the webmail may call for plugins, and which keys it asks for them. files.* and
       # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
       # sftpgo-hooks:8004 moves Drive's shared folders.
-      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005,http://lists-service:8090
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","events/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"lists/service":{"url":"http://lists-service:8090/provision","secretEnv":"LISTS_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","events/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
       BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}    # signs requests for appointment keys only
-      LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}        # signs requests for checklist keys only
       MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
       ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
@@ -680,62 +662,6 @@ services:
     mem_limit: 2g                                                 # sorting: its own process, about 700 MB while it runs; two translation models: 300 MB
     cpus: 2
 
-  # Lists (README, "Lists"): PocketBase keeping the team's checklists; only the webmail reaches it.
-  # Bullets (README, "Bullets"): SilverBullet, each person's pages in the Bullets folder of their
-  # Drive, shown by Drive. No accounts of its own: Caddy lets each person reach their own space
-  # only, made by bullets-service. On a network of its own with no way out.
-  # Set aside (wiki decision 294): on only where COMPOSE_PROFILES says bullets and .env sets BULLETS_URL.
-  bullets:
-    logging: *logs
-    image: ghcr.io/silverbulletmd/silverbullet:3.0.1
-    profiles: [bullets]
-    restart: unless-stopped
-    # Its own volume belongs to the user it runs as (a new volume is root's).
-    entrypoint: ["/bin/sh", "-c", "chown 1000:1000 /data && exec /sbin/tini -- /docker-entrypoint.sh"]
-    environment:
-      PUID: "1000"          # SFTPGo's user: the pages are Drive's files
-      PGID: "1000"
-      SB_UPDATE_CHECK: "0"
-    volumes:
-      - bullets-data:/data  # its settings and search indexes; the pages are in Drive
-      - type: volume
-        source: sftpgo-data
-        target: /drive
-        volume: {subpath: data}
-    networks: [bullets]
-    mem_limit: 512m
-
-  bullets-service:
-    logging: *logs
-    image: konbi-sftpgo-hooks
-    command: ["python", "-u", "/app/bullets.py"]
-    profiles: [bullets]
-    restart: unless-stopped
-    environment:
-      BULLETS_ADMIN_PASSWORD: ${BULLETS_ADMIN_PASSWORD}
-    volumes:
-      - type: volume        # who has a Drive (a folder of their own), read only
-        source: sftpgo-data
-        target: /homes
-        read_only: true
-        volume: {subpath: data}
-    networks: [bullets]
-    depends_on: [bullets]
-    mem_limit: 64m
-
-  lists-service:
-    logging: *logs
-    image: konbi-lists-service:1.2.0
-    profiles: [lists]           # set aside (wiki decision 286): on only where COMPOSE_PROFILES says lists
-    restart: unless-stopped
-    environment:
-      LISTS_PROVISION_SECRET: ${LISTS_PROVISION_SECRET}
-      LISTS_ADMINS: ${LISTS_ADMINS:-${ADMIN_USER:-admin}@${MAIL_DOMAIN}}   # who makes places and names teams
-      MAIL_DOMAIN: ${MAIL_DOMAIN}
-    volumes:
-      - lists-data:/pb_data
-    mem_limit: 256m
-
   news-miniflux:
     logging: *logs
     pids_limit: 512
@@ -1116,126 +1042,6 @@ services:
       - backup-wake:/backup:ro
     mem_limit: 64m
 
-  # Penpot (README, "Penpot"): designs and prototypes, on a name of its own, signed in with Authelia
-  # (OIDC). Off until .env says COMPOSE_PROFILES=penpot and PENPOT_URL. On the webmail's Home page
-  # only (not in its menu). Its parts talk on a network of their own; the back also sits on the
-  # default network, to reach Authelia through Caddy.
-  penpot-frontend:
-    logging: *logs
-    image: penpotapp/frontend:2.20.0
-    profiles: [penpot]
-    restart: unless-stopped
-    environment:
-      <<: *penpot-env
-      PENPOT_MCP_URI: http://penpot-mcp:4401
-      PENPOT_MCP_URI_WS: http://penpot-mcp:4402
-    volumes:
-      - penpot-assets:/opt/data/assets
-    depends_on: [penpot-backend, penpot-exporter, penpot-mcp]
-    networks: [penpot]
-    mem_limit: 256m
-
-  penpot-backend:
-    logging: *logs
-    image: penpotapp/backend:2.20.0
-    profiles: [penpot]
-    restart: unless-stopped
-    environment:
-      <<: *penpot-env
-      PENPOT_DATABASE_URI: postgresql://penpot-db/penpot
-      PENPOT_DATABASE_USERNAME: penpot
-      PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD:-}
-      PENPOT_OBJECTS_STORAGE_BACKEND: fs
-      PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets
-      PENPOT_OIDC_NAME: ${BRAND_NAME:-konbi}
-      PENPOT_OIDC_CLIENT_ID: penpot
-      PENPOT_OIDC_CLIENT_SECRET: ${PENPOT_OIDC_CLIENT_SECRET:-}
-      PENPOT_OIDC_BASE_URI: https://auth.${BASE_DOMAIN}
-      PENPOT_OIDC_SCOPES: openid profile email
-      PENPOT_SSRF_ALLOWED_HOSTS: auth.${BASE_DOMAIN}   # Authelia answers on Caddy's address, a private one
-    volumes:
-      - penpot-assets:/opt/data/assets
-    depends_on:
-      penpot-db: {condition: service_healthy}
-      penpot-valkey: {condition: service_healthy}
-    networks: [penpot, default]
-    mem_limit: 1536m
-
-  # Penpot's accounts from LLDAP (README, "Penpot"): everyone has one and is in the shared team;
-  # someone gone from LLDAP is blocked. Shares the back's network: Penpot's PREPL listens on the
-  # back's localhost only, and from there LLDAP and Penpot's database are reachable too.
-  penpot-sync:
-    logging: *logs
-    image: konbi-sftpgo-hooks
-    profiles: [penpot]
-    command: ["python", "-u", "/app/penpot_sync.py"]
-    restart: unless-stopped
-    environment:
-      TEAM_NAME: ${TEAM_NAME:-konbi}
-      LDAP_BASE_DN: ${LDAP_BASE_DN}
-      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}      # read only (lldap_strict_readonly)
-      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
-      PENPOT_DB_PASSWORD: ${PENPOT_DB_PASSWORD:-}
-    network_mode: service:penpot-backend
-    depends_on: [penpot-backend, lldap]
-    mem_limit: 64m
-
-  penpot-exporter:
-    logging: *logs
-    image: penpotapp/exporter:2.20.0
-    profiles: [penpot]
-    restart: unless-stopped
-    environment:
-      <<: *penpot-env
-      PENPOT_INTERNAL_URI: http://penpot-frontend:8080
-    depends_on:
-      penpot-valkey: {condition: service_healthy}
-    networks: [penpot]
-    mem_limit: 1g
-
-  penpot-mcp:
-    logging: *logs
-    image: penpotapp/mcp:2.20.0
-    profiles: [penpot]
-    restart: unless-stopped
-    networks: [penpot]
-    mem_limit: 256m
-
-  penpot-db:
-    logging: *logs
-    image: postgres:15.15-alpine
-    profiles: [penpot]
-    restart: unless-stopped
-    stop_signal: SIGINT
-    environment:
-      POSTGRES_INITDB_ARGS: --data-checksums
-      POSTGRES_DB: penpot
-      POSTGRES_USER: penpot
-      POSTGRES_PASSWORD: ${PENPOT_DB_PASSWORD:-}
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U penpot"]
-      interval: 5s
-      timeout: 10s
-      retries: 10
-    volumes:
-      - penpot-db:/var/lib/postgresql/data
-    networks: [penpot]
-    mem_limit: 384m
-
-  penpot-valkey:
-    logging: *logs
-    image: valkey/valkey:8.1.13-alpine
-    profiles: [penpot]
-    restart: unless-stopped
-    command: ["valkey-server", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lfu", "--save", ""]
-    healthcheck:
-      test: ["CMD-SHELL", "valkey-cli ping | grep PONG"]
-      interval: 2s
-      timeout: 3s
-      retries: 10
-    networks: [penpot]
-    mem_limit: 192m
-
 networks:
   news:                            # news-service, news-miniflux and news-rss-bridge
   news-db:
@@ -1244,9 +1050,6 @@ networks:
   vpn:                             # wg-portal, vpn-service and lldap
   vault:
     internal: true
-  bullets:
-    internal: true                 # caddy, bullets and bullets-service only
-  penpot:                          # Penpot's parts and Caddy; out, for its fonts and libraries
   shrink:
     internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
   sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
@@ -1265,10 +1068,6 @@ volumes:
   caddy-config:
   lldap-data:
   stalwart-data:
-  lists-data:
-  penpot-assets:
-  penpot-db:
-  bullets-data:
   vaultwarden-data:
   vault-service-state:
   vpn-data:

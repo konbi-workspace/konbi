@@ -21,7 +21,7 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data booking-service-state lists-data bullets-data penpot-assets"
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data booking-service-state      "
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -44,12 +44,6 @@ if docker inspect "${PROJECT}-news-db-1" >/dev/null 2>&1; then
   mv "$RAM/db/news.sql.tmp" "$RAM/db/news.sql"
 fi
 
-# PostgreSQL (Penpot: projects, files and comments; images are in penpot-assets). To memory.
-if docker inspect "${PROJECT}-penpot-db-1" >/dev/null 2>&1; then
-  docker exec "${PROJECT}-penpot-db-1" pg_dumpall --clean --if-exists --username=penpot > "$RAM/db/penpot.sql.tmp" \
-    || fail "pg_dumpall of penpot (or memory full)"
-  mv "$RAM/db/penpot.sql.tmp" "$RAM/db/penpot.sql"
-fi
 
 # Chat (TALK): messages, files, accounts and message keys, by Chatto's own backup, encrypted with
 # CHAT_BACKUP_PASSPHRASE (.env, also in ram/stack: keep a copy of it elsewhere). To memory.
@@ -68,7 +62,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|booking-service-state|lists-data|bullets-data|penpot-assets) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|booking-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -78,10 +72,8 @@ for v in $SMALL; do
     sftpgo-home) extra="--exclude=/sftpgo.db*";;
     vpn-data) extra="--exclude=/sqlite.db*";;                  # the VPN's devices, saved below
     hooks-state) extra="--exclude=/tags.db*";;                 # Drive's tags, saved below
-    bullets-data) extra="--exclude=/search";;                  # Bullets' settings; its search indexes are rebuilt, its pages are Drive's
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
-    lists-data) extra="--exclude=/data.db* --exclude=/auxiliary.db*";;    # the lists, saved below; auxiliary.db is request logs
     memos-data) extra="--exclude=/memos_prod.db*";;           # the memos, saved below; attached files are copied
     syncthing-config) extra="--exclude=/config/index-v2";;      # Syncthing's index: rebuilt by a rescan; its key, certificate and config.xml are what a restore needs
   esac
@@ -98,9 +90,7 @@ MEMOS_DB=
 [ -f "$VOL/${PROJECT}_memos-data/_data/memos_prod.db" ] && MEMOS_DB=memos-data/memos_prod.db
 TAGS_DB=
 [ -f "$VOL/${PROJECT}_hooks-state/_data/tags.db" ] && TAGS_DB=hooks-state/tags.db
-LISTS_DB=
-[ -f "$VOL/${PROJECT}_lists-data/_data/data.db" ] && LISTS_DB=lists-data/data.db
-for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB $TAGS_DB $LISTS_DB; do
+for db in authelia-data/db.sqlite3 lldap-data/users.db sftpgo-home/sftpgo.db $VAULT_DB $VPN_DB $ZB_DB $MEMOS_DB $TAGS_DB; do
   src="$VOL/${PROJECT}_${db%%/*}/_data/${db#*/}"
   [ -f "$src" ] || fail "no database $db"
   python3 -I - "$src" "$RAM/volumes/$db.tmp" <<'PY' || fail "sqlite backup $db"

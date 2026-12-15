@@ -787,7 +787,6 @@ Unit tests of `sftpgo-hooks`, each run as
 |---|---|
 | `test_drive_service.py` | Drive's service on port 8004, and which keys are handed out |
 | `test_key_routes.py` | Which plugin key opens which route |
-| `test_penpot_sync.py` | Penpot's accounts and shared team from LLDAP (Penpot faked) |
 | `test_places.py` | Moving shared folders |
 | `test_shares.py` | Folders shared with people and groups: rights, groups, re-sharing, a folder that moves, who may be picked |
 | `test_search.py` | Drive's search by name |
@@ -800,95 +799,6 @@ Unit tests of `sftpgo-hooks`, each run as
 `tests/e2e_keep_pages.py` (not part of it): Drive stays loaded while Calendar and Mail are
 open, and the menu returns to the same place.
 
-## Lists
-
-**Set aside for now** (wiki decision 286): `send.sh` no longer ships `bulwark-lists`,
-`install-plugins.py` turns it off, and `lists-service` runs only where `COMPOSE_PROFILES` says
-`lists` (with the plugin's zip installed by hand). The volume `lists-data` stays.
-
-A team's daily checklists and reports, in the webmail (`bulwark-lists`): today, filling in on a
-phone (boxes, temperatures against their limits, a note, a photo), follow-up over seven days with a
-spreadsheet of 30, and new lists from ready-made ones (in French),
-dish sheets written by head office, and reports followed until someone says what was done. The hour
-shown is the server's and nothing is erased (a place removed is archived).
-
-`lists-service` is [PocketBase](https://pocketbase.io) (MIT, pinned release) with konbi's hooks
-(`lists-service/pb_hooks`). Its own API and dashboard are closed: the hooks answer `/provision`
-(Bulwark's, signed) and `/konbi` (the app's, with the person's key), and only the webmail reaches it.
-
-**Who sees what.** `LISTS_ADMINS` (by default the administrator) makes places and names their
-people: *staff* see and fill in their place's lists, a *manager* also follows and changes them.
-
-Check the service: `docker build -t konbi-lists-service:1.2.0 lists-service && tests/lists_smoke.sh`.
-
-## Documentation
-
-help.konbi.cc (the help and the install guide) is no longer part of the stack: since 2026-12-14
-it is built and served on forge.konbi.cc, from pages written through a Drive network folder
-(docs repository, `forge/`).
-
-## Bullets
-
-**Set aside** (2026-12-14, wiki decision 294: "cool but too complex"). Off unless `.env` has
-`COMPOSE_PROFILES` with `bullets` and `BULLETS_URL=https://bullets.<domain>` (and its DNS record);
-without `BULLETS_URL`, Drive shows no Bullets. People's Bullets folders stay in Drive as plain
-Markdown files; the volume `bullets-data` (settings, indexes) is kept.
-
-SilverBullet 3 as each person's notebook, inside Drive: the **Bullets** folder of their Drive
-opens as SilverBullet, whose pages are that folder's Markdown files (Drive SPEC F45, wiki decision 271).
-
-- **Address:** `bullets.<domain>` (a DNS record, like `text.` and `draw.`). Nobody types it: Drive
-  shows it, laid over its own page by the webmail (konbi92 or later).
-- **Sign-in:** Authelia's (the webmail's session). SilverBullet keeps no accounts: Caddy lets a
-  person reach `/<their name>/` only, and closes SilverBullet's own sign-in, dashboard, setup,
-  shell, proxy, headless browser, MCP and revisions.
-- **Spaces:** `bullets-service` (`sftpgo-hooks/bullets.py`) makes a person's space the first time
-  they open it: folder `<their Drive>/Bullets`, written as SFTPGo's user (uid 1000). On an empty
-  server it runs SilverBullet's setup first, with the administrator `konbi-admin` and
-  `BULLETS_ADMIN_PASSWORD` (made by `scripts/gen-secrets.sh`). Someone without a Drive gets none.
-- **Network:** `bullets` and `bullets-service` are on a network of their own with Caddy, with no
-  way out. SilverBullet's dashboard answers only on its internal address (`http://bullets:3000`).
-- **Backup:** the pages are Drive's files. The volume `bullets-data` (settings, spaces) is saved
-  each night; its search indexes are not, they are rebuilt.
-- **Test:** `docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" bullets-service python3 /tests/test_bullets.py`.
-
-## Penpot
-
-Penpot 2.20 (MPL-2.0): designs, prototypes and design systems, in the browser (wiki decision 272).
-On the webmail's **Home** page only (not in its menu), shown inside it.
-
-- **Turn it on:** a DNS record `penpot.<domain>`, then in `.env` `COMPOSE_PROFILES=penpot` and
-  `PENPOT_URL=https://penpot.<domain>`; `./scripts/up.sh`. Off by default: it needs about 1.5 GB
-  of memory (six containers: front, back, exporter, MCP, PostgreSQL, Valkey).
-- **Turn it off:** take `penpot` out of `COMPOSE_PROFILES` and empty `PENPOT_URL` in `.env`, then
-  `docker compose --profile penpot rm -sf penpot-frontend penpot-backend penpot-exporter penpot-mcp
-  penpot-db penpot-valkey penpot-sync` and `./scripts/up.sh` (its tile leaves Home). Its volumes
-  (`penpot-db`, `penpot-assets`) stay, and so does the last night's dump; turning it back on finds
-  everything again.
-- **Sign-in:** konbi's account only (OIDC, Authelia client `penpot`, no "allow?" page, the address
-  and name in the ID token: claims policy `id-token-profile`). Penpot's own passwords and
-  registration are off. Penpot's
-  sign-in screen never shows: `signin/penpot.js` (loaded by Caddy through Penpot's first script,
-  `js/event-callbacks.js`) starts konbi's sign-in by itself. Inside the webmail, when Authelia's
-  session has ended, a button opens it in a tab (Authelia's page refuses to be framed) and Penpot
-  opens by itself once it is done. Signing out of Penpot signs straight back in: sign out of konbi.
-- **Accounts from LLDAP:** `penpot-sync` (`sftpgo-hooks/penpot_sync.py`, every minute) gives each
-  person in LLDAP a Penpot account before their first sign-in (service accounts left out), with
-  LLDAP's name. Everyone is in one shared team named after `TEAM_NAME`, LLDAP's administrators as
-  its administrators, one of them its owner; each person also keeps their own drafts. Someone
-  removed from LLDAP is blocked in Penpot, signed out (sessions and access keys deleted) and leaves
-  the shared team; their files stay, and they are unblocked if they come back. Penpot accounts of
-  its own (Claude's) are left alone. Accounts are made through Penpot's PREPL, which listens on
-  the back's localhost only: `penpot-sync` shares the back's network. Once by hand:
-  `docker compose run --rm penpot-sync python3 /app/penpot_sync.py --once`.
-- **Teams:** other teams are made in Penpot, and anyone can be added since everyone has an account.
-- **AI:** Penpot's MCP server is on: each person can make a key in Penpot (**Your account >
-  Integrations**) for an assistant that reads and edits their files.
-- **Backup:** its database (`pg_dumpall`, like Immich's) and `penpot-assets` (images, fonts),
-  each night.
-- **Network:** the front fetches Google fonts and Penpot's libraries through itself; telemetry is
-  off.
-
 ## Removed parts
 
 Some parts of the stack were optional in earlier releases. They are no longer in this
@@ -896,6 +806,12 @@ repository; the tag `CORE-1.0RC` has their compose files, services, scripts and 
 code stays there, and a part is brought back only when a customer asks for it (wiki decision
 141): its files from the tag, and in the webmail what it needs (removed in konbi25). Team chat
 is back, without its calls ("TALK" above).
+
+On 2026-12-15 (wiki decision 305) three more were removed after being set aside: **Lists**
+(checklists, PocketBase), **Bullets** (SilverBullet in Drive) and **Penpot** (designs). Nothing in
+the stack refers to them, and `COMPOSE_PROFILES` is not used any more. The tag
+`archive/penpot-lists-bullets` is the last commit that has them. A server that ran one of them
+keeps its volume until someone deletes it by hand (`docker volume ls`).
 
 A stack that ran one of them keeps what it made, unused. Nothing here deletes it:
 
