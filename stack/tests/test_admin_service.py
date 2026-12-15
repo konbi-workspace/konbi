@@ -332,6 +332,8 @@ class ServiceKeys(unittest.TestCase):
         out = self.sv.movies("2026-12-14", "2026-12-20", fetch)
         self.assertEqual(out["movies"][0]["genres"], ["Comédie", "Drame"]); self.assertEqual(len(out["movies"][0]["overview"]), 320)
         self.assertEqual([m["poster"] for m in out["movies"]], ["/abc123XYZ.jpg", None]); self.assertIn("region=FR", asked[0]); self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertEqual(len(asked), 1)   # cached
+        self.sv._cache.clear(); self.sv.put("tmdb", "eyJhbGciOiJIUzI1NiJ9.payload_part-1.signature_part-2"); asked.clear()
+        self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertNotIn("api_key", asked[0])      # a v4 token goes in a header
         with self.assertRaises(Error): self.sv.movies("tomorrow", "2026-12-20", fetch)
         self.sv._cache.clear()
         def down(q): raise OSError("secret url with " + q)

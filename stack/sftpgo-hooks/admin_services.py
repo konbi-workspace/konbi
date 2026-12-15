@@ -12,7 +12,7 @@ import json, os, re, threading, time, urllib.parse, urllib.request
 from admin_lldap import Error
 
 SERVICES = {
-    "tmdb": {"label": "TMDB (The Movie Database)", "help": "themoviedb.org: Settings > API > API Key (v3)"},
+    "tmdb": {"label": "TMDB (The Movie Database)", "help": "themoviedb.org: Settings > API > API Key (v3) or Read Access Token (v4)"},
 }
 FILE = os.path.join(os.environ.get("ADMIN_STATE_DIR", "/admin-state"), "service-keys.json")
 _lock = threading.Lock()
@@ -67,12 +67,15 @@ def movies(start, end, fetch=None, now=time.time):
     if not k: return {"configured": False, "movies": []}
     hit = _cache.get((start, end))
     if hit and hit[0] > now(): return {"configured": True, "movies": hit[1]}
-    q = urllib.parse.urlencode({"api_key": k, "language": "fr-FR", "region": "FR", "with_release_type": "2|3",
+    # TMDB has two kinds of credential: the short v3 key (a parameter) and the long v4 "read access token" (a header).
+    token = k.startswith("eyJ")
+    q = urllib.parse.urlencode({**({} if token else {"api_key": k}), "language": "fr-FR", "region": "FR", "with_release_type": "2|3",
         "release_date.gte": start, "release_date.lte": end, "sort_by": "popularity.desc", "include_adult": "false"})
     try:
         if fetch: data = fetch(q)
         else:
-            with urllib.request.urlopen("https://api.themoviedb.org/3/discover/movie?" + q, timeout=10) as r: data = json.load(r)
+            req = urllib.request.Request("https://api.themoviedb.org/3/discover/movie?" + q, headers={"Authorization": "Bearer " + k} if token else {})
+            with urllib.request.urlopen(req, timeout=10) as r: data = json.load(r)
     except Exception: raise Error("upstream", 502)       # the URL holds the key: say nothing of it
     out = [{"id": x["id"], "title": str(x.get("title") or "")[:140], "date": x.get("release_date") or "",
             "overview": str(x.get("overview") or "")[:320], "genres": [GENRES[g] for g in x.get("genre_ids") or [] if g in GENRES][:3],
