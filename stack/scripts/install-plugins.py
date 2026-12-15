@@ -3,7 +3,7 @@ Turns plugins on (policy pluginsEnabled), uploads each zip, enables it for every
 and sets its admin config; also konbi's other webmail policy (calendar tasks on, the
 directory sync's account left out of the directory). Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
-Default: the zips in ../plugins; where there are none (the dev server), those built next to
+Default: the zips in ../plugins; where there are none (none on a server), those built next to
 konbi-bulwark (its plugins/ folder), next to this repository (`npm run package` in plugins/bulwark-sftpgo, bulwark-immich, bulwark-vault, bulwark-vpn, bulwark-backup and bulwark-news)."""
 import glob, http.cookiejar, io, json, os, re, sys, urllib.request, uuid, zipfile
 

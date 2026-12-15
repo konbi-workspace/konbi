@@ -109,7 +109,7 @@ stalwart.{$BASE_DOMAIN} {
 	import icon /admin/favicon.ico favicon.ico
 	import icon /account/favicon.ico favicon.ico
 	# Stalwart bans by address and reads the last one only: give it the visitor's, also when
-	# another proxy stands in front (compose.dev.yaml).
+	# another proxy stands in front.
 	reverse_proxy stalwart:8080 {
 		header_up X-Forwarded-For {client_ip}
 	}
@@ -212,8 +212,7 @@ dav.{$BASE_DOMAIN} {
 	reverse_proxy sftpgo:10080
 }
 
-# A server's own additional sites: the stack folder's extra/ (empty as installed;
-# compose.dev.yaml mounts dev/caddy instead).
+# A server's own additional sites: the stack folder's extra/ (empty as installed).
 import /etc/caddy/extra/*.caddy
 
 # TALK's meetings (Jitsi). Only the webmail shows them in a frame.

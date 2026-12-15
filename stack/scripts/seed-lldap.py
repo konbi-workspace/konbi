@@ -1,5 +1,5 @@
 """Seed LLDAP: schema (custom attributes), groups, the service accounts and the first
-person (.env ADMIN_USER). With TEST_USER_PASSWORD in .env (the dev server only), also the
+person (.env ADMIN_USER). With TEST_USER_PASSWORD in .env (a test server only), also the
 test users alice and bob. Idempotent. Passwords are set with lldap_set_password inside the
 container. Usage: python3 -I scripts/seed-lldap.py   (reads ../.env)"""
 import json, os, re, subprocess, sys, urllib.request

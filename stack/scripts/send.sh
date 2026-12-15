@@ -8,7 +8,7 @@ set -eu
 [ $# = 1 ] || { echo "usage: scripts/send.sh <ssh host>" >&2; exit 2; }
 host=$1
 cd "$(dirname "$0")/.."
-# What a server runs: no tests, no sources of images, nothing of the dev server.
+# What a server runs: no tests, no sources of images.
 FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet switch"
 
 plugins=

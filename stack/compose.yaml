@@ -1,6 +1,5 @@
 # konbi: the stack as installed on a server. Official images, pinned. See README.md.
 # konbi's own images (webmail, draw, sftpgo-hooks, vault-service, vpn-service, backup-service, news-service) are built elsewhere and loaded or pulled.
-# The dev server adds compose.dev.yaml (.env: COMPOSE_FILE).
 name: konbi
 
 x-hosts: &caddy-aliases

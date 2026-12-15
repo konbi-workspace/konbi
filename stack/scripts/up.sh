@@ -25,7 +25,7 @@ echo "waiting for LLDAP..."
 retry curl -fsS -o /dev/null http://127.0.0.1:17170/health
 python3 -I scripts/seed-lldap.py
 sh scripts/setup-stalwart.sh
-docker compose up -d --build   # builds on the dev server only (compose.dev.yaml)
+docker compose up -d
 retry python3 -I scripts/setup-immich.py
 docker compose up -d           # sftpgo-hooks takes a new Immich key
 # send.sh replaces icons/ with a new folder; a running Caddy keeps seeing the deleted one (empty,

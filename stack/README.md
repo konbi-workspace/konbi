@@ -1,25 +1,25 @@
 # konbi stack
 
 Mail, calendar, contacts, files, photos and one sign-in, with LLDAP as the single place where
-accounts live. `compose.yaml` is the stack as installed on a server ([Install](#install)); the
-dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
+accounts live. `compose.yaml` is the stack as installed on a server ([Install](#install)). The addresses below use
+`example.com`: yours are your own domain's.
 
 | URL | Service | Signs in with |
 |---|---|---|
-| https://mail.dev.konbi.cc | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
-| https://stalwart.dev.konbi.cc | Stalwart 1.3.0 (JMAP, the webmail's connection) | LLDAP password |
-| https://files.dev.konbi.cc | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
-| https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
-| https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
-| https://draw.dev.konbi.cc | konbi draw 0.7.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links, placing a signature for Drive's Sign; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
-| https://text.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
-| https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password and a second factor (authenticator app or security key) |
-| https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
-| SFTP `:2222` on `mail.` (not published on the dev server) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
+| https://mail.example.com | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
+| https://stalwart.example.com | Stalwart 1.3.0 (JMAP, the webmail's connection) | LLDAP password |
+| https://files.example.com | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
+| https://dav.example.com | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
+| https://photos.example.com | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
+| https://draw.example.com | konbi draw 0.7.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links, placing a signature for Drive's Sign; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
+| https://text.example.com | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
+| https://auth.example.com | Authelia 4.39.28 | LLDAP password and a second factor (authenticator app or security key) |
+| https://ldap.example.com | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
+| SFTP `:2222` on `mail.` (published by the stack) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (Let's Encrypt via Cloudflare DNS-01 when configured; otherwise self-signed) |
 
-`*.dev.konbi.cc` points at this server (DNS only, in Cloudflare), and Caddy gets Let's Encrypt certificates
-for them. The mail domain is `konbi.test`, so no mail leaves the stack.
+`*.example.com` points at your server (DNS only), and Caddy gets Let's Encrypt certificates for
+them.
 
 ## How it fits together
 
@@ -100,7 +100,7 @@ Photos in it.
 
 ## Usage
 
-On the dev server:
+On the server:
 
 ```sh
 cd ~/konbi/infra/stack
@@ -172,7 +172,6 @@ Immich, and installs Drive and Photos.
 | File | What |
 |---|---|
 | `compose.yaml` | All services, pinned versions: the stack as installed |
-| `compose.dev.yaml`, `dev/` | What the dev server adds: images built here, Forgejo's address, quicker group albums; its `.env` values |
 | `.env` (from `.env.example`) | Hostnames and generated secrets; never committed |
 | `secrets/` | Authelia OIDC signing key and hashed client secret; never committed |
 | `stalwart/plan-*.ndjson.tmpl` | Stalwart config as code, applied in recovery mode by `scripts/setup-stalwart.sh` (plan-3: users may browse the directory) |
@@ -257,7 +256,7 @@ App bar order (Contacts, Drive, Photos): `scripts/order-plugins.sh` after instal
 K. **New > Whiteboard** and Edit on a `.excalidraw` file open konbi draw in place; Save as PNG/SVG next to it. `tests/e2e_draw.py` checks it.
 L. **New > Spreadsheet** and Edit on `.xlsx`/`.xlsm` open `draw/sheet.html` (open-xlsx-editor 0.9.1) in place; Save writes the file back. A workbook goes to third-party code, so the page's policy lets it load only its own files and send nothing, and the image build accepts only the reviewed files of the package (checksums in `draw/Dockerfile`: review a new version before changing them). `tests/e2e_sheet.py` checks it.
 
-Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWARK_ADMIN_PASSWORD`).
+Bulwark's admin dashboard is at https://mail.example.com/admin (password `BULWARK_ADMIN_PASSWORD`).
 
 ### Accounts
 
@@ -393,7 +392,6 @@ devices: open it in the firewall (`SYNC_ADDRESS`, `tcp://mail.<domain>:22000`, i
 
 Members of `files` reach their Drive, shared folders included, over SFTP: `mail.<domain>`, port **2222**, LLDAP
 username and password (one factor, as WebDAV). SSH keys aren't set up. Port 22 stays the server's own SSH.
-The dev server doesn't publish the port.
 
 SFTPGo's **defender** is on, with its default scores: repeated failed sign-ins ban an address for 30 minutes, on
 SFTP, WebDAV and `files.` alike, so a device left with an old password can ban its own network. The private range
@@ -441,7 +439,7 @@ can't ask it for, and what Photos holds where Admin shares one space between the
 
 The webmail has two sides, **CORE** (Mail first) and **SECU**, chosen from the list that takes the place
 of the Settings entry in the app bar (Settings is at its end). SECU holds the **Vault**
-([bulwark-vault](https://git.dev.konbi.cc/konbi/bulwark-vault), its SPEC.md): passwords, cards, identities
+([bulwark-vault](https://git.example.com/konbi/bulwark-vault), its SPEC.md): passwords, cards, identities
 and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY-REVIEW.md`).
 
 | Service | Is |
@@ -469,7 +467,7 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
 ## VPN (SECU)
 
 Browse with the server's address. SECU holds **VPN**
-([bulwark-vpn](https://git.dev.konbi.cc/konbi/bulwark-vpn), its SPEC.md): each person of the team adds their
+([bulwark-vpn](https://git.example.com/konbi/bulwark-vpn), its SPEC.md): each person of the team adds their
 phone or computer, scans the code in the WireGuard app, and is connected.
 
 - **Parts:** `wg-portal` (WG Portal 2.3.1, WireGuard in its own container) and `vpn-service`, which the app
