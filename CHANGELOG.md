@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.87.2
+
+- A network folder whose computer is off or unplugged no longer spins for ever: a folder listing that takes over 20 s is cancelled and says "The server holding this folder isn't answering. Try again later.", with Retry. The hung requests used to fill the proxy's 8 places, so the rest of Drive waited too.
+
 ## 0.87.1
 
 - Half a screen or a small window (under 720 px): the list has no Tags, Size and Modified columns, which left no room for the name; date and size go under the name, as beside the pane.

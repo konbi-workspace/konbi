@@ -46,6 +46,38 @@ describe('client.list', () => {
   });
 });
 
+describe('client.list of a folder whose server is gone', () => {
+  // A tunnel left open with nobody behind it: the request never ends unless cancelled.
+  const hanging = () => fakeApi({ handlers: { 'proxy.fetch': (_c, _u, init) => new Promise((_, no) => {
+    init.signal.addEventListener('abort', () => no(new Error('The request was cancelled')), { once: true });
+  }) } });
+
+  it('gives up after the limit, cancels the request, and says the server is not answering', async () => {
+    const api = hanging();
+    const err = await createClient(api, 'https://f.example', { listLimit: 30 }).list('/vostro1').catch((e) => e);
+    expect(err.code).toBe('no_answer');
+    expect(api.calls('proxy.fetch')).toHaveLength(1);
+    expect(api.calls('proxy.fetch')[0].args[2].signal.aborted).toBe(true);
+  });
+
+  it('stays a cancel when the caller cancels first', async () => {
+    const stop = new AbortController();
+    const asked = createClient(hanging(), 'https://f.example', { listLimit: 5000 }).list('/vostro1', { signal: stop.signal });
+    stop.abort();
+    expect((await asked.catch((e) => e)).code).toBe('cancelled');
+  });
+
+  it('is tried again afresh, not from the failed answer', async () => {
+    let n = 0;
+    const api = fakeApi({ handlers: { 'proxy.fetch': (_c, _u, init) => (n++ === 0
+      ? new Promise((_, no) => init.signal.addEventListener('abort', () => no(new Error('cancelled')), { once: true }))
+      : Promise.resolve(ok([{ name: 'a.txt', size: 1, mode: 420 }]))) } });
+    const client = createClient(api, 'https://f.example', { listLimit: 30 });
+    await client.list('/vostro1').catch(() => {});
+    expect((await client.list('/vostro1')).map((e) => e.name)).toEqual(['a.txt']);
+  });
+});
+
 describe('sftpgoRequest retries', () => {
   it('retries a GET once after a network error', async () => {
     let n = 0;

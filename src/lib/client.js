@@ -11,6 +11,10 @@ export const CREDENTIAL = 'sftpgo';
 /** Largest file taken in one piece through the proxy (its buffered limit is 25 MB). */
 /** How long a folder listing is reused, in ms. */
 export const LIST_TTL = 3000;
+/** How long a folder listing may take, in ms. A network folder whose server is gone (a tunnel
+ * left open with nobody behind it) would hold it for minutes, and with it one of the proxy's
+ * eight places: past this it is cancelled and reported as not answering. */
+export const LIST_LIMIT = 20000;
 export const BUFFERED_LIMIT = 24 * 1024 * 1024;
 /** Largest file taken at all: bigger than BUFFERED_LIMIT, it comes in pieces (Range). */
 export const DOWNLOAD_LIMIT = 200 * 1024 * 1024;
@@ -21,6 +25,18 @@ const DIR_BIT = 2147483648; // Go's fs.ModeDir
 const SYMLINK_BIT = 134217728; // fs.ModeSymlink
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A signal that fires when either does (AbortSignal.any, where the browser lacks it). */
+function either(a, b) {
+  if (!a) return b;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([a, b]);
+  const both = new AbortController();
+  const stop = () => both.abort();
+  if (a.aborted || b.aborted) stop();
+  a.addEventListener('abort', stop, { once: true });
+  b.addEventListener('abort', stop, { once: true });
+  return both.signal;
+}
 
 /**
  * One request through the proxy. Throws SftpgoError; returns the proxy result
@@ -94,7 +110,18 @@ export function createClient(api, origin, opts = {}) {
       const hit = !fresh && listings.get(key);
       if (hit && now() - hit.at < LIST_TTL) return hit.promise;
       const promise = (async () => {
-        const res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal }, opts);
+        const limit = new AbortController();
+        let late = false;
+        const timer = setTimeout(() => { late = true; limit.abort(); }, opts.listLimit ?? LIST_LIMIT);
+        let res;
+        try {
+          res = await sftpgoRequest(api, `${base}/dirs?path=${encodeURIComponent(dir)}`, { responseType: 'json', signal: either(signal, limit.signal) }, opts);
+        } catch (err) {
+          if (late && !signal?.aborted) throw new SftpgoError('no_answer', { detail: dir });
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
         const data = parseJson(res.body);
         if (!Array.isArray(data)) throw new SftpgoError('bad_answer', { detail: 'dirs' });
         return sortEntries(data.map((raw) => toEntry(dir, raw)).filter((e) => e && !isSyncMarker(e.name)), locale);

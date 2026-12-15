@@ -670,11 +670,13 @@ an action:
 | 429 / `retry-after` | SFTPGo is busy. Try again in N s. | auto-retry once |
 | `res.proxyError` blocked address | Bulwark can't reach this SFTPGo server. Ask your admin. | none |
 | network / timeout | SFTPGo didn't answer. | Retry |
+| a folder listing over 20 s (a network folder whose server is gone) | The server holding this folder isn't answering. Try again later. | Retry |
 | over size limit | *name* is too large to attach (max 25 MB). Share it as a link instead. | Share as link |
 
 Other rules:
 
 - GETs are retried once on network errors, with backoff. Uploads are retried only when the user chooses to.
+- A folder listing is cancelled after 20 s (`LIST_LIMIT`), with no second try. A network folder's tunnel can stay open with nobody behind it; SFTPGo then waits minutes for the SSH greeting and the proxy up to 10 min, so each such listing would keep the spinner on and hold one of the 8 places, until all of Drive waited (0.87.2).
 - The plugin keeps within the proxy's limits: 300 requests a minute and 8 in parallel. Uploads and downloads are queued at most 3 at a time.
 
 ## 9. Security and privacy
