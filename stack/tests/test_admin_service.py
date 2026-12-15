@@ -191,7 +191,7 @@ class MailedInvitations(unittest.TestCase):
 
     def test_sent_by_itself_and_replies_to_the_administrator(self):
         got = self.a.reinvite("root1", "alice")
-        self.assertEqual((got["sentTo"], got["link"], got["message"]), ("alice@example.org", None, None))
+        self.assertEqual((got["sentTo"], got["message"]), ("alice@example.org", None)); self.assertIn("/invite/", got["link"])
         to, body, reply_to = self.sent[0]
         self.assertEqual((to, reply_to), ("alice@example.org", self.ldap.person("root1")["mail"])); self.assertIn("/invite/", body)
 
@@ -206,7 +206,7 @@ class MailedInvitations(unittest.TestCase):
         self.assertEqual((self.sent, got["link"]), ([], None))              # not before the account works
         self.steps.fail = set()
         got = self.a.finish("root1", "marie.dupont", send=True)             # "Retry"
-        self.assertEqual((got["sentTo"], got["link"], got["person"]["steps"]["invite"]), ("marie@example.org", None, "done"))
+        self.assertEqual((got["sentTo"], got["person"]["steps"]["invite"]), ("marie@example.org", "done")); self.assertIn(got["link"], self.sent[-1][1])
         self.a.finish("root1", "marie.dupont", send=True); self.assertEqual(len(self.sent), 1)
 
 class Languages(unittest.TestCase):

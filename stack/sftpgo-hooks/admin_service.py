@@ -265,14 +265,15 @@ class Admin(admin_groups.Groups):
         if steps.get("invite") != "done" and send and all(steps.get(n) == "done" for n in ("mail", "drive", "photos")):
             link = self.new_link(uid)
             how = self.send_invitation(who, p, link, lang)
-            if how.get("sentTo"): link = None
             steps["invite"] = "failed" if how.get("mailFailed") else "done"
         store.set_meta(uid, steps=steps)
         if all(steps.get(n) == "done" for n in ("drive", "photos")):
             try: self.sync_space(uid)
             except Exception as e: store.journal_add(who, "failure", uid, f"space limits not set: {str(e)[:120]}")
         person = self.view(self.ldap.person(uid))
-        return {"person": person, "link": link, "message": self.message(who, p, link, lang) if link else None, **how}
+        # The link is shown to the administrator even when it was mailed (lip, 2026-12-15): only its
+        # hash is kept, so this is the one time it can be seen.
+        return {"person": person, "link": link, "message": self.message(who, p, link, lang) if link and not how.get("sentTo") else None, **how}
 
     def new_link(self, uid):
         return f"{WEBMAIL}/invite/{store.make_invite(uid, store.defaults()['inviteDays'])}"
@@ -367,7 +368,7 @@ class Admin(admin_groups.Groups):
         if how.get("sentTo"):
             steps = store.meta(uid).get("steps")
             if steps: store.set_meta(uid, steps={**steps, "invite": "done"})
-            return {"person": self.view(self.ldap.person(uid)), "link": None, "message": None, **how}
+            return {"person": self.view(self.ldap.person(uid)), "link": link, "message": None, **how}
         return {"person": self.view(p), "link": link, "message": self.message(who, p, link, lang), **how}
 
     def delete(self, who, uid, confirm):
