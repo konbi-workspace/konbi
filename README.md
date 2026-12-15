@@ -128,12 +128,15 @@ The plugin system itself is documented upstream under "Extensions"; those pages 
 
 ## Installing
 
-The supported way to run konbi is the whole stack, from [`konbi/infra`](https://forge.konbi.cc/konbi/infra). It sets up Stalwart, LLDAP, Authelia, Caddy, SFTPGo, Immich and this webmail, and takes care of certificates, secrets, the directory of people and the plugins. You choose the brand name, team and domain when you install.
+The supported way to run konbi is the whole stack: Stalwart, LLDAP, Authelia, Caddy, SFTPGo, Immich, this webmail and its plugins, with certificates, secrets, the directory of people and the plugins taken care of. You choose the brand name, team and domain when you install.
 
-The infra repository's `stack/` folder has the step-by-step instructions. In short, you need:
+You need a server with **at least 4 GB of RAM**, running Debian 13, that can send mail out on port 25, and a domain whose DNS you control. Then, on the server, as your own user:
 
-- a server with **at least 4 GB of RAM**, running Debian and Docker, that can send mail out on port 25;
-- a domain whose DNS you control.
+```bash
+curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
+```
+
+The same command updates a server already installed. The guide, step by step, is at **<https://docs.konbi.cc/installation/>**; the stack itself is in [`konbi/infra`](https://forge.konbi.cc/konbi/infra). Each version is announced in the [releases](https://forge.konbi.cc/konbi/konbi/releases).
 
 To run the webmail on its own against an existing Stalwart server, build and start it with Docker:
 
@@ -239,6 +242,7 @@ Versions look like `1.22.2-konbi112`: the upstream version the code was last bas
 
 ## Documentation
 
+- Installing, using and updating konbi: **<https://docs.konbi.cc>**.
 - The konbi stack, its services, setup and backups: [`konbi/infra`](https://forge.konbi.cc/konbi/infra), in `stack/README.md` and `stack/BACKUP.md`.
 - The upstream project's documentation at [bulwarkmail.org/docs](https://bulwarkmail.org/docs) still describes most of the webmail's behaviour (mail, calendar, contacts, settings, themes, plugins). It is not ours, it may drift from what konbi does, and where it disagrees with this file or the code, the code wins.
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change.
