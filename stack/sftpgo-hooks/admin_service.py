@@ -19,6 +19,7 @@ administrator's password.
   POST /admin/people/<uid>/second-factor/reset   {confirm: <uid>}: they set one up again at next sign-in
   GET|PUT|DELETE /admin/services[/<name>]   keys for outside services (admin_services.py)
   GET|POST /account/games/wordsearch    the daily ranking (admin_games.py), with a key of purpose "games"
+  GET  /account/movies/poster?path=/x.jpg   one poster as {type, data}
   GET  /account/movies?from=&to=        the week's films, with a key of purpose "movies"
   GET  /admin/mail[/queue|/spam|/security|/reports]   the mail server (admin_mail.py)
   PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
@@ -508,6 +509,7 @@ class Handler(BaseHTTPRequestHandler):
             if purpose != "movies": return self.send(403, {"error": "not for this key"})
             try:
                 q = dict(x.split("=", 1) for x in (self.path.split("?", 1) + [""])[1].split("&") if "=" in x)
+                if p == ["movies", "poster"]: return self.send(200, admin_services.poster(unquote(q.get("path", ""))))
                 return self.send(200, admin_services.movies(q.get("from"), q.get("to")))
             except Error as e: return self.send(e.status, {"error": e.code})
         if parts[:1] == ["account"] and p[:1] == ["games"]:       # the word search's key: the daily ranking, nothing else

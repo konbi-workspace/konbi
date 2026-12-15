@@ -325,6 +325,14 @@ class ServiceKeys(unittest.TestCase):
         with self.assertRaises(Error): self.sv.put("nope", "abcdef1234567890")
         self.sv.remove("tmdb"); self.assertEqual(self.sv.listing()[0]["set"], False)
 
+    def test_poster_only_a_plain_jpeg_path(self):
+        jpeg = b"\xff\xd8\xff\xe0" + b"x" * 20
+        out = self.sv.poster("/abc123XYZ.jpg", lambda url: jpeg)
+        self.assertEqual(out["type"], "image/jpeg"); self.assertEqual(__import__("base64").b64decode(out["data"]), jpeg)
+        for bad in ("../x.jpg", "/a/b.jpg", "https://evil.test/x.jpg", "/x.png", "", None):
+            with self.assertRaises(Error, msg=str(bad)): self.sv.poster(bad, lambda url: jpeg)
+        with self.assertRaises(Error): self.sv.poster("/notajpeg1.jpg", lambda url: b"<html>")
+
     def test_movies(self):
         self.assertEqual(self.sv.movies("2026-12-14", "2026-12-20"), {"configured": False, "movies": []})
         self.sv.put("tmdb", "abcdef1234567890abcdef"); asked = []

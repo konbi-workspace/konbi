@@ -8,7 +8,7 @@ server side, so they never reach a browser.
                                   (any signed-in person; {configured: false} until a key is set)
 
 The keys live in admin-state/service-keys.json (0600), in this container only."""
-import json, os, re, threading, time, urllib.parse, urllib.request
+import base64, json, os, re, threading, time, urllib.parse, urllib.request
 from admin_lldap import Error
 
 SERVICES = {
@@ -84,3 +84,20 @@ def movies(start, end, fetch=None, now=time.time):
            for x in (data.get("results") or [])[:30] if x.get("title")]
     _cache[(start, end)] = (now() + 6 * 3600, out)
     return {"configured": True, "movies": out}
+
+_posters = {}                     # path -> {type, data}, the last 80
+
+def poster(path, fetch=None):
+    """One film poster from TMDB's image server as {type, data (base64)}: the page can take no image from
+    elsewhere, so it asks here and shows it from memory. Only a plain /name.jpg path is taken."""
+    if not re.fullmatch(r"/[A-Za-z0-9_-]{5,60}\.jpg", str(path or "")): raise Error("bad poster")
+    if path in _posters: return _posters[path]
+    try:
+        if fetch: raw = fetch("https://image.tmdb.org/t/p/w342" + path)
+        else:
+            with urllib.request.urlopen("https://image.tmdb.org/t/p/w342" + path, timeout=10) as r: raw = r.read(600_000)
+    except Exception: raise Error("upstream", 502)
+    if not raw[:3] == b"\xff\xd8\xff": raise Error("upstream", 502)       # a JPEG, nothing else
+    while len(_posters) >= 80: _posters.pop(next(iter(_posters)))
+    _posters[path] = {"type": "image/jpeg", "data": base64.b64encode(raw).decode()}
+    return _posters[path]
