@@ -24,7 +24,7 @@ administrator's password.
   GET  /admin/files/connections|space|folders|blocked   the file server (admin_files.py)
   DELETE /admin/files/connections/<id> | /admin/files/blocked/<id>; POST /admin/files/folders/<name>/test
 """
-import base64, html, json, os, re, secrets, threading, time
+import base64, html, json, os, re, secrets, threading, time, urllib.request
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
@@ -35,6 +35,10 @@ from admin_lldap import Error, Lldap
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
 DOMAIN = os.environ.get("MAIL_DOMAIN", "")
 WEBMAIL = os.environ.get("KONBI_WEBMAIL_URL", "").rstrip("/")
+# Signing in at once after choosing a password: Authelia as the stack reaches it, and its public
+# name (what it takes the request for). Both empty: the person signs in themselves.
+AUTHELIA_URL = os.environ.get("AUTHELIA_URL", "").rstrip("/")
+AUTHELIA_HOST = os.environ.get("AUTHELIA_HOST", "")
 # The servers' own consoles, as tiles of Home's Administration section (each its own sign-in).
 CONSOLES = [{"id": k, "url": os.environ.get(v, "")} for k, v in (("stalwart", "STALWART_ADMIN_URL"), ("sftpgo", "SFTPGO_ADMIN_URL"))]
 ADMIN_GROUP = "lldap_admin"
@@ -566,6 +570,36 @@ input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;borde
 button{width:100%;padding:11px;border:0;border-radius:8px;background:#6366f1;color:#fff;font:inherit;font-weight:600;cursor:pointer}.e{color:#fca5a5}</style></head>
 <body><main>@@</main></body></html>"""
 
+_tickets, _tickets_lock = {}, threading.Lock()
+
+def authelia_login(username, password, ip):
+    """Sign the person in at Authelia with the password just chosen: the session cookie it
+    sets, as lines for Set-Cookie, or None (not set up, refused, down). The password goes
+    nowhere else and is not kept."""
+    if not AUTHELIA_URL or not AUTHELIA_HOST: return None
+    body = json.dumps({"username": username, "password": password, "keepMeLoggedIn": False, "requestMethod": "GET"}).encode()
+    req = urllib.request.Request(AUTHELIA_URL + "/api/firstfactor", body, {
+        "Content-Type": "application/json", "X-Forwarded-Proto": "https", "X-Forwarded-Host": AUTHELIA_HOST,
+        "X-Forwarded-URI": "/", **({"X-Forwarded-For": ip} if re.fullmatch(r"[0-9a-fA-F.:]+", ip or "") else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            if r.status != 200: return None
+            cookies = r.headers.get_all("Set-Cookie") or []
+    except Exception: return None
+    return [c for c in cookies if c.startswith("authelia_session=")] or None
+
+def ticket_make(cookies):
+    """A one-time ticket, good for a minute, for the page that hands the cookie to the browser."""
+    with _tickets_lock:
+        now = time.time()
+        for k in [k for k, (until, _) in _tickets.items() if until < now]: del _tickets[k]
+        t = secrets.token_urlsafe(24); _tickets[t] = (now + 60, cookies); return t
+
+def ticket_use(t):
+    with _tickets_lock:
+        until, cookies = _tickets.pop(t, (0, None))
+    return cookies if until > time.time() else None
+
 class InviteHandler(BaseHTTPRequestHandler):
     """Port 8006: the page behind an invitation link."""
     server_version = "konbi-invite"
@@ -575,13 +609,14 @@ class InviteHandler(BaseHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
         if self.path != "/healthz": self.log_message('"%s /invite/..." %s', self.command, getattr(code, "value", code))
 
-    def page(self, code, inner, fresh=False):
+    def page(self, code, inner, fresh=False, refresh=None):
         """`fresh`: the browser forgets every sign-in of this site (cookies, storage), so that
         whoever was signed in there before (the administrator who invited, on the same computer)
         is not the person who lands in the webmail next."""
         raw = PAGE.replace("%LANG%", self.lang()).replace("%BRAND%", html.escape(brand.NAME)).replace("@@", inner).encode()
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw)))
         if fresh: self.send_header("Clear-Site-Data", '"cache", "cookies", "storage"')
+        if refresh: self.send_header("Refresh", f"0; url={refresh}")
         self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; frame-ancestors 'none'")
         self.end_headers(); self.wfile.write(raw)
@@ -611,6 +646,8 @@ class InviteHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/healthz": return self.page(200, "ok")
         if self.path.split("?", 1)[0] == "/forgot": return self.page(200, self.forgot_form())
+        go = re.match(r"^/invite/go/([A-Za-z0-9_-]{20,80})$", self.path.split("?", 1)[0])
+        if go: return self.signed_in(ticket_use(go.group(1)))
         t = self.token()
         if t and store.peek_invite(t): return self.page(200, self.form())
         self.note(410, "gone")
@@ -627,12 +664,25 @@ class InviteHandler(BaseHTTPRequestHandler):
         pw, again = (f.get("password") or [""])[0], (f.get("again") or [""])[0]
         if pw != again: return self.page(400, self.form(text(self.lang(), "differ")))
         if len(pw) < MIN_PASSWORD: return self.page(400, self.form(text(self.lang(), "short")))
-        try: self.admin.set_password(t, pw)
+        try: uid = self.admin.set_password(t, pw)
         except Error as e: return self.page(400, self.form(e.code))
         except Exception as e:
             self.log_message("invite: %s", type(e).__name__); return self.note(502, "failed")
         link = html.escape(WEBMAIL + "/", quote=True)
+        cookies = authelia_login(uid, pw, ip)
+        if cookies:
+            # In two steps: this page wipes every sign-in this browser holds on the site (whoever invited,
+            # on the same computer), the next hands over the new person's own.
+            go = f"/invite/go/{ticket_make(cookies)}"
+            return self.page(200, f'<h1>{self.t("saved")}</h1><p><a href="{go}" style="color:#a5b4fc">{self.t("signin")}</a></p>', fresh=True, refresh=go)
         self.page(200, f'<h1>{self.t("saved")}</h1><p>{self.t("saved.text")}</p><p><a href="{link}" style="color:#a5b4fc">{self.t("signin")}</a></p>', fresh=True)
+
+    def signed_in(self, cookies):
+        """Hand the browser the session Authelia made, then on to the webmail (which signs in with it)."""
+        self.send_response(303); self.send_header("Location", WEBMAIL + "/")
+        for c in cookies or []: self.send_header("Set-Cookie", c)
+        self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer"); self.send_header("Content-Length", "0")
+        self.end_headers()
 
 def _forgot_post(self):
     from urllib.parse import parse_qs

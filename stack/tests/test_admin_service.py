@@ -309,6 +309,33 @@ class InvitePage(unittest.TestCase):
         self.assertEqual(s, 200); self.assertIn("cookies", wipe); self.assertIn("Sign in", text)    # nobody else's session stays
         self.assertEqual(get(f"/invite/{token}")[0], 410)
 
+class SignInAfterChoosing(unittest.TestCase):
+    def test_signed_in_at_once_when_authelia_says_yes(self):
+        svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); store.DIR = d.name
+        asked = []
+        svc.authelia_login = lambda uid, pw, ip: (asked.append(uid) or ["authelia_session=abc; Domain=x.test; Secure"])
+        self.addCleanup(lambda: setattr(svc, "authelia_login", orig))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), svc.InviteHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start(); self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        def call(path, body=None):
+            c = http.client.HTTPConnection(*server.server_address, timeout=10)
+            c.request("POST" if body else "GET", path, body, {"Content-Type": "application/x-www-form-urlencoded"} if body else {})
+            r = c.getresponse(); r.read(); out = (r.status, r.getheader("Refresh"), r.getheader("Clear-Site-Data"), r.getheader("Set-Cookie"), r.getheader("Location")); c.close(); return out
+        token = store.make_invite("alice", 7)
+        status, refresh, wipe, cookie, _ = call(f"/invite/{token}", "password=abcdefghijkl&again=abcdefghijkl")
+        self.assertEqual((status, asked), (200, ["alice"])); self.assertIn("cookies", wipe); self.assertIsNone(cookie)   # the wipe comes first
+        go = refresh.split("url=")[1]; self.assertTrue(go.startswith("/invite/go/"))
+        status, _, _, cookie, where = call(go)
+        self.assertEqual(status, 303); self.assertIn("authelia_session=abc", cookie)
+        status, _, _, cookie, _ = call(go)                                  # one use only
+        self.assertEqual(status, 303); self.assertIsNone(cookie)
+
+    def test_the_old_page_when_authelia_is_not_asked(self):
+        self.assertIsNone(svc.authelia_login("alice", "x" * 12, "1.2.3.4"))   # AUTHELIA_URL empty here
+
+orig = svc.authelia_login
+
 class FakeShares:
     def __init__(self): self.folders = {}; self.albums = set(); self.fail = set()
     def folder(self, n): return {"mapped_path": self.folders[n]} if n in self.folders else None
