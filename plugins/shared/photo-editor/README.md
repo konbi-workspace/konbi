@@ -10,7 +10,7 @@ smaller size. All in the browser, no library. The original is never changed.
 
 ## Using it in a plugin
 
-It is source, not a package: a git submodule, bundled by the plugin's own build.
+It is source, not a package: a folder of this repository, bundled by the plugin's own build.
 
 ```bash
 git submodule add ../konbi-photo-editor.git shared/photo-editor
