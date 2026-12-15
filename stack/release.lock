@@ -17,7 +17,7 @@ plugin bulwark-pomodoro 0.1.1 4da554cf5a75e1358cd919a8342772186dc11b3ab35a437d06
 plugin bulwark-motsmeles 0.2.0 d5dd3d85aaefb17fff64d7fc2ac35ea5950a7063997eba60ff0ee3ae7cbf8d69
 image konbi-backup-service:1.4.0 sha256:523301b5a825a05253ce421bd7e6e32d8188f3cfd717c35c98f7a26915abb7f1
 image konbi-booking-service:1.0.0 sha256:1b29cc980869944ed16f1918f38612e6eb20772e6bbdc3f141c0848aa25c0a4b
-image konbi-bulwark:1.22.2-konbi108 sha256:1b688aa0277960b31b13d9bfceb428246ca204243d6fb06bc40fb6b76e7f3624
+image konbi-bulwark:1.22.2-konbi109 sha256:ba0c2ed6a538d99017fdd691f2fb88185a346366154f967f5baf86a936945982
 image konbi-chat-relay:0.1.0 sha256:06331c230e346df9020b170e95a8ff428d8f53d4036a9c9714ee51f04df6289a
 image konbi-chat-service:0.8.1 sha256:fb22e7cc79b25546fea246340d0c61d2e318c177ebeaafae8192a3b51dd78720
 image konbi-draw:0.7.0 sha256:93d1fe69107a77dab19d0bbc2b226ae4e442a2347c3a5d0d46ba74c9d6b88965
