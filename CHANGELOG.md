@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.5
+
+- Memos: the list of keys at the foot of the side menu is gone (the keys still work).
+
 ## 0.24.4
 
 - Memos: the Tags heading folds the tags away and stays folded with the account; it is bold, words only, no icon.

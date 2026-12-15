@@ -365,8 +365,8 @@ export function MemosPage({ path } = {}) {
       allTags.length ? h('button', { type: 'button', 'data-testid': 'fold-memo-tags', 'aria-expanded': !folded, onClick: () => keepFolded(!folded),
         style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '14px 16px 4px', fontWeight: 700, fontSize: 13, color: 'var(--color-foreground)' } },
         h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }), tr('Tags')) : null,
-      folded ? null : allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name))),
-      h('p', { 'data-testid': 'memos-keys', style: { padding: '14px 16px', margin: 0, fontSize: 11.5, lineHeight: 1.6, color: muted } }, tr('Keys: j/k move · Enter edit · r reply · p pin · a archive · Del delete · n new · / search'))));
+      // No list of keys here (lip, 2026-12-15): the keys still work.
+      folded ? null : allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name)))));
 
   // On a phone: the five views fit one line, by their short names; the tags wrap under them.
   const chip = (id, label, active, onClick, more) => h('button', { key: id, type: 'button', 'aria-pressed': active, onClick, style: { ...plainButton, padding: '4px 10px', borderRadius: 16, fontSize: 13, border: `1px solid ${active ? 'transparent' : 'var(--color-border)'}`, background: active ? mix('--color-success', 22) : 'transparent', ...more } }, label);

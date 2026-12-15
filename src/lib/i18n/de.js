@@ -1073,5 +1073,4 @@ export default {
   '1 reply': '1 Antwort',
   'Previous': 'Zurück',
   'Next': 'Weiter',
-  'Keys: j/k move · Enter edit · r reply · p pin · a archive · Del delete · n new · / search': 'Tasten: j/k bewegen · Enter bearbeiten · r antworten · p anheften · a archivieren · Entf löschen · n neu · / suchen',
 };
