@@ -4,7 +4,7 @@ and sets its admin config; also konbi's other webmail policy (calendar tasks on,
 directory sync's account left out of the directory). Idempotent.
 Usage: python3 -I scripts/install-plugins.py [path/to/plugin.zip ...]
 Default: the zips in ../plugins; where there are none (the dev server), those built next to
-konbi-plugins, next to this repository (`npm run package` in plugins/bulwark-sftpgo, bulwark-immich, bulwark-vault, bulwark-vpn, bulwark-backup and bulwark-news)."""
+konbi-bulwark (its plugins/ folder), next to this repository (`npm run package` in plugins/bulwark-sftpgo, bulwark-immich, bulwark-vault, bulwark-vpn, bulwark-backup and bulwark-news)."""
 import glob, http.cookiejar, io, json, os, re, sys, urllib.request, uuid, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -84,7 +84,7 @@ if changed:
     call("PUT", "/api/admin/policy", policy)
     print("policy:", ", ".join(changed))
 
-NEXT = os.environ.get("KONBI_PLUGINS") or os.path.join(HERE, "..", "..", "..", "konbi-plugins", "plugins")   # the plugins live together in konbi-plugins
+NEXT = os.environ.get("KONBI_PLUGINS") or os.path.join(HERE, "..", "..", "..", "konbi-bulwark", "plugins")   # the plugins live in konbi-bulwark/plugins
 zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.zip")))
         or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather", "bulwark-booking", "bulwark-tags", "bulwark-pomodoro", "bulwark-motsmeles", "bulwark-events")])
 missing = [z for z in zips if not os.path.exists(z)]

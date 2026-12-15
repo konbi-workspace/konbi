@@ -229,7 +229,7 @@ project, volumes, images, `KONBI_*` variables, and the webmail's sign-in app pas
 
 ### Bulwark plugin (bulwark-sftpgo)
 
-1. Build it: `cd ~/konbi/konbi-plugins/plugins/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
+1. Build it: `cd ~/konbi/konbi-bulwark/plugins/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
 3. Nothing to connect: Bulwark gets each person's Drive key from `sftpgo-hooks/provision.py`
    the first time they open Drive (members of `files` only). The plugin's "sign in" connect is off here (`signIn`): konbi runs no
@@ -460,7 +460,7 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
 - **A forgotten master password:** delete that vault, for good, so the person can start again:
   `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
 - **Upgrading Vaultwarden:** read its release notes, change the pinned tag, and run
-  `sh scripts/interop/run.sh` in konbi-plugins/plugins/bulwark-vault against the new image first.
+  `sh scripts/interop/run.sh` in konbi-bulwark/plugins/bulwark-vault against the new image first.
 - **Bitwarden apps and extensions:** off by default. With `VAULT_APPS_URL=https://vault.<domain>` in `.env` (and its
   DNS record), Caddy serves Vaultwarden's app routes there (no admin page, no sign-up) and Vault's settings show
   what to type in the app. Anyone on the Internet can then try to sign in: the master password is the only

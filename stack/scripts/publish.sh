@@ -27,7 +27,7 @@ trap 'rm -f "$lock"' EXIT
   echo "# image <name:tag> <digest on $FORGE/$OWNER>"
 } > "$lock"
 
-PLUGINS_DIR=${KONBI_PLUGINS:-../../konbi-plugins/plugins}   # konbi-plugins, next to infra
+PLUGINS_DIR=${KONBI_PLUGINS:-../../konbi-bulwark/plugins}   # konbi-bulwark, next to infra
 for name in $plugins; do
   zip=$PLUGINS_DIR/$name/$name.zip
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }

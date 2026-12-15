@@ -9,7 +9,7 @@ set -eu
 host=$1; label=${2:-deploy}
 cd "$(dirname "$0")/.."
 root=$(cd ../.. && pwd)
-PLUGINS_DIR=${KONBI_PLUGINS:-$root/konbi-plugins/plugins}   # the plugins live together in konbi-plugins
+PLUGINS_DIR=${KONBI_PLUGINS:-$root/konbi-bulwark/plugins}   # the plugins live in konbi-bulwark/plugins
 [ -z "$(git status --porcelain -- .)" ] || { echo "uncommitted changes in stack/: commit them first (only what is committed is sent)" >&2; exit 1; }
 
 # The hooks image: rebuilt from the sources here (a cache hit when nothing changed).

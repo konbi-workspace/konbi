@@ -12,8 +12,8 @@ cd "$(dirname "$0")/.."
 FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts signin stalwart vpn chat meet switch"
 
 plugins=
-# The plugins live together in konbi-plugins (plugins/<name>/); KONBI_PLUGINS names another place.
-PLUGINS_DIR=${KONBI_PLUGINS:-$(pwd)/../../konbi-plugins/plugins}
+# The plugins live in konbi-bulwark, plugins/<name>/; KONBI_PLUGINS names another place.
+PLUGINS_DIR=${KONBI_PLUGINS:-$(pwd)/../../konbi-bulwark/plugins}
 for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather bulwark-booking bulwark-tags bulwark-pomodoro bulwark-motsmeles bulwark-events; do
   zip=$PLUGINS_DIR/$name/$name.zip
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }
