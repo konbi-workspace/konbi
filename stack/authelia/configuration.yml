@@ -19,29 +19,31 @@ authentication_backend:
     user: uid=authelia,ou=people,{{ env "LDAP_BASE_DN" }}
     # password: AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD
 
+# Second factor switched off for everyone (lip, 2026-12-15, "pour l'instant"): every rule is one_factor.
+# To bring it back, change one_factor to two_factor below (decision 300).
 access_control:
   default_policy: deny
   rules:
     - domain: auth.{{ env "BASE_DOMAIN" }}
       policy: bypass
     - domain: mail.{{ env "BASE_DOMAIN" }}
-      policy: two_factor   # asked by the webmail's login page: who holds this session? Password and a second factor
+      policy: one_factor   # asked by the webmail's login page: who holds this session? Password and a second factor
     - domain: ldap.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
-      policy: two_factor
+      policy: one_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
       resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
       subject: group:lldap_admin
-      policy: two_factor
+      policy: one_factor
     - domain: files.{{ env "BASE_DOMAIN" }}
       policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
     - domain: photos.{{ env "BASE_DOMAIN" }}
       policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
     - domain: bullets.{{ env "BASE_DOMAIN" }}
-      policy: two_factor   # Bullets: the webmail's own session; each person their own space (Caddy)
+      policy: one_factor   # Bullets: the webmail's own session; each person their own space (Caddy)
     - domain: penpot.{{ env "BASE_DOMAIN" }}
       resources: ['^/konbi/session$']
-      policy: two_factor   # Penpot asks whether a session is there before signing in (Caddy)
+      policy: one_factor   # Penpot asks whether a session is there before signing in (Caddy)
 
 session:
   # A working day, as long as the webmail's own session; "Remember me" keeps it a month.
@@ -90,7 +92,7 @@ identity_providers:
       files-only:            # Photos: only members of `files` (bulwark-immich #12)
         default_policy: deny
         rules:
-          - policy: two_factor
+          - policy: one_factor
             subject: 'group:files'
     claims_policies:
       id-token-profile:      # SFTPGo, Photos and Penpot read who it is from the ID token
@@ -101,7 +103,7 @@ identity_providers:
       - client_id: sftpgo
         client_name: SFTPGo
         client_secret: {{ secret "/secrets/sftpgo-oidc-secret.hash" }}
-        authorization_policy: two_factor
+        authorization_policy: one_factor
         claims_policy: id-token-profile
         redirect_uris:
           - https://files.{{ env "BASE_DOMAIN" }}/web/oidc/redirect
@@ -122,7 +124,7 @@ identity_providers:
       - client_id: penpot
         client_name: Penpot
         client_secret: {{ secret "/secrets/penpot-oidc-secret.hash" }}
-        authorization_policy: two_factor
+        authorization_policy: one_factor
         consent_mode: implicit   # our own app: signing in once is enough
         claims_policy: id-token-profile   # Penpot reads the address and name from the ID token
         redirect_uris:
