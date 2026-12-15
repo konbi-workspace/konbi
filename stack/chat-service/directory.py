@@ -10,6 +10,8 @@ BIND_DN = os.environ.get("LDAP_BIND_DN", "")
 BIND_PW = os.environ.get("LDAP_BIND_PASSWORD", "")
 GROUP = os.environ.get("CHAT_GROUP", "konbi")          # its members have Chat
 ADMIN_GROUP = "lldap_admin"                            # and these are Chatto's admins
+# Groups every account has, or that mean something else: being in one gives no Chat.
+SYSTEM_GROUPS = {"mail", "files", "lldap_admin", "lldap_password_manager", "lldap_strict_readonly"}
 NOT_PEOPLE = {"directory-sync"}                        # a service account that sits in the team
 ATTRIBUTES = ["uid", "mail", "cn", "memberOf", "entryUUID"]
 USERNAME_RE = re.compile(r"^[a-z0-9._-]{2,64}$")
@@ -51,8 +53,10 @@ def person(attributes):
     one = lambda key: str((attributes.get(key) or [""])[0])
     groups = {str(g).split(",", 1)[0].split("=", 1)[-1].lower() for g in attributes.get("memberOf") or []}
     uid, mail = one("uid").lower(), one("mail")
+    # Chat: the team's group, or any other group an administrator made (a beta testers' group, a project).
+    chat = GROUP.lower() in groups or bool(groups - SYSTEM_GROUPS)
     return Person(uid, mail, one("cn") or uid, one("entryUUID"),
-                  bool(mail) and GROUP.lower() in groups and uid not in NOT_PEOPLE, ADMIN_GROUP in groups)
+                  bool(mail) and chat and uid not in NOT_PEOPLE, ADMIN_GROUP in groups)
 
 def _search(query):
     with Connection(Server(LDAP_URL, connect_timeout=10), BIND_DN, BIND_PW, auto_bind=True, receive_timeout=20) as c:
