@@ -1191,7 +1191,7 @@ Paths are the person's own Drive paths; the service turns them into places on di
 
 **Order of building.** (a) the service and its tests; (b) Drive's dialog, chips and tag page; (c) move and trash, checked on mail.konbi.cc.
 
-### F45 Bullets: a notebook in Drive (konbi; wiki decision 271). 0.83.0
+### F45 Bullets: a notebook in Drive (konbi; wiki decision 271). 0.83.0 to 0.88.0, **removed in 0.89.0** (wiki decision 305; kept here as history)
 
 lip, 2026-12-14: "un silverbullet qui écrit ses fichiers dans un répertoire de Drive", "pas d'application séparée mais intégrée dans un dossier dans Drive", "un outil solo en premier", "dans le Drive de chacun".
 

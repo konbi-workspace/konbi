@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.89.0
+
+- **Bullets is gone** (SilverBullet was set aside and removed from the stack, wiki decision 305): no Bullets entry in the menu, no notebook view, no `bulletsUrl` setting, no SilverBullet credit. A folder called Bullets in someone's Drive is a folder like any other, and its files stay.
+- The tests run with the plugin's own React even from the shared folder, so the photo editor's tests pass inside the `konbi` repository.
+
 ## 0.88.0
 
 - **Drop files on the page:** drag files or folders from your computer onto the list and they go up into the folder in view; onto a folder row, into that folder. A dashed outline and "Drop to upload to <folder>" show where they will land. The upload dialog still works as before (both send files the same way now, lib/upload-run.js).

@@ -8,8 +8,6 @@ import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
 import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { SYNC_COLOR, useSyncedFolders } from '../lib/sync.js';
-import { BULLETS_PATH } from '../lib/routes.js';
-import { BULLETS_COLOR } from './bullets-view.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
@@ -72,7 +70,6 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
 
 // The kit shows our element as it is: the menu's colour, a folder's size.
 const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { display: 'inline-flex', flex: 'none', color: NETWORK_COLOR } }, h(Icon, { name: 'server', size: 'lg' }));
-const bulletsIcon = () => h('span', { 'data-testid': 'bullets-icon', style: { display: 'inline-flex', flex: 'none', color: BULLETS_COLOR } }, h(Icon, { name: 'notebook', size: 'lg' }));
 const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { display: 'inline-flex', flex: 'none', color: SYNC_COLOR } }, h(Icon, { name: 'refresh', size: 'lg' }));
 
 /**
@@ -113,7 +110,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : entry.path === BULLETS_PATH ? bulletsIcon() : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [...(column ? [chips(tagsOf?.get(entry.path))] : []), entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),

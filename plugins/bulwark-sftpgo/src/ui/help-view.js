@@ -19,7 +19,6 @@ export const TOOLS = [
 /** What Drive stands on, and where its source is: SFTPGo's terms ask for both, the AGPL for EdenText's. */
 export const CREDITS = [
   { id: 'sftpgo', name: 'SFTPGo', what: 'about.sftpgo', url: 'https://github.com/drakkan/sftpgo/tree/v2.7.6' },
-  { id: 'silverbullet', name: 'SilverBullet', what: 'about.silverbullet', url: 'https://github.com/silverbulletmd/silverbullet/tree/3.0.1' },
   { id: 'edentext', name: 'EdenText', what: 'about.edentext', url: 'https://github.com/stffnb/edentext/tree/v0.16.0' },
   { id: 'konbi', name: 'konbi', what: 'about.konbi', url: 'https://git.dev.konbi.cc/konbi' },
 ];

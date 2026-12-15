@@ -489,7 +489,7 @@ export async function proxy(request: NextRequest) {
 
   // konbi: TALK's meeting server, framed by the webmail's own pages only.
   const meet = meetOrigin();
-  // konbi: an inline app pinned for everyone (Penpot) signs in through konbi's
+  // konbi: an inline app pinned for everyone signs in through konbi's
   // Authelia (OIDC) inside its frame. Each redirect hop is checked against
   // frame-src, so the frame needs Authelia's origin to come back signed in.
   // Authelia's own pages still refuse frames (frame-ancestors 'none').

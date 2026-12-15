@@ -321,7 +321,7 @@ describe('Permissions-Policy for the operator\'s sidebar apps', () => {
     );
   });
 
-  // konbi: such an app (Penpot) signs in through Authelia inside its frame.
+  // konbi: such an app signs in through Authelia inside its frame.
   it("lets an inline app's frame pass through Authelia on its way in", async () => {
     process.env.KONBI_AUTHELIA_PUBLIC_URL = 'https://auth.example.com';
     try {

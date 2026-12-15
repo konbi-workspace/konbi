@@ -47,7 +47,6 @@ import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/sync.js';
 import { HelpView } from './help-view.js';
-import { BulletsView, bulletsAddress } from './bullets-view.js';
 import { PeopleView } from './people-page.js';
 import { SyncView } from './sync-view.js';
 import { TagsView } from './tags-page.js';
@@ -157,12 +156,10 @@ function App({ api, client, connection, path, active, headerPress, menuTick }) {
     ? h(PeopleView, { api, connection, lead, reloadKey, onChanged: changed })
     : route.kind === 'tags'
     ? h(TagsView, { api, id: route.id, tags, narrow, lead, reloadKey, onChanged: changed })
-    : route.kind === 'bullets'
-    ? (config === null ? null : h(BulletsView, { api, config, lead, covered: narrow && menu, onFiles: () => void openRoute(api, SECTIONS.bulletsFiles) }))
     : route.kind === 'files'
     ? h(FilesBrowser, { tags, api, client, connection, target: route.target, narrow, active, uploadRef, onChanged: changed, onMove: move, appKey: reloadKey, lead, openMenu: () => setMenu(true), config, sharedPaths, sharedFolders, canSearch, bulkMove, usage, onListed: setListing })
     : h(SharesView, { api, client, connection, scope: route.kind === 'uploads' ? 2 : 1, selectedId: route.id, onChanged: changed, lead });
-  return h(AppShell, { api, client, connection, route, narrow, reloadKey, bullets: !!bulletsAddress(config), onUpload: upload, onMove: move, onTagDrop: tagDropped, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
+  return h(AppShell, { api, client, connection, route, narrow, reloadKey, onUpload: upload, onMove: move, onTagDrop: tagDropped, sharedFolders, menu, setMenu, usage, tags, onChanged: changed }, main);
 }
 
 /**
