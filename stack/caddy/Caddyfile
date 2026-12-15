@@ -11,7 +11,8 @@
 
 # What is logged of every visit (access log, JSON, on stdout: Docker's log driver keeps it, see the README,
 # "Logs"): who came (address), what for (method and path), the answer and its time. Never the query (it
-# can hold a share key or a token), nor cookies and authorisation headers (Caddy hides those itself).
+# can hold a share key or a token: not in the address, nor in Referer, Location or the webmail's
+# X-Middleware-Rewrite), nor cookies and authorisation headers.
 (access) {
 	log {
 		output stdout
@@ -20,7 +21,10 @@
 			request>uri regexp \?.* ?...
 			request>headers>Cookie delete
 			request>headers>Authorization delete
+			request>headers>Referer regexp \?.* ?...
 			resp_headers>Set-Cookie delete
+			resp_headers>Location regexp \?.* ?...
+			resp_headers>X-Middleware-Rewrite delete
 		}
 	}
 }
