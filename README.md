@@ -8,7 +8,7 @@ Since 2026-12-15 there are two public repositories, on [forge.konbi.cc](https://
 
 | Repository | Owns | Is released as |
 |---|---|---|
-| `konbi/konbi` | The product: the webmail (a fork of Bulwark Webmail) and, in `plugins/`, the 15 plugins (Drive, Photos, Chat, Feed, Vault, VPN, Backups, Users and groups, Account, Appointments, Tags, Weather, word search, Pomodoro, Events) with `plugins/shared/photo-editor`, which Drive and Photos share | one image, `konbi-bulwark:<version>-konbi<n>`, and one zip per plugin |
+| `konbi/konbi` | The product: the webmail (a fork of Bulwark Webmail) and, in `plugins/`, the 16 plugins (Drive, Photos, Photo editor, Chat, Feed, Vault, VPN, Backups, Users and groups, Account, Appointments, Tags, Weather, word search, Pomodoro, Events) | one image, `konbi-bulwark:<version>-konbi<n>`, and one zip per plugin |
 | `konbi/infra` (this one) | How it is installed and run: Compose, Caddy, Authelia, Stalwart setup, LLDAP provisioning, the services' code (`sftpgo-hooks`, `news-service`, `chat-service`…), backups, the install scripts, the platform issues and the wiki | the `stack/` folder and `release.lock` |
 
 The server-side adapters and hooks that make the plugins work with the stack stay in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
