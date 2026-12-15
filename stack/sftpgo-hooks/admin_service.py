@@ -17,6 +17,8 @@ administrator's password.
   GET|PUT /admin/defaults, GET /admin/journal
   GET  /admin/second-factors            each person's authenticator app and security keys (admin_mfa.py)
   POST /admin/people/<uid>/second-factor/reset   {confirm: <uid>}: they set one up again at next sign-in
+  GET|PUT|DELETE /admin/services[/<name>]   keys for outside services (admin_services.py)
+  GET  /account/movies?from=&to=        the week's films, with a key of purpose "movies"
   GET  /admin/mail[/queue|/spam|/security|/reports]   the mail server (admin_mail.py)
   PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
   POST /admin/mail/queue/<id>/retry, DELETE /admin/mail/queue/<id>
@@ -29,7 +31,7 @@ import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_files, admin_groups, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_files, admin_groups, admin_services, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -471,7 +473,7 @@ def _holder(header):
     if not m: return None
     v = notes.read_json(KEYS, {}).get(m.group(1))
     uid, _, purpose = str(v or "").partition("|")
-    return (uid, purpose) if uid and purpose in ("admin", "account") else None
+    return (uid, purpose) if uid and purpose in ("admin", "account", "movies") else None
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-admin"
@@ -501,6 +503,12 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0].rstrip("/")
         parts = path.split("/")[1:]       # admin, people, <uid>, <action>
         m, p = self.command, parts[1:]
+        if parts[:1] == ["account"] and p[:1] == ["movies"]:      # the Events app's key: films, nothing else
+            if purpose != "movies": return self.send(403, {"error": "not for this key"})
+            try:
+                q = dict(x.split("=", 1) for x in (self.path.split("?", 1) + [""])[1].split("&") if "=" in x)
+                return self.send(200, admin_services.movies(q.get("from"), q.get("to")))
+            except Error as e: return self.send(e.status, {"error": e.code})
         if parts[:1] == ["account"]:      # one's own: a key made for the Password page, nothing else
             if purpose != "account": return self.send(403, {"error": "not for this key"})
             try:
@@ -521,6 +529,11 @@ class Handler(BaseHTTPRequestHandler):
                 try: answer = admin_files.route(m, p[1:], self.body)
                 except admin_files.Error as e: return self.send(e.status, {"error": e.code})
                 if m == "DELETE": store.journal_add(uid, "files", "/".join(p[1:2]), f"file server: {m} {'/'.join(p[1:])}")
+                return self.send(200, answer)
+            if p[:1] == ["services"]:
+                try: answer = admin_services.route(m, p[1:], self.body)
+                except Error as e: return self.send(e.status, {"error": e.code})
+                if m != "GET": store.journal_add(uid, "services", "/".join(p[1:2]), f"service key: {m} {'/'.join(p[1:2])}")
                 return self.send(200, answer)
             if p[:1] == ["mail"]:
                 try: answer = admin_mail.route(m, p[1:], self.body)
