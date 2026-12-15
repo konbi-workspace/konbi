@@ -178,18 +178,22 @@ class Admin(admin_groups.Groups):
         self._seen[uid] = (time.time(), ok)
         return ok
 
-    def view(self, p, admins=None):
+    def view(self, p, admins=None, lasts=None):
         m = store.meta(p["uid"])
+        # Their last sign-in: Authelia's log, or what was kept before (the later of the two).
+        seen = (lasts if lasts is not None else admin_mfa.last_sign_ins()).get(p["uid"])
+        last = max([x for x in (m.get("last"), seen) if x], default=None)
         state = m.get("state") or "active"
         total = m.get("total")          # None: nobody set a space for this person (made before Admin): no limit is applied
         usage = m.get("usage") or {}
         used = {"mail": None, "drive": (usage.get("used") or {}).get("drive"), "photos": (usage.get("used") or {}).get("photos")}
         return {**p, "outside": p["outside"], "state": state, "space": {"total": total, "used": used, "at": usage.get("at")},
                 "steps": m.get("steps") or {s: "done" for s in STEP_NAMES}, "invited": m.get("invited") or p["created"],
-                "last": m.get("last"), "admin": ADMIN_GROUP in p["groups"]}
+                "last": last, "admin": ADMIN_GROUP in p["groups"]}
 
     def people(self):
-        return [self.view(p) for p in self.ldap.people() if not self.is_service(p)]
+        lasts = admin_mfa.last_sign_ins()
+        return [self.view(p, lasts=lasts) for p in self.ldap.people() if not self.is_service(p)]
 
     def second_factors(self):
         try: held = admin_mfa.factors()

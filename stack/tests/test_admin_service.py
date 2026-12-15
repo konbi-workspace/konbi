@@ -309,6 +309,19 @@ class InvitePage(unittest.TestCase):
         self.assertEqual(s, 200); self.assertIn("cookies", wipe); self.assertIn("Sign in", text)    # nobody else's session stays
         self.assertEqual(get(f"/invite/{token}")[0], 410)
 
+class LastSignIn(unittest.TestCase):
+    def test_from_authelias_log(self):
+        import admin_mfa, sqlite3
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); admin_mfa.DB = os.path.join(d.name, "db.sqlite3")
+        c = sqlite3.connect(admin_mfa.DB)
+        c.execute("CREATE TABLE authentication_logs (id INTEGER PRIMARY KEY, time DATETIME, successful BOOLEAN, banned BOOLEAN DEFAULT 0, username VARCHAR(100), auth_type VARCHAR(8) DEFAULT '1FA')")
+        for t, ok, u, a in (("2026-12-14 10:00:00.5+00:00", 1, "alice", "1FA"), ("2026-12-15 09:00:00.1+00:00", 1, "alice", "1FA"), ("2026-12-15 10:00:00+00:00", 0, "alice", "1FA"),
+                            ("2026-12-15 11:00:00+00:00", 1, "alice", "TOTP"), ("2026-12-13 08:00:00+00:00", 1, "bob", "1FA"), ("2026-12-15 08:00:00+00:00", 0, "", "1FA")):
+            c.execute("INSERT INTO authentication_logs (time, successful, username, auth_type) VALUES (?,?,?,?)", (t, ok, u, a))
+        c.commit(); c.close()
+        self.assertEqual(admin_mfa.last_sign_ins(), {"alice": "2026-12-15T09:00:00Z", "bob": "2026-12-13T08:00:00Z"})
+        admin_mfa.DB = os.path.join(d.name, "missing.sqlite3"); self.assertEqual(admin_mfa.last_sign_ins(), {})
+
 class ServiceKeys(unittest.TestCase):
     def setUp(self):
         import admin_services as sv

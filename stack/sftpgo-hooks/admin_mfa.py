@@ -18,6 +18,14 @@ def _connect(write=False):
 def _day(value):
     return str(value)[:19].replace(" ", "T") + "Z" if value else None
 
+def last_sign_ins():
+    """{uid: ISO time of their last password sign-in}, from Authelia's log (successful first factors only);
+    {} when the database can't be read."""
+    try:
+        with _connect() as c:
+            return {u: _day(t) for u, t in c.execute("SELECT username, MAX(time) FROM authentication_logs WHERE successful = 1 AND auth_type = '1FA' AND username != '' GROUP BY username")}
+    except Exception: return {}
+
 def factors():
     """{uid: {"app": {"since", "lastUsed"} | None, "keys": n, "keysLastUsed"}} for everyone with one."""
     out = {}
