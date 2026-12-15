@@ -12,10 +12,10 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 | Bulwark Webmail | 1.22.1 + konbi patches | AGPL-3.0-only | https://forge.konbi.cc/konbi/konbi (upstream: https://github.com/bulwarkmail/webmail) | yes: see its `NOTICE` |
 | Stalwart | 1.1.0, official image | AGPL-3.0 or Stalwart Enterprise License; used here under the AGPL, with no enterprise key | https://github.com/stalwartlabs/stalwart | no |
 | SFTPGo, by Nicola Murino and contributors | 2.7.6, official image | AGPL-3.0-only, with additional terms (attribution, link to the source) | https://github.com/drakkan/sftpgo/tree/v2.7.6 | no |
-| Syncthing, by the Syncthing Foundation and contributors | 2.1.7, official image | MPL-2.0 | https://github.com/syncthing/syncthing/tree/v2.1.7 | no |
+| Syncthing, by the Syncthing Foundation and contributors | 2.2.0, official image | MPL-2.0 | https://github.com/syncthing/syncthing/tree/v2.1.7 | no |
 | Immich | 3.4.2, official image | AGPL-3.0 | https://github.com/immich-app/immich/tree/v3.4.2 | no |
-| EdenText | 0.16.0, official image | AGPL-3.0 | https://github.com/stffnb/edentext/tree/v0.16.0 | yes: a script added to its page, `stack/edentext/` |
-| LLDAP | 0.6.3, official image | GPL-3.0 | https://github.com/lldap/lldap/tree/v0.6.3 | no |
+| EdenText | 0.17.0, official image | AGPL-3.0 | https://github.com/stffnb/edentext/tree/v0.17.0 | yes: a script added to its page, `stack/edentext/` |
+| LLDAP | 0.6.4, official image | GPL-3.0 | https://github.com/lldap/lldap/tree/v0.6.4 | no |
 | Authelia | 4.39.28, official image | Apache-2.0 | https://github.com/authelia/authelia | no (its sign-in page is restyled from Caddy: `stack/signin/`) |
 | Caddy | 2.11.9, official image | Apache-2.0 | https://github.com/caddyserver/caddy | no |
 | PostgreSQL with VectorChord and pgvecto.rs (Immich's image) | 14 | PostgreSQL License; VectorChord AGPL-3.0 or Elastic License 2.0; pgvecto.rs Apache-2.0 | https://github.com/immich-app/base-images | no |
@@ -27,7 +27,7 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 | Miniflux | 2.3.6, official image | Apache-2.0 | https://github.com/miniflux/v2 | no |
 | RSS-Bridge | pinned by digest, official image | Unlicense | https://github.com/RSS-Bridge/rss-bridge | no |
 | PostgreSQL (Miniflux’s) | 17-alpine, official image | PostgreSQL License | https://www.postgresql.org/ftp/source/ | no |
-| Chatto | 0.6.0, official image | AGPL-3.0-or-later | https://github.com/chattocorp/chatto | no |
+| Chatto | 0.6.1, official image | AGPL-3.0-or-later | https://github.com/chattocorp/chatto | no |
 | NATS (Chatto's messaging) | 2.14.10-alpine, official image | Apache-2.0 | https://github.com/nats-io/nats-server | no |
 | Memos | 26.11.3, official image | MIT | https://github.com/usememos/memos | no |
 | Jitsi Meet (web, Prosody, Jicofo, Videobridge) | stable-11509-2, official images | Apache-2.0 (Prosody MIT) | https://github.com/jitsi/docker-jitsi-meet | no (configuration only, `stack/meet/`) |

@@ -56,7 +56,7 @@ services:
     mem_limit: 256m
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
-    image: lldap/lldap:v0.6.3
+    image: lldap/lldap:v0.6.4
     networks: [default, vpn]
     restart: unless-stopped
     environment:
@@ -154,7 +154,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: ghcr.io/stffnb/edentext:v0.16.0
+    image: ghcr.io/stffnb/edentext:v0.17.0
     restart: unless-stopped
     volumes:
       # Storage shim for the sandboxed embed (edentext/konbi-storage-shim.js).
@@ -250,7 +250,7 @@ services:
     logging: *logs
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
-    image: syncthing/syncthing:2.1.7
+    image: syncthing/syncthing:2.2.0
     restart: unless-stopped
     hostname: konbi-sync
     environment:
@@ -740,7 +740,7 @@ services:
     mem_limit: 128m
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
-    image: ghcr.io/chattocorp/chatto:0.6.0
+    image: ghcr.io/chattocorp/chatto:0.6.1
     entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
     volumes:
       - chat-operator:/run/chat-op
@@ -750,7 +750,7 @@ services:
     logging: *logs
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
-    image: ghcr.io/chattocorp/chatto:0.6.0
+    image: ghcr.io/chattocorp/chatto:0.6.1
     restart: unless-stopped
     environment:
       PUID: "65534"

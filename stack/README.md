@@ -12,9 +12,9 @@ accounts live. `compose.yaml` is the stack as installed on a server ([Install](#
 | https://dav.example.com | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.example.com | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://draw.example.com | konbi draw 0.7.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links, placing a signature for Drive's Sign; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
-| https://text.example.com | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
+| https://text.example.com | EdenText 0.17.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.example.com | Authelia 4.39.28 | LLDAP password and a second factor (authenticator app or security key) |
-| https://ldap.example.com | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
+| https://ldap.example.com | LLDAP 0.6.4 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
 | SFTP `:2222` on `mail.` (published by the stack) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
 | IMAPS `:993`, SMTP submission `:465` | Stalwart | LLDAP password (Let's Encrypt via Cloudflare DNS-01 when configured; otherwise self-signed) |
 
@@ -372,7 +372,7 @@ Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-ho
 ## Sync with my devices (Syncthing)
 
 Drive's **Sync** page (Drive SPEC F33) keeps folders of a person's Drive identical on their computers and
-phone. `syncthing` (2.1.7, official image, MPL-2.0, unchanged) runs as SFTPGo's own user (`SFTPGO_UID`, 1000) on
+phone. `syncthing` (2.2.0, official image, MPL-2.0, unchanged) runs as SFTPGo's own user (`SFTPGO_UID`, 1000) on
 the same files volume (`sftpgo-data`), and `sftpgo-hooks/devsync.py` is the only thing that talks to it:
 Syncthing's web page and API sit on a network (`sync`) shared with `sftpgo-hooks` alone, with the key
 `SYNCTHING_API_KEY` (made by `scripts/gen-secrets.sh`). Nothing public except **port 22000, TCP and UDP**, for the
