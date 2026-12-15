@@ -19,7 +19,7 @@ authentication_backend:
     user: uid=authelia,ou=people,{{ env "LDAP_BASE_DN" }}
     # password: AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD
 
-# Second factor switched off for everyone (lip, 2026-12-15, "pour l'instant"): every rule is one_factor.
+# Second factor switched off for everyone (decision of 2026-12-15, for now): every rule is one_factor.
 # To bring it back, change one_factor to two_factor below (decision 300).
 access_control:
   default_policy: deny

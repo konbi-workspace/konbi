@@ -264,7 +264,7 @@ Bulwark's admin dashboard is at https://mail.dev.konbi.cc/admin (password `BULWA
 | User | Groups | Use |
 |---|---|---|
 | `admin` | `lldap_admin` | LLDAP admin; password `LLDAP_ADMIN_PASSWORD` |
-| `ADMIN_USER` (dev: `lip`) | `mail`, `files`, `konbi`, `lldap_admin` | The first person; initial password `ADMIN_INITIAL_PASSWORD`, never reset by the seed |
+| `ADMIN_USER` (dev: your own name) | `mail`, `files`, `konbi`, `lldap_admin` | The first person; initial password `ADMIN_INITIAL_PASSWORD`, never reset by the seed |
 | `alice` (dev only) | `mail`, `files`, `konbi` | Test user with aliases `a@`, `contact@`; password `TEST_USER_PASSWORD` |
 | `bob` (dev only) | `mail`, `konbi` | Test user without file storage |
 | `stalwart`, `sftpgo` | `lldap_strict_readonly` | Service accounts (LDAP lookups) |
@@ -381,7 +381,7 @@ devices: open it in the firewall (`SYNC_ADDRESS`, `tcp://mail.<domain>:22000`, i
 
 - One Syncthing for everybody. A device is named `<user>/<name>`, a folder `<user>:<path in Drive>`, and a
   folder is shared with its owner's devices and the server only: a device sees nothing else.
-- No public discovery, no relay, no NAT (lip, 2026-12-08): `devsync.ensure()` sets it at each call. A device
+- No public discovery, no relay, no NAT (decision of 2026-12-08): `devsync.ensure()` sets it at each call. A device
   connects straight to the server's address; devices never reach one another, only the server.
 - Old versions of replaced or deleted files stay 30 days (`.stversions`, in the person's space; hidden in Drive and
   its search). Restoring is done by copying back by hand.

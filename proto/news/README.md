@@ -9,7 +9,7 @@ to. Not part of the stack: no sign-in, one person, everything on 127.0.0.1.
     docker compose up -d --build
 
 From another computer: `ssh -L 8085:127.0.0.1:8085 <dev server>`, then http://localhost:8085.
-On dev it is also at https://news.dev.konbi.cc, behind a password (user `lip`, `WEB_PASSWORD` in
+On dev it is also at https://news.dev.konbi.cc, behind a password (`WEB_PASSWORD` in
 `.env`): a block in the Caddyfile of Forgejo's web server.
 
 Themes: `themes.json`. Starting feeds: `feeds.txt`. Stop: `docker compose down` (`-v` erases).
