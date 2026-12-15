@@ -4,20 +4,26 @@ Deployment, configuration and provisioning for the Konbi stack: Stalwart, Bulwar
 
 ## Repository boundaries
 
-Keep deployment and service configuration here. Keep Bulwark and each independently released plugin in its own repository:
+Since 2026-12-15 there are two public repositories, on [forge.konbi.cc](https://forge.konbi.cc/konbi):
 
-| Repository | Owns |
-|---|---|
-| `konbi/infra` | Compose files, Caddy and Authelia configuration, Stalwart setup, LLDAP provisioning, service integration code, backups and deployment procedures |
-| `konbi/konbi` | The Konbi fork of Bulwark and its server-side/core changes |
-| `konbi/bulwark-sftpgo` | SFTPGo/Drive Bulwark plugin |
-| `konbi/bulwark-immich` | Immich/Photos Bulwark plugin |
+| Repository | Owns | Is released as |
+|---|---|---|
+| `konbi/konbi` | The product: the webmail (a fork of Bulwark Webmail) and, in `plugins/`, the 15 plugins (Drive, Photos, Chat, Feed, Vault, VPN, Backups, Users and groups, Account, Appointments, Tags, Weather, word search, Pomodoro, Events) with `plugins/shared/photo-editor`, which Drive and Photos share | one image, `konbi-bulwark:<version>-konbi<n>`, and one zip per plugin |
+| `konbi/infra` (this one) | How it is installed and run: Compose, Caddy, Authelia, Stalwart setup, LLDAP provisioning, the services' code (`sftpgo-hooks`, `news-service`, `chat-service`…), backups, the install scripts, the platform issues and the wiki | the `stack/` folder and `release.lock` |
 
-The server-side adapters and hooks that make the Drive and Photos plugins work with the stack remain in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
+The server-side adapters and hooks that make the plugins work with the stack stay in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
+
+### How a release reaches a server
+
+1. **Build** (on the dev machine): the webmail image from `konbi/konbi`, each plugin's zip with `npm run package` in `plugins/<name>/`, the services' images from `stack/`.
+2. **Publish**: `scripts/publish.sh` pushes the images to forge.konbi.cc's container registry and the zips to its generic packages, then writes `release.lock` (every name, version and checksum). Commit and push `release.lock`.
+3. **Install or update** (on the server): download `stack/` from this repository (`curl -fsSL https://forge.konbi.cc/konbi/infra/archive/main.tar.gz | tar -xz --strip-components=1 infra/stack`), run `scripts/fetch.sh` (it takes exactly what `release.lock` names and checks the sums), then `scripts/up.sh`.
+
+The server never builds anything and never downloads the webmail's source: it needs this repository (2 MB) and the registry. That is why the stack is not merged into `konbi/konbi`: the archive of that repository is the whole webmail, and the issues and wiki here are numbered and linked from everywhere.
 
 ## Deployment artifact policy
 
-The Compose deployment should consume explicit, immutable versions of the Konbi Bulwark image and plugin archives. Build and test each component in its own repository, publish its release artifact to the Forgejo package/release registry, then update the selected versions here. Do not deploy from `latest`, a developer's local Docker image, or a sibling checkout path.
+The Compose deployment should consume explicit, immutable versions of the Konbi Bulwark image and plugin archives. Build and test each component in its own folder or repository, publish its release artifact to the Forgejo package/release registry, then update the selected versions here. Do not deploy from `latest`, a developer's local Docker image, or a sibling checkout path.
 
 `konbi/konbi` has a Forgejo Actions workflow at `.forgejo/workflows/publish-image.yml`. It verifies pushes to `main`, then publishes an immutable `sha-<commit>` image; `konbi*` tags publish the same version tag. The local Forgejo runner config now advertises the `bulwark-build` label and gives its isolated DinD daemon an 8 GiB memory cap. Restart the runner services to apply it. The registry is served over HTTPS at `git.dev.konbi.cc` by Caddy. Set the `FORGEJO_REGISTRY_USER` Actions variable and `FORGEJO_PACKAGE_TOKEN` secret with package write access.
 
