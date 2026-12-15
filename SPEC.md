@@ -60,6 +60,10 @@ stalwart aussi et de sftpgo". For administrators only, the plugin gives the webm
 `admin: true` (webmail konbi106): Home lists them in an **Administration** section under the apps,
 nowhere else.
 
+- **Users & groups** (0.13.0, 2026-12-15, lip: "put the user and group module in the admin section
+  of home"): first in the section; it left Settings. The credits sit at the foot of Defaults.
+  The invitation link is shown every time one is made (invite, send a new link), also when it
+  was mailed: only its hash is kept, so this is the only time it can be seen.
 - **Second factor** (`ui/second-factors.js`): each person, what they have (authenticator app
   since, last used; number of security keys) or "At next sign-in"; **Reset** (asked twice)
   removes the app and keys, journaled. `GET /admin/second-factors`,

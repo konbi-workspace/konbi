@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- Users & groups moved from Settings to Home > Administration, first in the list; the credits sit at the foot of Defaults.
+- The invitation link is shown to the administrator every time one is made, also when it was mailed (it is shown only then: only its hash is kept).
+
 ## 0.12.1
 
 - File server: network and shared folders go by their name in Drive.

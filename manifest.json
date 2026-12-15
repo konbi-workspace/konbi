@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "author": "konbi",
   "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings; second factors and the servers' consoles in Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",
@@ -371,7 +371,9 @@
       "files.blocked.clear": "Forgive",
       "files.blocked.cleared": "Forgiven.",
       "err.file server": "The file server didn't answer. Try again.",
-      "err.not a network folder": "This folder isn't on another server."
+      "err.not a network folder": "This folder isn't on another server.",
+      "link.sentText": "The invitation was sent to {address}. {name} can also get the link from you: it works once, lasts {days} days, and is shown only now.",
+      "link.here": "The invitation link"
     },
     "fr": {
       "page.title": "Utilisateurs et groupes",
@@ -730,7 +732,9 @@
       "files.blocked.clear": "Pardonner",
       "files.blocked.cleared": "Pardonnée.",
       "err.file server": "Le serveur de fichiers n'a pas répondu. Réessayez.",
-      "err.not a network folder": "Ce dossier n'est pas sur un autre serveur."
+      "err.not a network folder": "Ce dossier n'est pas sur un autre serveur.",
+      "link.sentText": "L'invitation a été envoyée à {address}. Vous pouvez aussi donner le lien vous-même à {name} : il ne sert qu'une fois, dure {days} jours, et n'est affiché que maintenant.",
+      "link.here": "Le lien d'invitation"
     }
   },
   "credentials": {
