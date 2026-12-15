@@ -76,7 +76,8 @@ def movies(start, end, fetch=None, now=time.time):
     except Exception: raise Error("upstream", 502)       # the URL holds the key: say nothing of it
     out = [{"id": x["id"], "title": str(x.get("title") or "")[:140], "date": x.get("release_date") or "",
             "overview": str(x.get("overview") or "")[:320], "genres": [GENRES[g] for g in x.get("genre_ids") or [] if g in GENRES][:3],
-            "rating": round(x.get("vote_average") or 0, 1), "link": f"https://www.themoviedb.org/movie/{int(x['id'])}"}
+            "rating": round(x.get("vote_average") or 0, 1),
+            "poster": x["poster_path"] if re.fullmatch(r"/[A-Za-z0-9_-]{5,60}\.jpg", str(x.get("poster_path") or "")) else None, "link": f"https://www.themoviedb.org/movie/{int(x['id'])}"}
            for x in (data.get("results") or [])[:30] if x.get("title")]
     _cache[(start, end)] = (now() + 6 * 3600, out)
     return {"configured": True, "movies": out}

@@ -328,10 +328,10 @@ class ServiceKeys(unittest.TestCase):
     def test_movies(self):
         self.assertEqual(self.sv.movies("2026-12-14", "2026-12-20"), {"configured": False, "movies": []})
         self.sv.put("tmdb", "abcdef1234567890abcdef"); asked = []
-        def fetch(q): asked.append(q); return {"results": [{"id": 7, "title": "Un film", "release_date": "2026-12-16", "overview": "x" * 500, "genre_ids": [35, 18, 999], "vote_average": 7.26}]}
+        def fetch(q): asked.append(q); return {"results": [{"id": 7, "title": "Un film", "release_date": "2026-12-16", "overview": "x" * 500, "genre_ids": [35, 18, 999], "vote_average": 7.26, "poster_path": "/abc123XYZ.jpg"}, {"id": 8, "title": "Autre", "poster_path": "https://evil.test/x.jpg"}]}
         out = self.sv.movies("2026-12-14", "2026-12-20", fetch)
         self.assertEqual(out["movies"][0]["genres"], ["Comédie", "Drame"]); self.assertEqual(len(out["movies"][0]["overview"]), 320)
-        self.assertIn("region=FR", asked[0]); self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertEqual(len(asked), 1)   # cached
+        self.assertEqual([m["poster"] for m in out["movies"]], ["/abc123XYZ.jpg", None]); self.assertIn("region=FR", asked[0]); self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertEqual(len(asked), 1)   # cached
         with self.assertRaises(Error): self.sv.movies("tomorrow", "2026-12-20", fetch)
         self.sv._cache.clear()
         def down(q): raise OSError("secret url with " + q)
