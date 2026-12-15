@@ -1,13 +1,14 @@
 {
   "id": "events",
   "name": "Events",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "konbi",
-  "description": "Events: what is on near a city, from public open data. An app of the Home page.",
+  "description": "Events: what is on near a city and the week's films, inside Calendar and as a tile on Home.",
   "type": "ui-extension",
   "permissions": [
     "ui:app-page",
-    "http:fetch"
+    "http:fetch",
+    "http:proxy"
   ],
   "httpOrigins": [
     "https://public.opendatasoft.com",
@@ -44,7 +45,9 @@
       "free": "Free",
       "more": "+{count} more dates",
       "open": "More information",
-      "source": "Events from OpenAgenda's open data (public events published by organisers), served by OpenDataSoft. The city you search and your address are sent to those services. Bars and restaurants appear only when they publish an event."
+      "source": "Events from OpenAgenda's open data (public events published by organisers), served by OpenDataSoft. The city you search and your address are sent to those services. Bars and restaurants appear only when they publish an event.",
+      "films.title": "In cinemas this week",
+      "films.off": "Cinema releases appear once an administrator enters a TMDB key (Settings, Services)."
     },
     "fr": {
       "page.title": "Sorties",
@@ -74,7 +77,20 @@
       "free": "Gratuit",
       "more": "+{count} autres dates",
       "open": "Plus d'informations",
-      "source": "Événements issus des données ouvertes d'OpenAgenda (événements publics publiés par leurs organisateurs), servies par OpenDataSoft. La ville cherchée et votre adresse sont envoyées à ces services. Les bars et restaurants n'apparaissent que s'ils publient un événement."
+      "source": "Événements issus des données ouvertes d'OpenAgenda (événements publics publiés par leurs organisateurs), servies par OpenDataSoft. La ville cherchée et votre adresse sont envoyées à ces services. Les bars et restaurants n'apparaissent que s'ils publient un événement.",
+      "films.title": "Au cinéma cette semaine",
+      "films.off": "Les sorties cinéma apparaissent quand un administrateur saisit une clé TMDB (Réglages, Services)."
+    }
+  },
+  "credentials": {
+    "service": {
+      "label": "Films (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
     }
   }
 }

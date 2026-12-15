@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cinemaWeek } from '../src/lib/movies.js';
 import { categoryOf, nearby, occurrences, readEvent, windowOf } from '../src/lib/events.js';
 
 const monday = new Date(2026, 11, 14, 10);   // Monday 14 December 2026
@@ -54,5 +55,13 @@ describe('nearby', () => {
     const found = await nearby(api, { latitude: 48.85, longitude: 2.35 }, 'week', monday);
     expect(found.map((e) => e.title)).toEqual(['A', 'B']);
     expect(asked).toContain('POINT(2.35 48.85)');
+  });
+});
+
+describe('cinema week', () => {
+  it('runs Wednesday to Tuesday', () => {
+    expect(cinemaWeek(new Date(2026, 11, 15))).toEqual({ from: '2026-12-09', to: '2026-12-15' });   // Tuesday
+    expect(cinemaWeek(new Date(2026, 11, 16))).toEqual({ from: '2026-12-16', to: '2026-12-22' });   // Wednesday
+    expect(cinemaWeek(new Date(2026, 11, 20))).toEqual({ from: '2026-12-16', to: '2026-12-22' });   // Sunday
   });
 });

@@ -3,6 +3,7 @@ import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, EmptyState, Input, Loading } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { CATEGORIES, RADIUS_KM, findCity, nearby } from '../lib/events.js';
+import { weekMovies } from '../lib/movies.js';
 
 const KEY = 'city';
 const PERIODS = ['today', 'weekend', 'week', 'month'];
@@ -21,6 +22,7 @@ export function EventsPage() {
   const [typed, setTyped] = useState('');
   const [events, setEvents] = useState(null);
   const [problem, setProblem] = useState(null);
+  const [films, setFilms] = useState(null);                 // null: not known (yet, or unreachable)
 
   useEffect(() => { void Promise.resolve(api.storage.get(KEY)).then((kept) => setCity(kept || null), () => setCity(null)); }, [api]);
   useEffect(() => api.storage.onChange?.((keys) => {
@@ -33,6 +35,8 @@ export function EventsPage() {
     nearby(api, city, period).then((found) => { if (alive) setEvents(found); }, () => { if (alive) setProblem('app.unreachable'); });
     return () => { alive = false; };
   }, [api, city, period]);
+
+  useEffect(() => { void weekMovies(api).then(setFilms, () => setFilms(null)); }, [api]);
 
   const search = async (e) => {
     e.preventDefault();
@@ -58,6 +62,17 @@ export function EventsPage() {
       h('div', { style: { flex: 1 } }, h(Input, { value: typed, 'aria-label': t('search.label'), placeholder: city ? `${t('search.label')} (${city.name})` : t('search.label'), onChange: (e) => setTyped(e.target.value) })),
       h(Button, { type: 'submit', variant: 'secondary', icon: 'search', disabled: !typed.trim() }, t('search.button'))),
     problem ? h(Alert, { tone: 'warning' }, t(problem)) : null,
+    films && films.configured && films.movies.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
+      h('div', { style: { fontSize: 15, fontWeight: 600 } }, t('films.title')),
+      h('div', { style: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 } },
+        films.movies.map((f) => h('div', { key: f.id, style: { flex: '0 0 230px' } }, h(Card, null,
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+            h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, new Date(`${f.date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' })), f.rating ? h('span', null, `★ ${f.rating}`) : null),
+            h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, f.title),
+            f.genres.length ? h('div', { style: muted }, f.genres.join(' · ')) : null,
+            f.overview ? h('div', { style: { ...muted, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, f.overview) : null,
+            h('a', { href: f.link, target: '_blank', rel: 'noopener noreferrer', style: { fontSize: 13, color: 'var(--color-primary)' } }, t('open')))))))) : null,
+    films && !films.configured ? h('div', { style: muted }, t('films.off')) : null,
     !city ? h(EmptyState, { icon: 'ticket', title: t('empty.title'), description: t('empty.text') }) : null,
     city ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       h('div', { style: { fontSize: 16, fontWeight: 600 } }, city.name, h('span', { style: { ...muted, fontWeight: 400, marginLeft: 8 } }, t('around', { km: RADIUS_KM }))),
