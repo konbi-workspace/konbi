@@ -414,6 +414,57 @@ def set_rooms():
         with change() as state: state.setdefault("rooms", []).append(name)
         log(f"chat: room {name}")
 
+# ---- a closed room for an LLDAP group ----
+# CHAT_GROUP_ROOMS="group name=room name;...": the people of each group, and only they, are in that room.
+# The group's members get a role of Chatto's, and the room is closed to everyone else.
+ROOM_ONLY = ("room.join", "room.list", "message.read")                         # denied to everyone, allowed to the role
+ROOM_PLUS = ("message.post", "message.post-in-thread", "message.react", "message.attach")
+
+def group_rooms():
+    pairs = (x.split("=", 1) for x in os.environ.get("CHAT_GROUP_ROOMS", "").split(";") if "=" in x)
+    return [(g.strip(), r.strip()) for g, r in pairs if g.strip() and r.strip()]
+
+def _role_of(group): return "group-" + re.sub(r"[^a-z0-9]+", "-", group.lower()).strip("-")[:40]
+
+def _perm(role, permission, decision, room_id, token):
+    _call("admin.v1.AdminPermissionService/SetRolePermission", {"roleName": role, "permission": permission,
+          "decision": f"PERMISSION_DECISION_{decision}", "scope": {"kind": "PERMISSION_SCOPE_KIND_ROOM", "id": room_id}}, token)
+
+def set_group_room(group, name, people):
+    """One group's room: made once and closed, then its members kept in step. `people`: {uid: record}."""
+    wanted = directory.group_members(group)
+    if wanted is None: return                              # the directory can't say: change nothing
+    token = _service_token(); role = _role_of(group)
+    state = read().get("groupRooms", {}).get(name)
+    if not state:
+        groups = _call("admin.v1.AdminRoomLayoutService/ListRoomGroups", {}, token).get("groups") or []
+        if not groups: return
+        try: _call("admin.v1.AdminRoleService/CreateRole", {"name": role, "displayName": group[:60], "description": f"Members of the group {group}"}, token)
+        except Error as e:
+            if "exist" not in str(e).lower() and "already" not in str(e).lower(): raise
+        room = _call("api.v1.RoomService/CreateRoom", {"groupId": groups[0]["id"], "name": name, "description": f"Room of the group {group}", "universal": False}, token)["room"]
+        for permission in ROOM_ONLY:                      # shut first, then open to the role
+            _perm("everyone", permission, "DENY", room["id"], token)
+            _perm(role, permission, "ALLOW", room["id"], token)
+        for permission in ROOM_PLUS: _perm(role, permission, "ALLOW", room["id"], token)
+        state = {"roomId": room["id"], "role": role, "members": []}
+        with change() as s: s.setdefault("groupRooms", {})[name] = state
+        log(f"chat: closed room {name} for the group {group}")
+    members = set(state["members"])
+    for uid in sorted((wanted & set(people)) - members):
+        rec = people[uid]
+        chatto.operator("AssignRole", {"userId": rec["id"], "roleName": state["role"]})
+        _call("api.v1.RoomService/AddMember", {"roomId": state["roomId"], "userId": rec["id"]}, token)
+        members.add(uid); log(f"chat: {uid} is in {name}")
+    for uid in sorted(members - wanted):
+        rec = people.get(uid)
+        if rec:
+            _call("api.v1.RoomService/RemoveMember", {"roomId": state["roomId"], "userId": rec["id"]}, token)
+            chatto.operator("RevokeRole", {"userId": rec["id"], "roleName": state["role"]})
+        members.discard(uid); log(f"chat: {uid} left {name}")
+    if members != set(state["members"]):
+        with change() as s: s["groupRooms"][name]["members"] = sorted(members)
+
 # ---- directory sync ----
 def sync_once():
     everyone = directory.members()
@@ -435,6 +486,9 @@ def sync_once():
                 set_name(uid, rec, p.name); set_admin(uid, rec, p.admin)
                 if PROVIDER: link(uid, rec, known.get(uid))
         except Exception as e: log(f"chat account {uid}: {e}")                      # the others still are
+    for group, name in group_rooms():
+        try: set_group_room(group, name, {u: r for u, r in read()["people"].items() if u in everyone})
+        except Exception as e: log(f"chat group room {name}: {e}")
     for uid in [u for u in read()["people"] if u != SERVICE and u not in everyone]:
         try:
             with locked(uid):

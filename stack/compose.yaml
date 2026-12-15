@@ -745,13 +745,14 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
-    image: konbi-chat-service:0.8.1
+    image: konbi-chat-service:0.8.2
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}
       LDAP_BIND_DN: uid=konbi-chat,ou=people,${LDAP_BASE_DN}   # read-only
       LDAP_BIND_PASSWORD: ${LLDAP_CHAT_BIND_PASSWORD}
       CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
+      CHAT_GROUP_ROOMS: "groupe de beta testeur=retours"       # a closed room for an LLDAP group: its members only (accounts.py)
       PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
       CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
       CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}             # new messages on closed devices (signals.py)

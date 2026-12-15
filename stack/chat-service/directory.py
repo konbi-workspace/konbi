@@ -86,3 +86,14 @@ def uids_of_mail(mail):
 def members():
     """{uid: Person} for everyone with Chat."""
     return {p.uid: p for p in _search("(objectClass=person)") if p.member and USERNAME_RE.match(p.uid)}
+
+
+def group_members(name):
+    """The usernames in the LLDAP group of this name (any case), or None when it can't be read or isn't there:
+    the caller then changes nothing."""
+    try:
+        with Connection(Server(LDAP_URL, connect_timeout=10), BIND_DN, BIND_PW, auto_bind=True, receive_timeout=20) as c:
+            c.search(f"ou=groups,{BASE_DN}", f"(cn={escape_filter_chars(name)})", SUBTREE, attributes=["cn", "uniqueMember"])
+            if not c.entries: return None
+            return {str(dn).split(",", 1)[0].split("=", 1)[-1].lower() for dn in c.entries[0]["uniqueMember"].values}
+    except Exception: return None
