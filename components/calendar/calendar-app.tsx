@@ -2716,7 +2716,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
         displayMonth={miniMonth}
         onSelectDate={handleMiniCalendarSelect}
         onChangeMonth={handleMiniMonthChange}
-        events={events}
+        // konbi: dots for the calendars shown only, as in the views (hidden ones put dots on empty days)
+        events={visibleEvents}
         firstDayOfWeek={firstDayOfWeek}
         showWeekNumbers={showWeekNumbers}
       />
