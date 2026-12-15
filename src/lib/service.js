@@ -40,6 +40,21 @@ export async function adminService(api) {
     journal: () => call('GET', '/admin/journal'),
     secondFactors: () => call('GET', '/admin/second-factors'),
     resetSecondFactor: (uid) => call('POST', one(uid, '/second-factor/reset'), { confirm: uid }),
+    // Home > Administration > Mail server (admin_mail.py)
+    mail: () => call('GET', '/admin/mail'),
+    mailQueue: () => call('GET', '/admin/mail/queue'),
+    retryMail: (id) => call('POST', `/admin/mail/queue/${encodeURIComponent(id)}/retry`),
+    cancelMail: (id) => call('DELETE', `/admin/mail/queue/${encodeURIComponent(id)}`),
+    spam: () => call('GET', '/admin/mail/spam'),
+    setSpam: (patch) => call('PUT', '/admin/mail/spam', patch),
+    updateRules: () => call('POST', '/admin/mail/spam/update-rules'),
+    security: () => call('GET', '/admin/mail/security'),
+    setSecurity: (patch) => call('PUT', '/admin/mail/security', patch),
+    block: (address, days) => call('POST', '/admin/mail/blocked', { address, ...(days ? { days } : {}) }),
+    unblock: (id) => call('DELETE', `/admin/mail/blocked/${encodeURIComponent(id)}`),
+    allow: (address) => call('POST', '/admin/mail/allowed', { address }),
+    unallow: (id) => call('DELETE', `/admin/mail/allowed/${encodeURIComponent(id)}`),
+    mailReports: () => call('GET', '/admin/mail/reports'),
   };
 }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0
+
+- Home > Administration > Mail server: a page of its own in the webmail's look, in place of the link to Stalwart's console. Overview (domain, what the server manages itself, certificates, counts), outgoing queue (try now, give up), anti-spam (strictness, refusing the most suspicious, delaying unknown senders, trust, learning, updating the rules), security (automatic bans, blocked and never-banned addresses), reports received (DMARC, TLS). Nothing of Stalwart's Enterprise edition. The console stays one link away, at the foot of the overview.
+
 ## 0.10.0 (2026-12-14)
 
 - Home > Administration (webmail konbi106), administrators only: Second factor (who has an authenticator app or security keys, reset for a lost phone), then the mail and file servers' consoles in a new tab.
