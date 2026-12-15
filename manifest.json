@@ -1,12 +1,13 @@
 {
   "id": "wordsearch",
   "name": "Word search",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "konbi",
   "description": "A new word search every day, inside Calendar.",
   "type": "ui-extension",
   "permissions": [
-    "ui:app-page"
+    "ui:app-page",
+    "http:proxy"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -21,7 +22,9 @@
       "game.grid": "Letter grid",
       "app.loading": "Loading…",
       "times.title": "My times",
-      "times.best": "Best: {time}"
+      "times.best": "Best: {time}",
+      "ranking.title": "Today's ranking",
+      "ranking.empty": "Nobody has finished today's grid yet."
     },
     "fr": {
       "page.title": "Mots mêlés",
@@ -33,7 +36,9 @@
       "game.grid": "Grille de lettres",
       "app.loading": "Chargement…",
       "times.title": "Mes temps",
-      "times.best": "Meilleur : {time}"
+      "times.best": "Meilleur : {time}",
+      "ranking.title": "Classement du jour",
+      "ranking.empty": "Personne n'a encore terminé la grille du jour."
     },
     "de": {
       "page.title": "Wortsuche",
@@ -45,7 +50,20 @@
       "game.grid": "Buchstabengitter",
       "app.loading": "Laden…",
       "times.title": "Meine Zeiten",
-      "times.best": "Bestzeit: {time}"
+      "times.best": "Bestzeit: {time}",
+      "ranking.title": "Rangliste von heute",
+      "ranking.empty": "Noch niemand hat das heutige Gitter gelöst."
+    }
+  },
+  "credentials": {
+    "service": {
+      "label": "Ranking (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
     }
   }
 }

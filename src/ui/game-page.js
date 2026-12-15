@@ -7,6 +7,7 @@ import { Button, Loading } from '@plugin-host/ui';
 import { clock, dayKey, line, puzzle, SIZE, wordAt } from '../lib/game.js';
 import { getApi } from '../lib/host.js';
 import { record, summary, TIMES } from '../lib/times.js';
+import { ranking as readRanking, submit } from '../lib/ranking.js';
 
 const KEY = 'today';                                    // {day, language, found: [[word, from, to]], seconds}
 
@@ -42,6 +43,7 @@ export function GamePage() {
     return api.storage.onChange?.((keys) => { if (keys.includes(TIMES)) read(); });
   }, [api]);
 
+  const [board, setBoard] = useState(null);           // the day's ranking; null: none yet or unreachable
   const won = !!state && state.found.length === game.words.length;
   useEffect(() => {
     if (!won) return;
@@ -52,6 +54,13 @@ export function GamePage() {
       void Promise.resolve(api.storage.set(TIMES, next, { sync: true })).catch(() => {});
     });
   }, [won, day]);
+  // The day's ranking: read with the page, and refreshed with one's own time once the grid is done.
+  useEffect(() => {
+    let live = true;
+    const give = won && state ? submit(api, day, state.seconds) : readRanking(api, day);
+    void Promise.resolve(give).then((rows) => { if (live && rows) setBoard(rows); }, () => {});
+    return () => { live = false; };
+  }, [day, won]);
   // The clock runs while the page is on screen; a new day brings a new grid.
   const latest = useRef(); latest.current = { state, won };
   useEffect(() => {
@@ -109,7 +118,22 @@ export function GamePage() {
       h('ul', { 'data-testid': 'words', style: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '4px 10px' } },
         game.words.map((w) => h('li', { key: w, 'data-found': found.has(w) || undefined, style: { fontSize: 13.5, textDecoration: found.has(w) ? 'line-through' : 'none', opacity: found.has(w) ? 0.45 : 1 } }, w))),
       state.found.length ? h('div', null, h(Button, { variant: 'ghost', size: 'sm', onClick: () => keep({ found: [], seconds: 0 }) }, t('game.restart'))) : null,
+      h(Board, { rows: board, t }),
       h(Times, { times, today: day, language, t })));
+}
+
+function Board({ rows, t }) {
+  if (!rows) return null;
+  const medal = ['🥇', '🥈', '🥉'];
+  return h('section', { 'data-testid': 'ranking', 'aria-label': t('ranking.title'), style: { display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid var(--color-border)' } },
+    h('strong', { style: { fontSize: 13.5 } }, t('ranking.title')),
+    rows.length === 0 ? h('div', { style: { fontSize: 13, color: 'var(--color-muted-foreground)' } }, t('ranking.empty'))
+      : h('ol', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 } },
+        rows.map((r, i) => h('li', { key: `${r.name}-${i}`, 'data-you': r.you || undefined, style: { display: 'flex', gap: 8, fontSize: 13.5, padding: '4px 8px', borderRadius: 8, fontWeight: r.you ? 600 : 400,
+          background: r.you ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent' } },
+        h('span', { style: { width: 24, textAlign: 'center' } }, medal[i] || String(i + 1)),
+        h('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r.name),
+        h('span', { style: { fontVariantNumeric: 'tabular-nums' } }, clock(r.seconds))))));
 }
 
 function Times({ times, today, language, t }) {
