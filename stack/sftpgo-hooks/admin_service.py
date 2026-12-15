@@ -21,13 +21,15 @@ administrator's password.
   PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
   POST /admin/mail/queue/<id>/retry, DELETE /admin/mail/queue/<id>
   POST /admin/mail/blocked | /admin/mail/allowed {address, days?}; DELETE /admin/mail/blocked/<id> | allowed/<id>
+  GET  /admin/files/connections|space|folders|blocked   the file server (admin_files.py)
+  DELETE /admin/files/connections/<id> | /admin/files/blocked/<id>; POST /admin/files/folders/<name>/test
 """
 import base64, html, json, os, re, secrets, threading, time
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_groups, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_files, admin_groups, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -510,6 +512,11 @@ class Handler(BaseHTTPRequestHandler):
         if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         try:
             if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid, "consoles": [c for c in CONSOLES if c["url"].startswith("https://")]})
+            if p[:1] == ["files"]:
+                try: answer = admin_files.route(m, p[1:], self.body)
+                except admin_files.Error as e: return self.send(e.status, {"error": e.code})
+                if m == "DELETE": store.journal_add(uid, "files", "/".join(p[1:2]), f"file server: {m} {'/'.join(p[1:])}")
+                return self.send(200, answer)
             if p[:1] == ["mail"]:
                 try: answer = admin_mail.route(m, p[1:], self.body)
                 except admin_mail.Error as e: return self.send(e.status, {"error": e.code})
