@@ -12,7 +12,7 @@ TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "$HOME/forgejo/forge-credentials" 2
 NEWS=${1:-}
 version=$(sed -n 's/.*image: .*konbi-bulwark:\([^}]*\)}.*/\1/p' compose.yaml | head -1)
 [ -n "$version" ] || { echo "no webmail version in compose.yaml" >&2; exit 1; }
-tag="v$version"
+tag=${RELEASE_TAG:-v$version}   # RELEASE_TAG=v1.0.0-rc1 names a release candidate by its own number
 FORGE=$FORGE TAG=$tag VERSION=$version NEWS=$NEWS TOKEN=$TOKEN python3 -I - <<'PY'
 import json, os, urllib.request, urllib.error
 f, tag, ver, news, tok = (os.environ[k] for k in ("FORGE", "TAG", "VERSION", "NEWS", "TOKEN"))
@@ -21,7 +21,7 @@ for l in open("release.lock"):
     p = l.split()
     if len(p) >= 3 and p[0] == "plugin": plugins.append((p[1], p[2]))
     if len(p) >= 3 and p[0] == "image": images.append(p[1])
-body = f"""## konbi {ver}
+body = f"""## konbi {tag.lstrip("v") if "rc" in tag else ver}
 
 {news or "See the commits of the repository for the details."}
 
@@ -43,7 +43,7 @@ Plugins: {", ".join(f"{n} {v}" for n, v in plugins)}.
 
 The exact checksums are in [`release.lock`](https://{f}/konbi/infra/src/branch/main/stack/release.lock). The images and zips are in the [packages](https://{f}/konbi/-/packages), not attached here.
 """
-data = json.dumps({"tag_name": tag, "target_commitish": "main", "name": f"konbi {ver}", "body": body}).encode()
+data = json.dumps({"tag_name": tag, "target_commitish": "main", "name": f"konbi {tag.lstrip('v')}" if "rc" in tag else f"konbi {ver}", "prerelease": "rc" in tag or "beta" in tag, "body": body}).encode()
 r = urllib.request.Request(f"https://{f}/api/v1/repos/konbi/konbi/releases", data, {"Authorization": "token " + tok, "Content-Type": "application/json"})
 try:
     d = json.load(urllib.request.urlopen(r)); print("release:", d["html_url"])
