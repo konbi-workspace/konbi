@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0
+
+- Settings: a second tab, **Services**, where administrators enter the keys of outside services (the film database for Events). Keys stay on the server and are never shown again (`admin_services.py`).
+
 ## 0.13.2
 
 - Home > Administration switched off for now (HOME_ADMINISTRATION in src/index.js): no page is registered there. Users & groups stays in Settings.
