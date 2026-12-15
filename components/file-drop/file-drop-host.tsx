@@ -32,6 +32,7 @@ import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import { isOfflineNow, useOfflineStore } from "@/lib/offline/state";
 import { isPopoutPath } from "@/lib/popout/window-role";
+import { pageTakesFiles } from "@/lib/plugin-sandbox/pages";
 import { formatFileSize } from "@/lib/utils";
 import { useAccountStore } from "@/stores/account-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -68,6 +69,8 @@ function importFolder(pathname: string, translate: (key: string) => string): { i
 /** Whatever would stop a drop now. A dialog of its own (an import, a picker) keeps its own drop zone. */
 function overlayBlocked(): boolean {
   if (isAppLocked() || !useAuthStore.getState().isAuthenticated) return true;
+  // konbi: a plugin's page that takes files itself (Drive) has them: the overlay would cover it.
+  if (pageTakesFiles(window.location.pathname)) return true;
   const modal = document.querySelector('[aria-modal="true"]');
   return !!modal && !modal.querySelector('[data-testid="email-composer"]');
 }

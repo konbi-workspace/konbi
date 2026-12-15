@@ -21,6 +21,11 @@ export interface PluginPage {
    * while out of sight, when it should mark nothing as read and may not move the tab.
    */
   keepAlive?: boolean;
+  /**
+   * konbi: the page takes files dragged in from the computer itself (Drive uploads them into the
+   * folder in view). While it is on screen the file-drop overlay does not come up over it.
+   */
+  takesFiles?: boolean;
   /** konbi: the rail's side the page is on; CORE when absent (lib/workspaces.ts). */
   workspace?: Exclude<Workspace, 'core'>;
   /**
@@ -79,6 +84,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.keepAlive !== undefined) {
       if (typeof p.keepAlive !== 'boolean') throw new Error(`pages[${i}].keepAlive must be true or false`);
       if (p.keepAlive) out.keepAlive = true;
+    }
+    if (p.takesFiles !== undefined) {
+      if (typeof p.takesFiles !== 'boolean') throw new Error(`pages[${i}].takesFiles must be true or false`);
+      if (p.takesFiles) out.takesFiles = true;
     }
     if (p.workspace !== undefined) {
       if (!isSide(p.workspace)) throw new Error(`pages[${i}].workspace must be core, secu or news`);
@@ -215,4 +224,13 @@ export function pagePath(pluginId: string, pageId: string, path: string[] = []):
 export function resetPages(): void {
   byPlugin.clear();
   changed();
+}
+
+/** konbi: does the page at this address (the app's path, or the browser's) take dropped files itself? */
+export function pageTakesFiles(pathname: string): boolean {
+  const parts = pathname.split('/').filter(Boolean);
+  const at = parts.indexOf('apps');
+  if (at < 0 || at === parts.length - 1) return false;
+  const { pluginId, pageId } = resolvePage(parts.slice(at + 1));
+  return findPage(pluginId, pageId)?.takesFiles === true;
 }
