@@ -9,7 +9,7 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 
 | Software | Version | Licence | Source | Changed by konbi |
 |---|---|---|---|---|
-| Bulwark Webmail | 1.22.1 + konbi patches | AGPL-3.0-only | https://git.dev.konbi.cc/konbi/konbi-bulwark (upstream: https://github.com/bulwarkmail/webmail) | yes: see its `NOTICE` |
+| Bulwark Webmail | 1.22.1 + konbi patches | AGPL-3.0-only | https://forge.konbi.cc/konbi/konbi-bulwark (upstream: https://github.com/bulwarkmail/webmail) | yes: see its `NOTICE` |
 | Stalwart | 1.1.0, official image | AGPL-3.0 or Stalwart Enterprise License; used here under the AGPL, with no enterprise key | https://github.com/stalwartlabs/stalwart | no |
 | SFTPGo, by Nicola Murino and contributors | 2.7.6, official image | AGPL-3.0-only, with additional terms (attribution, link to the source) | https://github.com/drakkan/sftpgo/tree/v2.7.6 | no |
 | Syncthing, by the Syncthing Foundation and contributors | 2.1.7, official image | MPL-2.0 | https://github.com/syncthing/syncthing/tree/v2.1.7 | no |
