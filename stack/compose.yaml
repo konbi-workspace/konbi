@@ -294,6 +294,7 @@ services:
       MAILER_PASSWORD: ${MAILER_PASSWORD}
       ADMIN_KEYS: /keys/admin-keys.json
       DIRECTORY_SYNC_PASSWORD: ${DIRECTORY_SYNC_PASSWORD}     # directory.py: the address books
+      MAIL_ADMIN_PASSWORD: ${MAIL_ADMIN_PASSWORD}             # admin_mail.py: the mail server's settings
       DIRECTORY: ${DIRECTORY:-open}                           # open or private (README, "Directory")
       ADMIN_STATE_DIR: /admin-state
     volumes:

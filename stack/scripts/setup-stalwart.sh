@@ -90,5 +90,13 @@ ensure backup-reader "$BACKUP_MAIL_PASSWORD" impersonate
 # Appointments (booking-service): each person's busy times, and their appointments in their calendar.
 ensure booking "$BOOKING_MAIL_PASSWORD" impersonate
 
+# Home > Administration > Mail server (admin-service, admin_mail.py): only the settings it shows.
+# Nothing of the Enterprise edition (tenants, AI, alerts, metrics, archiving) is granted.
+ensure mail-admin "$MAIL_ADMIN_PASSWORD" sysSystemSettingsGet sysDomainGet sysDomainQuery sysCertificateGet sysCertificateQuery \
+  sysQueuedMessageGet sysQueuedMessageQuery sysQueuedMessageUpdate sysQueuedMessageDestroy \
+  sysSpamSettingsGet sysSpamSettingsUpdate sysSpamClassifierGet sysSpamClassifierUpdate sysTaskCreate sysTaskGet sysTaskQuery \
+  sysSecurityGet sysSecurityUpdate sysBlockedIpGet sysBlockedIpQuery sysBlockedIpCreate sysBlockedIpDestroy \
+  sysAllowedIpGet sysAllowedIpQuery sysAllowedIpCreate sysAllowedIpDestroy sysActionCreate actionReloadBlockedIps \
+  sysDmarcExternalReportGet sysDmarcExternalReportQuery sysTlsExternalReportGet sysTlsExternalReportQuery
 normal
 echo "stalwart: config applied and restarted"

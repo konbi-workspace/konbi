@@ -15,7 +15,7 @@ def team_name(env):
     """TEAM_NAME: everyone's group and shared address. An .env without it is a konbi install."""
     team = env.get("TEAM_NAME") or "konbi"
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,31}", team) or team in {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo",
-                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", *TEAM_ALIASES}:
+                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", *TEAM_ALIASES}:
         sys.exit(f"TEAM_NAME in .env: a name of your own, lower-case letters, digits and - (not {team})")
     return team
 
@@ -58,6 +58,9 @@ def accounts(env):
         ("webmail-signin", f"webmail@{mail}", f"{brand} webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),
         # Writes the team address book (scripts/sync-directory.py), which takes a member of the team.
         ("directory-sync", f"directory-sync@{mail}", f"{brand} directory sync", [], ["mail", team], "DIRECTORY_SYNC_PASSWORD", False),
+        # Home > Administration > Mail server (admin-service, admin_mail.py): the mail server's settings,
+        # with the sys* permissions scripts/setup-stalwart.sh grants. Its mailbox stays empty.
+        ("mail-admin", f"mail-admin@{mail}", f"{brand} mail server settings", [], ["mail"], "MAIL_ADMIN_PASSWORD", False),
         # Sends the password-reset mail (admin-service) as no-reply@; reads and writes no mailbox.
         ("mailer", f"no-reply@{mail}", f"{brand} (no reply)", [], ["mail"], "MAILER_PASSWORD", False),
     ]

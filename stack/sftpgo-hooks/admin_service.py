@@ -17,13 +17,17 @@ administrator's password.
   GET|PUT /admin/defaults, GET /admin/journal
   GET  /admin/second-factors            each person's authenticator app and security keys (admin_mfa.py)
   POST /admin/people/<uid>/second-factor/reset   {confirm: <uid>}: they set one up again at next sign-in
+  GET  /admin/mail[/queue|/spam|/security|/reports]   the mail server (admin_mail.py)
+  PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
+  POST /admin/mail/queue/<id>/retry, DELETE /admin/mail/queue/<id>
+  POST /admin/mail/blocked | /admin/mail/allowed {address, days?}; DELETE /admin/mail/blocked/<id> | allowed/<id>
 """
 import base64, html, json, os, re, secrets, threading, time
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_groups, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_groups, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -36,8 +40,8 @@ UID_RE = re.compile(r"^[a-z][a-z0-9._-]{1,31}$")
 OUTSIDE_RE = re.compile(r"^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$")
 # Not for a person: addresses with a meaning, and the service accounts.
 RESERVED = {"admin", "root", "postmaster", "webmaster", "info", "abuse", "noreply", "no-reply", brand.TEAM, "changeme",
-            "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer", "konbi-backups", "backup-reader"}
-SERVICE_ACCOUNTS = {"admin", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer", "konbi-backups", "backup-reader"}
+            "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", "konbi-backups", "backup-reader"}
+SERVICE_ACCOUNTS = {"admin", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", "konbi-backups", "backup-reader"}
 SYSTEM_GROUPS = {"lldap_admin", "lldap_password_manager", "lldap_strict_readonly"}
 GROUP_RE = re.compile(r"^[^\W_][\w .'&()-]{0,63}$")
 MIN_PASSWORD = 10
@@ -506,6 +510,11 @@ class Handler(BaseHTTPRequestHandler):
         if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         try:
             if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid, "consoles": [c for c in CONSOLES if c["url"].startswith("https://")]})
+            if p[:1] == ["mail"]:
+                try: answer = admin_mail.route(m, p[1:], self.body)
+                except admin_mail.Error as e: return self.send(e.status, {"error": e.code})
+                if m != "GET": store.journal_add(uid, "mail", "/".join(p[1:2]), f"mail server: {m} {'/'.join(p[1:])}")
+                return self.send(200, answer)
             if m == "GET" and p == ["people"]: return self.send(200, a.people())
             if m == "GET" and p == ["second-factors"]: return self.send(200, a.second_factors())
             if m == "POST" and p == ["people"]:
