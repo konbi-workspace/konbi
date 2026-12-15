@@ -36,10 +36,6 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 
 | Software | Version | Licence | Source | Changed by konbi |
 |---|---|---|---|---|
-| Penpot (frontend, backend, exporter, MCP) | 2.20.0, official images | MPL-2.0 | https://github.com/penpot/penpot | no |
-| PostgreSQL and Valkey (Penpot's) | 15.15-alpine, 8.1.13-alpine | PostgreSQL License, BSD-3-Clause | https://www.postgresql.org, https://github.com/valkey-io/valkey | no |
-| SilverBullet (Bullets) | 3.0.1, official image | MIT | https://github.com/silverbulletmd/silverbullet | no |
-| PocketBase (in `konbi-lists-service`, Lists) | release binary | MIT | https://github.com/pocketbase/pocketbase | no (konbi's hooks beside it) |
 
 The images also hold their own system packages, each under its own licence.
 
