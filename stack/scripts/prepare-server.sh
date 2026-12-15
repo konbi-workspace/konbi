@@ -10,7 +10,8 @@ set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get -q update
 apt-get -q -y -o DPkg::Lock::Timeout=600 --no-install-recommends install \
-  docker.io docker-cli docker-compose apparmor nftables fail2ban unbound dns-root-data </dev/null
+  docker.io docker-cli docker-compose apparmor nftables fail2ban unbound dns-root-data \
+  curl ca-certificates </dev/null
 
 systemctl enable -q docker
 systemctl start docker

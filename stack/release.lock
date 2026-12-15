@@ -1,0 +1,28 @@
+# What scripts/fetch.sh takes from forge.konbi.cc. Written by scripts/publish.sh: do not edit.
+# plugin <name> <version> <sha256 of the zip>
+# image <name:tag> <digest on forge.konbi.cc/konbi>
+plugin bulwark-sftpgo 0.87.2 56605533490225543918f3969a235db8965873597eecc444746e9112147271e3
+plugin bulwark-immich 1.21.0 1a75a7b8cf39be28301044585277883912fa5dd06f5fea02d658cab9e842fc57
+plugin bulwark-admin 0.10.0 51a4b0251f201a458216a156b61bf5bf8534c4f3024c7e448ac881ab42ed2f7b
+plugin bulwark-account 0.3.0 060594f976961c93edb8ad66662564f9b8720b68b17a4c75cc4fece292d6afce
+plugin bulwark-vault 1.4.2 93ff0693de59dd27882a55a9fb268781fadc1ffebc5d6a404d0afd8604d10d7d
+plugin bulwark-vpn 1.3.0 4e20a6b747fa55d7990586a88133562940c9742abb6e1c7dbb5c282e8f6482e2
+plugin bulwark-backup 2.4.1 98a48c6a8bfb609237ae465b936d458cccb04e2a3cef9777617857181bd22e0d
+plugin bulwark-news 2.17.0 0213b5650580b763863ecb8597196f72060a1b07aa7de6b659e229cfe9e918a4
+plugin bulwark-chatto 0.24.4 5b8140423e74cc00c79b3d303454316d7b2b8255d8849cfa2b86e0192ab79923
+plugin bulwark-weather 1.8.1 e5ad137bca93d33c39e771b5d197fca9e0a3b4998cd6038dc0f5163996695b73
+plugin bulwark-booking 1.1.0 66ec94b7c2f9495f8f2860156cbd4ca936600bc9d57a292b0bf3f57337424440
+plugin bulwark-tags 0.7.1 d8e18e1f5eaf2403a73358337d80f282f4d380f6c3130c41865f5350b6187058
+plugin bulwark-pomodoro 0.1.1 4da554cf5a75e1358cd919a8342772186dc11b3ab35a437d06ced12c1bceeac8
+plugin bulwark-motsmeles 0.2.0 d5dd3d85aaefb17fff64d7fc2ac35ea5950a7063997eba60ff0ee3ae7cbf8d69
+image konbi-backup-service:1.4.0 sha256:523301b5a825a05253ce421bd7e6e32d8188f3cfd717c35c98f7a26915abb7f1
+image konbi-booking-service:1.0.0 sha256:1b29cc980869944ed16f1918f38612e6eb20772e6bbdc3f141c0848aa25c0a4b
+image konbi-bulwark:1.22.2-konbi107 sha256:b64e810eae6b32ae47bcc8d67784605ab47dd5c936b059cfa363adbdd3f920ea
+image konbi-chat-relay:0.1.0 sha256:06331c230e346df9020b170e95a8ff428d8f53d4036a9c9714ee51f04df6289a
+image konbi-chat-service:0.8.1 sha256:fb22e7cc79b25546fea246340d0c61d2e318c177ebeaafae8192a3b51dd78720
+image konbi-draw:0.7.0 sha256:93d1fe69107a77dab19d0bbc2b226ae4e442a2347c3a5d0d46ba74c9d6b88965
+image konbi-lists-service:1.2.0 sha256:a847f7e3642cf84f790fbe78d87e7aa8529dde93a6f783c66e874ccbbb17c4c0
+image konbi-news-service:1.4.8 sha256:cdfb1b6358eda8d809ee719a9ff38c244b1d257e0809bdb4e535927953b82161
+image konbi-sftpgo-hooks:latest sha256:6fa02b107b6399b21dda17766c142404c330f0bc177591c97a330eb5b174105e
+image konbi-vault-service:1.1.0 sha256:47621bd6a37840729bf1a0ca7a5cba615897253e0e0fc36014b32b63bfaaa1ed
+image konbi-vpn-service:1.1.0 sha256:888f58d2388594a71f1fa4b427f83088652b9067b9b502a569b99f531433c85d
