@@ -26,9 +26,12 @@ export function pictureUrl(url) {
   return made.get(url);
 }
 
-export function Picture({ url, height = 130 }) {
+export function Picture({ url, height = 130, colour, icon }) {
   const [src, setSrc] = useState(null);
   useEffect(() => { let live = true; void pictureUrl(url).then((s) => { if (live) setSrc(s); }); return () => { live = false; }; }, [url]);
-  if (!src) return null;
+  if (!src) {
+    // No picture (or not loaded): a banner in the kind's colour, when the card asks for one.
+    return icon ? h('div', { 'aria-hidden': true, style: { height, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, background: `linear-gradient(135deg, color-mix(in srgb, ${colour} 35%, transparent), color-mix(in srgb, ${colour} 10%, transparent))` } }, icon) : null;
+  }
   return h('img', { src, alt: '', loading: 'lazy', style: { width: '100%', height, objectFit: 'cover', borderRadius: 8, display: 'block' } });
 }

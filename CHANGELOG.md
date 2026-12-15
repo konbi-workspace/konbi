@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Removed the cinemas around and the "shown near you" mark on films (no source for screenings).
+- Every outing has a picture: its own when the organiser gave one, else a banner in its kind's colour.
+
 ## 0.3.1
 
 - The page scrolls.

@@ -4,7 +4,6 @@ import { Alert, Button, Card, EmptyState, Input, Loading } from '@plugin-host/ui
 import { getApi } from '../lib/host.js';
 import { CATEGORIES, RADIUS_KM, asCalendarEvent, findCity, nearby } from '../lib/events.js';
 import { weekMovies } from '../lib/movies.js';
-import { cinemasNear, shownNear } from '../lib/cinemas.js';
 import { Picture } from './picture.js';
 
 const KEY = 'city';
@@ -14,6 +13,7 @@ const muted = { fontSize: 12, color: 'var(--color-muted-foreground)' };
 
 // One colour for each kind of outing, bright enough on a light and on a dark theme.
 export const COLOURS = { concert: '#a78bfa', show: '#f472b6', expo: '#60a5fa', food: '#fb923c', market: '#4ade80', family: '#facc15', other: '#94a3b8', film: '#f87171' };
+const ICONS = { concert: '🎵', show: '🎭', expo: '🖼️', food: '🍷', market: '🧺', family: '🧸', other: '✨' };
 const tint = (colour, percent = 16) => `color-mix(in srgb, ${colour} ${percent}%, transparent)`;
 const dot = (colour) => h('span', { 'aria-hidden': true, style: { display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: colour, marginInlineEnd: 6 } });
 const pill = (colour, text) => h('span', { style: { padding: '1px 8px', borderRadius: 999, background: tint(colour, 22), color: 'var(--color-foreground)', fontSize: 12, whiteSpace: 'nowrap' } }, dot(colour), text);
@@ -32,8 +32,6 @@ export function EventsPage() {
   const [events, setEvents] = useState(null);
   const [problem, setProblem] = useState(null);
   const [added, setAdded] = useState({});                // uid of what is in the calendar now
-  const [cinemas, setCinemas] = useState([]);
-  const [nearFilms, setNearFilms] = useState(new Set());           // films a nearby event names
   const [films, setFilms] = useState(null);                 // null: not known (yet, or unreachable)
 
   useEffect(() => { void Promise.resolve(api.storage.get(KEY)).then((kept) => setCity(kept || null), () => setCity(null)); }, [api]);
@@ -49,14 +47,6 @@ export function EventsPage() {
   }, [api, city, period]);
 
   useEffect(() => { void weekMovies(api).then(setFilms, () => setFilms(null)); }, [api]);
-
-  useEffect(() => {
-    if (!city) return undefined;
-    let alive = true;
-    void cinemasNear(api, city).then((list) => { if (alive) setCinemas(list); }, () => { if (alive) setCinemas([]); });
-    if (films?.movies?.length) void nearby(api, city, 'week').then((found) => { if (alive) setNearFilms(shownNear(films.movies, found)); }, () => {});
-    return () => { alive = false; };
-  }, [api, city, films]);
 
   const open = (url) => Promise.resolve(api.ui.openExternalUrl(url)).catch(() => api.toast.error(t('open.failed')));
   const addToCalendar = async (x) => {
@@ -95,18 +85,14 @@ export function EventsPage() {
     films && films.configured && films.movies.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
       h('div', { style: { fontSize: 15, fontWeight: 600 } }, dot(COLOURS.film), t('films.title')),
       h('div', { style: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 } },
-        [...films.movies].sort((a, b) => Number(nearFilms.has(b.id)) - Number(nearFilms.has(a.id))).map((f) => h('div', { key: f.id, style: { flex: '0 0 230px', ...accent(COLOURS.film) } }, h(Card, null,
+        films.movies.map((f) => h('div', { key: f.id, style: { flex: '0 0 230px', ...accent(COLOURS.film) } }, h(Card, null,
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
             f.poster ? h(Picture, { url: `https://image.tmdb.org/t/p/w342${f.poster}`, height: 200 }) : null,
             h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, new Date(`${f.date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' })), f.rating ? h('span', null, `★ ${f.rating}`) : null),
             h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, f.title),
-            nearFilms.has(f.id) ? pill(COLOURS.market, t('films.near')) : null,
             f.genres.length ? h('div', { style: muted }, f.genres.join(' · ')) : null,
             f.overview ? h('div', { style: { ...muted, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, f.overview) : null,
             h(Button, { variant: 'ghost', size: 'sm', icon: 'external-link', onClick: () => open(f.link) }, t('open')))))))) : null,
-    films && films.configured && films.movies.length ? h('div', { style: muted }, t('films.unknown'),
-      cinemas.length ? h('span', null, ' ', t('films.cinemas'), ' ', cinemas.map((c, i) => h('span', { key: c.name }, i ? ', ' : '', c.website
-        ? h('a', { href: c.website, onClick: (e) => { e.preventDefault(); open(c.website); }, style: { color: 'var(--color-primary)', cursor: 'pointer' } }, c.name) : c.name, ` (${c.km < 10 ? c.km.toFixed(1) : Math.round(c.km)} km)`))) : null) : null,
     films && !films.configured ? h('div', { style: muted }, t('films.off')) : null,
     !city ? h(EmptyState, { icon: 'ticket', title: t('empty.title'), description: t('empty.text') }) : null,
     city ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -120,7 +106,7 @@ export function EventsPage() {
     shown.length ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 } },
       shown.map((x) => h('div', { key: x.id + x.next.getTime(), style: accent(COLOURS[x.category]) }, h(Card, null,
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
-          x.image ? h(Picture, { url: x.image }) : null,
+          h(Picture, { url: x.image, colour: COLOURS[x.category], icon: ICONS[x.category] }),
           h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, when(x)), pill(COLOURS[x.category], t(`kind.${x.category}`))),
           h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, x.title),
           x.place ? h('div', { style: muted }, x.place) : null,

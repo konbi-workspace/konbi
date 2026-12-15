@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { cinemaWeek } from '../src/lib/movies.js';
-import { readCinemas, shownNear } from '../src/lib/cinemas.js';
 import { asCalendarEvent, categoryOf, nearby, occurrences, readEvent, windowOf } from '../src/lib/events.js';
 
 const monday = new Date(2026, 11, 14, 10);   // Monday 14 December 2026
@@ -76,21 +75,5 @@ describe('calendar event', () => {
     expect(asCalendarEvent(x)).toEqual({ uid: '123-1797620400000', title: 'Concert', start: '2026-12-18T19:00:00Z', end: '2026-12-18T21:00:00Z', location: 'Le Bar', description: 'https://openagenda.com/x' });
     expect(asCalendarEvent(x).uid).toBe(asCalendarEvent({ ...x }).uid);
     expect(asCalendarEvent({ ...x, nextEnd: x.next }).end).toBe('2026-12-18T20:00:00Z');   // no end: an hour
-  });
-});
-
-describe('cinemas', () => {
-  it('lists the nearest, once each, with https sites only', () => {
-    const city = { latitude: 45.76, longitude: 4.83 };
-    const list = readCinemas({ elements: [
-      { lat: 45.80, lon: 4.83, tags: { name: 'Far', website: 'http://far.test' } },
-      { center: { lat: 45.761, lon: 4.83 }, tags: { name: 'Near', website: 'https://near.test' } },
-      { lat: 45.761, lon: 4.83, tags: { name: 'near' } }, { lat: 45.9, lon: 4.8, tags: {} }] }, city);
-    expect(list.map((c) => c.name)).toEqual(['Near', 'Far']);
-    expect(list[0].website).toBe('https://near.test'); expect(list[1].website).toBeNull();
-  });
-  it('knows a film an event names, accents and case aside', () => {
-    const films = [{ id: 1, title: 'La La Land' }, { id: 2, title: 'Le Chat Chapeauté' }, { id: 3, title: 'Up' }];
-    expect([...shownNear(films, [{ title: 'Ciné-club : LE CHAT CHAPEAUTE en VF' }, { title: 'Up and running' }])]).toEqual([2]);
   });
 });
