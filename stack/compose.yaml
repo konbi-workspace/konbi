@@ -36,6 +36,15 @@ x-logs: &logs
 services:
   caddy:
     logging: *logs
+    mem_limit: 512m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: caddy:2.11.9
     restart: unless-stopped
     ports: ["80:80", "443:443", "8443:8443"]      # 8443: meetings, until they have a name of their own
@@ -62,6 +71,9 @@ services:
 
   lldap:
     logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: lldap/lldap:v0.6.3
     networks: [default, vpn]
     restart: unless-stopped
@@ -79,6 +91,10 @@ services:
 
   stalwart:
     logging: *logs
+    mem_limit: 3g
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
     image: stalwartlabs/stalwart:v1.3.0
     restart: unless-stopped
     environment:
@@ -95,6 +111,9 @@ services:
 
   bulwark:
     logging: *logs
+    mem_limit: 1g
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
     # Deploy a prebuilt image published by konbi/konbi-bulwark Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
     image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi111}
@@ -145,6 +164,15 @@ services:
   # Static files only: documents never reach this server (embed mode).
   edentext:
     logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: ghcr.io/stffnb/edentext:v0.16.0
     restart: unless-stopped
     volumes:
@@ -155,11 +183,23 @@ services:
   # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
   draw:
     logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: konbi-draw:0.7.0
     restart: unless-stopped
 
   authelia:
     logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: authelia/authelia:4.39.28
     restart: unless-stopped
     environment:
@@ -184,6 +224,9 @@ services:
 
   sftpgo-hooks:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     environment:
@@ -224,6 +267,8 @@ services:
   # files as SFTPGo's own user (SFTPGO_UID, 1000 in the official image).
   syncthing:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: syncthing/syncthing:2.1.7
     restart: unless-stopped
     hostname: konbi-sync
@@ -251,6 +296,7 @@ services:
   # hand it, so it runs apart, with no secrets and a network of its own that leads nowhere.
   pdf-shrink:
     logging: *logs
+    init: true
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     command: ["python", "-u", "/app/shrink_engine.py"]
@@ -270,6 +316,9 @@ services:
   # sftpgo-hooks (hooks-state, read-only here); mail.<domain>/invite/ reaches port 8006.
   admin-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-sftpgo-hooks
     command: ["python", "-u", "/app/admin_service.py"]
     restart: unless-stopped
@@ -318,6 +367,16 @@ services:
 
   sftpgo:
     logging: *logs
+    mem_limit: 768m
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, sftpgo, ping]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: drakkan/sftpgo:v2.7.6
     restart: unless-stopped
     environment:
@@ -355,6 +414,8 @@ services:
   # No machine learning: scripts/setup-immich.py switches it off.
   immich-server:
     logging: *logs
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/immich-app/immich-server:v3.4.2
     mem_limit: 2g                                            # about 580 MB at rest (no machine learning, no huge pages), 1.8 GB while making thumbnails: at 1280m it swapped
     environment:
@@ -372,10 +433,24 @@ services:
     restart: unless-stopped
   immich-redis:
     logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD-SHELL, valkey-cli ping | grep -q PONG]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
     restart: unless-stopped
   immich-db:
     logging: *logs
+    mem_limit: 1536m
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
     image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
     environment:
       POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
@@ -392,6 +467,9 @@ services:
   # published port, no public name, no web page of its own.
   vaultwarden:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
     image: vaultwarden/server:${VAULTWARDEN_TRY:-1.37.5}   # change with scripts/upgrade-vaultwarden.sh
     restart: unless-stopped
     environment:
@@ -421,6 +499,9 @@ services:
 
   vault-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-vault-service:1.1.0
     restart: unless-stopped
     environment:
@@ -443,6 +524,14 @@ services:
   # (vpn/firewall.sh) keep VPN devices off that and every other private network.
   wg-portal:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8888/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: wgportal/wg-portal:v2.3.1
     restart: unless-stopped
     entrypoint: [sh, /firewall.sh]
@@ -473,6 +562,14 @@ services:
   # device asks. No public page: vpn-service sets it up and drives it. No log of queries.
   adguard:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: adguard/adguardhome:v1.0.2
     restart: unless-stopped
     network_mode: "service:wg-portal"
@@ -484,6 +581,9 @@ services:
 
   vpn-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-vpn-service:1.1.0
     restart: unless-stopped
     environment:
@@ -527,6 +627,9 @@ services:
 
   backup-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-backup-service:1.4.0
     restart: unless-stopped
     environment:
@@ -558,6 +661,9 @@ services:
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
   news-service:
     logging: *logs
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-news-service:1.4.8
     restart: unless-stopped
     environment:
@@ -632,6 +738,14 @@ services:
 
   news-miniflux:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, /usr/bin/miniflux, -healthcheck, auto]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: miniflux/miniflux:2.3.6
     restart: unless-stopped
     depends_on: { news-db: { condition: service_healthy } }
@@ -651,6 +765,8 @@ services:
 
   news-rss-bridge:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: rssbridge/rss-bridge@sha256:36ccdcff16ca43cf1eb61e8fa277b820c03468070ee5a7c2c5010646a32124dd
     restart: unless-stopped
     environment:
@@ -660,6 +776,9 @@ services:
 
   news-db:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -677,6 +796,8 @@ services:
   # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
   chat-nats:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: nats:2.14.10-alpine
     restart: unless-stopped
     command: ["--config", "/etc/nats/nats-server.conf"]
@@ -691,6 +812,9 @@ services:
   # user Chatto runs as and be closed to everyone else. 65534 is also chat-service's user.
   chat-init:
     logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/chattocorp/chatto:0.6.0
     entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
     volumes:
@@ -699,6 +823,8 @@ services:
 
   chatto:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
     image: ghcr.io/chattocorp/chatto:0.6.0
     restart: unless-stopped
     environment:
@@ -750,6 +876,9 @@ services:
   # secrets; its state (account passwords) is in the chat backup.
   chat-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-chat-service:0.8.3
     restart: unless-stopped
     environment:
@@ -782,6 +911,9 @@ services:
   # pages under the meeting address (MEET_URL, meet.<domain>)/rdv/, and each person's busy times through booking@ (`impersonate`).
   booking-service:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-booking-service:1.0.0
     restart: unless-stopped
     environment:
@@ -809,6 +941,9 @@ services:
   # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
   chat-relay:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
     image: konbi-chat-relay:0.1.0
     restart: unless-stopped
     environment:
@@ -823,6 +958,14 @@ services:
   # TALK's memos (README, "TALK"): no public address, the webmail's Memos page is the way in.
   memos:
     logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:5230/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     image: neosmemo/memos:26.11.3
     restart: unless-stopped
     volumes:
@@ -932,6 +1075,8 @@ services:
   # volume meet-wake; the switch starts the two parts then, and stops them 15 minutes after.
   meet-waker:
     logging: *logs
+    pids_limit: 512
+    init: true
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     command: ["python", "-u", "/meet/waker.py"]
@@ -952,6 +1097,8 @@ services:
   # project (README, "On demand"). Was meet-switch.
   switch:
     logging: *logs
+    pids_limit: 512
+    init: true
     image: konbi-sftpgo-hooks
     restart: unless-stopped
     command: ["python", "-u", "/switch/switch.py"]
