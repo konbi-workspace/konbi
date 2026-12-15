@@ -8,10 +8,8 @@ import { Button, DialogButtons, List, ListRow, ProgressBar, Row, RowAction, Stac
 import { UPLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { formatSize } from '../lib/format.js';
-import { cleanName } from '../lib/paths.js';
-import { planUpload } from '../lib/save.js';
-import { freePath } from '../lib/transfer.js';
-import { MOST_FILES, droppedEntries, fromInput, groupFolders, readEntries } from '../lib/upload-tree.js';
+import { sendFile, sendFolder, startFolder } from '../lib/upload-run.js';
+import { droppedEntries, fromInput, groupFolders, readEntries } from '../lib/upload-tree.js';
 
 const zone = (active) => ({
   border: `2px dashed ${active ? 'var(--color-primary)' : 'var(--color-border)'}`, borderRadius: 10,
@@ -55,13 +53,7 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
     update(job.id, { state: 'running', loaded: 0, error: null });
     try {
       if (job.folder) { await runFolder(job, controller.signal); return; }
-      if (job.file.size > UPLOAD_LIMIT) throw new SftpgoError('too_large_upload', { detail: job.file.name });
-      const dest = await planUpload(client, folder, cleanName(job.file.name));
-      // Send the bytes, not the File: a File chosen or dropped in this null-origin frame is
-      // backed by a file on disk, and handing it to the host page (another process) makes
-      // Chrome kill the tab (RESULT_CODE_KILLED_BAD_MESSAGE).
-      const bytes = await job.file.arrayBuffer();
-      await client.upload(dest, bytes, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total: total || job.file.size }) });
+      const dest = await sendFile(client, folder, job.file, { signal: controller.signal, onProgress: (loaded, total) => update(job.id, { loaded, total }) });
       done.current += 1;
       update(job.id, { state: 'done', loaded: job.file.size, dest });
     } catch (err) {
@@ -74,20 +66,9 @@ export function UploadDialog({ api, client, onResult, report, folder = '/' }) {
   // A whole folder (F27): under a free name, keeping what is inside as it was.
   const runFolder = async (job, signal) => {
     const { folder: tree } = job;
-    if (tree.files.length > MOST_FILES) throw new SftpgoError('too_many', { detail: tree.name });
-    const at = progress.current.get(job.id) ?? { top: await freePath(client, folder, tree.name), next: 0, sent: 0, skipped: 0 };
+    const at = progress.current.get(job.id) ?? await startFolder(client, folder, tree);
     progress.current.set(job.id, at);
-    if (!tree.files.length && !tree.empty.length) await client.mkdir(at.top);
-    for (; at.next < tree.files.length; at.next += 1) {
-      if (signal.aborted) throw new SftpgoError('cancelled');
-      const { file, path } = tree.files[at.next];
-      if (file.size > UPLOAD_LIMIT) { at.skipped += 1; continue; }
-      update(job.id, { count: at.next, loaded: at.sent });
-      const bytes = await file.arrayBuffer();          // see below: never the File itself
-      await client.upload(`${at.top}/${path}`, bytes, { signal, onProgress: (loaded) => update(job.id, { loaded: at.sent + loaded }) });
-      at.sent += file.size;
-    }
-    for (const path of tree.empty) await client.mkdir(`${at.top}/${path}`).catch((err) => { if (err?.code !== 'server') throw err; });   // already there
+    await sendFolder(client, tree, at, { signal, onProgress: (count, loaded) => update(job.id, { count, loaded }) });
     done.current += 1;
     update(job.id, { state: 'done', loaded: job.total, count: tree.files.length - at.skipped, skipped: at.skipped, dest: at.top });
   };

@@ -28,12 +28,23 @@ export const isFixedFolder = (source, err) => err?.code === 'forbidden' && paren
 /** Is our kind of drag (an item, not files from the computer) in progress? */
 export const isItemDrag = (e) => [...(e.dataTransfer?.types || [])].includes(DRAG_TYPE);
 
-/** Handlers that make an element a drop target for `folder`. */
-export function dropProps(folder, onMove, setOver) {
+/** Are files from the computer being dragged in (not one of our items)? */
+export const isFileDrag = (e) => !isItemDrag(e) && [...(e.dataTransfer?.types || [])].includes('Files');
+
+/**
+ * Handlers that make an element a drop target for `folder`: a dragged item moves there
+ * (`onMove`), files from the computer go up into it (`onFiles(folder, event)`, which must take
+ * what it needs from the event now).
+ */
+export function dropProps(folder, onMove, setOver, onFiles = null) {
   return {
-    onDragOver: (e) => { if (!isItemDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver?.(folder); },
+    onDragOver: (e) => {
+      if (onFiles && isFileDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver?.(folder); return; }
+      if (!isItemDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver?.(folder);
+    },
     onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver?.(null); },
     onDrop: (e) => {
+      if (onFiles && isFileDrag(e)) { e.preventDefault(); e.stopPropagation(); setOver?.(null); onFiles(folder, e); return; }
       if (!isItemDrag(e)) return;
       e.preventDefault(); e.stopPropagation(); setOver?.(null);
       const src = e.dataTransfer.getData(DRAG_TYPE);

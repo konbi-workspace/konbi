@@ -7,7 +7,9 @@
 // delete, open in SFTPGo. Layout after Bulwark's Nextcloud plugin (AGPL-3.0).
 
 import { ShellBar, useShellEvents } from '../lib/shell-header.js';
-import { isFixedFolder, moveTarget } from '../lib/dnd.js';
+import { isFileDrag, isFixedFolder, moveTarget } from '../lib/dnd.js';
+import { sendDrop, takeDrop } from '../lib/upload-run.js';
+import { droppedEntries } from '../lib/upload-tree.js';
 import { moveInto } from '../lib/transfer.js';
 import { projectsClient } from '../lib/projects.js';
 import { SelectionBar, useBulkActions, useSelection } from './selection.js';
@@ -260,8 +262,28 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const reload = () => { setReloadKey((k) => k + 1); onChanged?.(); };
   useEffect(() => { if (uploadRef) uploadRef.current = () => void openUpload(); });
 
-  // Upload opens a dialog: Bulwark's file-drop overlay covers the page during a drag
-  // and steps aside only for dialogs, so drops work there (upload-dialog.js).
+  // Files dragged in from the computer go up into the folder in view, or into the folder row they
+  // are dropped on. The webmail's file-drop overlay steps aside for this page (takesFiles in setPages).
+  const [fileOver, setFileOver] = useState(false);
+  const dropFiles = (target, e) => {
+    const taken = takeDrop(e.dataTransfer, droppedEntries);          // now: the drop's data goes with the event
+    if (!taken.entries && !taken.files.length) return;
+    const into = typeof target === 'string' ? target : folder;
+    const name = into === '/' ? t('browser.home') : baseName(into);
+    void run('upload', async () => {
+      api.toast.info(t('upload.sending', { folder: name }));
+      const out = await sendDrop(client, into, taken);
+      if (out.sent) api.toast.success(t('upload.sent', { count: out.sent, folder: name }));
+      if (out.failed.length) { connection.report?.(out.failed[0]); api.toast.error(errorText(t, out.failed[0])); }
+    });
+  };
+  const pageDrop = {
+    onDragOver: (e) => { if (!isFileDrag(e) || busy) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setFileOver(true); },
+    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFileOver(false); },
+    onDrop: (e) => { if (!isFileDrag(e)) return; e.preventDefault(); setFileOver(false); if (!busy) dropFiles(null, e); },
+  };
+
+  // The upload button opens a dialog, which also takes drops (upload-dialog.js).
   const openUpload = () => run('upload', async () => {
     await api.ui.openDialog({ title: t('upload.title', { folder: folder === '/' ? t('browser.home') : baseName(folder) }), slot: 'plugin-dialog', width: 560, extraProps: { view: 'upload', folder } });
     reload(); // always: the dialog may be closed from the host (Esc, ×) with no result
@@ -574,7 +596,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     toolbar,
     searching ? h(SearchResults, { api, client, query: browser.filter, folder, here: visibleBrowser.entries, narrow, compact: rowsOnly })
     : place.resolving && !visibleBrowser.entries.length ? h(Loading, { label: t('browser.loading') }) : h(BrowserList, {
-      api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: rowsOnly, empty, onMove,
+      api, browser: visibleBrowser, mode: 'manage', selected, columns: !paneFile, compact: rowsOnly, empty, onMove, onFiles: dropFiles,
       isDisabled: () => false,
       onNavigate: (p) => void go(p),
       onToggle: select,
@@ -593,7 +615,11 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const statusBar = h(DriveStatus, { api, usage, entries: searching || browser.loading || browser.error ? null : visibleBrowser.entries, picked: searching ? [] : selection.picked, network: inNetwork });
   return h('div', { ref: roomRef, style: { display: 'flex', height: '100%', minHeight: 0 } },
     h('div', { key: 'list', ref: rightColumn, tabIndex: -1, style: { outline: 'none', display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, ...(paneFile ? { flex: 'none', width: listWidth } : { flex: 1 }) } },
-      h('div', { ref: listRef, 'data-testid': 'drive-list', style: { flex: 1, minHeight: 0, overflow: 'auto' } }, list),
+      h('div', { ref: listRef, 'data-testid': 'drive-list', ...(searching ? {} : pageDrop),
+        style: { flex: 1, minHeight: 0, overflow: 'auto', position: 'relative', ...(fileOver ? { outline: '2px dashed var(--color-primary)', outlineOffset: -4, borderRadius: 8 } : {}) } },
+      list,
+      fileOver ? h('div', { 'aria-hidden': true, style: { position: 'sticky', bottom: 12, display: 'flex', justifyContent: 'center', pointerEvents: 'none' } },
+        h('span', { style: { background: 'var(--color-primary)', color: 'var(--color-primary-foreground, #fff)', borderRadius: 14, padding: '4px 14px', fontSize: 13, fontWeight: 500 } }, t('upload.dropOver', { folder: folder === '/' ? t('browser.home') : baseName(folder) }))) : null),
       statusBar),
     paneFile ? h(Divider, { key: 'divider', label: t('pane.resize'), width: listWidth, onResize: setListWidth, onDragging: setDragging }) : null,
     paneFile ? h('div', { key: 'pane', style: { flex: 1, minWidth: 0, minHeight: 0, display: 'flex', pointerEvents: dragging ? 'none' : undefined } },

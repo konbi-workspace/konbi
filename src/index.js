@@ -22,7 +22,7 @@ import { withCredits } from './ui/credits.js';
 export async function activate(api) {
   setApi(api);
   const t = api.i18n.t;
-  await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud', keepAlive: true }]);
+  await api.ui.setPages([{ id: PAGE_ID, title: t('page.title'), icon: 'cloud', keepAlive: true, takesFiles: true }]);
   await refreshCommands(api);
   await api.ui.setActions('composer-attach-menu', [{ id: 'from-sftpgo', label: t('actions.attach'), icon: 'cloud' }]);
   await api.ui.setActions('composer-options-menu', [{ id: 'request-files', label: t('actions.requestFiles'), icon: 'cloud-upload' }]);

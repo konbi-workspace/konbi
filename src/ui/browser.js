@@ -81,7 +81,7 @@ const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { disp
  * a file and `disabledHint` says why. `columns` adds a header and the date;
  * `before` goes above the rows (uploads); `empty` replaces the empty state.
  */
-export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, marked = null, onMark = null, onMarkAll = null, sort = null, onSort = null, tagsOf = null, tagColumn = false }) {
+export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle, isDisabled, disabledHint, columns = false, compact = false, before = null, empty = null, onMove = null, onFiles = null, marked = null, onMark = null, onMarkAll = null, sort = null, onSort = null, tagsOf = null, tagColumn = false }) {
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
@@ -130,7 +130,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
       // Drag any row onto a folder (here or in the menu) to move it there.
       return h('div', {
         key: entry.path, role: 'none', 'data-drag-path': entry.path, ...dragProps(entry.path),
-        ...(entry.isDir ? dropProps(entry.path, onMove, setOver) : {}),
+        ...(entry.isDir ? dropProps(entry.path, onMove, setOver, onFiles) : {}),
         style: over === entry.path ? { outline: '2px solid var(--color-primary)', outlineOffset: -2, borderRadius: 4 } : undefined,
       }, item);
     });

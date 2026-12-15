@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.88.0
+
+- **Drop files on the page:** drag files or folders from your computer onto the list and they go up into the folder in view; onto a folder row, into that folder. A dashed outline and "Drop to upload to <folder>" show where they will land. The upload dialog still works as before (both send files the same way now, lib/upload-run.js).
+- Needs webmail konbi112: the pages' `takesFiles` flag makes the webmail's file-drop overlay step aside for this page.
+
 ## 0.87.2
 
 - A network folder whose computer is off or unplugged no longer spins for ever: a folder listing that takes over 20 s is cancelled and says "The server holding this folder isn't answering. Try again later.", with Retry. The hung requests used to fill the proxy's 8 places, so the rest of Drive waited too.
