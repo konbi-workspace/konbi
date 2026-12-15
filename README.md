@@ -36,6 +36,6 @@ Shared vaults need `VAULT_OWNER` (a konbi mail address) in the stack's `.env`.
 
 Needs konbi-bulwark konbi21 to stay open across a change of app; on older builds it locks.
 
-Part of the [konbi](http://192.0.2.10:3000/konbi) stack. AGPL-3.0.
+Part of the [konbi](https://forge.konbi.cc/konbi) stack. AGPL-3.0.
 
 Not affiliated with Bitwarden, Inc. or the Vaultwarden project.
