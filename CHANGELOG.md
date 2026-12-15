@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.2
+
+- Home > Administration switched off for now (HOME_ADMINISTRATION in src/index.js): no page is registered there. Users & groups stays in Settings.
+
 ## 0.13.1
 
 - Users & groups is back in Settings (lip: gone from there, and its Administration page stayed blank); it is still in Home > Administration.
