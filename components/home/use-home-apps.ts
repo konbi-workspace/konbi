@@ -3,7 +3,8 @@
 // konbi: every app the person has, as Home and the bar's settings list them.
 import { useTranslations } from "next-intl";
 import { CalendarEvent, Folder, ListTodo, Mail, Puzzle, Settings, Users, iconForName } from "@/components/icons";
-import { pluginPageHref, usePluginPages } from "@/hooks/use-plugin-pages";
+import { pluginPageHref, useCalendarPages, usePluginPages } from "@/hooks/use-plugin-pages";
+import { calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
 import { useAuthStore } from "@/stores/auth-store";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -14,6 +15,8 @@ export interface HomeAppEntry {
   title: string;
   icon: typeof Mail;
   href: string;
+  /** A page of the calendar (Weather, Pomodoro...): a tile here, never in a bar. */
+  inCalendar?: boolean;
 }
 
 export function useHomeApps(): HomeAppEntry[] {
@@ -22,6 +25,7 @@ export function useHomeApps(): HomeAppEntry[] {
   const enabled = usePolicyStore((s) => s.isFeatureEnabled);
   const tasksChosen = useSettingsStore((s) => s.enableCalendarTasks && s.showTasksApp);
   const pages = usePluginPages();
+  const calendarPages = useCalendarPages();
   const calendar = !!client?.supportsCalendars?.() && enabled("calendarEnabled");
   const builtIn: Array<HomeAppEntry | false> = [
     { id: "mail", title: t("mail"), icon: Mail, href: "/" },
@@ -33,6 +37,8 @@ export function useHomeApps(): HomeAppEntry[] {
   return [
     ...builtIn.filter((a): a is HomeAppEntry => !!a),
     ...pages.map((p) => ({ id: `${p.pluginId}/${p.id}`, title: p.title, icon: iconForName(p.icon) ?? Puzzle, href: pluginPageHref(p) })),
+    // konbi: the calendar's own pages have their tile too, opening inside the calendar.
+    ...calendarPages.map((p) => ({ id: `${p.pluginId}/${p.id}`, title: p.title, icon: iconForName(p.icon) ?? Puzzle, href: `/calendar/${calendarPageSegment(p)}`, inCalendar: true })),
     { id: "settings", title: t("settings"), icon: Settings, href: "/settings" },
   ];
 }

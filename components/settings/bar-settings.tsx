@@ -14,7 +14,7 @@ export function BarSection() {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const layout = homeLayoutOf(stored);
   const save = (patch: Partial<HomeLayout>) => updateSetting("homeLayout", { ...layout, ...patch });
-  const apps = useHomeApps().filter((a) => a.id !== "mail" && a.id !== "settings" && !HOME_ONLY.includes(a.id));
+  const apps = useHomeApps().filter((a) => a.id !== "mail" && a.id !== "settings" && !a.inCalendar && !HOME_ONLY.includes(a.id));
   const inBar = phoneApps(layout, apps.map((a) => a.id));
   const ordered = [...inBar.map((id) => apps.find((a) => a.id === id)!), ...apps.filter((a) => !inBar.includes(a.id))];
 
