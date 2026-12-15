@@ -19,6 +19,9 @@ plugins=$(sed -n 's/^for name in \(bulwark-[^;]*\); do$/\1/p' scripts/send.sh)
 [ "$(echo $plugins | wc -w)" -ge 10 ] || { echo "could not read the plugins from send.sh" >&2; exit 1; }
 images=$(git show HEAD:./compose.yaml | awk '/^  [A-Za-z0-9_-]+:[ ]*$/ {if(img!="" && !prof) print img; img=""; prof=0; next} /^[^ ]/ {if(img!="" && !prof) print img; img=""; prof=0} /^    profiles:/ {prof=1} /^    image:/ {img=$2} END{if(img!="" && !prof) print img}' | sed -n -e 's/^\(konbi-[^ ]*\).*/\1/p' -e 's/^\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' | sort -u | sed 's/^[^:]*$/&:latest/')
 
+# konbi-dns (dns/, run by scripts/dns.sh) is in no compose service: published with the rest.
+images="$images $(sed -n 's/^IMAGE=//p' scripts/dns.sh)"
+
 lock=$(mktemp)
 trap 'rm -f "$lock"' EXIT
 {

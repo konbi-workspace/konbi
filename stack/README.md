@@ -685,6 +685,28 @@ address only. Whoever holds it can change the whole zone. The mail domain must b
 itself, not a name under it. Removing the token from `.env` doesn't switch the domain back to
 manual.
 
+**The A records** (`stalwart.<domain>` and the apps: `mail.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`,
+`text.`, `draw.`; `--all` adds `meet.` and `vault.`) are not Stalwart's: it never creates an A record.
+`scripts/dns.sh` writes them at the DNS provider, with the library Stalwart uses for its own records
+(`dns-update`, over fifty providers; `dns/` is the small program, image `konbi-dns`). `.env`: `DNS_PROVIDER`
+(cloudflare, hetzner, gandi, desec, digitalocean, infomaniak, ionos, scaleway, ovh, porkbun, godaddy... the
+list is in `dns/src/main.rs`) and `DNS_TOKEN`, or `DNS_KEY`, `DNS_SECRET`, `DNS_CONSUMER_KEY`, `DNS_ENDPOINT`
+for those that ask for more; `SERVER_IP`; `DNS_ZONE` if the zone is above `BASE_DOMAIN`. With
+`CLOUDFLARE_API_TOKEN` alone, Cloudflare is assumed. An A record already at one of these names gets the new
+address; nothing else in the zone is touched. `scripts/dns.sh --print` writes nothing and shows the zone-file
+lines for any provider (also what you get with no `DNS_PROVIDER`).
+
+**The A records** (`stalwart.<domain>` and the apps: `mail.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`,
+`text.`, `draw.`; `--all` adds `meet.` and `vault.`) are not Stalwart's: it never creates an A record.
+`scripts/dns.sh` writes them at the DNS provider, with the library Stalwart uses for its own records
+(`dns-update`, over fifty providers; `dns/` is the small program, image `konbi-dns`). `.env`: `DNS_PROVIDER`
+(cloudflare, hetzner, gandi, desec, digitalocean, infomaniak, ionos, scaleway, ovh, porkbun, godaddy... the
+list is in `dns/src/main.rs`) and `DNS_TOKEN`, or `DNS_KEY`, `DNS_SECRET`, `DNS_CONSUMER_KEY`, `DNS_ENDPOINT`
+for those that ask for more; `SERVER_IP`; `DNS_ZONE` if the zone is above `BASE_DOMAIN`. With
+`CLOUDFLARE_API_TOKEN` alone, Cloudflare is assumed. An A record already at one of these names gets the new
+address; nothing else in the zone is touched. `scripts/dns.sh --print` writes nothing and shows the zone-file
+lines for any provider (also what you get with no `DNS_PROVIDER`).
+
 **Without it**, copy the `_domainkey` TXT records of the domain's zone file (`dnsZoneFile`, read
 in recovery mode) to the DNS, and add on `stalwart.<BASE_DOMAIN>` the TXT record `v=spf1 a -all`.
 A new installation has new keys; they aren't renewed.
