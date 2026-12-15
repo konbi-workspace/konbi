@@ -9,6 +9,7 @@ set -eu
 host=$1; label=${2:-deploy}
 cd "$(dirname "$0")/.."
 root=$(cd ../.. && pwd)
+PLUGINS_DIR=${KONBI_PLUGINS:-$root/konbi-plugins/plugins}   # the plugins live together in konbi-plugins
 [ -z "$(git status --porcelain -- .)" ] || { echo "uncommitted changes in stack/: commit them first (only what is committed is sent)" >&2; exit 1; }
 
 # The hooks image: rebuilt from the sources here (a cache hit when nothing changed).
@@ -16,12 +17,12 @@ docker build -q -t konbi-sftpgo-hooks sftpgo-hooks >/dev/null
 
 # A plugin whose zip isn't here is the server's own: fetch it to send it back unchanged.
 fetched=
-cleanup() { for n in $fetched; do rm -rf "$root/$n"; done; }
+cleanup() { for n in $fetched; do rm -f "$PLUGINS_DIR/$n/$n.zip"; rmdir "$PLUGINS_DIR/$n" 2>/dev/null || true; done; }   # the zip only: never a plugin's sources
 trap cleanup EXIT
 for n in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account; do
-  [ -f "$root/$n/$n.zip" ] && continue
-  mkdir -p "$root/$n"; fetched="$fetched $n"
-  scp -q "$host:konbi/stack/plugins/$n.zip" "$root/$n/" || { echo "no zip of $n here or on the server" >&2; exit 1; }
+  [ -f "$PLUGINS_DIR/$n/$n.zip" ] && continue
+  mkdir -p "$PLUGINS_DIR/$n"; fetched="$fetched $n"
+  scp -q "$host:konbi/stack/plugins/$n.zip" "$PLUGINS_DIR/$n/" || { echo "no zip of $n here or on the server" >&2; exit 1; }
 done
 
 stamp=rollback-$(date +%Y%m%d-%H%M)-$label
