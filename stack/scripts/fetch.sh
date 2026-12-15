@@ -40,8 +40,9 @@ while read -r kind image digest; do
   echo "image $image: fetched"
 done < release.lock
 
-# Every image of konbi's that compose.yaml names must now be here (else it was not published).
-for image in $(sed -n -e 's/^ *image: *\(konbi-[^ ]*\).*/\1/p' -e 's/^ *image: *\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' compose.yaml | sort -u | sed 's/^[^:]*$/&:latest/'); do
+# Every image of konbi's that compose.yaml names must now be here (else it was not published); those of
+# services under a `profiles:` (set aside) are not published.
+for image in $(awk '/^  [A-Za-z0-9_-]+:[ ]*$/ {if(img!="" && !prof) print img; img=""; prof=0; next} /^[^ ]/ {if(img!="" && !prof) print img; img=""; prof=0} /^    profiles:/ {prof=1} /^    image:/ {img=$2} END{if(img!="" && !prof) print img}' compose.yaml | sed -n -e 's/^\(konbi-[^ ]*\).*/\1/p' -e 's/^\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' | sort -u | sed 's/^[^:]*$/&:latest/'); do
   docker image inspect "$image" >/dev/null 2>&1 || { echo "compose.yaml names $image, which release.lock does not: not published yet" >&2; exit 1; }
 done
 echo "fetched. Then: ./scripts/up.sh"
