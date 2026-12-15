@@ -9,6 +9,22 @@
 	}
 }
 
+# What is logged of every visit (access log, JSON, on stdout: Docker's log driver keeps it, see the README,
+# "Logs"): who came (address), what for (method and path), the answer and its time. Never the query (it
+# can hold a share key or a token), nor cookies and authorisation headers (Caddy hides those itself).
+(access) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>uri regexp \?.* ?...
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}
+
 # konbi's icon in place of an app's own: `import icon <the app's path> <file of icons/>`.
 (icon) {
 	handle {args[0]} {
@@ -19,6 +35,7 @@
 }
 
 auth.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	# konbi's look for the sign-in page (README, "The sign-in page"). Authelia takes no style of its own, so its
@@ -48,6 +65,7 @@ auth.{$BASE_DOMAIN} {
 }
 
 mail.{$BASE_DOMAIN} {
+	import access
 	# TALK's live updates (chat-relay): only with a ticket chat-service gave.
 	handle /chat-relay {
 		reverse_proxy chat-relay:8080
@@ -81,6 +99,7 @@ mail.{$BASE_DOMAIN} {
 }
 
 stalwart.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /admin/favicon.ico favicon.ico
@@ -94,6 +113,7 @@ stalwart.{$BASE_DOMAIN} {
 
 # LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login
 ldap.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	handle {
@@ -110,6 +130,7 @@ ldap.{$BASE_DOMAIN} {
 # The sandbox is inherited, so EdenText itself runs with an opaque origin and loads its
 # own (module, crossorigin) scripts and styles cross-origin: allow that. Public static files.
 text.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	header Access-Control-Allow-Origin "*"
 	import icon /favicon.ico favicon.ico
@@ -121,6 +142,7 @@ text.{$BASE_DOMAIN} {
 }
 
 {$PHOTOS_SITE} {
+	import access
 	encode zstd gzip
 	request_body {
 		max_size 50GB
@@ -139,6 +161,7 @@ text.{$BASE_DOMAIN} {
 }
 
 draw.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
 	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
@@ -152,6 +175,7 @@ draw.{$BASE_DOMAIN} {
 }
 
 files.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /static/favicon.png favicon.png
@@ -179,6 +203,7 @@ files.{$BASE_DOMAIN} {
 
 # SFTPGo WebDAV (LLDAP password, checked by sftpgo-hooks)
 dav.{$BASE_DOMAIN} {
+	import access
 	encode zstd gzip
 	reverse_proxy sftpgo:10080
 }
@@ -189,6 +214,7 @@ import /etc/caddy/extra/*.caddy
 
 # TALK's meetings (Jitsi). Only the webmail shows them in a frame.
 {$MEET_SITE} {
+	import access
 	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
 	# Jitsi takes its language from the address only: a guest's browser chooses it here.
 	@fr {
@@ -232,6 +258,7 @@ import /etc/caddy/extra/*.caddy
 # sign-in, dashboard, setup, shell, proxy, headless browser and MCP are closed.
 # Only where BULLETS_URL names it (set aside, wiki decision 294).
 {$BULLETS_SITE} {
+	import access
 	encode zstd gzip
 	header Content-Security-Policy "frame-ancestors https://mail.{$BASE_DOMAIN}"
 	@closed path_regexp closed (^|/)\.(dashboard|setup|instance|auth|logout|mcp|well-known|shell|proxy|runtime|revisions|tooling)(/|$)
@@ -284,6 +311,7 @@ import /etc/caddy/extra/*.caddy
 # Penpot (README, "Penpot"): only where PENPOT_URL names it. Penpot keeps its own session; its only
 # way in is konbi's account (OIDC, Authelia). Shown inside the webmail, from its Home page.
 {$PENPOT_SITE} {
+	import access
 	encode zstd gzip
 	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
 	# No Penpot sign-in screen: signin/penpot.js starts konbi's sign-in by itself. It's loaded through
@@ -326,6 +354,7 @@ import /etc/caddy/extra/*.caddy
 # Vaultwarden for the Bitwarden apps (README, "Vault"): only where VAULT_APPS_URL names it.
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {
+	import access
 	@apps {
 		path /identity/* /api/* /attachments/* /alive
 		not path /api/accounts/register* /identity/accounts/register*

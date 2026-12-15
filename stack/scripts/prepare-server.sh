@@ -52,13 +52,13 @@ for attempt in range(10):
 sys.exit("the resolver doesn't answer: containers' DNS left as it was")
 END
 
-# Docker: logs are rotated (they grow without end otherwise); containers ask that resolver.
+# Docker: logs go to the journal (kept across a container's recreation, bounded below); containers ask that resolver.
 mkdir -p /etc/docker
 changed=$(python3 -I - "$bridge" <<'END'
 import json, os, sys
 path = "/etc/docker/daemon.json"
 old = json.load(open(path)) if os.path.exists(path) else {}
-new = {"log-driver": "local", **old, "dns": [sys.argv[1]]}
+new = {"log-driver": "journald", "log-opts": {"tag": "{{.Name}}"}, **old, "dns": [sys.argv[1]]}
 if new != old:
     with open(path, "w") as f: json.dump(new, f, indent=2)
     print("yes")
@@ -72,9 +72,11 @@ END
 swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
 grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 echo 'vm.swappiness = 10' > /etc/sysctl.d/90-konbi.conf
-# The system logs stay under 100 MB: the disk is for mail, photos and files.
+# The journal holds the system's and every container's logs (access, sign-ins, mail): on disk, across
+# reboots and container recreations, at most 1 GB and 90 days. No rate limit: Docker writes every
+# container's log as one program, and the default limit would drop lines under load.
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/konbi.conf
+printf '[Journal]\nStorage=persistent\nSystemMaxUse=1G\nMaxRetentionSec=90day\nRateLimitIntervalSec=0\nRateLimitBurst=0\n' > /etc/systemd/journald.conf.d/konbi.conf
 systemctl restart systemd-journald
 sysctl -q -p /etc/sysctl.d/90-konbi.conf
 # Transparent huge pages only where a program asks for them (wiki decision 289): always on, a

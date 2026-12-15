@@ -26,10 +26,12 @@ x-penpot: &penpot-env
   PENPOT_TELEMETRY_ENABLED: "false"
   PENPOT_REDIS_URI: redis://penpot-valkey/0
 
-# Each container's log is kept small (3 files of 10 MB): without it a log grows until the disk is full.
+# Every container's log goes to the host's journal (journald), which keeps it across the container's
+# recreation (every deploy) and bounds it by size and age (scripts/prepare-server.sh: 1 GB, 90 days).
+# `docker logs <name>` and `docker compose logs` read it as before; so does `journalctl CONTAINER_NAME=<name>`.
 x-logs: &logs
-  driver: json-file
-  options: {max-size: "10m", max-file: "3"}
+  driver: journald
+  options: {tag: "{{.Name}}"}
 
 services:
   caddy:

@@ -109,7 +109,21 @@ cd ~/konbi/infra/stack
 docker compose logs -f <service>
 ```
 
-Each container's log is capped at 3 files of 10 MB (`x-logs` in `compose.yaml`; `tests/test_logs.sh` checks that every service has it), so a log never fills a small server's disk.
+## Logs
+
+Every container writes its log to the host's journal (`x-logs` in `compose.yaml`, driver `journald`; `tests/test_logs.sh` checks that every service has it). The journal outlives a container's recreation, so a deploy no longer wipes the logs, and `prepare-server.sh` bounds it at **1 GB and 90 days** (the oldest goes first); the disk stays for mail, photos and files.
+
+| What | Where |
+|---|---|
+| A service's log | `docker logs <container>`, `docker compose logs <service>` or `journalctl CONTAINER_NAME=<container>` |
+| Every visit (Caddy) | the `caddy` container, JSON lines with `"logger":"http.log.access..."`: address, method, path, status, time. Never the query (it can hold a share key or a token), cookies or authorisation headers |
+| Mail (Stalwart): sign-ins, failures, deliveries, spam, bans | the `stalwart` container (a Stdout tracer, level info, set in `stalwart/plan-1-base.ndjson.tmpl`; before 2026-12-15 it logged nothing) |
+| Sign-ins and second factors (Authelia), the SFTP server (SFTPGo), the helper services | their own containers |
+| The system, the firewall's bans (fail2ban) | `journalctl`, `/var/log/fail2ban.log` |
+
+**Private data.** These logs hold people's addresses (mail, IP) and the names of the files they open. They stay on the server, for at most 90 days, and are not part of the nightly export; say so in your privacy notice. To keep them shorter, lower `MaxRetentionSec` in `/etc/systemd/journald.conf.d/konbi.conf`.
+
+**A server installed before this** keeps its old limits until it is brought along once: `sudo sh scripts/prepare-server.sh <addresses fail2ban never bans>` (safe to re-run; here it sets the journal), then `./scripts/up.sh` (Stalwart's tracer, and the containers re-created with the new log driver: Docker only changes a container's log driver when it is re-created, and a container's earlier log stays in its old driver and is lost with it).
 
 Failures that are allowed to pass (a state file that is not valid JSON, Syncthing not answering, a recount of someone's space that fails) leave one line, at most every 10 minutes, in `docker compose logs sftpgo-hooks` (`sftpgo-hooks/notes.py`); a broken state file is also kept as `<file>.corrupt` before anything writes over it. Immich is capped at 1.25 GB of memory (`mem_limit`), about 770 MB at rest.
 
