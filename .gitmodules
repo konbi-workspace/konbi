@@ -1,3 +1,0 @@
-[submodule "plugins/shared/photo-editor"]
-	path = plugins/shared/photo-editor
-	url = ../konbi-photo-editor.git
