@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Film posters are back, asked of the server (base64) like Feed does its pictures, not fetched from the image server by the page.
+
 ## 0.4.1
 
 - Pictures removed (events and film posters): they did not show.

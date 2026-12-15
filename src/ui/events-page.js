@@ -4,6 +4,7 @@ import { Alert, Button, Card, EmptyState, Input, Loading } from '@plugin-host/ui
 import { getApi } from '../lib/host.js';
 import { CATEGORIES, RADIUS_KM, asCalendarEvent, findCity, nearby } from '../lib/events.js';
 import { weekMovies } from '../lib/movies.js';
+import { Poster } from './poster.js';
 
 const KEY = 'city';
 const PERIODS = ['today', 'weekend', 'week', 'month'];
@@ -85,6 +86,7 @@ export function EventsPage() {
       h('div', { style: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 } },
         films.movies.map((f) => h('div', { key: f.id, style: { flex: '0 0 230px', ...accent(COLOURS.film) } }, h(Card, null,
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+            f.poster ? h(Poster, { path: f.poster }) : null,
             h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, new Date(`${f.date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' })), f.rating ? h('span', null, `★ ${f.rating}`) : null),
             h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, f.title),
             f.genres.length ? h('div', { style: muted }, f.genres.join(' · ')) : null,
