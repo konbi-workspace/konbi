@@ -17,7 +17,8 @@ The server-side adapters and hooks that make the plugins work with the stack sta
 
 1. **Build** (on the dev machine): the webmail image from `konbi/konbi`, each plugin's zip with `npm run package` in `plugins/<name>/`, the services' images from `stack/`.
 2. **Publish**: `scripts/publish.sh` pushes the images to forge.konbi.cc's container registry and the zips to its generic packages, then writes `release.lock` (every name, version and checksum). Commit and push `release.lock`.
-3. **Install or update** (on the server): download `stack/` from this repository (`curl -fsSL https://forge.konbi.cc/konbi/infra/archive/main.tar.gz | tar -xz --strip-components=1 infra/stack`), run `scripts/fetch.sh` (it takes exactly what `release.lock` names and checks the sums), then `scripts/up.sh`.
+3. **Release page**: `scripts/release.sh` creates the release on `konbi/konbi` (what is new, the install command, the versions). The zips and images are not attached: they are in the forge's packages.
+4. **Install or update** (on the server): `curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh`. It downloads `stack/` from this repository, prepares the server the first time, asks the settings the first time, runs `scripts/fetch.sh` (it takes exactly what `release.lock` names and checks the sums), then `scripts/up.sh`. The guide: https://docs.konbi.cc/installation/.
 
 The server never builds anything and never downloads the webmail's source: it needs this repository (2 MB) and the registry. That is why the stack is not merged into `konbi/konbi`: the archive of that repository is the whole webmail, and the issues and wiki here are numbered and linked from everywhere.
 

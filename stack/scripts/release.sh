@@ -10,7 +10,7 @@ FORGE=${FORGE:-forge.konbi.cc}
 TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "$HOME/forgejo/forge-credentials" 2>/dev/null)}
 [ -n "$TOKEN" ] || { echo "no token: set FORGE_TOKEN" >&2; exit 1; }
 NEWS=${1:-}
-version=$(sed -n 's/^ *image: konbi-bulwark:\(.*\)$/\1/p' compose.yaml | head -1)
+version=$(sed -n 's/.*image: .*konbi-bulwark:\([^}]*\)}.*/\1/p' compose.yaml | head -1)
 [ -n "$version" ] || { echo "no webmail version in compose.yaml" >&2; exit 1; }
 tag="v$version"
 FORGE=$FORGE TAG=$tag VERSION=$version NEWS=$NEWS TOKEN=$TOKEN python3 -I - <<'PY'
