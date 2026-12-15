@@ -1,0 +1,174 @@
+{
+  "id": "tags",
+  "name": "Tags",
+  "version": "0.7.1",
+  "author": "konbi",
+  "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
+  "type": "ui-extension",
+  "permissions": [
+    "http:proxy",
+    "ui:sidebar-widget",
+    "ui:side-panel",
+    "ui:app-page",
+    "email:read",
+    "email:write",
+    "settings:read",
+    "settings:write",
+    "calendar:read",
+    "calendar:write",
+    "ui:calendar-action"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.21.2",
+  "credentials": {
+    "service": {
+      "label": "Tags (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "memos": {
+      "label": "Mémos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "chat": {
+      "label": "Chat",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "immich": {
+      "label": "Photos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "x-api-key",
+        "prefix": ""
+      }
+    },
+    "news": {
+      "label": "Feed",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    }
+  },
+  "locales": {
+    "en": {
+      "panel.title": "Tags",
+      "panel.loading": "Loading",
+      "panel.openMail": "Open mail",
+      "panel.noSubject": "(no subject)",
+      "panel.nothing": "Nothing carries this tag yet.",
+      "panel.none": "No tags yet.",
+      "panel.new": "New tag",
+      "panel.add": "Add",
+      "panel.color": "Colour",
+      "panel.exists": "A tag of that name exists already.",
+      "panel.failed": "That didn’t work.",
+      "panel.unavailable": "Tags are not available here.",
+      "panel.openEvent": "Open event",
+      "panel.noTitle": "(no title)",
+      "panel.edit": "Change {name}",
+      "panel.name": "Name",
+      "panel.save": "Save",
+      "panel.cancel": "Cancel",
+      "panel.delete": "Delete",
+      "panel.sure": "Delete the tag?",
+      "panel.memoHint": "Write {tag} in a memo or a chat message to gather it here.",
+      "page.files": "Drive",
+      "page.mails": "Mail",
+      "page.events": "Calendar",
+      "page.memos": "Memos",
+      "page.back": "All tags",
+      "page.hint": "Tag from each app (side panel, Photos, Mail’s labels), or write {tag} in a memo or a chat message.",
+      "page.chats": "Chat",
+      "page.photos": "Photos",
+      "panel.photos": "{count} photos",
+      "page.articles": "Articles",
+      "page.feed": "Feed"
+    },
+    "fr": {
+      "panel.title": "Étiquettes",
+      "panel.loading": "Chargement",
+      "panel.openMail": "Message ouvert",
+      "panel.noSubject": "(sans objet)",
+      "panel.nothing": "Rien ne porte encore cette étiquette.",
+      "panel.none": "Aucune étiquette pour l’instant.",
+      "panel.new": "Nouvelle étiquette",
+      "panel.add": "Ajouter",
+      "panel.color": "Couleur",
+      "panel.exists": "Une étiquette porte déjà ce nom.",
+      "panel.failed": "Cela n’a pas fonctionné.",
+      "panel.unavailable": "Les étiquettes ne sont pas disponibles ici.",
+      "panel.openEvent": "Événement ouvert",
+      "panel.noTitle": "(sans titre)",
+      "panel.edit": "Modifier {name}",
+      "panel.name": "Nom",
+      "panel.save": "Enregistrer",
+      "panel.cancel": "Annuler",
+      "panel.delete": "Supprimer",
+      "panel.sure": "Supprimer l’étiquette ?",
+      "panel.memoHint": "Écris {tag} dans un mémo ou un message de Chat pour le retrouver ici.",
+      "page.files": "Drive",
+      "page.mails": "Mail",
+      "page.events": "Agenda",
+      "page.memos": "Mémos",
+      "page.back": "Toutes les étiquettes",
+      "page.hint": "Étiquette depuis chaque app (panneau latéral, Photos, étiquettes de Mail), ou écris {tag} dans un mémo ou un message de Chat.",
+      "page.chats": "Chat",
+      "page.photos": "Photos",
+      "panel.photos": "{count} photos",
+      "page.articles": "Articles",
+      "page.feed": "Feed"
+    },
+    "de": {
+      "panel.title": "Schlagwörter",
+      "panel.loading": "Laden",
+      "panel.openMail": "Geöffnete E-Mail",
+      "panel.noSubject": "(kein Betreff)",
+      "panel.nothing": "Noch trägt nichts dieses Schlagwort.",
+      "panel.none": "Noch keine Schlagwörter.",
+      "panel.new": "Neues Schlagwort",
+      "panel.add": "Hinzufügen",
+      "panel.color": "Farbe",
+      "panel.exists": "Ein Schlagwort dieses Namens gibt es schon.",
+      "panel.failed": "Das hat nicht geklappt.",
+      "panel.unavailable": "Schlagwörter sind hier nicht verfügbar.",
+      "panel.openEvent": "Geöffneter Termin",
+      "panel.noTitle": "(ohne Titel)",
+      "panel.edit": "{name} ändern",
+      "panel.name": "Name",
+      "panel.save": "Speichern",
+      "panel.cancel": "Abbrechen",
+      "panel.delete": "Löschen",
+      "panel.sure": "Schlagwort löschen?",
+      "panel.memoHint": "Schreibe {tag} in ein Memo oder eine Chat-Nachricht, um es hier zu finden.",
+      "page.files": "Drive",
+      "page.mails": "E-Mail",
+      "page.events": "Kalender",
+      "page.memos": "Memos",
+      "page.back": "Alle Schlagwörter",
+      "page.hint": "In jeder App markieren (Seitenleiste, Fotos, Mail-Labels) oder {tag} in ein Memo oder eine Chat-Nachricht schreiben.",
+      "page.chats": "Chat",
+      "page.photos": "Fotos",
+      "panel.photos": "{count} Fotos",
+      "page.articles": "Artikel",
+      "page.feed": "Feed"
+    }
+  }
+}
