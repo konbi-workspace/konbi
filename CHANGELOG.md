@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+- Users & groups is back in Settings (lip: gone from there, and its Administration page stayed blank); it is still in Home > Administration.
+
 ## 0.13.0
 
 - Users & groups moved from Settings to Home > Administration, first in the list; the credits sit at the foot of Defaults.

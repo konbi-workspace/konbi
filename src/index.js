@@ -26,6 +26,9 @@ export async function activate(api) {
 }
 
 export const slots = {
+  // Users & groups is in Settings again (0.13.1), as well as in Administration: the page there
+  // has a fixed height, Settings giving its pages none of their own.
+  'settings-page': { component: (props) => h('div', { style: { height: 680 } }, h(AdminPage, { ...props, api: getApi() })), shouldShow: () => isAdmin() },
   // Each Administration page, drawn by the webmail where Home opens it.
   'app-page': { component: (props) => {
     if (!isAdmin()) return null;
