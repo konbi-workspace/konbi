@@ -1,5 +1,5 @@
 // Word documents (.docx, .odt) edited with EdenText, a browser word processor the
-// stack serves at docs.<domain>. The plugin embeds it (?embed=1) and is the host of
+// stack serves at text.<domain>. The plugin embeds it (?embed=1) and is the host of
 // the file: it loads the bytes from SFTPGo and writes them back on Save. See
 // EdenText's docs/architecture/embed.md (protocol 1).
 

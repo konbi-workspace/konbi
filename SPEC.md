@@ -482,7 +482,7 @@ These go in the command palette (`ui:commands`):
   at once.
 - **Edit** on a selected `.docx`, `.odt`, `.dotx`, `.ott`.
 - The editor is [EdenText](https://github.com/stffnb/edentext) (AGPL-3.0, browser
-  only), served by the stack at `docs.<domain>` and embedded with `?embed=1`
+  only), served by the stack at `text.<domain>` and embedded with `?embed=1`
   (embed protocol 1). The plugin is the host of the file: it loads the bytes from
   SFTPGo (`load`), and on Save or Ctrl+S exports in the file's own format
   (`export`), uploads it back and sends `markSaved`. The toolbar shows Opening /
