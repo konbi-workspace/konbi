@@ -2,7 +2,7 @@
 
 **konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts and files behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is deployed from [`konbi/infra`](https://forge.konbi.cc/konbi/infra).
 
-This repository is the webmail itself. It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
+This repository is konbi's **main** one: the webmail itself and, in [`plugins/`](plugins/), the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
 ## Contents
 
@@ -62,10 +62,26 @@ These are the changes konbi has made so far. Each one is a commit whose message 
 - A theme's skin reaches the UI kit inside plugin frames, so a plugin looks like the rest of the page in any theme.
 - A plugin's settings page appears in Settings only if the plugin says it has something to show. The webmail asks again a few times before hiding it, so a slow plugin does not lose its page.
 
+**Home, the bar and the menus**
+- A **Home** page lists every app (and, for administrators, an Administration section: people and groups, second factors, the mail and file servers' consoles). Each person chooses which apps sit in the app bar, on a computer and on a phone, in Settings > Bar and Home, and may open on Home instead of Mail. The choice follows the account.
+- A plugin page can be **on Home only** (`homeOnly`), **for administrators** (`admin`), inside **Calendar** (Weather, Pomodoro, word search, appointments, events and the team's week), or take **dropped files** itself (`takesFiles`: Drive uploads what is dropped on its list).
+- Side menus: the first level is words only, folded sections are remembered with the account, and a plugin can add its own sections.
+- On a phone, a plugin page puts its title, back button, menu entries and buttons in the phone header; the bar keeps Mail, Home and a few apps.
+- `j` and `k`, vi style, move through lists in Calendar and Contacts.
+
+**Plugin API**
+- A plugin may open another app's page, show a page over part of its own (`ui.showFrame`), tag calendar events with keywords, open a day, hear values stored from the account (`api.storage.onChange`), and add a tab of its keys to the shortcuts help.
+- Requests a plugin makes through the proxy wait their turn past eight at once instead of failing.
+- Plugin frames draw the app's thin scrollbars; what a plugin plays can be shown as the app's status (five small bars on a phone).
+- Chat's meeting window, push notifications that say who wrote what, and the account's status entry come from the plugin API too.
+
+**Settings**
+- Settings shows only what the webmail owns. What the directory manages (passwords, sign-in, extra accounts, shared accounts, the list of addresses) is left out: it is LLDAP's and Authelia's (`MANAGED_ACCOUNTS`).
+
 **Interface**
 - Icons for Markdown and Excalidraw files, and one theme palette for every file type.
 - On a phone, the floating action button is the same 56 px everywhere (Mail, Calendar, Contacts and Files), and the calendar's header is a single row, with the view picked from a menu under the date.
-- Calendar, tasks and files headers have the plain background.
+- Calendar, tasks and files headers have the plain background. Calendar's entries each have an icon colour, the small month calendar dots only the calendars shown, and the weather stands where the bell sits.
 - No notification card and no install card of our own: nobody gets nagged. Web push stays available in Settings, and the browser's own install option keeps working.
 
 **Build**
@@ -84,18 +100,31 @@ All of the following comes from the code base we forked and is part of what konb
 
 ## Plugins: Drive, Photos and the rest
 
-The webmail has a plugin system, and konbi uses it for everything that is not mail. Each plugin lives in its own repository and ships as a zip that is installed through the admin API.
+The webmail has a plugin system, and konbi uses it for everything that is not mail. The plugins are in this repository, one folder each under [`plugins/`](plugins/), each with its manifest, its sources, its tests and its own `LICENSE` (AGPL-3.0-only). Each ships as a zip that is installed through the admin API.
 
-| Plugin | Repository | What it adds |
+| App | Folder | What it adds |
 | --- | --- | --- |
-| Drive | [`bulwark-sftpgo`](https://forge.konbi.cc/konbi/bulwark-sftpgo) | Files and folders on SFTPGo, network folders, previews, editors, a light audio and video player |
-| Photos | [`bulwark-immich`](https://forge.konbi.cc/konbi/bulwark-immich) | Photos and albums on Immich, with a shared photo editor |
-| Admin | [`bulwark-admin`](https://forge.konbi.cc/konbi/bulwark-admin) | People, groups and accounts, inside the webmail |
-| Account | [`bulwark-account`](https://forge.konbi.cc/konbi/bulwark-account) | Each person changes their own password |
+| Drive | [`plugins/bulwark-sftpgo`](plugins/bulwark-sftpgo) | Files and folders on SFTPGo, network folders, sync, previews, editors, a light audio and video player, dropping files on the page |
+| Photos | [`plugins/bulwark-immich`](plugins/bulwark-immich) | Photos and albums on Immich, with a shared photo editor |
+| Chat, Meetings, Memos | [`plugins/bulwark-chatto`](plugins/bulwark-chatto) | Rooms and messages on Chatto, video meetings on Jitsi, short notes on Memos |
+| Feed | [`plugins/bulwark-news`](plugins/bulwark-news) | News and podcasts on Miniflux, sorted and translated on your server |
+| Vault | [`plugins/bulwark-vault`](plugins/bulwark-vault) | Passwords on Vaultwarden, encrypted in the browser |
+| VPN | [`plugins/bulwark-vpn`](plugins/bulwark-vpn) | Each person's WireGuard devices, with ad blocking |
+| Backups | [`plugins/bulwark-backup`](plugins/bulwark-backup) | The nightly export and the backups of the server (Zerobyte) |
+| Users and groups | [`plugins/bulwark-admin`](plugins/bulwark-admin) | People, groups, accounts and the servers' consoles, for administrators |
+| Account | [`plugins/bulwark-account`](plugins/bulwark-account) | Each person's picture and password |
+| Appointments | [`plugins/bulwark-booking`](plugins/bulwark-booking) | A public booking page, with a video meeting if wanted |
+| Tags | [`plugins/bulwark-tags`](plugins/bulwark-tags) | One list of tags across files, mail, events and memos |
+| Weather | [`plugins/bulwark-weather`](plugins/bulwark-weather) | A city's forecast on Home and on the calendar's days |
+| Word search | [`plugins/bulwark-motsmeles`](plugins/bulwark-motsmeles) | A daily word search in Calendar |
+| Pomodoro | [`plugins/bulwark-pomodoro`](plugins/bulwark-pomodoro) | A focus timer in Calendar |
+| Events | [`plugins/bulwark-events`](plugins/bulwark-events) | Outings near you, from open data |
 
-The repository names still start with `bulwark-` because that is the name of the plugin system they plug into. Plugins are installed by the stack's `scripts/install-plugins.py`.
+The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are archived. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
 
-The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server), the code and this file are the reference.
+The photo editor Drive and Photos share is in [`plugins/shared/photo-editor`](plugins/shared/photo-editor); both plugins reach it through a `shared` link.
+
+The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server, or the additions listed above), the code and this file are the reference.
 
 ## Installing
 
@@ -164,7 +193,7 @@ The code is in `lib/konbi/`, `components/auth/konbi-sign-in.tsx` and `stores/aut
 
 The AGPL requires that anybody using a modified version over a network can get its source. For konbi webmail, the corresponding source is this repository, published at:
 
-**<https://forge.konbi.cc/konbi/konbi-bulwark>**
+**<https://forge.konbi.cc/konbi/konbi-bulwark>**, plugins included (`plugins/`)
 
 If you run a modified copy, set `SOURCE_CODE_URL` to wherever *your* source is. The default points to the upstream project's repository, which is not where konbi's changes are.
 
@@ -187,6 +216,16 @@ npx vitest run             # unit tests
 npm run test:integration   # Stalwart in Docker + Playwright
 ```
 
+The plugins have their own checks, in their folder (they are left out of the webmail's typecheck, lint, tests and Docker image):
+
+```bash
+git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
+cd konbi-bulwark/plugins/bulwark-sftpgo
+npm install
+npm test                   # the plugin's tests
+npm run package            # builds bulwark-sftpgo.zip, the file the admin API takes
+```
+
 Notes for working on konbi:
 
 - `tsc` and `next build` use a lot of memory. On a small machine, give Node 6 GB (`NODE_OPTIONS=--max-old-space-size=6144`) and run one heavy job at a time.
@@ -196,7 +235,7 @@ Notes for working on konbi:
 
 ## Versions and releases
 
-Versions look like `1.22.1-konbi38`: the upstream version the code was last based on, followed by konbi's own build number. The upstream part stops moving now that the fork is final; the build number keeps counting. A release is an immutable image tag, and the stack deploys explicit tags, never `latest`. The release history of the base we forked is kept in [CHANGELOG.md](CHANGELOG.md); konbi's own changes are in the Git history.
+Versions look like `1.22.2-konbi112`: the upstream version the code was last based on, followed by konbi's own build number. The upstream part stops moving now that the fork is final; the build number keeps counting. A release is an immutable image tag, and the stack deploys explicit tags, never `latest`. The release history of the base we forked is kept in [CHANGELOG.md](CHANGELOG.md); konbi's own changes are in the Git history.
 
 ## Documentation
 

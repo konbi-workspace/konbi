@@ -65,3 +65,8 @@ next-env.d.ts
 
 # Kubernetes reference manifests: the secrets users fill in
 deploy/kubernetes/base/secrets.env
+
+# konbi: what the plugins in plugins/ build
+plugins/*/dist/
+plugins/*/*.zip
+plugins/**/node_modules/

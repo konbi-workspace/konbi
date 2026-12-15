@@ -3,6 +3,8 @@ name: Publish Konbi Bulwark image
 on:
   push:
     branches: [main]
+    # The plugins (plugins/) are not in the image: a change to them alone builds nothing.
+    paths-ignore: ["plugins/**"]
     tags: ["konbi*"]
 
 jobs:

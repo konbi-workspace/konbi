@@ -102,6 +102,7 @@ export default [
       ".next/**",
       "node_modules/**",
       "repos/**",
+      "plugins/**",
       "data/admin/plugins/**",
       "public/**/*.js",
       "*.config.js",

@@ -1,0 +1,69 @@
+{
+  "id": "wordsearch",
+  "name": "Word search",
+  "version": "0.3.0",
+  "author": "konbi",
+  "description": "A new word search every day, inside Calendar.",
+  "type": "ui-extension",
+  "permissions": [
+    "ui:app-page",
+    "http:proxy"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.21.2",
+  "locales": {
+    "en": {
+      "page.title": "Word search",
+      "game.theme": "Theme: {theme}",
+      "game.found": "{found} of {total} words",
+      "game.won": "Well done! Found in {time}.",
+      "game.help": "Drag over a word, or tap its first then its last letter.",
+      "game.restart": "Start again",
+      "game.grid": "Letter grid",
+      "app.loading": "Loading…",
+      "times.title": "My times",
+      "times.best": "Best: {time}",
+      "ranking.title": "Today's ranking",
+      "ranking.empty": "Nobody has finished today's grid yet."
+    },
+    "fr": {
+      "page.title": "Mots mêlés",
+      "game.theme": "Thème : {theme}",
+      "game.found": "{found} mots sur {total}",
+      "game.won": "Bravo ! Grille finie en {time}.",
+      "game.help": "Glisse sur un mot, ou touche sa première puis sa dernière lettre.",
+      "game.restart": "Recommencer",
+      "game.grid": "Grille de lettres",
+      "app.loading": "Chargement…",
+      "times.title": "Mes temps",
+      "times.best": "Meilleur : {time}",
+      "ranking.title": "Classement du jour",
+      "ranking.empty": "Personne n'a encore terminé la grille du jour."
+    },
+    "de": {
+      "page.title": "Wortsuche",
+      "game.theme": "Thema: {theme}",
+      "game.found": "{found} von {total} Wörtern",
+      "game.won": "Gut gemacht! Gelöst in {time}.",
+      "game.help": "Über ein Wort ziehen oder den ersten und den letzten Buchstaben antippen.",
+      "game.restart": "Neu beginnen",
+      "game.grid": "Buchstabengitter",
+      "app.loading": "Laden…",
+      "times.title": "Meine Zeiten",
+      "times.best": "Bestzeit: {time}",
+      "ranking.title": "Rangliste von heute",
+      "ranking.empty": "Noch niemand hat das heutige Gitter gelöst."
+    }
+  },
+  "credentials": {
+    "service": {
+      "label": "Ranking (server)",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    }
+  }
+}
