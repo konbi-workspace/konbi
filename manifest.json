@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "author": "konbi",
   "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings; second factors and the servers' consoles in Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",

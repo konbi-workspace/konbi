@@ -2,6 +2,7 @@
 import { createElement as h, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Checkbox, Field, Icon, Input, ListRow, ProgressBar, Row, SearchInput, Stack, Tabs, Text, ToolbarButton } from '@plugin-host/ui';
 import { errorText } from '../lib/service.js';
+import { when } from '../lib/mail.js';
 import { Header, Loaded, Note, Section, useLoad } from './parts.js';
 
 const TONE = { active: 'success', invited: 'info', disabled: 'warning' };
@@ -106,7 +107,7 @@ function Account({ api, svc, p, act, done, reload }) {
       h(Fact, { label: t('acc.username') }, p.uid),
       h(Fact, { label: t('acc.address') }, p.mail),
       h(Fact, { label: t('acc.created') }, p.invited),
-      h(Fact, { label: t('acc.lastSignIn') }, p.last || t('acc.never'))),
+      h(Fact, { label: t('acc.lastSignIn') }, p.last ? when(api.i18n.getLocale?.(), p.last, true) : t('acc.never'))),
     h(Section, { title: t('acc.setup') },
       p.state === 'disabled' ? null : STEPS.map((s) => h(ListRow, { key: s, title: t(`acc.step.${s}`), icon: mark(p.steps[s]), subtitle: t(`acc.${p.steps[s]}`) })),
       failed.length ? h(Row, null, h(Button, { variant: 'secondary', onClick: act(async () => { await done(p.uid, await svc.retry(p.uid)); }) }, t('acc.retry'))) : null),

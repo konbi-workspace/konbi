@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.1
+
+- A person's last sign-in is shown again: it comes from Authelia's log (their last password sign-in), formatted in the webmail's language.
+
 ## 0.14.0
 
 - Settings: a second tab, **Services**, where administrators enter the keys of outside services (the film database for Events). Keys stay on the server and are never shown again (`admin_services.py`).
