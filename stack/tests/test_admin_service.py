@@ -338,6 +338,33 @@ class ServiceKeys(unittest.TestCase):
         with self.assertRaises(Error) as e: self.sv.movies("2026-12-14", "2026-12-21", down)
         self.assertEqual(str(e.exception), "upstream")
 
+class GameRanking(unittest.TestCase):
+    def setUp(self):
+        import admin_games as g
+        self.g = g; d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); g.FILE = os.path.join(d.name, "scores.json")
+        self.names = {"alice": "Alice Martin", "bob": "Bob", "carl": "Carl de la Tour"}.get
+        import datetime; self.today = datetime.date(2026, 12, 15)
+
+    def post(self, uid, seconds, day="2026-12-15"):
+        return self.g.route("POST", "wordsearch", {}, lambda: {"day": day, "seconds": seconds}, uid, self.names, self.today)
+
+    def test_ranking_best_time_stays_and_names_are_short(self):
+        self.post("alice", 300); self.post("bob", 200); self.post("carl", 250)
+        out = self.post("alice", 400)                                   # slower: ignored
+        self.assertEqual([(r["name"], r["seconds"], r["you"]) for r in out["ranking"]], [("Bob", 200, False), ("Carl T.", 250, False), ("Alice M.", 300, True)])
+        out = self.post("alice", 100)                                   # faster: replaces
+        self.assertEqual(out["ranking"][0]["name"], "Alice M.")
+        got = self.g.route("GET", "wordsearch", {"day": "2026-12-15"}, None, "bob", self.names, self.today)
+        self.assertTrue([r for r in got["ranking"] if r["you"]][0]["name"] == "Bob")
+        self.assertEqual(self.g.route("GET", "wordsearch", {"day": "2026-12-14"}, None, "bob", self.names, self.today)["ranking"], [])
+
+    def test_refusals(self):
+        for seconds in (3, 90000, "fast", True, None):
+            with self.assertRaises(Error, msg=str(seconds)): self.post("alice", seconds)
+        for day in ("2026-12-10", "tomorrowish", None): 
+            with self.assertRaises(Error, msg=str(day)): self.post("alice", 100, day)
+        with self.assertRaises(Error): self.g.route("GET", "chess", {"day": "2026-12-15"}, None, "a", self.names, self.today)
+
 class SignInAfterChoosing(unittest.TestCase):
     def test_signed_in_at_once_when_authelia_says_yes(self):
         svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())

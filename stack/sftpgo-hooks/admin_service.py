@@ -18,6 +18,7 @@ administrator's password.
   GET  /admin/second-factors            each person's authenticator app and security keys (admin_mfa.py)
   POST /admin/people/<uid>/second-factor/reset   {confirm: <uid>}: they set one up again at next sign-in
   GET|PUT|DELETE /admin/services[/<name>]   keys for outside services (admin_services.py)
+  GET|POST /account/games/wordsearch    the daily ranking (admin_games.py), with a key of purpose "games"
   GET  /account/movies?from=&to=        the week's films, with a key of purpose "movies"
   GET  /admin/mail[/queue|/spam|/security|/reports]   the mail server (admin_mail.py)
   PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
@@ -31,7 +32,7 @@ import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_files, admin_groups, admin_services, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_files, admin_games, admin_groups, admin_services, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -473,7 +474,7 @@ def _holder(header):
     if not m: return None
     v = notes.read_json(KEYS, {}).get(m.group(1))
     uid, _, purpose = str(v or "").partition("|")
-    return (uid, purpose) if uid and purpose in ("admin", "account", "movies") else None
+    return (uid, purpose) if uid and purpose in ("admin", "account", "movies", "games") else None
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "konbi-admin"
@@ -508,6 +509,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 q = dict(x.split("=", 1) for x in (self.path.split("?", 1) + [""])[1].split("&") if "=" in x)
                 return self.send(200, admin_services.movies(q.get("from"), q.get("to")))
+            except Error as e: return self.send(e.status, {"error": e.code})
+        if parts[:1] == ["account"] and p[:1] == ["games"]:       # the word search's key: the daily ranking, nothing else
+            if purpose != "games" or len(p) != 2: return self.send(403 if purpose != "games" else 404, {"error": "not for this key" if purpose != "games" else "not found"})
+            try:
+                q = dict(x.split("=", 1) for x in (self.path.split("?", 1) + [""])[1].split("&") if "=" in x)
+                return self.send(200, admin_games.route(m, p[1], q, self.body, uid, lambda u: (a.ldap.person(u) or {}).get("name")))
             except Error as e: return self.send(e.status, {"error": e.code})
         if parts[:1] == ["account"]:      # one's own: a key made for the Password page, nothing else
             if purpose != "account": return self.send(403, {"error": "not for this key"})

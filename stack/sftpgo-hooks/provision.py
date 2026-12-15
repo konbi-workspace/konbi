@@ -44,6 +44,7 @@ def backends():
     from hooks import is_admin_dn
     out["account/service"] = (admin_keys.issue_account, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Password page: anyone with an account
     out["events/service"] = (admin_keys.issue_movies, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Events: the week's films, anyone with an account
+    out["wordsearch/service"] = (admin_keys.issue_games, lambda info: bool(info[1]), admin_keys.ORIGIN)   # word search: the daily ranking, anyone with an account
     out["admin/service"] = (admin_keys.issue, lambda info: is_admin_dn(info[0]), admin_keys.ORIGIN)   # Admin: administrators only
     return out
 

@@ -6,10 +6,12 @@ import notes
 ORIGIN = "http://admin-service:8005"
 PURPOSE = "admin"
 ACCOUNT = "account"     # the Password page's key: one's own password, nothing else
+GAMES = "games"         # the word search's key: the daily ranking, nothing else
 MOVIES = "movies"       # the Events app's key: the week's films, nothing else
 
 def issue_account(uid, info): return issue(uid, info, ACCOUNT)
 def issue_movies(uid, info): return issue(uid, info, MOVIES)
+def issue_games(uid, info): return issue(uid, info, GAMES)
 KEYS = os.path.join(os.environ.get("STATE_DIR", "/state"), "admin-keys.json")
 _lock = threading.Lock()
 
