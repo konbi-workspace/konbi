@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- The page scrolls.
+- Films: the cinemas around the city (OpenStreetMap), and "Shown near you" on a film a nearby event names. TMDB gives no screening times, so the other films are not confirmed.
+
 ## 0.3.0
 
 - A picture on each outing and film that has one (OpenAgenda thumbnails, TMDB posters), fetched by the webmail and shown from memory.

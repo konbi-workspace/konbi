@@ -1,7 +1,7 @@
 {
   "id": "events",
   "name": "Events",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": "konbi",
   "description": "Events: what is on near a city and the week's films, inside Calendar and as a tile on Home.",
   "type": "ui-extension",
@@ -15,7 +15,8 @@
     "https://public.opendatasoft.com",
     "https://geocoding-api.open-meteo.com",
     "https://cdn.openagenda.com",
-    "https://image.tmdb.org"
+    "https://image.tmdb.org",
+    "https://overpass-api.de"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",
@@ -55,7 +56,10 @@
       "calendar.done": "In your calendar",
       "calendar.added": "Added to your calendar",
       "calendar.failed": "It couldn't be added to your calendar.",
-      "open.failed": "The link couldn't be opened."
+      "open.failed": "The link couldn't be opened.",
+      "films.near": "Shown near you",
+      "films.unknown": "Screenings aren't known here: a film marked \"Shown near you\" is named by a nearby event; check the others with a cinema.",
+      "films.cinemas": "Cinemas around:"
     },
     "fr": {
       "page.title": "Sorties",
@@ -92,7 +96,10 @@
       "calendar.done": "Dans votre agenda",
       "calendar.added": "Ajouté à votre agenda",
       "calendar.failed": "Impossible de l'ajouter à votre agenda.",
-      "open.failed": "Le lien n'a pas pu être ouvert."
+      "open.failed": "Le lien n'a pas pu être ouvert.",
+      "films.near": "À l'affiche près de chez vous",
+      "films.unknown": "Les séances ne sont pas connues ici : un film marqué « près de chez vous » est cité par un événement proche ; vérifiez les autres auprès d'un cinéma.",
+      "films.cinemas": "Cinémas à proximité :"
     }
   },
   "credentials": {
