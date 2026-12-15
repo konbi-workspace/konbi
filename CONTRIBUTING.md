@@ -17,8 +17,8 @@ Agree on the approach first, by mail to [info@konbi.cc](mailto:info@konbi.cc), b
 ## Getting a development server
 
 ```bash
-git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
-cd konbi-bulwark
+git clone https://forge.konbi.cc/konbi/konbi.git
+cd konbi
 npm install
 cp .env.dev.example .env.local   # built-in mock JMAP server, no mail server needed
 npm run dev

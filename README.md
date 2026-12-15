@@ -138,8 +138,8 @@ The infra repository's `stack/` folder has the step-by-step instructions. In sho
 To run the webmail on its own against an existing Stalwart server, build and start it with Docker:
 
 ```bash
-git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
-cd konbi-bulwark
+git clone https://forge.konbi.cc/konbi/konbi.git
+cd konbi
 docker build -t konbi-bulwark:local .
 docker run -d -p 3000:3000 konbi-bulwark:local
 ```
@@ -193,15 +193,15 @@ The code is in `lib/konbi/`, `components/auth/konbi-sign-in.tsx` and `stores/aut
 
 The AGPL requires that anybody using a modified version over a network can get its source. For konbi webmail, the corresponding source is this repository, published at:
 
-**<https://forge.konbi.cc/konbi/konbi-bulwark>**, plugins included (`plugins/`)
+**<https://forge.konbi.cc/konbi/konbi>**, plugins included (`plugins/`)
 
 If you run a modified copy, set `SOURCE_CODE_URL` to wherever *your* source is. The default points to the upstream project's repository, which is not where konbi's changes are.
 
 ## Development
 
 ```bash
-git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
-cd konbi-bulwark
+git clone https://forge.konbi.cc/konbi/konbi.git
+cd konbi
 npm install
 cp .env.dev.example .env.local   # built-in mock JMAP server, no mail server needed
 npm run dev
@@ -219,8 +219,8 @@ npm run test:integration   # Stalwart in Docker + Playwright
 The plugins have their own checks, in their folder (they are left out of the webmail's typecheck, lint, tests and Docker image):
 
 ```bash
-git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
-cd konbi-bulwark/plugins/bulwark-sftpgo
+git clone https://forge.konbi.cc/konbi/konbi.git
+cd konbi/plugins/bulwark-sftpgo
 npm install
 npm test                   # the plugin's tests
 npm run package            # builds bulwark-sftpgo.zip, the file the admin API takes
