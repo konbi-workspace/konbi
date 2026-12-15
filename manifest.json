@@ -1,7 +1,7 @@
 {
   "id": "events",
   "name": "Events",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": "konbi",
   "description": "Events: what is on near a city and the week's films, inside Calendar and as a tile on Home.",
   "type": "ui-extension",
@@ -13,9 +13,7 @@
   ],
   "httpOrigins": [
     "https://public.opendatasoft.com",
-    "https://geocoding-api.open-meteo.com",
-    "https://cdn.openagenda.com",
-    "https://image.tmdb.org"
+    "https://geocoding-api.open-meteo.com"
   ],
   "entrypoint": "index.js",
   "minAppVersion": "1.21.2",

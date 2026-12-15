@@ -62,7 +62,6 @@ export function readEvent(record, window, now = new Date()) {
   if (!when.length || !record.title_fr || NOT_AN_OUTING.test(`${record.title_fr} ${record.location_name || ''}`)) return null;
   const event = {
     id: record.uid, title: clean(record.title_fr), place: clean(record.location_name), keywords: (record.keywords_fr || []).map(clean).filter(Boolean).slice(0, 4),
-    image: /^https:\/\/cdn\.openagenda\.com\//.test(record.thumbnail || '') ? record.thumbnail : null,
     link: /^https:\/\//.test(record.canonicalurl || '') ? record.canonicalurl : null, price: clean(record.conditions_fr).slice(0, 90),
     next: when[0].begin, nextEnd: when[0].end, more: when.length - 1,
     free: /gratuit|libre|free/i.test(record.conditions_fr || ''),
@@ -76,7 +75,7 @@ export async function nearby(api, city, period, now = new Date()) {
   const data = await json(api, EVENTS, {
     limit: '100', order_by: 'lastdate_begin',
     where: `within_distance(location_coordinates, geom'POINT(${Number(city.longitude)} ${Number(city.latitude)})', ${RADIUS_KM}km) AND firstdate_begin <= date'${day(new Date(window.to.getTime() + 86400000))}' AND lastdate_end >= date'${day(window.from)}'`,
-    select: 'uid,thumbnail,title_fr,location_name,keywords_fr,canonicalurl,conditions_fr,timings',
+    select: 'uid,title_fr,location_name,keywords_fr,canonicalurl,conditions_fr,timings',
   });
   const seen = new Set();
   return (data.results || []).map((r) => readEvent(r, window, now)).filter((e) => e && !seen.has(e.title + e.next) && seen.add(e.title + e.next))

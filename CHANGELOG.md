@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Pictures removed (events and film posters): they did not show.
+
 ## 0.4.0
 
 - Removed the cinemas around and the "shown near you" mark on films (no source for screenings).
