@@ -26,6 +26,9 @@ describe('occurrences', () => {
     const event = readEvent(record, windowOf('month', monday));
     expect(event).toMatchObject({ title: 'Concert jazz', free: true, more: 2, category: 'concert', link: 'https://openagenda.com/x' });
     expect(readEvent(record, windowOf('today', monday))).toBeNull();
+    expect(event.image).toBeNull();
+    expect(readEvent({ ...record, thumbnail: 'https://cdn.openagenda.com/main/a.thumb.image.jpg' }, windowOf('month', monday)).image).toContain('cdn.openagenda.com');
+    expect(readEvent({ ...record, thumbnail: 'http://evil.test/a.jpg' }, windowOf('month', monday)).image).toBeNull();
     expect(readEvent({ ...record, canonicalurl: 'javascript:alert(1)' }, windowOf('month', monday)).link).toBeNull();
   });
 });

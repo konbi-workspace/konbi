@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- A picture on each outing and film that has one (OpenAgenda thumbnails, TMDB posters), fetched by the webmail and shown from memory.
+
 ## 0.2.2
 
 - "More information" opens through the webmail (the plain link was blocked in the page).

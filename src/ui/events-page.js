@@ -4,6 +4,7 @@ import { Alert, Button, Card, EmptyState, Input, Loading } from '@plugin-host/ui
 import { getApi } from '../lib/host.js';
 import { CATEGORIES, RADIUS_KM, asCalendarEvent, findCity, nearby } from '../lib/events.js';
 import { weekMovies } from '../lib/movies.js';
+import { Picture } from './picture.js';
 
 const KEY = 'city';
 const PERIODS = ['today', 'weekend', 'week', 'month'];
@@ -85,6 +86,7 @@ export function EventsPage() {
       h('div', { style: { display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 4 } },
         films.movies.map((f) => h('div', { key: f.id, style: { flex: '0 0 230px', ...accent(COLOURS.film) } }, h(Card, null,
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+            f.poster ? h(Picture, { url: `https://image.tmdb.org/t/p/w342${f.poster}`, height: 200 }) : null,
             h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, new Date(`${f.date}T12:00:00`).toLocaleDateString(language, { weekday: 'short', day: 'numeric', month: 'short' })), f.rating ? h('span', null, `★ ${f.rating}`) : null),
             h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, f.title),
             f.genres.length ? h('div', { style: muted }, f.genres.join(' · ')) : null,
@@ -103,6 +105,7 @@ export function EventsPage() {
     shown.length ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 10 } },
       shown.map((x) => h('div', { key: x.id + x.next.getTime(), style: accent(COLOURS[x.category]) }, h(Card, null,
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+          x.image ? h(Picture, { url: x.image }) : null,
           h('div', { style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: 8 } }, h('span', { style: { textTransform: 'capitalize' } }, when(x)), pill(COLOURS[x.category], t(`kind.${x.category}`))),
           h('div', { style: { fontSize: 15, fontWeight: 600, lineHeight: 1.3 } }, x.title),
           x.place ? h('div', { style: muted }, x.place) : null,
