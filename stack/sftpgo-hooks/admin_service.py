@@ -33,7 +33,7 @@ import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_files, admin_games, admin_groups, admin_services, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_files, admin_games, admin_groups, admin_services, admin_signup, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -214,7 +214,7 @@ class Admin(admin_groups.Groups):
     def is_service(self, p): return p["uid"] in SERVICE_ACCOUNTS or p["mail"].split("@")[-1].startswith("service.")
 
     # --- changes ---
-    def invite(self, who, f):
+    def invite(self, who, f, deliver=True):
         everyone = self.ldap.people()
         uid, clean = valid_person(f, {p["uid"] for p in everyone})
         known = {g["name"] for g in self.ldap.groups()}
@@ -228,7 +228,7 @@ class Admin(admin_groups.Groups):
         self.ldap.create(uid, mail, clean["name"], clean["outside"], aliases)
         store.set_meta(uid, state="invited", total=total, invited=time.strftime("%Y-%m-%d"), steps={"ldap": "done", "mail": "waiting", "drive": "waiting", "photos": "waiting", "invite": "waiting"})
         self._groups(uid, groups, who)
-        return self.finish(who, uid, send=True, lang=f.get("lang"))
+        return self.finish(who, uid, send=True, lang=f.get("lang"), deliver=deliver)
 
     @staticmethod
     def total_from(value):
@@ -260,7 +260,7 @@ class Admin(admin_groups.Groups):
         for g in have - set(wanted):
             if g in by: self.ldap.remove_from(uid, by[g]["id"])
 
-    def finish(self, who, uid, send=False, lang=None):
+    def finish(self, who, uid, send=False, lang=None, deliver=True):
         """Run the steps that aren't done; the invitation last. Returns the person and, when
         nobody sent the link by mail, the link itself (shown once)."""
         p = self.ldap.person(uid)
@@ -276,7 +276,7 @@ class Admin(admin_groups.Groups):
         link, how = None, {}
         if steps.get("invite") != "done" and send and all(steps.get(n) == "done" for n in ("mail", "drive", "photos")):
             link = self.new_link(uid)
-            how = self.send_invitation(who, p, link, lang)
+            how = self.send_invitation(who, p, link, lang) if deliver else {}
             steps["invite"] = "failed" if how.get("mailFailed") else "done"
         store.set_meta(uid, steps=steps)
         if all(steps.get(n) == "done" for n in ("drive", "photos")):
@@ -671,6 +671,7 @@ class InviteHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/healthz": return self.page(200, "ok")
+        if self.path.split("?", 1)[0].startswith("/inscription"): return self.signup_get()
         if self.path.split("?", 1)[0] == "/forgot": return self.page(200, self.forgot_form())
         go = re.match(r"^/invite/go/([A-Za-z0-9_-]{20,80})$", self.path.split("?", 1)[0])
         if go: return self.signed_in(ticket_use(go.group(1)))
@@ -680,6 +681,7 @@ class InviteHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path.split("?", 1)[0] == "/forgot": return self.forgot_post()
+        if self.path.split("?", 1)[0] == "/inscription": return self.signup_post()
         t = self.token(); ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
         now = time.time(); self.tries[ip] = [x for x in self.tries.get(ip, []) if now - x < 600] + [now]
         if len(self.tries[ip]) > 20: return self.note(429, "tries")
@@ -722,6 +724,53 @@ def _forgot_post(self):
                    "Si ce compte a une adresse extérieure connue, un lien y a été envoyé. Il fonctionne une fois, pendant une heure.</p>")
 InviteHandler.forgot_post = _forgot_post
 
+def _signup_note(self, code, key, **v):
+    L = self.headers.get("Accept-Language")
+    self.page(code, f'<h1>{html.escape(admin_signup.words(L, key))}</h1><p>{html.escape(admin_signup.words(L, key + ".text", **v))}</p>')
+
+def _signup_form(self, error="", values=None):
+    L, v = self.headers.get("Accept-Language"), values or {}
+    w = lambda k, **x: html.escape(admin_signup.words(L, k, **x))
+    val = lambda k: html.escape(str(v.get(k, "")), quote=True)
+    gb = self.signup.gb; gb = int(gb) if gb == int(gb) else gb
+    return (f'<h1>{w("title")}</h1><p>{w("intro", gb=gb)}</p>' + (f'<p class="e">{html.escape(error)}</p>' if error else "") +
+            f'<form method="post" action="/inscription"><input name="first" placeholder="{w("first")}" value="{val("first")}" autocomplete="given-name" required maxlength="60" autofocus>'
+            f'<input name="last" placeholder="{w("last")}" value="{val("last")}" autocomplete="family-name" required maxlength="60">'
+            f'<input name="uid" placeholder="{w("uid")}" value="{val("uid")}" autocomplete="off" maxlength="32" pattern="[a-z][a-z0-9._-]{{1,31}}">'
+            f'<input type="email" name="outside" placeholder="{w("outside")}" value="{val("outside")}" autocomplete="email" required maxlength="120">'
+            f'<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px">'
+            f'<button>{w("send")}</button></form>')
+
+def _signup_get(self):
+    path = self.path.split("?", 1)[0]
+    if not self.signup.enabled: return _signup_note(self, 404, "closed")
+    if path == "/inscription": return self.page(200, _signup_form(self))
+    m = re.match(r"^/inscription/confirm/([A-Za-z0-9_.-]{20,2000})$", path)
+    if not m: return _signup_note(self, 404, "gone")
+    try: link = self.signup.confirm(m.group(1))
+    except Error as e: return _signup_note(self, e.status if hasattr(e, "status") else 410, e.code if e.code in ("full", "gone", "failed") else "failed")
+    except Exception as e:
+        self.log_message("signup: %s", type(e).__name__); return _signup_note(self, 502, "failed")
+    self.send_response(303); self.send_header("Location", link); self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
+    self.send_header("Content-Length", "0"); self.end_headers()
+
+def _signup_post(self):
+    from urllib.parse import parse_qs
+    ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
+    n = min(int(self.headers.get("Content-Length") or 0), 4096)
+    f = {k: v[0] for k, v in parse_qs(self.rfile.read(n).decode("utf-8", "replace")).items()}
+    L = self.headers.get("Accept-Language")
+    if not self.signup.enabled: return _signup_note(self, 404, "closed")
+    try: self.signup.request(f, ip, L)
+    except Error as e:
+        if e.code in ("full",): return _signup_note(self, 503, "full")
+        known = ("bad name", "bad username", "username taken", "bad outside address", "too many")
+        return self.page(429 if e.code == "too many" else 400, _signup_form(self, admin_signup.words(L, e.code if e.code in known else "failed"), f))
+    except Exception as e:
+        self.log_message("signup: %s", type(e).__name__); return _signup_note(self, 502, "failed")
+    _signup_note(self, 200, "sent")
+InviteHandler.signup_get, InviteHandler.signup_post = _signup_get, _signup_post
+
 def serve():
     import directory
     threading.Thread(target=directory.loop, daemon=True).start()        # who finds whom in Contacts
@@ -730,6 +779,7 @@ def serve():
     try: admin.ldap.ensure_schema()
     except Exception as e: print(f"schema: {e}", flush=True)
     Handler.admin = InviteHandler.admin = admin
+    InviteHandler.signup = admin_signup.Signup(admin, valid_person, WEBMAIL)
     threading.Thread(target=lambda: ThreadingHTTPServer(("0.0.0.0", 8006), InviteHandler).serve_forever(), daemon=True).start()
     def loop():
         time.sleep(30)
