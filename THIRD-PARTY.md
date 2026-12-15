@@ -32,11 +32,6 @@ its own licence. konbi is not affiliated with or endorsed by any of these projec
 | Memos | 26.11.3, official image | MIT | https://github.com/usememos/memos | no |
 | Jitsi Meet (web, Prosody, Jicofo, Videobridge) | stable-11509-2, official images | Apache-2.0 (Prosody MIT) | https://github.com/jitsi/docker-jitsi-meet | no (configuration only, `stack/meet/`) |
 
-## Optional services (off unless `COMPOSE_PROFILES` names them)
-
-| Software | Version | Licence | Source | Changed by konbi |
-|---|---|---|---|---|
-
 The images also hold their own system packages, each under its own licence.
 
 ## Images built from this repository
