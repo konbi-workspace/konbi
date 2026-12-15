@@ -122,7 +122,7 @@ The webmail has a plugin system, and konbi uses it for everything that is not ma
 
 The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are archived. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
 
-The photo editor Drive and Photos share lives in its own repository, [`konbi-photo-editor`](https://forge.konbi.cc/konbi/konbi-photo-editor), a submodule at `plugins/shared/photo-editor` (clone with `--recurse-submodules`).
+The photo editor Drive and Photos share is in [`plugins/shared/photo-editor`](plugins/shared/photo-editor); both plugins reach it through a `shared` link.
 
 The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server, or the additions listed above), the code and this file are the reference.
 
@@ -219,7 +219,7 @@ npm run test:integration   # Stalwart in Docker + Playwright
 The plugins have their own checks, in their folder (they are left out of the webmail's typecheck, lint, tests and Docker image):
 
 ```bash
-git clone --recurse-submodules https://forge.konbi.cc/konbi/konbi-bulwark.git   # the photo editor is a submodule
+git clone https://forge.konbi.cc/konbi/konbi-bulwark.git
 cd konbi-bulwark/plugins/bulwark-sftpgo
 npm install
 npm test                   # the plugin's tests
