@@ -6,7 +6,7 @@ import getpass, os, re, shutil, socket, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-HOSTS = ("mail", "stalwart", "auth", "ldap", "files", "dav", "photos", "docs", "draw")
+HOSTS = ("mail", "stalwart", "auth", "ldap", "files", "dav", "photos", "text", "draw")
 RESERVED = {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync",
             "group-albums", "mailer", "konbi-backups", "backup-reader", "postmaster", "webmaster", "info"}
 DOMAIN = r"(?=.{4,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}"

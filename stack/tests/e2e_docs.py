@@ -19,7 +19,7 @@ def fetch(path):
 def editor(page, t=20):
     for _ in range(t * 2):
         for f in page.frames:
-            if f.url.startswith(f"https://docs.{D}/"):
+            if f.url.startswith(f"https://text.{D}/"):
                 return f
         page.wait_for_timeout(500)
     return None

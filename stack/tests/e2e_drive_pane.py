@@ -64,7 +64,7 @@ def main():
             page.screenshot(path="/out/pane-md.png")
             state = f.get_by_test_id("pane-state")
             open_("letter.docx"); page.wait_for_timeout(5000)
-            word = next((fr for fr in page.frames if fr.url.startswith(f"https://docs.{D}/")), None)
+            word = next((fr for fr in page.frames if fr.url.startswith(f"https://text.{D}/")), None)
             ok["a Word document opens in its editor"] = bool(word) and "Dear client" in word.inner_text("body") and state.inner_text() == "Saved"
             page.screenshot(path="/out/pane-docx.png")
             open_("board.excalidraw"); page.wait_for_timeout(5000)

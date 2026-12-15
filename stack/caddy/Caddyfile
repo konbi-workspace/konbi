@@ -108,7 +108,7 @@ ldap.{$BASE_DOMAIN} {
 # file comes from the embedding page over postMessage, and goes back the same way.
 # The sandbox is inherited, so EdenText itself runs with an opaque origin and loads its
 # own (module, crossorigin) scripts and styles cross-origin: allow that. Public static files.
-docs.{$BASE_DOMAIN} {
+text.{$BASE_DOMAIN} {
 	encode zstd gzip
 	header Access-Control-Allow-Origin "*"
 	import icon /favicon.ico favicon.ico

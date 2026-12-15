@@ -15,7 +15,7 @@ for line in open(os.path.join(HERE, "..", ".env")):
 BASE = f"https://mail.{env['BASE_DOMAIN']}"
 # plugin id -> admin config (configSchema values)
 CONFIG = {"drive": {"serverUrl": f"https://files.{env['BASE_DOMAIN']}", "signIn": False,   # keys are handed out: no "Connect" page here
-                     "editorUrl": f"https://docs.{env['BASE_DOMAIN']}",
+                     "editorUrl": f"https://text.{env['BASE_DOMAIN']}",
         "drawUrl": f"https://draw.{env['BASE_DOMAIN']}",
                      "bulletsUrl": env.get("BULLETS_URL", ""),   # empty: no Bullets in Drive (set aside, decision 294)
                      "davUrl": f"https://dav.{env['BASE_DOMAIN']}"},   # no SFTP or FTP

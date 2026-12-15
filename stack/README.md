@@ -12,7 +12,7 @@ dev server adds `compose.dev.yaml`. The addresses below are the dev server's.
 | https://dav.dev.konbi.cc | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.dev.konbi.cc | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
 | https://draw.dev.konbi.cc | konbi draw 0.7.0 (built from `draw/`): Excalidraw 0.18 for whiteboards, `pdf.html` the PDF viewer (pdf.js 4.10: selectable text, search, links, placing a signature for Drive's Sign; Drive draws its controls; `tests/e2e_pdf_reader.py`; the reading pane beside Drive's list: `tests/e2e_drive_pane.py`), `md.html` the Markdown editor (Toast UI 3.2.2), all embedded by Drive | — (static, holds no drawings) |
-| https://docs.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
+| https://text.dev.konbi.cc | EdenText 0.16.0 (word processor, embedded by the SFTPGo plugin) | — (static, holds no documents) |
 | https://auth.dev.konbi.cc | Authelia 4.39.28 | LLDAP password and a second factor (authenticator app or security key) |
 | https://ldap.dev.konbi.cc | LLDAP 0.6.3 admin UI | Authelia (group `lldap_admin`, 2FA), then LLDAP |
 | SFTP `:2222` on `mail.` (not published on the dev server) | SFTPGo SFTP, over IPv4 | LLDAP username + password ([SFTP](#sftp)) |
@@ -119,7 +119,7 @@ A new dev `.env`: `cat .env.example dev/env.example > .env`.
 
 **Not for real data yet** ([Not ready for real use](#not-ready-for-real-use)). A server needs:
 
-- DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `docs.` and `draw.`
+- DNS: `mail.`, `stalwart.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`, `text.` and `draw.`
   under `BASE_DOMAIN` pointing at it, the mail domain's MX naming `mail.` (an IPv4 record only),
   and ports 25, 80, 443, 465, 993 and 2222 (SFTP) open;
 - Debian 13, with an account that may use `sudo` and is reached over SSH;
@@ -823,7 +823,7 @@ Markdown files; the volume `bullets-data` (settings, indexes) is kept.
 SilverBullet 3 as each person's notebook, inside Drive: the **Bullets** folder of their Drive
 opens as SilverBullet, whose pages are that folder's Markdown files (Drive SPEC F45, wiki decision 271).
 
-- **Address:** `bullets.<domain>` (a DNS record, like `docs.` and `draw.`). Nobody types it: Drive
+- **Address:** `bullets.<domain>` (a DNS record, like `text.` and `draw.`). Nobody types it: Drive
   shows it, laid over its own page by the webmail (konbi92 or later).
 - **Sign-in:** Authelia's (the webmail's session). SilverBullet keeps no accounts: Caddy lets a
   person reach `/<their name>/` only, and closes SilverBullet's own sign-in, dashboard, setup,
