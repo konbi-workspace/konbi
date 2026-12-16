@@ -1,49 +1,56 @@
-# Konbi infrastructure
+# konbi: install and run
 
-Deployment, configuration and provisioning for the Konbi stack: Stalwart, Bulwark, LLDAP, Authelia, SFTPGo, Immich, and supporting services.
+konbi is a self-hosted workspace: mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.
 
-## Repository boundaries
+This repository is what you need to **install and run** it. The code of the webmail and its plugins is in [konbi/konbi](https://forge.konbi.cc/konbi/konbi).
 
-Since 2026-12-15 there are two public repositories, on [forge.konbi.cc](https://forge.konbi.cc/konbi):
+## Install
 
-| Repository | Owns | Is released as |
-|---|---|---|
-| `konbi/konbi` | The product: the webmail (a fork of Bulwark Webmail) and, in `plugins/`, the 16 plugins (Drive, Photos, Photo editor, Chat, Feed, Vault, VPN, Backups, Users and groups, Account, Appointments, Tags, Weather, word search, Pomodoro, Events) | one image, `konbi-bulwark:<version>-konbi<n>`, and one zip per plugin |
-| `konbi/infra` (this one) | How it is installed and run: Compose, Caddy, Authelia, Stalwart setup, LLDAP provisioning, the services' code (`sftpgo-hooks`, `news-service`, `chat-service`…), backups, the install scripts, the platform issues and the wiki | the `stack/` folder and `release.lock` |
+You need a Debian 13 server, a user with `sudo` (not root) and a domain name.
 
-The server-side adapters and hooks that make the plugins work with the stack stay in `stack/` here. They are infrastructure integrations, not copies of the browser plugin source.
+```sh
+curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
+```
 
-### How a release reaches a server
+The script:
 
-1. **Build** (on a build machine): the webmail image from `konbi/konbi`, each plugin's zip with `npm run package` in `plugins/<name>/`, the services' images from `stack/`.
-2. **Publish**: `scripts/publish.sh` pushes the images to forge.konbi.cc's container registry and the zips to its generic packages, then writes `release.lock` (every name, version and checksum). Commit and push `release.lock`.
-3. **Release page**: `scripts/release.sh` creates the release on `konbi/konbi` (what is new, the install command, the versions). The zips and images are not attached: they are in the forge's packages.
-4. **Install or update** (on the server): `curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh`. It downloads `stack/` from this repository, prepares the server the first time, asks the settings the first time, runs `scripts/fetch.sh` (it takes exactly what `release.lock` names and checks the sums), then `scripts/up.sh`. The guide: https://docs.konbi.cc/installation/.
+1. prepares the server (Docker, firewall tools, swap), then asks you to sign out, sign back in and run it again
+2. asks you a few questions (domain, settings)
+3. downloads the images and plugins, and checks them
+4. writes the DNS records, or shows you the ones to create
+5. starts konbi
 
-The server never builds anything and never downloads the webmail's source: it needs this repository (2 MB) and the registry. That is why the stack is not merged into `konbi/konbi`: the archive of that repository is the whole webmail, and the issues and wiki here are numbered and linked from everywhere.
+It never builds anything on your server. Full guide: **https://docs.konbi.cc/installation/**
 
-## Deployment artifact policy
+## Update
 
-The Compose deployment should consume explicit, immutable versions of the Konbi Bulwark image and plugin archives. Build and test each component in its own folder or repository, publish its release artifact to the Forgejo package/release registry, then update the selected versions here. Do not deploy from `latest`, a developer's local Docker image, or a sibling checkout path.
+Run the same command. Your settings and secrets are kept.
 
-`konbi/konbi` also has a Forgejo Actions workflow (`.forgejo/workflows/publish-image.yml`) that verifies pushes to `main` and can publish the webmail image; it needs a runner, which this forge does not run, so releases are published by `scripts/publish.sh`.
+## Back up
 
-The Compose service accepts a fully qualified image through `BULWARK_IMAGE`. Set it in the VPS environment to the published `sha-<commit>` image, and have Ansible run `docker compose pull` followed by `docker compose up -d`; deployment does not build source. The VPS needs registry read access, stored as an Ansible Vault secret. The local image fallback is only for the existing dev workflow. **This artifact flow is not yet complete for this repository:** `scripts/send.sh` currently transfers locally built images and plugin ZIPs from sibling checkouts. Plugin ZIP publication and retrieval still need to move to immutable Forgejo artifacts before this path is suitable for repeatable production releases. Keep environment secrets and service data on the host, outside Git.
+See [stack/BACKUP.md](stack/BACKUP.md).
 
-## Stack documentation
+## What is in this repository
 
-See [`stack/README.md`](stack/README.md) for the service map, dev environment assumptions, setup commands, known limits, and current readiness. See [`stack/BACKUP.md`](stack/BACKUP.md) for backup setup, monitoring, restore coverage, and the remaining restore rehearsal. The current stack configuration is a development deployment; production still requires environment-specific mail and security configuration, immutable deployment artifacts, and a full backup/restore rehearsal.
+| Path | Contents |
+|---|---|
+| `install.sh` | the command above |
+| `stack/` | everything that runs on the server: Compose file, configuration, konbi's own services, scripts. Details in [stack/README.md](stack/README.md) |
+| `stack/release.lock` | the exact versions and checksums an install downloads |
+| `monitoring/` | optional: metrics, uptime checks, logs and alerts. See [monitoring/README.md](monitoring/README.md) |
+| `dev/`, `forge/`, `proto/` | tools for konbi's own servers and experiments. Not needed to install konbi |
 
-## Monitoring
+konbi is built on Stalwart, Bulwark Webmail, LLDAP, Authelia, SFTPGo and Immich, among others. The full list is in [THIRD-PARTY.md](THIRD-PARTY.md).
 
-`monitoring/` (Beszel, Gatus, alert mails) runs on the forge and watches forge, mail and dev; see `monitoring/README.md`.
+## Publish a release
+
+For maintainers, from a build machine:
+
+1. Build the images, and each plugin's zip (`npm run package` in `konbi/konbi`, folder `plugins/<name>/`).
+2. Run `stack/scripts/publish.sh`: it uploads them to the forge's packages and rewrites `release.lock`.
+3. Commit and push `release.lock`. Servers get the new versions the next time they run the install command.
+4. Run `stack/scripts/release.sh` to create the release page on `konbi/konbi`.
 
 ## Licence
 
-Copyright (C) 2026 konbi.cc
-
-This program is free software: you can redistribute it and/or modify it under the terms of the
-GNU Affero General Public License, version 3 only, as published by the Free Software Foundation.
-It is distributed without any warranty. See [LICENSE](LICENSE). The software it deploys keeps
-its own licences: [THIRD-PARTY.md](THIRD-PARTY.md).
-
+Copyright (C) 2026 konbi.cc. [GNU AGPL, version 3 only](LICENSE), without any warranty. The software konbi deploys keeps its own licences: [THIRD-PARTY.md](THIRD-PARTY.md).
