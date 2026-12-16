@@ -4,6 +4,12 @@
 # the hub (websocket); it opens no port on the machine, and sees containers through a read-only proxy.
 services:
   agent:
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: henrygd/beszel-agent:0.21.2
     restart: unless-stopped
     network_mode: host
@@ -16,6 +22,12 @@ services:
     mem_limit: 64m
     depends_on: [socket-proxy]
   socket-proxy:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: tecnativa/docker-socket-proxy:v0.4.2
     restart: unless-stopped
     # NEVER network_mode: host here: the proxy listens on all addresses, and this API shows the

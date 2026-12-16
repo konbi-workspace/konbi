@@ -6,6 +6,12 @@
 # Caddy (in /opt/forgejo) reaches beszel and gatus by their service names on the forgejo_default network.
 services:
   beszel:
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://127.0.0.1:8090"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: henrygd/beszel:0.21.2
     restart: unless-stopped
     environment:
@@ -19,6 +25,12 @@ services:
     networks: [default, forgejo_default]
     mem_limit: 256m
   agent:
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: henrygd/beszel-agent:0.21.2
     restart: unless-stopped
     network_mode: host
@@ -33,6 +45,12 @@ services:
     mem_limit: 64m
     depends_on: [socket-proxy]
   socket-proxy:                        # the agent only reads containers, never the whole Docker API
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2375/version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: tecnativa/docker-socket-proxy:v0.4.2
     restart: unless-stopped
     # NEVER network_mode: host here: the proxy listens on all addresses, and this API shows the
@@ -42,6 +60,12 @@ services:
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     mem_limit: 32m
   alert-mail:                          # sends the alerts as mail through JMAP (HTTPS), see alert-mail/relay.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: python:3.13-alpine
     restart: unless-stopped
     command: python -u /app/relay.py

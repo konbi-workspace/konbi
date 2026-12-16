@@ -692,6 +692,12 @@ services:
     mem_limit: 256m
 
   news-rss-bridge:
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *logs
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
@@ -723,6 +729,12 @@ services:
   # Chat (bulwark-chatto SPEC): Chatto and what it needs. People and groups come from LLDAP
   # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
   chat-nats:
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4222"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *logs
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
@@ -903,6 +915,12 @@ services:
   # TALK's meetings (README, "TALK"): Jitsi. Members get a token from chat-service; a guest has
   # only the link and waits for a member. Media goes over UDP 10000, the rest through Caddy.
   meet-web:
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *logs
     image: ghcr.io/jitsi/web:stable-11509-2
     restart: unless-stopped
@@ -930,6 +948,12 @@ services:
     mem_limit: 256m
 
   meet-prosody:
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5280"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     logging: *logs
     image: ghcr.io/jitsi/prosody:stable-11509-2
     restart: unless-stopped
