@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@/lib/lazy-component";
 import { useState, useEffect, useRef, useCallback, useMemo, useId } from "react";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { canPickFolder, isPickerCancelled, pickFolder, type FolderHandle } from "@/lib/attachments/save-to-folder";
@@ -22,7 +23,6 @@ import { useUploadRateLimitText } from "@/hooks/use-upload-rate-limit-text";
 import { toast } from "@/stores/toast-store";
 import { cn, formatFileSize } from "@/lib/utils";
 import { NavigationRail } from "@/components/layout/navigation-rail";
-import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
@@ -67,6 +67,8 @@ import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { FilesSkeleton, FilesSkeletonBody } from "@/components/boot-skeleton/files-skeleton";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 export interface FilesAppProps {
   /** Path segments after `/files` - the folder path, one segment per level. */
@@ -1259,7 +1261,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
         />
       )}
 
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
       <ConfirmDialog {...confirmDialogProps} />
       <UploadConflictDialog question={conflictQuestion} />
       <ImportEmlDialog file={importEml} onClose={() => setImportEml(null)} />

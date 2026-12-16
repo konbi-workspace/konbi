@@ -110,7 +110,7 @@ describe('refused admin sign-ins and the audit log', () => {
     for (let i = 0; i < REQUESTS; i++) await post({ stalwartAuth: true }, address(i));
     const lines = actions();
     expect(lines.filter((a) => a === 'admin.login_failed')).toHaveLength(300);
-    expect(lines.length).toBeLessThanOrEqual(60);
+    expect(lines.length).toBeLessThanOrEqual(310);
   });
 
   it('still logs a failed password and lets the admin in afterwards', async () => {

@@ -145,7 +145,7 @@ describe('Mail after the tour on a phone', () => {
     act(() => { useSettingsStore.setState({ composePlacement: 'rail' } as never); });
     expect(document.querySelector('[data-floating-compose]')).toBeNull();
 
-    act(() => { useSettingsStore.setState({ composePlacement: useSettingsStore.getInitialState().composePlacement } as never); });
+    act(() => { useSettingsStore.setState({ composePlacement: 'floating' } as never); });
     const floating = document.querySelector('[data-floating-compose]');
     expect(floating?.getAttribute('data-floating-compose')).toBe('desktop');
     expect(floating?.textContent).toBe('sidebar.compose');

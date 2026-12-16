@@ -27,6 +27,9 @@ const guard = (patch: Partial<InstalledPlugin> = {}): InstalledPlugin => ({
 const email: OutgoingEmail = { to: ['x@example.org'], cc: [], bcc: [], subject: 's', htmlBody: '', textBody: 't', identityId: 'i', attachments: [] };
 
 beforeEach(() => {
+  // A send asks the store to start the plugins. The real start ends whenever
+  // it ends, and marks these made-up plugins as failed in a later test.
+  usePluginStore.setState({ initializePlugins: async () => {} });
   localStorage.clear();
   // Plugins are on (the default policy has them off).
   const state = usePolicyStore.getState();

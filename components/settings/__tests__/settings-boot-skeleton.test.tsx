@@ -94,9 +94,9 @@ describe('Settings while the session restores', () => {
       .map((el) => el.getAttribute('data-testid')!.slice('settings-tab-'.length));
     // Recovery waits for a server probe this test doesn't answer; Files on
     // this computer for the desktop app's sync engine. Desktop app is the
-    // desktop app's, and Troubleshooting waits for advanced settings.
+    // desktop app's, and Troubleshooting waits for advanced settings. konbi has no Security page.
     const drawn = SETTINGS_NAV_GROUPS.flatMap((g) => g.tabs)
-      .filter((tab) => !['recovery', 'files_sync', 'desktop', 'troubleshooting'].includes(tab));
+      .filter((tab) => !['security', 'recovery', 'files_sync', 'desktop', 'troubleshooting'].includes(tab));
     expect(shown).toEqual(drawn);
   });
 

@@ -3,12 +3,12 @@
 // konbi: the Home page: every app.
 const TILE = "flex flex-col items-center gap-1.5 rounded-xl p-2 hover:bg-muted min-w-0";
 const TILE_ICON = "flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary";
+import { lazyComponent } from "@/lib/lazy-component";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
 import { NavigationRail } from "@/components/layout/navigation-rail";
 import { InlineAppView } from "@/components/layout/inline-app-view";
-import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useEmailStore } from "@/stores/email-store";
 import { Link } from "@/i18n/navigation";
@@ -20,6 +20,8 @@ import { redirectToLogin, saveRedirectAfterLogin, useAuthStore } from "@/stores/
 import { useHomeApps } from "./use-home-apps";
 import { pluginPageHref, useAdminPages } from "@/hooks/use-plugin-pages";
 import { ExternalLink, Puzzle } from "@/components/icons";
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 function useSignedIn(): boolean {
   const { client, isAuthenticated, checkAuth, isLoading } = useAuthStore();
@@ -119,7 +121,7 @@ export function HomeApp() {
         </AppMain>
         {isMobile && <NavigationRail orientation="horizontal" {...rail} />}
       </div>
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@/lib/lazy-component";
 import { hoverOpens } from "@/lib/open-on-hover";
 import { useState, useEffect, useCallback, useRef, useMemo, type TouchEvent as ReactTouchEvent } from "react";
 import { useRouter } from "@/i18n/navigation";
@@ -65,7 +66,6 @@ import { ICalSubscriptionModal } from "@/components/calendar/ical-subscription-m
 import { ProtocolAccountPicker } from "@/components/protocol/protocol-account-picker";
 import { RecurrenceScopeDialog, type RecurrenceEditScope } from "@/components/calendar/recurrence-scope-dialog";
 import { NavigationRail } from "@/components/layout/navigation-rail";
-import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
@@ -152,6 +152,8 @@ import { CalendarPrint, type CalendarPrintContent } from "@/components/calendar/
 import { usePrintListener, usePrinting } from "@/components/print/print-root";
 import { requestPrint, usePrintStore } from "@/stores/print-store";
 import { useCollectionNames } from "@/hooks/use-collection-names";
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 // `fromEditor`: asked on the way out of the event editor, which stays open
 // until a scope is picked, so Cancel goes back to it with the changes.
@@ -3241,7 +3243,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
         );
       })()}
 
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
       {renderWebcalAccountPicker()}
       <RecurrenceScopeDialog
         isOpen={!!pendingScopeAction}

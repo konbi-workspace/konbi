@@ -24,6 +24,8 @@ export interface AllowedState {
 }
 
 export const SERVER_STATE_ALLOWLIST: AllowedState[] = [
+  { site: 'lib/plugin-secrets/provision.ts#failures', class: 'per-process', why: 'konbi: failed provisioning requests, 1 min, so this process does not hammer a missing service' },
+  { site: 'lib/plugin-secrets/provision.ts#inflight', class: 'per-process', why: 'konbi: provisioning requests this process has in flight' },
   { site: 'app/api/admin/auth/route.ts#adminCheckCache', class: 'cache', why: 'Stalwart superuser probe, 60 s per entry, capped at 1000' },
   { site: 'app/api/dev-jmap/[...path]/route.ts#scheduledSubmissions', class: 'per-process', why: 'dev mock JMAP server, removed from the Docker build' },
   { site: 'app/api/dev-jmap/[...path]/route.ts#emailCreationIds', class: 'per-process', why: 'dev mock JMAP server' },

@@ -77,7 +77,7 @@ describe('Settings commands in the palette', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
 
     const ids = settingsCommands().map((c) => c.id);
-    expect(ids).toEqual(expect.arrayContaining(['go-vacation', 'go-filters', 'go-security', 'go-account']));
+    expect(ids).toEqual(expect.arrayContaining(['go-vacation', 'go-filters', 'go-privacy', 'go-account']));
     expect(settingsCommands().find((c) => c.id === 'go-vacation')?.label).toBe('command_palette.go_to(settings.tabs.vacation)');
   });
 
@@ -96,7 +96,7 @@ describe('Settings commands in the palette', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
 
     expect(find('out of office').map((c) => c.id)).toContain('go-vacation');
-    expect(find('app password').map((c) => c.id)).toContain('go-security');
+    expect(find('tracking').map((c) => c.id)).toContain('go-privacy');
     expect(find('add rule').map((c) => c.id)).toContain('go-filters');
   });
 

@@ -46,6 +46,8 @@ function Harness() {
 async function renderSection() {
   render(<Harness />);
   await waitFor(() => expect(screen.getByTestId('org-external-sender-label')).toBeInTheDocument());
+  // The field fills itself from the draft after it mounts: typing before that is overwritten.
+  await waitFor(() => expect((screen.getByTestId('org-external-domains') as HTMLTextAreaElement).value).toBe('partner.com'));
 }
 
 beforeEach(() => {
@@ -81,7 +83,7 @@ describe('External mail section', () => {
     const field = screen.getByTestId('org-external-domains');
     fireEvent.change(field, { target: { value: 'partner.com, Sister.example\n@third.test' } });
     fireEvent.blur(field);
-    expect(latest!.orgValue('externalMail', 'domains').value).toEqual(['partner.com', 'sister.example', 'third.test']);
+    await waitFor(() => expect(latest!.orgValue('externalMail', 'domains').value).toEqual(['partner.com', 'sister.example', 'third.test']));
     expect(screen.queryByTestId('org-external-domains-rejected')).toBeNull();
   });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@/lib/lazy-component";
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
 import { LEGACY_TAB_MAP, MOVED_SECTIONS } from "@/lib/settings-tabs";
 import { useState, useEffect, useCallback, useRef, useMemo, useSyncExternalStore } from 'react';
@@ -70,7 +71,6 @@ import { useIsDesktop } from '@/hooks/use-media-query';
 import { NavigationRail } from '@/components/layout/navigation-rail';
 import { PhoneHeaderActions } from '@/components/layout/phone-header-actions';
 import { useAppSidePanel } from '@/components/plugins/app-side-panel';
-import { SidebarAppsModal } from '@/components/layout/sidebar-apps-modal';
 import { InlineAppView } from '@/components/layout/inline-app-view';
 import { useSidebarApps } from '@/hooks/use-sidebar-apps';
 import { useResolvedSidebarApps } from '@/hooks/use-resolved-sidebar-apps';
@@ -108,6 +108,8 @@ import { useDesktopWindowName } from '@/lib/desktop/window-name';
 import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { useMountainViewShell } from "@/hooks/use-mountain-view-shell";
 import { scrollBehavior } from '@/lib/reduced-motion';
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 type Tab = SettingsSearchTab;
 
@@ -1090,7 +1092,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
               activeAppId={inlineApp?.id ?? null}
             />
           )}
-          <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+          {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
         </div>
       );
     }
@@ -1207,7 +1209,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
             activeAppId={inlineApp?.id ?? null}
           />
         )}
-        <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+        {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
       </div>
     );
   }
@@ -1396,7 +1398,7 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       </div>
       </>
       )}
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
       </div>
     </div>
   );

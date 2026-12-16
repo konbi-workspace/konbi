@@ -96,14 +96,14 @@ afterEach(() => {
 describe('admin login limits across replicas', () => {
   it('counts one address\'s failures on every replica together', async () => {
     const replicas = [await replica(), await replica(), await replica()];
-    for (let i = 0; i < 5; i++) expect((await login(replicas[i % 3], 'guess', '203.0.113.7')).status).toBe(401);
+    for (let i = 0; i < 30; i++) expect((await login(replicas[i % 3], 'guess', '203.0.113.7')).status).toBe(401);
     for (const POST of replicas) expect((await login(POST, 'right-password', '203.0.113.7')).status).toBe(429);
-    expect(verify.calls).toBe(5);
+    expect(verify.calls).toBe(30);
   });
 
   it('holds the overall ceiling across replicas', async () => {
     const replicas = [await replica(), await replica(), await replica()];
-    for (let i = 0; i < 50; i++) expect((await login(replicas[i % 3], 'guess', `198.51.100.${i}`)).status).toBe(401);
+    for (let i = 0; i < 300; i++) expect((await login(replicas[i % 3], 'guess', `198.51.${Math.floor(i / 250)}.${i % 250}`)).status).toBe(401);
     for (const POST of replicas) expect((await login(POST, 'right-password', '192.0.2.1')).status).toBe(429);
   });
 
@@ -112,7 +112,7 @@ describe('admin login limits across replicas', () => {
     expect((await login(first, 'right-password', '203.0.113.7')).status).toBe(200);
     const device = browser.get('admin_device')!;
     const replicas = [await replica(), await replica()];
-    for (let i = 0; i < 5; i++) expect((await login(replicas[i % 2], 'guess', `192.0.2.${i}`, device)).status).toBe(401);
+    for (let i = 0; i < 30; i++) expect((await login(replicas[i % 2], 'guess', `192.0.2.${i}`, device)).status).toBe(401);
     expect((await login(first, 'right-password', '192.0.2.50', device)).status).toBe(429);
   });
 
