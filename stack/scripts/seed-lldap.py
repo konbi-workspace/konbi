@@ -15,7 +15,7 @@ def team_name(env):
     """TEAM_NAME: everyone's group and shared address. An .env without it is a konbi install."""
     team = env.get("TEAM_NAME") or "konbi"
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,31}", team) or team in {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo",
-                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", "import-writer", *TEAM_ALIASES}:
+                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", "import-writer", "backup-reader", "booking", *TEAM_ALIASES}:
         sys.exit(f"TEAM_NAME in .env: a name of your own, lower-case letters, digits and - (not {team})")
     return team
 
