@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "enabledManagers": ["docker-compose"],
+  "includePaths": ["stack/compose.yaml"],
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 0,
+  "automerge": false,
+  "minimumReleaseAge": "5 days",
+  "packageRules": [
+    {
+      "description": "Nos images : elles sortent de publish.sh",
+      "matchPackageNames": ["/^konbi-/"],
+      "enabled": false
+    },
+    {
+      "description": "Bases de données : une nouvelle version demande une migration, ça se décide à la main",
+      "matchPackageNames": ["postgres", "ghcr.io/immich-app/postgres", "docker.io/valkey/valkey"],
+      "enabled": false
+    },
+    {
+      "description": "Images épinglées par empreinte : laissées telles quelles",
+      "matchUpdateTypes": ["digest", "pinDigest"],
+      "enabled": false
+    },
+    {
+      "description": "Les quatre images Jitsi montent ensemble",
+      "matchPackageNames": ["ghcr.io/jitsi/**"],
+      "groupName": "jitsi",
+      "versioning": "regex:^stable-(?<major>\\d+)(-(?<minor>\\d+))?$"
+    }
+  ]
+}
