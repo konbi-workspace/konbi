@@ -14,7 +14,7 @@ FILES="README.md .env.example compose.yaml authelia caddy edentext icons scripts
 plugins=
 # The plugins live in konbi-bulwark, plugins/<name>/; KONBI_PLUGINS names another place.
 PLUGINS_DIR=${KONBI_PLUGINS:-$(pwd)/../../konbi-bulwark/plugins}
-for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather bulwark-booking bulwark-tags bulwark-pomodoro bulwark-motsmeles bulwark-events bulwark-import; do
+for name in bulwark-sftpgo bulwark-immich bulwark-admin bulwark-account bulwark-vault bulwark-vpn bulwark-backup bulwark-news bulwark-chatto bulwark-weather bulwark-booking bulwark-tags bulwark-pomodoro bulwark-motsmeles bulwark-import; do
   zip=$PLUGINS_DIR/$name/$name.zip
   [ -f "$zip" ] || { echo "missing: $zip (npm run package there)" >&2; exit 1; }
   plugins="$plugins $zip"
