@@ -3,11 +3,11 @@
 # a tag on the product repository, a title, what is new, the install command and the pinned versions
 # (from release.lock). The zips and images are not attached: they are in the forge's packages, and
 # a server takes them through release.lock. Run it after publish.sh, once release.lock is pushed.
-# Usage: scripts/release.sh ["what is new, one line per change"]     Token: FORGE_TOKEN or ~/forgejo/forge-credentials
+# Usage: scripts/release.sh ["what is new, one line per change"]     Token: FORGE_TOKEN or ~/.config/konbi/forge-credentials
 set -eu
 cd "$(dirname "$0")/.."
 FORGE=${FORGE:-forge.konbi.cc}
-TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "$HOME/forgejo/forge-credentials" 2>/dev/null)}
+TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "${KONBI_CREDENTIALS:-$HOME/.config/konbi/forge-credentials}" 2>/dev/null)}
 [ -n "$TOKEN" ] || { echo "no token: set FORGE_TOKEN" >&2; exit 1; }
 NEWS=${1:-}
 version=$(sed -n 's/.*image: .*konbi-bulwark:\([^}]*\)}.*/\1/p' compose.yaml | head -1)

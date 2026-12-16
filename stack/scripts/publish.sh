@@ -4,13 +4,13 @@
 # Then writes release.lock: each plugin's version and SHA-256, each image's digest. Commit it:
 # scripts/fetch.sh, on a server, takes exactly what it says.
 # Runs on the build server, after the images and zips are built (the same ones send.sh sends).
-# Usage: scripts/publish.sh           Token: FORGE_TOKEN, or token= in ~/forgejo/forge-credentials
+# Usage: scripts/publish.sh           Token: FORGE_TOKEN, or token= in ~/.config/konbi/forge-credentials
 set -eu
 cd "$(dirname "$0")/.."
 FORGE=${FORGE:-forge.konbi.cc}
 OWNER=${FORGE_OWNER:-konbi}
 USER_=${FORGE_USER:-claude}
-TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "$HOME/forgejo/forge-credentials" 2>/dev/null)}
+TOKEN=${FORGE_TOKEN:-$(sed -n 's/^token=//p' "${KONBI_CREDENTIALS:-$HOME/.config/konbi/forge-credentials}" 2>/dev/null)}
 [ -n "$TOKEN" ] || { echo "no token: set FORGE_TOKEN" >&2; exit 1; }
 
 # The plugins: the ones send.sh sends. The images: konbi's own, in compose.yaml as committed, but not those of
