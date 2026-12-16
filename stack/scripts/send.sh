@@ -22,7 +22,7 @@ done
 # konbi's own images, as compose.yaml names them (a server may take another webmail: .env).
 # (not those of services under a `profiles:`: set aside)
 images=$(awk '/^  [A-Za-z0-9_-]+:[ ]*$/ {if(img!="" && !prof) print img; img=""; prof=0; next} /^[^ ]/ {if(img!="" && !prof) print img; img=""; prof=0} /^    profiles:/ {prof=1} /^    image:/ {img=$2} END{if(img!="" && !prof) print img}' compose.yaml | sed -n -e 's/^\(konbi-[^ ]*\).*/\1/p' -e 's/^\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' | sort -u)
-[ "$(echo "$images" | wc -l)" = 10 ] || { echo "expected konbi's ten images in compose.yaml, found: $images" >&2; exit 1; }
+[ "$(echo "$images" | wc -l)" = 11 ] || { echo "expected konbi's eleven images in compose.yaml, found: $images" >&2; exit 1; }
 # A name without a tag means :latest; alone, docker save would take every tag of it.
 images=$(echo "$images" | sed 's/^[^:]*$/&:latest/')
 for image in $images; do
