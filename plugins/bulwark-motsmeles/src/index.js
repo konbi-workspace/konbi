@@ -1,10 +1,17 @@
-// Mots mêlés for Bulwark (konbi): a new word search every day, inside Calendar. See README.md.
+// Games for Bulwark (konbi): a new word search and a new sudoku every day, inside Calendar. See README.md.
+import { createElement as h } from 'react';
 import { getApi, setApi } from './lib/host.js';
 import { GamePage } from './ui/game-page.js';
+import { SudokuPage } from './ui/sudoku-page.js';
 
 export async function activate(api) {
   setApi(api);
-  await api.ui.setPages([{ id: 'wordsearch', title: getApi().i18n.t('page.title'), icon: 'puzzle', calendar: true }]);
+  const t = getApi().i18n.t;
+  await api.ui.setPages([
+    { id: 'wordsearch', title: t('page.title'), icon: 'puzzle', calendar: true },
+    { id: 'sudoku', title: t('sudoku.title'), icon: 'puzzle', calendar: true },
+  ]);
 }
 
-export const slots = { 'app-page': { component: GamePage } };
+const Page = (props) => h(props?.pageId === 'sudoku' ? SudokuPage : GamePage);
+export const slots = { 'app-page': { component: Page } };
