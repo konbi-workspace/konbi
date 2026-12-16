@@ -198,10 +198,17 @@ describe('runPluginSendCheck builds the message after the wait', () => {
 
   it('says whether a guard is starting or has stopped working', async () => {
     vi.useFakeTimers();
+    // Without the real start: it can fail within the 8 s on a slow machine.
+    const source = getSendGuardSource()!;
+    setSendGuardSource({ ...source, start: undefined });
     usePluginStore.setState({ plugins: [guard({ status: 'enabled' })] });
-    const waiting = runPluginSendCheck(() => email);
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(await waiting).toBe('guard-loading');
+    try {
+      const waiting = runPluginSendCheck(() => email);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await waiting).toBe('guard-loading');
+    } finally {
+      setSendGuardSource(source);
+    }
     vi.useRealTimers();
     usePluginStore.setState({ plugins: [guard({ status: 'error', error: 'Bundle integrity mismatch' })] });
     expect(await runPluginSendCheck(() => email)).toBe('guard-failed');
