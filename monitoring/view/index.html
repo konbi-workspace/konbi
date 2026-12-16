@@ -50,6 +50,30 @@ form{max-width:330px;margin:18vh auto;background:var(--card);border:1px solid va
 input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
 [hidden]{display:none!important}
+#summary{display:block;font-weight:400}
+.sum{display:flex;gap:12px;align-items:center;font-weight:600}
+.todo{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.todo div{display:grid;grid-template-columns:10px 58px minmax(0,1fr);gap:10px;align-items:baseline;font-size:13px}
+.todo .dot{width:8px;height:8px}
+.todo b{font-weight:600}
+.duo{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start}
+@media(max-width:400px){.duo{grid-template-columns:1fr}}
+.duo h2{margin-top:30px}
+.bk{display:grid;grid-template-columns:10px 56px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 0;font-size:13px}
+.bk+.bk{border-top:1px solid var(--line)}
+.bk b{font-weight:600}
+.ev{max-height:340px;overflow:auto}
+.e{display:grid;grid-template-columns:44px 20px 48px minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 0;font-size:12.5px}
+.e+.e{border-top:1px solid var(--line)}
+.e time{color:var(--dim);font-variant-numeric:tabular-nums} .e u{text-decoration:none;color:var(--accent)}
+.e.bad{color:var(--bad)}
+.map{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;margin-bottom:12px;position:relative}
+.map svg{display:block;width:100%;height:auto}
+.map .land{fill:var(--track);stroke:var(--line);stroke-width:.5}
+.map .srv{fill:var(--accent)} .map .lab{fill:var(--dim);font-size:11px}
+.map .atkline{fill:none;stroke:var(--bad);stroke-width:1.2;stroke-linecap:round}
+.map .hit{fill:var(--bad)}
+.map .cap{position:absolute;left:14px;bottom:10px;font-size:11.5px;color:var(--dim)}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{background:var(--card);border-color:var(--line);color:var(--text);padding:6px 14px;font-size:13px}
 .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -119,7 +143,14 @@ dialog::backdrop{background:#0008}
     <a href="/" target="_blank" rel="noopener">Beszel</a><a href="https://status.konbi.cc" target="_blank" rel="noopener">Gatus</a></header>
   <div id="summary"><span class="dot"></span><span>Chargement…</span></div>
   <h2>Machines</h2><div class="machines" id="machines"></div>
-  <h2>Tentatives de connexion SSH</h2><div id="attacks"><span class="dim">Chargement…</span></div>
+  <div class="duo">
+    <div><h2>Sauvegardes</h2><div class="card" id="backups"><span class="dim">Chargement…</span></div></div>
+    <div><h2>Ces 24 heures</h2><div class="card ev" id="events"><span class="dim">Chargement…</span></div></div>
+  </div>
+  <h2>Qui frappe à la porte</h2>
+  <div class="map" id="map"></div>
+  <div id="attacks"><span class="dim">Chargement…</span></div>
+  <div id="ports"></div>
 
 </main>
 <dialog id="logs">
@@ -346,7 +377,110 @@ function drawAttacks(){
    <div class="card"><h4>Comptes essayés</h4>${bars(merge('users').slice(0,10))}</div>
    <div class="card"><h4>Adresses les plus insistantes</h4>${bars(Object.values(top).sort((a,b)=>b[2]-a[2]).slice(0,10).map(([ip,c,n])=>[(/^[A-Z]{2}$/.test(c)?flag(c)+' ':'')+ip,n]))}</div>
   </div>`}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-atk]');if(b){atkTab=b.dataset.atk;drawAttacks()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-atk]');if(b){atkTab=b.dataset.atk;drawAttacks();drawPorts()}});
+const ago=t=>{const s=Date.now()/1000-t;return s<90?'à l’instant':s<5400?'il y a '+Math.round(s/60)+' min':s<129600?'il y a '+Math.round(s/3600)+' h':'il y a '+Math.round(s/86400)+' jours'};
+let status_={};
+async function readLatest(systems,unit,key,span){
+  const out={};
+  await Promise.all(systems.map(async s=>{try{
+    const r=await vl(`_time:${span} host:=${JSON.stringify(s.name)} container:="system" unit:="${unit}" "${key}" | sort by (_time) desc | limit 1`);
+    if(r[0])out[s.name]=JSON.parse(r[0]._msg)}catch{}}));
+  return out}
+const who=ip=>places._known?.[ip];
+function todos(systems,checks,bans){
+  const out=[],add=(lvl,m,txt)=>out.push({lvl,m,txt});
+  for(const s of systems){
+    const n=s.name,d=status_[n];
+    if(s.status!='up')add('bad',n,'La machine ne répond pas.');
+    if(!d){add('warn',n,'Pas de nouvelles de la sonde depuis 10 minutes.');continue}
+    const b=d.backup;
+    if(!b)add('bad',n,'Aucune sauvegarde trouvée.');
+    else if(!b.ok)add('bad',n,'La dernière sauvegarde a échoué : '+b.why);
+    else if(Date.now()/1000-b.at>93600)add('bad',n,'Pas de sauvegarde depuis '+ago(b.at).replace('il y a ','')+'.');
+    if(places._known)for(const l of d.logins)if(!who(l.ip))add('bad',n,`Connexion SSH réussie (${l.user}, ${l.how}) depuis une adresse inconnue : ${l.ip}`);
+    if(!bans[n]?.active)add('bad',n,'fail2ban ne tourne pas.');
+    if(d.disk>=85)add(d.disk>=95?'bad':'warn',n,`Disque plein à ${d.disk} %.`);
+    if(d.updates)add('warn',n,d.updates>1?`${d.updates} mises à jour de sécurité à installer.`:'1 mise à jour de sécurité à installer.');
+    if(d.reboot)add('warn',n,d.reboot=='oui'?'Un redémarrage est demandé.':'Redémarrage à prévoir pour passer au noyau '+d.reboot+'.');
+    for(const u of d.failed)add('warn',n,'Service système en échec : '+u);
+  }
+  for(const e of checks||[])if(failing(e))add('bad',e.group.toLowerCase(),e.name+' ne répond pas.');
+  if(!checks)add('warn','forge','Gatus ne répond pas.');
+  return out.sort((a,b)=>(a.lvl!='bad')-(b.lvl!='bad'))}
+function drawTodo(list){
+  const bad=list.filter(x=>x.lvl=='bad').length;
+  const head=!list.length?'Tout va bien':bad?(bad>1?bad+' problèmes à regarder':'1 problème à regarder'):'Tout marche, '+(list.length>1?list.length+' choses à faire':'1 chose à faire');
+  $('summary').innerHTML=`<div class="sum"><span class="dot ${bad?'bad':list.length?'warn':''}"></span><span>${head}</span></div>`+
+    (list.length?`<div class="todo">${list.map(x=>`<div><span class="dot ${x.lvl}"></span><b>${esc(x.m)}</b><span>${esc(x.txt)}</span></div>`).join('')}</div>`:'')}
+function drawBackups(systems){
+  $('backups').innerHTML=systems.map(s=>{const b=status_[s.name]?.backup,late=b&&Date.now()/1000-b.at>93600;
+    return `<div class="bk"><span class="dot ${b&&b.ok&&!late?'':'bad'}"></span><b>${esc(s.name)}</b><span>${!b?'aucune information':!b.ok?'a échoué '+ago(b.at)+' — '+esc(b.why):'prête '+ago(b.at)+' <span class="dim">· '+esc(new Date(b.at*1000).toLocaleString('fr',{weekday:'long',hour:'2-digit',minute:'2-digit'}))+'</span>'}</span></div>`}).join('')+
+    '<div class="credit">Préparée chaque nuit sur la machine, puis récupérée par Zerobyte.</div>'}
+function drawEvents(){
+  const ev=[];
+  for(const [n,d] of Object.entries(status_)){
+    for(const l of d.logins){const k=who(l.ip);ev.push({at:l.at,n,i:k||!places._known?'🔑':'🚨',bad:places._known&&!k,txt:`${l.user} connecté par ${l.how}, depuis ${k||l.ip}${l.n>1?' · '+l.n+' fois':''}`})}
+    for(const b of d.bans)ev.push({at:b.at,n,i:'🛡️',txt:'adresse bloquée : '+b.ip});
+    const byMin={};for(const c of d.starts)(byMin[Math.floor(c.at/300)]??=[]).push(c);
+    for(const g of Object.values(byMin))ev.push({at:g[0].at,n,i:'🔄',txt:g.length>3?g.length+' conteneurs démarrés':g.map(c=>c.name.replace(/^konbi-|-1$/g,'')).join(', ')+(g.length>1?' démarrés':' démarré')});
+    if(Date.now()/1000-d.boot<86400)ev.push({at:d.boot,n,i:'⚡',txt:'la machine a redémarré'});
+    if(d.backup&&Date.now()/1000-d.backup.at<86400)ev.push({at:d.backup.at,n,i:d.backup.ok?'💾':'❌',bad:!d.backup.ok,txt:d.backup.ok?'sauvegarde prête':'sauvegarde en échec'});
+  }
+  ev.sort((a,b)=>b.at-a.at);
+  $('events').innerHTML=ev.length?ev.slice(0,80).map(e=>`<div class="e ${e.bad?'bad':''}"><time>${esc(new Date(e.at*1000).toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}))}</time><span>${e.i}</span><u>${esc(e.n)}</u><span>${esc(e.txt)}</span></div>`).join(''):'<span class="dim">Rien de notable.</span>'}
+const PORT_NAMES={21:'FTP',22:'SSH',23:'Telnet',25:'Courrier (SMTP)',53:'DNS',80:'Web (HTTP)',110:'POP3',123:'Heure (NTP)',143:'IMAP',161:'SNMP',443:'Web (HTTPS)',445:'Partage Windows',465:'Envoi de mail',587:'Envoi de mail',993:'IMAP',995:'POP3',1433:'SQL Server',2222:'SFTP',2375:'Docker',3306:'MySQL',3389:'Bureau à distance',5060:'Téléphonie (SIP)',5432:'PostgreSQL',5900:'VNC',6379:'Redis',8080:'Web (8080)',8443:'Web (8443)',9200:'Elasticsearch',10000:'Visio',22000:'Syncthing',27017:'MongoDB',51820:'WireGuard'};
+let prt={},prtTab='';
+function drawPorts(){
+  const names=['mail','forge','dev'].filter(n=>prt[n]);
+  if(!names.length){$('ports').innerHTML='';return}
+  const set=atkTab&&prt[atkTab]?[prt[atkTab]]:names.map(n=>prt[n]);
+  const sum=k=>set.reduce((a,d)=>a+d[k],0),ports={},cc={};
+  for(const d of set){for(const [p,n,c,o] of d.top){const k=p+n,x=ports[k]??={p,n,c:0,o:false};x.c+=c;x.o||=o}
+    for(const [c,n] of d.countries)cc[c]=(cc[c]||0)+n}
+  const bars=rows=>{const max=Math.max(1,...rows.map(r=>r[1]));return rows.map(([l,n])=>`<div class="hb"><span title="${esc(l)}">${esc(l)}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><span>${num(n)}</span></div>`).join('')||'<span class="dim">Rien encore.</span>'};
+  const list=o=>Object.values(ports).filter(x=>x.o==o).sort((a,b)=>b.c-a.c).slice(0,10).map(x=>[x.n+(x.p=='udp'?'/udp':'')+(PORT_NAMES[x.n]?' · '+PORT_NAMES[x.n]:''),x.c]);
+  const since=Math.min(...set.map(d=>d.since)),full=Date.now()/1000-since>86400;
+  $('ports').innerHTML=`<h2>Tous les ports · ${full?'ces 24 heures':'depuis '+esc(new Date(since*1000).toLocaleTimeString('fr',{hour:'2-digit',minute:'2-digit'}))}${atkTab?' · '+esc(atkTab):''}</h2>
+  <div class="tiles"><div class="tile"><b>${num(sum('total'))}</b><span>connexions entrantes</span></div><div class="tile"><b>${num(sum('closed'))}</b><span>vers des ports fermés</span></div><div class="tile"><b>${num(sum('n_ips'))}</b><span>adresses différentes</span></div><div class="tile"><b>${num(sum('open'))}</b><span>vers nos services ouverts</span></div></div>
+  <div class="atk">
+   <div class="card"><h4>Ports fermés les plus essayés</h4>${bars(list(false))}</div>
+   <div class="card"><h4>Ports ouverts</h4>${bars(list(true))}<div class="credit">Visiteurs normaux compris : webmail, courrier, sites.</div></div>
+   <div class="card"><h4>D’où ça vient</h4>${bars(Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([c,n])=>[/^[A-Z]{2}$/.test(c)?flag(c)+' '+countries.of(c):'Inconnu',n]))}</div>
+  </div>`}
+const SVGNS='http://www.w3.org/2000/svg',SERVERS={mail:[521.5,87.2],forge:[530.8,84.8],dev:[788.3,218.5]};
+let world=null,origins=[];
+async function startMap(){
+  if(world)return;world=1;
+  const w=await fetch('world.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!w){world=null;return}
+  world=w;
+  $('map').innerHTML=`<svg viewBox="0 0 1000 385"><path class="land" d="${w.land}"/><g id="shots"></g>
+    ${Object.values(SERVERS).map(([x,y])=>`<circle class="srv" cx="${x}" cy="${y}" r="4"/>`).join('')}
+    <text class="lab" x="528" y="72" text-anchor="middle">mail · forge</text><text class="lab" x="798" y="222">dev</text></svg>
+    <span class="cap" id="cap"></span>`;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(()=>{if(still||document.hidden||!origins.length)return;
+    let r=Math.random()*origins.reduce((a,o)=>a+o.n,0),o=origins[0];
+    for(const x of origins){if((r-=x.n)<0){o=x;break}}
+    shoot(o)},550);
+}
+function shoot(o){
+  const from=world.c[o.cc],to=SERVERS[o.host],g=document.getElementById('shots');if(!from||!to||!g)return;
+  const [x1,y1]=[from[0]+Math.random()*10-5,from[1]+Math.random()*10-5],[x2,y2]=to;
+  const l=document.createElementNS(SVGNS,'path');
+  l.setAttribute('class','atkline');l.setAttribute('d',`M${x1} ${y1}Q${(x1+x2)/2} ${Math.min(y1,y2)-Math.hypot(x2-x1,y2-y1)/4} ${x2} ${y2}`);
+  g.appendChild(l);
+  const len=l.getTotalLength();l.style.strokeDasharray=len;
+  l.animate([{strokeDashoffset:len,opacity:.9},{strokeDashoffset:0,opacity:.9,offset:.65},{strokeDashoffset:-len,opacity:0}],{duration:1900,easing:'ease-in-out'}).onfinish=()=>l.remove();
+  const c=document.createElementNS(SVGNS,'circle');
+  c.setAttribute('class','hit');c.setAttribute('cx',x1);c.setAttribute('cy',y1);g.appendChild(c);
+  c.animate([{r:'2px',opacity:1},{r:'13px',opacity:0}],{duration:1300,easing:'ease-out'}).onfinish=()=>c.remove();
+}
+function mapData(){
+  origins=[];let n=0;
+  for(const [host,d] of Object.entries(status_))for(const [cc,k] of d.hour||[]){origins.push({cc,host,n:k});n+=k}
+  startMap().then(()=>{const c=document.getElementById('cap');if(c)c.textContent=n?`${num(n)} tentatives SSH cette dernière heure, rejouées en boucle`:'Aucune tentative cette dernière heure'});
+}
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
@@ -359,7 +493,7 @@ async function load(){
       fetch('/vue/api/status').then(r=>r.ok?r.json():null).catch(()=>null)]);
     if(!systems.length)throw 'auth';
     hist=await Promise.all(systems.map(s=>pb(`system_stats/records?perPage=60&sort=-created&filter=${encodeURIComponent(`system="${s.id}" && type="1m"`)}`)));
-    bans=await readF2b(systems);
+    [bans,status_]=await Promise.all([readF2b(systems),readLatest(systems,'konbi-status.service','st1','10m')]);
   }catch(e){if(e=='auth')return showLogin();
     $('app').hidden=false;$('summary').innerHTML='<span class="dot bad"></span><span>Impossible de lire les données.</span>';return}
   places=await fetch('/vue/api/machines',{headers:{Authorization:token()||''}}).then(r=>r.ok?r.json():{}).catch(()=>({}));
@@ -376,13 +510,11 @@ async function load(){
     ${f2b(s,bans)}
     <button type="button" class="syslog" data-h="${esc(s.name)}" data-c="system">Journal système</button></div>`}).join('');
   atkBans=bans;readAttempts(systems).then(a=>{atk=a;drawAttacks()});
+  readLatest(systems,'konbi-ports.service','ports24','30m').then(x=>{prt=x;drawPorts()});
+  drawBackups(idx.map(x=>x[0]));drawEvents();mapData();
   tick();
   document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
-  const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
-  if(checks){
-    problems.push(...checks.filter(failing).map(e=>e.name));
-  }else problems.push('Gatus');
-  $('summary').innerHTML=problems.length?`<span class="dot bad"></span><span>À regarder : ${esc(problems.join(', '))}</span>`:'<span class="dot"></span><span>Tout va bien</span>';
+  drawTodo(todos(idx.map(x=>x[0]),checks,bans));
   $('time').textContent='mis à jour à '+new Date().toLocaleTimeString('fr');
 }
 load();setInterval(()=>{if(!document.hidden&&$('login').hidden)load()},30000);

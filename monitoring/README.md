@@ -10,6 +10,8 @@ Runs on the **forge** (`/opt/monitoring`), watches the forge, **mail** and **dev
 | Logs | [VictoriaLogs](https://github.com/VictoriaMetrics/VictoriaLogs) on the forge, [Vector](https://vector.dev) on each machine | in `/vue/`: click a container, or "Journal système" | systemd journal and every container, 30 days, 5 GiB at most |
 | fail2ban, per machine | `agent/fail2ban/` (`sh install.sh "<addresses never to ban>"`, as root) | in each machine's card | a systemd timer writes fail2ban's state to journald each minute; it travels with the logs |
 | SSH attempts | `agent/fail2ban/attempts.py`, installed by the same script | "Tentatives de connexion SSH" in the page | count, days, hours, countries (local DB-IP Lite, CC BY 4.0), account names tried, top addresses |
+| Backups, to do, last 24 h, map | `agent/status/` (`sh install.sh`, as root) | top of the page, "Sauvegardes", "Ces 24 heures", the world map | every minute: backup STATUS, successful SSH sign-ins, bans, container starts, security updates, pending kernel, failed units. Addresses named in `private/machines.json` under `_known`; a sign-in from any other is flagged |
+| All ports | `agent/ports/` (`sh install.sh "<own addresses, comma separated>"`, as root) | "Tous les ports" | new incoming IPv4 connections per port and country, last 24 h, from an nftables table that only counts |
 | Alert mails | `alert-mail/relay.py` (ours) | internal only | turns both tools' alerts into one mail through JMAP (HTTPS) |
 
 Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konbi-watch`.
