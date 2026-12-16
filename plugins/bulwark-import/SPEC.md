@@ -55,8 +55,13 @@ API, all scoped to the signed-in person:
 
 ## Delivery
 
-0. **Spike.** Confirm imapsync can `LOGIN` to Stalwart as `<person>%import-writer` and append with the
-   original date. If not, the writing side goes through JMAP (`Email/import`) and this spec is revised.
+0. **Spike.** Done 2026-12-16, on a throwaway Stalwart 1.3.0 + LLDAP with the stack's plans. imapsync
+   signs in as `<person>@<domain>%import-writer@<domain>` and appends into the person's mailbox: nested
+   folder with `@` in its name, original internal dates, read state, a 45 MB message. Nothing lands in
+   the writer's mailbox, a second run copies nothing, and without `impersonate` the sign-in is refused.
+   A refused sign-in reaches imapsync as a closed socket, after 5 attempts: the service must check the
+   destination sign-in itself before starting imapsync, and not retry a refusal (it would look like
+   an attack to Stalwart, and could get the service's address blocked).
 1. **Service** (infra): queue, check, run, pause/resume, password handling. Unit tests with a fake imapsync.
 2. **Wiring** (infra): compose, secrets, Stalwart account, LLDAP seed, `install-plugins.py`, THIRD-PARTY (imapsync).
 3. **Page** (konbi): the settings page, fr/en/de/es, desktop and phone.
