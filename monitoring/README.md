@@ -8,6 +8,8 @@ Runs on the **forge** (`/opt/monitoring`), watches the forge, **mail** and **dev
 | Services from outside | [Gatus](https://github.com/TwiN/gatus) (Apache 2) | `status.konbi.cc` (public) | HTTPS answers, certificate end, TCP ports, every minute |
 | Both on one page | `view/index.html` (ours, static) | `monitor.konbi.cc/vue/` (Beszel sign-in) | machines, containers and services; Caddy serves it and proxies Gatus's read API at `/vue/api/status` |
 | Logs | [VictoriaLogs](https://github.com/VictoriaMetrics/VictoriaLogs) on the forge, [Vector](https://vector.dev) on each machine | in `/vue/`: click a container, or "Journal système" | systemd journal and every container, 30 days, 5 GiB at most |
+| fail2ban, per machine | `agent/fail2ban/` (`sh install.sh "<addresses never to ban>"`, as root) | in each machine's card | a systemd timer writes fail2ban's state to journald each minute; it travels with the logs |
+| SSH attempts | `agent/fail2ban/attempts.py`, installed by the same script | "Tentatives de connexion SSH" in the page | count, days, hours, countries (local DB-IP Lite, CC BY 4.0), account names tried, top addresses |
 | Alert mails | `alert-mail/relay.py` (ours) | internal only | turns both tools' alerts into one mail through JMAP (HTTPS) |
 
 Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konbi-watch`.
