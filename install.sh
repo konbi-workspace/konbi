@@ -34,11 +34,24 @@ if [ ! -f .env ]; then
   say "Your settings"
   ( : </dev/tty ) 2>/dev/null || die "no terminal to ask the questions: run it from an SSH session"
   python3 -I scripts/configure.py </dev/tty
-  printf '\nBefore going on, the DNS records of your domain must exist (see https://docs.konbi.cc/installation/03-dns/),\nor konbi cannot get its certificates. Press Enter when they do. '
-  read -r _ </dev/tty
+  touch .dns-pending     # until the DNS records exist: a second run picks it up again
 fi
 
 say "Fetching the images and plugins"
 ./scripts/fetch.sh
+
+if [ -f .dns-pending ]; then
+  # konbi gets its certificates only for names that already point at this server.
+  if grep -q '^DNS_PROVIDER=.' .env; then
+    say "Writing the DNS records (A records of the apps, at your DNS provider)"
+    ./scripts/dns.sh || die "the DNS records were not written: see the message above, fix it, then run this again"
+  else
+    say "DNS records to create (at your DNS provider)"
+    ./scripts/dns.sh --print
+    printf '\nCreate these records, and the others of https://docs.konbi.cc/installation/03-dns/ (MX, SPF, DKIM, DMARC).\nKonbi cannot get its certificates before they exist. Press Enter when they do. '
+    read -r _ </dev/tty
+  fi
+  rm -f .dns-pending
+fi
 say "Starting konbi"
 ./scripts/up.sh

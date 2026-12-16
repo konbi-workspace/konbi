@@ -18,6 +18,21 @@ def color(v): return v.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
 def logo(v): return v if not v or (v.lower().endswith((".svg", ".png")) and os.path.isfile(v)) else None
 def directory(v): return v.lower() if v.lower() in ("open", "private") else None
 def token(v): return v if re.fullmatch(r"[A-Za-z0-9_-]*", v) else None
+# DNS providers that scripts/dns.sh (dns/src/main.rs) can write the A records to: the secrets each asks for.
+ONE = "DNS_TOKEN",
+PROVIDERS = {**{p: ONE for p in ("cloudflare", "digitalocean", "desec", "bunny", "linode", "gandi", "hetzner", "vultr", "scaleway",
+    "gcore", "ionos", "ionos-cloud", "infomaniak", "ns1", "netlify", "dreamhost", "hostinger", "hostingde", "arvancloud",
+    "safedns", "namesilo", "netcup", "dynu", "wedos", "regfish")},
+    "porkbun": ("DNS_KEY", "DNS_SECRET"), "godaddy": ("DNS_KEY", "DNS_SECRET"),
+    "ovh": ("DNS_KEY", "DNS_SECRET", "DNS_CONSUMER_KEY")}
+def provider(v): return v.lower() if not v or v.lower() in PROVIDERS else None
+def secret(v): return v if v and re.fullmatch(r"[\x21-\x7e]+", v) and not re.search(r"[\"'$`\\#]", v) else None
+def ipv4(v): return v if not v or re.fullmatch(r"(\d{1,3}\.){3}\d{1,3}", v) and all(int(x) < 256 for x in v.split(".")) else None
+def own_address():
+    """This machine's address towards the internet (no packet is sent)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as c: c.connect(("192.0.2.1", 9)); return c.getsockname()[0]
+    except OSError: return ""
 def user(taken):
     return lambda v: v if re.fullmatch(r"[a-z][a-z0-9._-]{1,31}", v) and v not in RESERVED | {taken} else None
 
@@ -47,7 +62,12 @@ def settings(env, tty):
     s["ADMIN_USER"] = ask(env, tty, "ADMIN_USER", "Your username (the first administrator)", user(s["TEAM_NAME"]))
     s["BRAND_COLOR"] = ask(env, tty, "BRAND_COLOR", "Brand color (dark: launch screen and icon ground)", color, "#0f172a")
     path = ask(env, tty, "BRAND_LOGO", "Logo, a square .svg or .png (empty: the name's first letter)", logo, "")
-    s["CLOUDFLARE_API_TOKEN"] = ask(env, tty, "CLOUDFLARE_API_TOKEN", "Cloudflare token for automatic DNS records (empty: by hand)", token, "", secret=True)
+    s["DNS_PROVIDER"] = ask(env, tty, "DNS_PROVIDER", "DNS provider, to write the DNS records for you (" + ", ".join(sorted(PROVIDERS)) + "; empty: by hand)", provider, "")
+    for key in PROVIDERS.get(s["DNS_PROVIDER"], ()):
+        s[key] = ask(env, tty, key, f"  {key} for {s['DNS_PROVIDER']}", secret, secret=True)
+    if s["DNS_PROVIDER"] == "ovh": s["DNS_ENDPOINT"] = ask(env, tty, "DNS_ENDPOINT", "  OVH endpoint (ovh-eu, ovh-ca, ovh-us, kimsufi-eu, ...)", lambda v: v if re.fullmatch(r"[a-z-]+", v) else None, "ovh-eu")
+    if s["DNS_PROVIDER"] == "cloudflare": s["CLOUDFLARE_API_TOKEN"] = s["DNS_TOKEN"]   # the mail server's own records (README, "DNS records")
+    s["SERVER_IP"] = ask(env, tty, "SERVER_IP", "This server's public IPv4 address (for the DNS records)", ipv4, own_address())
     s["LDAP_BASE_DN"] = ",".join(f"dc={part}" for part in s["MAIL_DOMAIN"].split("."))
     s["ICONS_DIR"] = "./brand/icons"
     return s, path
@@ -89,7 +109,7 @@ def main():
             if os.path.exists(os.path.join(ROOT, "brand", f"logo.{old}")): os.remove(os.path.join(ROOT, "brand", f"logo.{old}"))
         shutil.copyfile(logo_path, os.path.join(ROOT, "brand", f"logo.{ext}"))
     subprocess.run(["sh", os.path.join(HERE, "gen-secrets.sh")], check=True)
-    missing = missing_names(s["BASE_DOMAIN"])
+    missing = [] if s["DNS_PROVIDER"] else missing_names(s["BASE_DOMAIN"])
     if missing: print("\nThese names don't resolve yet (point them at this server): " + ", ".join(missing))
     print(f"""
 .env is written (it holds every password: keep it private, and back it up).
@@ -98,7 +118,7 @@ def main():
   Admin pages of SFTPGo (user admin): SFTPGO_ADMIN_PASSWORD
   Webmail dashboard (/admin): BULWARK_ADMIN_PASSWORD
   Show one:  grep '^ADMIN_INITIAL_PASSWORD=' .env
-Next: ./scripts/up.sh""")
+Next: ./scripts/up.sh (install.sh does it, after writing the DNS records)""")
 
 if __name__ == "__main__":
     main()

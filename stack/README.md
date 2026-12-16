@@ -695,6 +695,10 @@ for those that ask for more; `SERVER_IP`; `DNS_ZONE` if the zone is above `BASE_
 `CLOUDFLARE_API_TOKEN` alone, Cloudflare is assumed. An A record already at one of these names gets the new
 address; nothing else in the zone is touched. `scripts/dns.sh --print` writes nothing and shows the zone-file
 lines for any provider (also what you get with no `DNS_PROVIDER`).
+The installer asks for these (`scripts/configure.py`: provider, its secrets, the server's address) and runs
+`scripts/dns.sh` after fetching the images and before starting; with no provider it prints the records and waits.
+A failed write leaves `.dns-pending` so that running `install.sh` again retries. With a provider other than
+Cloudflare the mail server's own records (DKIM, SPF) are still copied by hand.
 
 **The A records** (`stalwart.<domain>` and the apps: `mail.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`,
 `text.`, `draw.`; `--all` adds `meet.` and `vault.`) are not Stalwart's: it never creates an A record.
