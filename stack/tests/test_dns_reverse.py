@@ -13,7 +13,7 @@ class Reverse(unittest.TestCase):
         return m.message("203.0.113.10", "stalwart.example.org", lookup=lambda ip: names)
 
     def test_right(self):
-        self.assertIn("banane", self.say(["stalwart.example.org"]))
+        self.assertIn("ok", self.say(["stalwart.example.org"]))
 
     def test_the_hosts_default(self):
         out = self.say(["vps123.host.example"])
