@@ -87,6 +87,8 @@ ensure webmail "$WEBMAIL_SIGN_IN_PASSWORD" impersonate
 ensure directory-sync "$DIRECTORY_SYNC_PASSWORD" sysActionCreate actionInvalidateCaches sysAccountQuery sysAccountGet sysAccountUpdate
 # Backups (backup-service) reads each person's mail, contacts and calendars for their own backup.
 ensure backup-reader "$BACKUP_MAIL_PASSWORD" impersonate
+# Mail import (import-service) writes the mail it copies into the mailbox of the person who asked for it.
+ensure import-writer "$IMPORT_MAIL_PASSWORD" impersonate
 # Appointments (booking-service): each person's busy times, and their appointments in their calendar.
 ensure booking "$BOOKING_MAIL_PASSWORD" impersonate
 

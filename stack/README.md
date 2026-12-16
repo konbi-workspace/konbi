@@ -540,6 +540,21 @@ starts them when their note is fresh and stops them once it is older than their 
 A deploy starts them all; they stop again after their delay. `docker compose logs switch` says
 when. Zerobyte's own daily repository check does not run while it is stopped.
 
+## Mail import
+
+A person brings their Gmail into their mailbox here (issue #21; the settings page is the plugin
+`bulwark-import`, whose `SPEC.md` is the specification). `import-service` runs imapsync, one import
+at a time, from `imap.gmail.com` with the person's Google app password into `Import/<address>/`.
+
+- **Writing:** as the person, with the `import-writer` account (Stalwart permission `impersonate`):
+  like the webmail's and the backup's accounts, its password opens every mailbox and stays on the server.
+- **Limits:** pauses at 2.3 GB a day (Gmail cuts at about 2.5) and resumes by itself; refused or paused
+  when less than 10 GB would stay free. Imported mail is mail like any other: it adds to the backups.
+- **The app password** is encrypted with `IMPORT_SECRET_KEY` in the `import-service-state` volume, and
+  deleted when the import is done or cancelled, after 30 days in any case. That volume is not in the
+  nightly export: after a restore, an unfinished import is started again by the person.
+- **Logs** name no message: imapsync's output is read for progress only.
+
 ## Backups (SECU)
 
 Zerobyte (`zerobyte`, Restic) keeps encrypted copies on servers elsewhere, and the **Backups** app

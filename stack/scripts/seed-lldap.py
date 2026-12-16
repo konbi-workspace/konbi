@@ -15,7 +15,7 @@ def team_name(env):
     """TEAM_NAME: everyone's group and shared address. An .env without it is a konbi install."""
     team = env.get("TEAM_NAME") or "konbi"
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,31}", team) or team in {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo",
-                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", *TEAM_ALIASES}:
+                                                                   "webmail-signin", "directory-sync", "group-albums", "mailer", "mail-admin", "import-writer", *TEAM_ALIASES}:
         sys.exit(f"TEAM_NAME in .env: a name of your own, lower-case letters, digits and - (not {team})")
     return team
 
@@ -53,6 +53,10 @@ def accounts(env):
         # With Stalwart's `impersonate` (setup-stalwart.sh), backup-service reads each person's mail,
         # contacts and calendars to put them in their own backup. Its mailbox stays empty.
         ("backup-reader", f"backup-reader@{mail}", f"{brand} backup reader", [], ["mail"], "BACKUP_MAIL_PASSWORD", False),
+        # Mail import (import-service): who has a mailbox; reads only.
+        ("konbi-import", f"import@service.{mail}", f"{brand} Mail import (lookups)", [], ["lldap_strict_readonly"], "LLDAP_IMPORT_PASSWORD", False),
+        # With Stalwart's `impersonate`, import-service puts a person's imported mail in their mailbox.
+        ("import-writer", f"import-writer@{mail}", f"{brand} mail import", [], ["mail"], "IMPORT_MAIL_PASSWORD", False),
         # Opens a person's mailbox once Authelia has signed them in (the webmail's login page);
         # Stalwart permission `impersonate`, granted by scripts/setup-stalwart.sh.
         ("webmail-signin", f"webmail@{mail}", f"{brand} webmail sign-in", [], ["mail"], "WEBMAIL_SIGN_IN_PASSWORD", False),

@@ -55,8 +55,8 @@ if restrictions.get("showTasksApp") != tasks_app:
     restrictions["showTasksApp"] = tasks_app; changed.append("Tasks always an app of their own")
 # Nobody writes to the account that fills the team address book: not in the directory.
 hidden = policy.get("directoryHiddenLocalparts") or []
-if not {"directory-sync", "backup-reader", "booking"} <= set(hidden):
-    policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader", "booking"}); changed.append("service accounts left out of the directory")
+if not {"directory-sync", "backup-reader", "booking", "import-writer"} <= set(hidden):
+    policy["directoryHiddenLocalparts"] = sorted({*hidden, "directory-sync", "backup-reader", "booking", "import-writer"}); changed.append("service accounts left out of the directory")
 # The team sees when its people are busy (the calendar's Team page): each one's own calendar
 # shares free/busy, without titles, with the team when they sign in.
 calendars = (policy.get("organisation") or {}).get("calendars") or {}

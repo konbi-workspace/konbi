@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 HOSTS = ("mail", "stalwart", "auth", "ldap", "files", "dav", "photos", "text", "draw")
 RESERVED = {"mail", "files", "admin", "changeme", "stalwart", "authelia", "sftpgo", "webmail-signin", "directory-sync",
-            "group-albums", "mailer", "konbi-backups", "backup-reader", "postmaster", "webmaster", "info"}
+            "group-albums", "mailer", "konbi-backups", "backup-reader", "import-writer", "postmaster", "webmaster", "info"}
 DOMAIN = r"(?=.{4,200}$)([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}"
 
 def domain(v): return v.lower() if re.fullmatch(DOMAIN, v.lower()) and v.lower() != "example.com" else None

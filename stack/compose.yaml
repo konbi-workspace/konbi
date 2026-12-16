@@ -127,11 +127,12 @@ services:
       PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","events/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","events/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"import/service":{"url":"http://import-service:8001/provision","secretEnv":"IMPORT_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
       NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
+      IMPORT_PROVISION_SECRET: ${IMPORT_PROVISION_SECRET}      # signs requests for mail import keys only
       BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}    # signs requests for appointment keys only
       MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
       PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
@@ -640,6 +641,27 @@ services:
     depends_on: [lldap]                                           # zerobyte: started when needed
     mem_limit: 128m
 
+  # Mail import (README, "Mail import"): copies a person's Gmail into their mailbox, with imapsync.
+  import-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-import-service:0.1.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-import,ou=people,${LDAP_BASE_DN}    # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_IMPORT_PASSWORD}
+      IMPORT_PROVISION_SECRET: ${IMPORT_PROVISION_SECRET}
+      IMPORT_SECRET_KEY: ${IMPORT_SECRET_KEY}                     # encrypts the app passwords of running imports
+      IMPORT_MAIL_PASSWORD: ${IMPORT_MAIL_PASSWORD}               # writes mail as each person (import-writer)
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+    volumes: [import-service-state:/state]
+    depends_on: [lldap, stalwart]
+    mem_limit: 1g                                                 # imapsync holds a mailbox's headers while it runs
+
   # NEWS (README, "News"): news-service sorts each person's feeds with a small model of its own;
   # Miniflux collects them and RSS-Bridge makes feeds for sites without one. The two reach the
   # Internet on a network of their own, from which nothing of the stack but news-service is seen.
@@ -1103,6 +1125,7 @@ volumes:
   backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
   backup-service-state:
   backup-people:
+  import-service-state:
   news-db:
   news-state:
   chat-nats-data:
