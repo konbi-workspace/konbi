@@ -1,0 +1,45 @@
+# À chaque push, forge fait vérifier le code par le runner de l'organisation. Vert : on peut fusionner.
+# (.github/workflows/ est celui de Bulwark amont : forge l'ignore dès que .forgejo/workflows/ existe.)
+name: Tests
+
+on: push
+
+jobs:
+  # Le webmail : ça compile-t-il, est-ce propre ?
+  lint:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Types
+        env:
+          NODE_OPTIONS: --max-old-space-size=3584
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+
+  # Le webmail : ça marche-t-il encore ?
+  webmail:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Tests unitaires
+        run: npx vitest run --pool=forks --maxWorkers=2 --testTimeout=15000
+
+  # Chaque plugin, l'un après l'autre : ses tests, puis on vérifie que son zip se fabrique.
+  plugins:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests et zip de chaque plugin
+        run: |
+          failed=""
+          for dir in plugins/bulwark-*; do
+            name=$(basename "$dir")
+            echo "::group::$name"
+            (cd "$dir" && npm ci --no-audit --no-fund && npm test && npm run package) || failed="$failed $name"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "En échec :$failed"; exit 1; }
+          echo "Tous les plugins passent."
