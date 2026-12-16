@@ -35,6 +35,8 @@ summary{cursor:pointer;color:var(--dim)}
 .ct span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .machines{align-items:start}
 summary .bad{color:var(--bad)}
+.nerr{display:inline-block;font-style:normal;font-size:11px;line-height:1.5;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;margin-left:6px;font-variant-numeric:tabular-nums}
+.ct .nerr{margin-left:6px}
 details.app{margin:4px 0 0;border:0;padding:5px 0 0;font-size:12.5px}
 details.app summary{color:var(--text)}
 details.app .row,details.app .ct{padding-left:17px}
@@ -192,7 +194,7 @@ function services(s,checks){
   const fold=(id,title,items,body,cls)=>{const n=items.filter(failing).length;
     return `<details class="${cls}" data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${title}${n?` · <span class="bad">${n} en panne</span>`:''}</summary>${body}</details>`};
   const body=[...apps].sort((x,y)=>(y[1].length>1)-(x[1].length>1)||x[0].localeCompare(y[0],'fr')).map(([k,es])=>
-    es.length>1?fold(s.id+':app:'+k,`${esc(k)} <span class="dim">· ${es.length}</span>`,es,es.map(row).join(''),'app'):row(es[0])).join('');
+    es.length>1?fold(s.id+':app:'+k,`${esc(k)} <span class="dim">· ${es.length}</span>${nerr(appErrs(s.name,k))}`,es,es.map(row).join(''),'app'):row(es[0])).join('');
   return fold(s.id+':svc',`${list.length} service${list.length>1?'s':''}`,list,body,'')}
 // Which app each container belongs to, by name (first match wins; no match = Autres).
 const CT_APPS=[
@@ -214,7 +216,14 @@ const CT_APPS=[
   ['Forge',/forgejo-forgejo/],
   ['Infra',/switch/],
 ];
-const ctRow=(x,h)=>`<div class="ct" data-h="${esc(h)}" data-c="${esc(x.name)}"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`;
+let errs={};
+async function readErrs(){
+  const out={};
+  try{for(const r of await vl('_time:24h '+ERR+' | stats by (host, container) count() n'))(out[r.host]??={})[r.container]=+r.n}catch{}
+  return out}
+const nerr=n=>n?`<em class="nerr" title="${n} erreur${n>1?'s':''} dans les journaux, 24 h">${num(n)}</em>`:'';
+const appErrs=(h,app)=>Object.entries(errs[h]||{}).reduce((a,[c,n])=>a+(c!='system'&&appOf(c)==app?n:0),0);
+const ctRow=(x,h)=>`<div class="ct" data-h="${esc(h)}" data-c="${esc(x.name)}"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}${errs[h]?.[x.name]?`<b data-err>${nerr(errs[h][x.name])}</b>`:''}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`;
 function containers(s,all){
   const byName=new Map();   // a recreated container leaves its old record behind for a while
   for(const x of all)if(x.system==s.id&&!(byName.get(x.name)?.updated>x.updated))byName.set(x.name,x);
@@ -223,7 +232,7 @@ function containers(s,all){
   const det=(id,cls,title,body)=>`<details class="${cls}" data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${title}</summary>${body}</details>`;
   const sum=(xs,f)=>xs.reduce((n,x)=>n+(x[f]||0),0);
   const body=[...apps].sort((p,q)=>sum(q[1],'memory')-sum(p[1],'memory')).map(([k,xs])=>
-    det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span><span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(x=>ctRow(x,s.name)).join(''))).join('');
+    det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span>${nerr(appErrs(s.name,k))}<span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(x=>ctRow(x,s.name)).join(''))).join('');
   return det(s.id,'',`${c.length} conteneur${c.length>1?'s':''}`,body)}
 const gb=n=>(n>=100?Math.round(n):n.toFixed(1)).toString().replace('.',',')+' Go';
 let places={};   // addresses and location per machine, served only to a signed-in user
@@ -244,7 +253,7 @@ function specs(s,d,h){
   const id=s.id+':spec';
   return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>fiche technique</summary><dl class="spec">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`}
 let lg={};
-const ERR='(i("error") or i("fatal") or i("panic") or i("failed"))';
+const ERR='(i("error") or i("fatal") or i("panic")) !(i("info") or i("debug") or i("telemetry.log-error"))';
 const unitName=u=>(u||'autre').replace(/^session-.*\.scope$/,'sessions').replace(/^(ssh|sshd)@.*$/,'ssh').replace(/\.(service|scope)$/,'');
 const appOf=c=>(CT_APPS.find(a=>a[1].test(c))||['Autres'])[0];
 async function vl(query){
@@ -306,6 +315,7 @@ function pick(key){lg.sel=key;$('ltitle').textContent=lg.h+' · journaux';$('lin
 document.addEventListener('click',async e=>{
   const s=e.target.closest('[data-src]');if(s)return pick(s.dataset.src);
   const b=e.target.closest('[data-c]');if(!b)return;
+  $('le').checked=!!e.target.closest('[data-err]');
   lg={h:b.dataset.h,n:lg.n,sn:lg.sn,sel:'c:'+b.dataset.c};
   $('lq').value='';$('src').innerHTML='';$('logs').showModal();pick(lg.sel);readSources()});
 $('lx').onclick=()=>$('logs').close();
@@ -493,7 +503,7 @@ async function load(){
       fetch('/vue/api/status').then(r=>r.ok?r.json():null).catch(()=>null)]);
     if(!systems.length)throw 'auth';
     hist=await Promise.all(systems.map(s=>pb(`system_stats/records?perPage=60&sort=-created&filter=${encodeURIComponent(`system="${s.id}" && type="1m"`)}`)));
-    [bans,status_]=await Promise.all([readF2b(systems),readLatest(systems,'konbi-status.service','st1','10m')]);
+    [bans,errs,status_]=await Promise.all([readF2b(systems),readErrs(),readLatest(systems,'konbi-status.service','st1','10m')]);
   }catch(e){if(e=='auth')return showLogin();
     $('app').hidden=false;$('summary').innerHTML='<span class="dot bad"></span><span>Impossible de lire les données.</span>';return}
   places=await fetch('/vue/api/machines',{headers:{Authorization:token()||''}}).then(r=>r.ok?r.json():{}).catch(()=>({}));
