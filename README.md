@@ -2,6 +2,11 @@
 
 konbi is a self-hosted workspace: mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.
 
+<p align="center">
+<a href="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/home.png"><img src="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/home.png" alt="konbi: the home page, with every app" width="49%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/mail-message.png"><img src="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/mail-message.png" alt="konbi: mail" width="49%"></a>
+</p>
+
 This repository is what you need to **install and run** it. The code of the webmail and its plugins is in [konbi/konbi](https://forge.konbi.cc/konbi/konbi).
 
 ## Install
