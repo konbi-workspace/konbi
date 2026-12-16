@@ -1,6 +1,7 @@
 # Publie l'image konbi-dns sur forge quand on pose un tag dns-vX.Y.Z sur main.
 # Pour sortir une version : 1. monter `version` dans stack/dns/Cargo.toml (par une PR), 2. créer le tag dns-vX.Y.Z.
-# Les serveurs ne la prennent pas tout seuls : ils installent ce que dit stack/release.lock.
+# Les serveurs ne la prennent pas tout seuls : ils installent ce que dit stack/release.lock. Le run finit donc par
+# ouvrir une pull request « konbi-dns X.Y.Z est prête » : la fusionner, c'est dire oui.
 name: Publier konbi-dns
 
 on:
@@ -43,3 +44,12 @@ jobs:
           echo "$TOKEN" | docker login forge.konbi.cc -u "$WHO" --password-stdin
           docker push "forge.konbi.cc/konbi/konbi-dns:${GITHUB_REF_NAME#dns-v}"
           docker logout forge.konbi.cc
+
+      - name: Proposer la version aux serveurs (pull request)
+        env:
+          PR_TOKEN: ${{ secrets.PR_TOKEN }}
+        run: |
+          apk add --no-cache curl jq >/dev/null
+          git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" /tmp/main
+          cd /tmp/main
+          .forgejo/scripts/pr-release-lock.sh "${GITHUB_REF_NAME#dns-v}"

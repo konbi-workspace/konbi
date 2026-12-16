@@ -19,8 +19,10 @@ plugins=$(sed -n 's/^for name in \(bulwark-[^;]*\); do$/\1/p' scripts/send.sh)
 [ "$(echo $plugins | wc -w)" -ge 10 ] || { echo "could not read the plugins from send.sh" >&2; exit 1; }
 images=$(git show HEAD:./compose.yaml | awk '/^  [A-Za-z0-9_-]+:[ ]*$/ {if(img!="" && !prof) print img; img=""; prof=0; next} /^[^ ]/ {if(img!="" && !prof) print img; img=""; prof=0} /^    profiles:/ {prof=1} /^    image:/ {img=$2} END{if(img!="" && !prof) print img}' | sed -n -e 's/^\(konbi-[^ ]*\).*/\1/p' -e 's/^\${BULWARK_IMAGE:-\([^}]*\)}.*/\1/p' | sort -u | sed 's/^[^:]*$/&:latest/')
 
-# konbi-dns (dns/, run by scripts/dns.sh) is in no compose service: published with the rest.
-images="$images $(sed -n 's/^IMAGE=//p' scripts/dns.sh)"
+# konbi-dns (dns/, run by scripts/dns.sh) is published by the CI alone (tag dns-vX.Y.Z), which also proposes its
+# line of release.lock: kept as it is here, never pushed from this machine.
+dns_line=$(grep "^image $(sed -n 's/^IMAGE=//p' scripts/dns.sh) sha256:" release.lock) || {
+  echo "release.lock has no line for the konbi-dns that dns.sh runs: merge the CI's pull request first" >&2; exit 1; }
 
 lock=$(mktemp)
 trap 'rm -f "$lock"' EXIT
@@ -60,5 +62,6 @@ for image in $images; do
   echo "image $image $digest" >> "$lock"
 done
 
+echo "$dns_line" >> "$lock"
 cp "$lock" release.lock
 echo "release.lock written: commit it, then servers take it with scripts/fetch.sh"
