@@ -718,6 +718,9 @@ A failed write leaves `.dns-pending` so that running `install.sh` again retries.
 records use the same provider: `scripts/dns-server.py` writes Stalwart's DNS object for it (`stalwart/dns-provider.ndjson.tmpl`),
 the secrets staying in the mail server's environment (`compose.yaml`).
 
+**The reverse DNS** belongs to whoever rents the server its address, so it is set there. `install.sh` ends by checking it
+(`scripts/dns-reverse.py`, read only; tests in `tests/test_dns_reverse.py`) and says what to set when it is not `stalwart.<BASE_DOMAIN>`.
+
 **Without it**, copy the `_domainkey` TXT records of the domain's zone file (`dnsZoneFile`, read
 in recovery mode) to the DNS, and add on `stalwart.<BASE_DOMAIN>` the TXT record `v=spf1 a -all`.
 A new installation has new keys; they aren't renewed.

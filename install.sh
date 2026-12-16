@@ -55,3 +55,4 @@ if [ -f .dns-pending ]; then
 fi
 say "Starting konbi"
 ./scripts/up.sh
+python3 -I scripts/dns-reverse.py .env || true
