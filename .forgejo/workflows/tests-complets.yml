@@ -1,0 +1,21 @@
+# Toute la suite de tests du webmail, chaque nuit sur main, ou à la main (Actions > Tests complets > Run workflow).
+# En quatre morceaux : d'un bloc elle dépasse les 30 minutes que le runner accorde à un job.
+name: Tests complets
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  webmail:
+    runs-on: docker
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Tests unitaires
+        run: npx vitest run --pool=forks --maxWorkers=3 --testTimeout=15000 --shard=${{ matrix.part }}/4

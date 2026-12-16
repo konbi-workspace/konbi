@@ -13,19 +13,22 @@ jobs:
       - run: npm ci
       - name: Types
         env:
-          NODE_OPTIONS: --max-old-space-size=3584
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
       - name: Lint
         run: npm run lint
 
-  # Le webmail : ça marche-t-il encore ?
+  # Le webmail : ça marche-t-il encore ? Seulement les tests que la branche touche : la suite complète
+  # prend plus d'une demi-heure, elle tourne la nuit (tests-complets.yml).
   webmail:
     runs-on: docker
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: npm ci
-      - name: Tests unitaires
-        run: npx vitest run --pool=forks --maxWorkers=2 --testTimeout=15000
+      - name: Tests touchés par la branche
+        run: npx vitest run --changed origin/main --passWithNoTests --pool=forks --maxWorkers=2 --testTimeout=15000
 
   # Chaque plugin, l'un après l'autre : ses tests, puis on vérifie que son zip se fabrique.
   plugins:
