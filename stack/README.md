@@ -676,7 +676,7 @@ downloaded from the webmail. Needs bulwark-immich 1.11.0.
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
 in the DNS.
 
-**With a DNS provider** (`DNS_PROVIDER` and its token in `.env`, or `CLOUDFLARE_API_TOKEN` alone for Cloudflare; every provider `scripts/dns.sh` writes to except `ionos-cloud`, `netcup`, `wedos` and `regfish`, which Stalwart has no object for; then `scripts/up.sh`), the mail
+**With a DNS provider** (`DNS_PROVIDER` and its token in `.env`, or `CLOUDFLARE_API_TOKEN` alone for Cloudflare; every provider `scripts/dns.sh` writes to except `ionos-cloud`, `wedos` and `regfish`, which Stalwart has no object for; then `scripts/up.sh`), the mail
 server publishes and keeps its records itself: DKIM, with new keys every 90 days; SPF
 (`v=spf1 mx -all` on the mail domain, `v=spf1 a -all` on its own name); TLS reports. It
 **replaces** what those names held. MX, DMARC and every other record stay yours. Make the token

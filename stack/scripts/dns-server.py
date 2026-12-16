@@ -7,7 +7,7 @@
 Provider: DNS_PROVIDER, or Cloudflare when only CLOUDFLARE_API_TOKEN is set (what installs made before
 DNS_PROVIDER have). The secrets stay in the environment of the mail server (compose.yaml): the object
 names the variable, it never holds the secret. Stalwart has no object for every provider scripts/dns.sh
-writes A records to (ionos-cloud, netcup, wedos, regfish): for those the DKIM records are copied by hand."""
+writes A records to (ionos-cloud, wedos, regfish): for those the DKIM records are copied by hand."""
 import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,8 +21,9 @@ env.update(os.environ)
 ONE = {"cloudflare": "Cloudflare", "digitalocean": "DigitalOcean", "desec": "DeSEC", "bunny": "Bunny", "linode": "Linode",
        "gandi": "GandiV5", "hetzner": "Hetzner", "vultr": "Vultr", "scaleway": "Scaleway", "gcore": "Gcore", "ionos": "Ionos",
        "infomaniak": "Infomaniak", "ns1": "Ns1", "netlify": "Netlify", "dreamhost": "Dreamhost", "hostinger": "Hostinger",
-       "hostingde": "HostingDe", "arvancloud": "ArvanCloud", "safedns": "Safedns", "namesilo": "NameSilo", "dynu": "Dynu"}
+       "hostingde": "HostingDe", "arvancloud": "ArvanCloud", "safedns": "Safedns", "namesilo": "NameSilo", "dynu": "Dynu", "netcup": "Netcup"}
 KEYED = {"porkbun": "Porkbun", "godaddy": "Godaddy"}
+OWN_FIELD = {"netcup": "apiKey"}      # one secret, but not called "secret" in Stalwart's object (netcup's REST API)
 
 def secret(var): return {"@type": "EnvironmentVariable", "variableName": var}
 
@@ -34,7 +35,7 @@ def server():
         var = "CLOUDFLARE_API_TOKEN" if provider == "cloudflare" else "DNS_TOKEN"
         if not env.get(var): sys.exit(f"{var} is not set in .env")
         kind = ONE[provider]
-        return f"dns-{provider}", {"@type": kind, "description": kind, "secret": secret(var)}
+        return f"dns-{provider}", {"@type": kind, "description": kind, OWN_FIELD.get(provider, "secret"): secret(var)}
     if provider in KEYED:
         for need in ("DNS_KEY", "DNS_SECRET"):
             if not env.get(need): sys.exit(f"{need} is not set in .env")
