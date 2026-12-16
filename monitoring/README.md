@@ -1,0 +1,38 @@
+# Monitoring of konbi's machines
+
+Runs on the **forge** (`/opt/monitoring`), watches the forge, **mail** and **dev**. Open source only.
+
+| What | Tool | Address | Sees |
+|---|---|---|---|
+| Machines and containers | [Beszel](https://github.com/henrygd/beszel) (MIT) | `monitor.konbi.cc` (sign-in) | CPU, memory, disk, network, every container, 30 days |
+| Services from outside | [Gatus](https://github.com/TwiN/gatus) (Apache 2) | `status.konbi.cc` (public) | HTTPS answers, certificate end, TCP ports, every minute |
+| Alert mails | `alert-mail/relay.py` (ours) | internal only | turns both tools' alerts into one mail through JMAP (HTTPS) |
+
+Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konbi-watch`.
+
+## Alerts (mail to the admin address)
+- Gatus: a check fails 3 minutes in a row (one mail), is back (one mail), certificate ends in under 14 days.
+- Beszel: machine down, CPU > 90 % for 10 min, memory > 90 % for 10 min, disk > 85 %.
+- Limit: if the mail server is down the mails cannot leave. `status.konbi.cc` still shows it.
+
+## Admin
+- Edit the checks in `gatus/config.yaml`, copy to `/opt/monitoring/gatus/`, `docker compose up -d gatus`.
+- Beszel users are made by hand (sign-up is off). The PocketBase admin (`/_/`) and its API are **not**
+  reachable on the Internet (Caddy answers 404): `ssh -L 8090:127.0.0.1:8090 forge`, then http://localhost:8090/_/.
+- Passwords: `~/.config/konbi/monitoring.txt` on the build server (mode 600), not in git.
+
+## Install on the forge
+1. `mkdir -p /opt/monitoring/{beszel/data,beszel/socket,gatus/data}`, copy this folder, write `.env`:
+   `SMTP_HOST SMTP_USER SMTP_PASSWORD MAIL_TO` (a mailbox allowed to send) and, after step 3, `BESZEL_KEY`, `BESZEL_TOKEN_FORGE`.
+2. Caddy (`/opt/forgejo/Caddyfile`): two blocks, `status.konbi.cc` -> `monitoring-gatus-1:8080`,
+   `monitor.konbi.cc` -> `monitoring-beszel-1:8090` with `/_/*` and `/api/collections/_superusers*` answered 404. DNS: two A records.
+3. `docker compose up -d beszel`, create the superuser (`beszel superuser upsert`) and the user, ask the hub for its key
+   (`/api/beszel/getkey`) and a permanent token (`/api/beszel/universal-token?enable=1&permanent=1`), fill `.env`, `docker compose up -d`.
+4. In Beszel's user settings, the webhook `generic://alert-mail:8000/beszel?template=json&disabletls=yes`.
+
+## Agents on mail and dev
+Copy `agent/` to the machine (`~/konbi/monitoring-agent`), add `.env` (`BESZEL_KEY`, `BESZEL_TOKEN`), `docker compose up -d`.
+The agent calls out to the hub; it opens no port, and reads containers through a read-only Docker proxy.
+On mail an override mounts the host's real resolver (`/run/systemd/resolve/resolv.conf`) because Docker's rewrite does not answer.
+
+Versions are pinned in both `compose.yaml` files; upgrade by changing the tag, after reading the release notes.

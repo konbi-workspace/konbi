@@ -1,0 +1,24 @@
+# Beszel agent for a machine that is watched from the forge (mail, dev). Copy this folder, add .env, then:
+#   docker compose up -d
+# .env has BESZEL_KEY and BESZEL_TOKEN (from the hub, see ../README.md). The agent only calls out to
+# the hub (websocket); it opens no port on the machine, and sees containers through a read-only proxy.
+services:
+  agent:
+    image: henrygd/beszel-agent:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HUB_URL: https://monitor.konbi.cc
+      TOKEN: ${BESZEL_TOKEN}
+      KEY: ${BESZEL_KEY}
+      LISTEN: /tmp/beszel.sock          # no TCP port 45876 on this machine
+      DOCKER_HOST: tcp://127.0.0.1:2375
+    mem_limit: 64m
+    depends_on: [socket-proxy]
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    restart: unless-stopped
+    network_mode: host
+    environment: {CONTAINERS: "1", INFO: "1", POST: "0", PORT: "2375"}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    mem_limit: 32m

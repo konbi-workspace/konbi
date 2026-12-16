@@ -34,6 +34,10 @@ The Compose service accepts a fully qualified image through `BULWARK_IMAGE`. Set
 
 See [`stack/README.md`](stack/README.md) for the service map, dev environment assumptions, setup commands, known limits, and current readiness. See [`stack/BACKUP.md`](stack/BACKUP.md) for backup setup, monitoring, restore coverage, and the remaining restore rehearsal. The current stack configuration is a development deployment; production still requires environment-specific mail and security configuration, immutable deployment artifacts, and a full backup/restore rehearsal.
 
+## Monitoring
+
+`monitoring/` (Beszel, Gatus, alert mails) runs on the forge and watches forge, mail and dev; see `monitoring/README.md`.
+
 ## Licence
 
 Copyright (C) 2026 konbi.cc

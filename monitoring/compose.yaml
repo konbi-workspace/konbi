@@ -1,0 +1,59 @@
+# Monitoring of konbi's machines, on the forge (put in /opt/monitoring, see README.md).
+#   beszel : the hub, a web page with CPU, memory, disk and every container, per machine (monitor.konbi.cc)
+#   agent  : beszel's agent for the forge itself (mail and dev run agent/compose.yaml)
+#   gatus  : checks the services from outside (status.konbi.cc), mails when one fails
+#   alert-mail : turns gatus and beszel alerts into mail (JMAP over HTTPS)
+# Caddy (in /opt/forgejo) reaches beszel and gatus by their service names on the forgejo_default network.
+services:
+  beszel:
+    image: henrygd/beszel:0.21.2
+    restart: unless-stopped
+    environment:
+      APP_URL: https://monitor.konbi.cc
+      USER_CREATION: "false"          # nobody signs up: users are made by hand
+    volumes:
+      - ./beszel/data:/beszel_data
+      - ./beszel/socket:/beszel_socket
+    ports:
+      - "127.0.0.1:8090:8090"         # the admin page (/_/) is only reached through an SSH tunnel
+    networks: [default, forgejo_default]
+    mem_limit: 256m
+  agent:
+    image: henrygd/beszel-agent:0.21.2
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://localhost:8090
+      TOKEN: ${BESZEL_TOKEN_FORGE}
+      KEY: ${BESZEL_KEY}
+      DOCKER_HOST: tcp://127.0.0.1:2375
+    volumes:
+      - ./beszel/socket:/beszel_socket
+    mem_limit: 64m
+    depends_on: [socket-proxy]
+  socket-proxy:                        # the agent only reads containers, never the whole Docker API
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    restart: unless-stopped
+    network_mode: host
+    environment: {CONTAINERS: "1", INFO: "1", POST: "0", PORT: "2375"}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    mem_limit: 32m
+  alert-mail:                          # sends the alerts as mail through JMAP (HTTPS), see alert-mail/relay.py
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: python -u /app/relay.py
+    env_file: .env
+    volumes: ["./alert-mail:/app:ro"]
+    mem_limit: 64m
+  gatus:
+    image: twinproduction/gatus:v5.38.0
+    restart: unless-stopped
+    depends_on: [alert-mail]
+    volumes:
+      - ./gatus/config.yaml:/config/config.yaml:ro
+      - ./gatus/data:/data
+    networks: [default, forgejo_default]
+    mem_limit: 96m
+networks:
+  forgejo_default: {external: true}
