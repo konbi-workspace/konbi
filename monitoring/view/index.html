@@ -63,16 +63,29 @@ button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:poi
 .spec dt{color:var(--dim)} .spec dd{margin:0;overflow-wrap:anywhere}
 .ct[data-c]{cursor:pointer;border-radius:7px} .ct[data-c]:hover{background:var(--track)}
 .syslog{display:block;width:100%;margin-top:10px;background:var(--bg);color:var(--text);border-color:var(--line);text-align:left;font-size:12.5px}
-dialog{width:min(1100px,96vw);height:min(820px,92vh);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text)}
+dialog{width:min(1280px,97vw);height:min(880px,94vh);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text)}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#0008}
 .lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
 .lh b{margin-right:auto} .lh input,.lh select,.lh button,.lh label{font-size:13px}
 .lh input,.lh select,.lh button{padding:7px 10px}
-#lines{flex:1;overflow:auto;padding:10px 14px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-.ln{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:2px 0;border-bottom:1px solid var(--line)}
+.lb{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0}
+#src{overflow:auto;border-right:1px solid var(--line);padding:8px}
+#src h3{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:14px 8px 4px;font-weight:600}
+.s{display:flex;gap:6px;align-items:center;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--text);text-align:left;font-size:12.5px}
+.s:hover{background:var(--track)} .s.on{background:var(--accent);color:#fff}
+.s.child{padding-left:20px;color:var(--dim)} .s.child.on{color:#fff}
+.s span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
+.s em{font-style:normal;font-size:11px;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px}
+#lines{overflow:auto;padding:8px 12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.ln{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:3px 7px;border-left:3px solid transparent;border-bottom:1px solid var(--line)}
+.ln.error{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.ln.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent)}
 .ln time{color:var(--dim)} .ln span{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:600px){.ln{grid-template-columns:1fr;gap:0}}
+.ln u{text-decoration:none;color:var(--accent);margin-right:8px}
+.ln s{text-decoration:none;background:var(--track);border-radius:9px;padding:0 6px;margin-left:8px;color:var(--dim)}
+@media(max-width:700px){.lb{grid-template-columns:1fr;grid-template-rows:minmax(0,32%) minmax(0,1fr)}#src{border-right:0;border-bottom:1px solid var(--line)}.ln{grid-template-columns:1fr;gap:0}}
 </style>
 <form id="login" hidden>
   <b>konbi · surveillance</b>
@@ -93,7 +106,7 @@ dialog::backdrop{background:#0008}
     <select id="lp"><option value="1h">1 heure</option><option value="24h" selected>24 heures</option><option value="7d">7 jours</option><option value="30d">30 jours</option></select>
     <label><input id="le" type="checkbox"> erreurs</label>
     <button id="lx" type="button">Fermer</button></div>
-  <div id="lines"></div>
+  <div class="lb"><nav id="src"></nav><div id="lines"></div></div>
 </dialog>
 <script>
 const KEY='pocketbase_auth', $=id=>document.getElementById(id);
@@ -178,24 +191,72 @@ function specs(s,d,h){
   const id=s.id+':spec';
   return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>fiche technique</summary><dl class="spec">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`}
 let lg={};
+const ERR='(i("error") or i("fatal") or i("panic") or i("failed"))';
+const unitName=u=>(u||'autre').replace(/^session-.*\.scope$/,'sessions').replace(/^(ssh|sshd)@.*$/,'ssh').replace(/\.(service|scope)$/,'');
+const appOf=c=>(CT_APPS.find(a=>a[1].test(c))||['Autres'])[0];
+async function vl(query){
+  const r=await fetch('/vue/api/logs?query='+encodeURIComponent(query),{headers:{Authorization:token()||''}});
+  if(!r.ok)throw r.status;
+  return (await r.text()).split('\n').filter(Boolean).map(l=>JSON.parse(l))}
+const base=()=>`_time:${$('lp').value} host:=${JSON.stringify(lg.h)}`;
+async function readSources(){
+  const me=lg.sn=(lg.sn||0)+1, by=' | stats by (container, unit) count() n';
+  let all,bad;try{[all,bad]=await Promise.all([vl(base()+by),vl(base()+' '+ERR+by)])}catch{return}
+  if(me!=lg.sn)return;
+  const m=new Map(),add=(rows,k)=>{for(const x of rows){const sys=x.container=='system',key=sys?'u:'+unitName(x.unit):'c:'+x.container;
+    const o=m.get(key)||m.set(key,{n:0,e:0,units:new Set()}).get(key);o[k]+=+x.n;if(sys)o.units.add(x.unit||'')}};
+  add(all,'n');add(bad,'e');lg.src=m;
+  const btn=(key,label,o,cls='')=>`<button type="button" class="s ${cls} ${key==lg.sel?'on':''}" data-src="${esc(key)}"><span>${esc(label)}</span>${o.e?`<em>${o.e}</em>`:''}<i>${o.n}</i></button>`;
+  const tot=xs=>xs.reduce((a,[,o])=>({n:a.n+o.n,e:a.e+o.e}),{n:0,e:0});
+  const cs=[...m].filter(([k])=>k[0]=='c'),us=[...m].filter(([k])=>k[0]=='u').sort((a,b)=>b[1].n-a[1].n);
+  const apps={};for(const x of cs)(apps[appOf(x[0].slice(2))]??=[]).push(x);
+  $('src').innerHTML=btn('all','Tout',tot([...m]))+'<h3>Applis</h3>'+
+    Object.entries(apps).sort((a,b)=>tot(b[1]).e-tot(a[1]).e||a[0].localeCompare(b[0],'fr')).map(([a,xs])=>
+      btn('a:'+a,a,tot(xs))+(xs.length>1||lg.sel==xs[0][0]?xs.map(([k,o])=>btn(k,k.slice(2).replace(/^konbi-|-1$/g,''),o,'child')).join(''):'')).join('')+
+    '<h3>Système</h3>'+btn('c:system','Tout le système',tot(us))+us.map(([k,o])=>btn(k,k.slice(2),o,'child')).join('');
+}
+function scope(){
+  const s=lg.sel,q=JSON.stringify;
+  if(s=='all')return '';
+  if(s=='c:system')return ' container:="system"';
+  if(s.startsWith('c:'))return ' container:='+q(s.slice(2));
+  const keys=[...(lg.src||new Map())];
+  if(s.startsWith('a:')){const cs=keys.filter(([k])=>k[0]=='c'&&appOf(k.slice(2))==s.slice(2)).map(([k])=>q(k.slice(2)));return ` container:in(${cs.join(',')})`}
+  const units=[...(lg.src.get(s)?.units||[])];
+  return ` container:="system" (${units.map(u=>u?'unit:='+q(u):'unit:""').join(' or ')})`}
+function pretty(raw){
+  let msg=String(raw).replace(/\x1b\[[0-9;]*[A-Za-z]/g,''),lvl='';
+  if(msg[0]=='{')try{const d=JSON.parse(msg);lvl=String(d.level||d.lvl||'');
+    const main=d.msg||d.message;
+    if(main){const rest=Object.entries(d).filter(([k,v])=>!['level','lvl','msg','message','time','ts','timestamp','@timestamp','sender'].includes(k)&&v!==''&&v!=null).map(([k,v])=>k+'='+(typeof v=='object'?JSON.stringify(v):v));
+      msg=main+(rest.length?'   '+rest.join('  '):'')}}catch{}
+  const probe=lvl||msg.slice(0,200);
+  return [msg,/\b(error|err|fatal|panic|failed)\b/i.test(probe)?'error':/\b(warn|warning|wrn)\b/i.test(probe)?'warn':'']}
 async function readLogs(){
   const q=$('lq').value.trim(), me=lg.n=(lg.n||0)+1;
-  let query=`_time:${$('lp').value} host:=${JSON.stringify(lg.h)} container:=${JSON.stringify(lg.c)}`;
+  let query=base()+scope();
   if(q)query+=' '+JSON.stringify(q);
-  if($('le').checked)query+=' (i("error") or i("fatal") or i("panic") or i("failed") or i("warn"))';
-  query+=' | sort by (_time) desc | limit 400';
-  const r=await fetch('/vue/api/logs?query='+encodeURIComponent(query),{headers:{Authorization:token()||''}}).catch(()=>null);
-  const txt=r&&r.ok?await r.text():null;
+  if($('le').checked)query+=' '+ERR;
+  let ls;
+  try{ls=await vl(query+' | sort by (_time) desc | limit 500')}
+  catch(e){if(me==lg.n)$('lines').textContent=e==401?'Session expirée : recharge la page.':'Impossible de lire les journaux.';return}
   if(me!=lg.n)return;
-  if(txt==null){$('lines').textContent=r&&r.status==401?'Session expirée : recharge la page.':'Impossible de lire les journaux.';return}
-  const ls=txt.split('\n').filter(Boolean).map(l=>JSON.parse(l));
-  $('lines').innerHTML=ls.length?ls.map(x=>`<div class="ln"><time>${esc(new Date(x._time).toLocaleString('fr',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</time><span>${esc((x.unit?x.unit.replace(/\.service$/,'')+'  ':'')+String(x._msg).replace(/\x1b\[[0-9;]*[A-Za-z]/g,''))}</span></div>`).join(''):'Aucune ligne sur cette période.';
+  const single=lg.sel[0]=='u'||(lg.sel[0]=='c'&&lg.sel!='c:system'),out=[];
+  for(const x of ls){
+    const [msg,lvl]=pretty(x._msg),from=single?'':x.container=='system'?unitName(x.unit):x.container.replace(/^konbi-|-1$/g,''),key=from+'|'+msg.replace(/\d+/g,'#'),last=out[out.length-1];
+    if(last&&last.key==key)last.k++;else out.push({key,msg,lvl,from,t:x._time,k:1})}
+  $('lines').innerHTML=out.length?out.map(o=>`<div class="ln ${o.lvl}"><time>${esc(new Date(o.t).toLocaleString('fr',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</time><span>${o.from?`<u>${esc(o.from)}</u>`:''}${esc(o.msg)}${o.k>1?`<s>×${o.k}</s>`:''}</span></div>`).join(''):'Aucune ligne sur cette période.';
+  $('lines').scrollTop=0;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;
-  lg={h:b.dataset.h,c:b.dataset.c,n:lg.n};$('ltitle').textContent=lg.h+' · '+(lg.c=='system'?'journal système':lg.c);
-  $('lq').value='';$('lines').textContent='Chargement…';$('logs').showModal();readLogs()});
+function pick(key){lg.sel=key;$('ltitle').textContent=lg.h+' · journaux';$('lines').textContent='Chargement…';
+  document.querySelectorAll('#src .s').forEach(b=>b.classList.toggle('on',b.dataset.src==key));readLogs()}
+document.addEventListener('click',async e=>{
+  const s=e.target.closest('[data-src]');if(s)return pick(s.dataset.src);
+  const b=e.target.closest('[data-c]');if(!b)return;
+  lg={h:b.dataset.h,n:lg.n,sn:lg.sn,sel:'c:'+b.dataset.c};
+  $('lq').value='';$('src').innerHTML='';$('logs').showModal();pick(lg.sel);readSources()});
 $('lx').onclick=()=>$('logs').close();
-$('lp').onchange=$('le').onchange=readLogs;
+$('le').onchange=readLogs;$('lp').onchange=async()=>{await readSources();readLogs()};
 let lt;$('lq').oninput=()=>{clearTimeout(lt);lt=setTimeout(readLogs,400)};
 function clock(name){
   const p=places[name];if(!p?.timezone)return '';
