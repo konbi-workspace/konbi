@@ -1,0 +1,17 @@
+# À chaque push, forge demande au runner de lancer ces tests. Vert : tout passe. Rouge : ouvrir le job, lire le log.
+name: Tests
+
+on: push                              # QUAND ?
+
+jobs:
+  tests:
+    runs-on: docker                   # OÙ ?
+    steps:                            # QUOI ? de haut en bas, ça s'arrête à la première erreur
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: MX et DMARC
+        run: python3 stack/tests/test_dns_mail.py -v
+
+      - name: Reverse DNS
+        run: python3 stack/tests/test_dns_reverse.py -v
