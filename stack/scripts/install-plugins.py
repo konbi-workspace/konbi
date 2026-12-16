@@ -70,7 +70,7 @@ if changed:
 
 NEXT = os.environ.get("KONBI_PLUGINS") or os.path.join(HERE, "..", "..", "..", "konbi-bulwark", "plugins")   # the plugins live in konbi-bulwark/plugins
 zips = (sys.argv[1:] or sorted(glob.glob(os.path.join(HERE, "..", "plugins", "*.zip")))
-        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather", "bulwark-booking", "bulwark-tags", "bulwark-pomodoro", "bulwark-motsmeles", "bulwark-events")])
+        or [os.path.join(NEXT, name, f"{name}.zip") for name in ("bulwark-sftpgo", "bulwark-immich", "bulwark-admin", "bulwark-account", "bulwark-vault", "bulwark-vpn", "bulwark-backup", "bulwark-news", "bulwark-chatto", "bulwark-weather", "bulwark-booking", "bulwark-tags", "bulwark-pomodoro", "bulwark-motsmeles", "bulwark-events", "bulwark-import")])
 missing = [z for z in zips if not os.path.exists(z)]
 if missing: sys.exit(f"missing: {', '.join(missing)} (put the plugins' zips in stack/plugins)")
 def for_this_server(path):
