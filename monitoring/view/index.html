@@ -50,6 +50,14 @@ form{max-width:330px;margin:18vh auto;background:var(--card);border:1px solid va
 input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
 [hidden]{display:none!important}
+.clock{display:flex;align-items:center;gap:14px;margin-top:14px;padding:10px 12px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#38a3f5,#2563eb)}
+.clock.dusk{background:linear-gradient(135deg,#f59e5b,#c2417a)}
+.clock.night{background:linear-gradient(135deg,#1e2a5a,#0c1230)}
+.clock svg{width:54px;height:54px;flex:none}
+.clock .t{font-size:26px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.clock .t small{font-size:14px;font-weight:400;opacity:.65;margin-left:3px}
+.clock .p{font-size:12px;opacity:.85;margin-top:2px}
+.clock .i{margin-left:auto;font-size:24px;align-self:flex-start}
 .sub{color:var(--dim);font-size:12.5px;margin:6px 0 0 19px}
 .spec{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 10px;padding:10px 0 2px;font-size:12.5px}
 .spec dt{color:var(--dim)} .spec dd{margin:0;overflow-wrap:anywhere}
@@ -189,6 +197,29 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b
 $('lx').onclick=()=>$('logs').close();
 $('lp').onchange=$('le').onchange=readLogs;
 let lt;$('lq').oninput=()=>{clearTimeout(lt);lt=setTimeout(readLogs,400)};
+function clock(name){
+  const p=places[name];if(!p?.timezone)return '';
+  const ticks=[...Array(12)].map((_,i)=>`<line x1="0" y1="-44" x2="0" y2="${i%3?-39:-35}" transform="rotate(${i*30})"/>`).join('');
+  return `<div class="clock" data-tz="${esc(p.timezone)}" data-city="${esc(p.city||'')}">
+    <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+      <g stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round">${ticks}</g>
+      <g stroke="#fff" stroke-linecap="round"><line class="h" y2="-24" stroke-width="5"/><line class="m" y2="-35" stroke-width="3.5"/><line class="s" y1="8" y2="-38" stroke="#fbbf24" stroke-width="2"/></g>
+      <circle r="4" fill="#fbbf24"/></svg>
+    <div><div class="t"><span class="hm"></span><small></small></div><div class="p"></div></div><span class="i"></span></div>`}
+function tick(){
+  const now=new Date();
+  for(const c of document.querySelectorAll('.clock')){
+    const tz=c.dataset.tz,f=Object.fromEntries(new Intl.DateTimeFormat('fr',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+    const h=+f.hour,m=+f.minute,s=+f.second,rot=(k,a)=>c.querySelector('.'+k).setAttribute('transform',`rotate(${a})`);
+    rot('h',h%12*30+m/2);rot('m',m*6+s/10);rot('s',s*6);
+    c.querySelector('.hm').textContent=f.hour+':'+f.minute;c.querySelector('small').textContent=f.second;
+    const off=new Intl.DateTimeFormat('fr',{timeZone:tz,timeZoneName:'shortOffset'}).formatToParts(now).find(x=>x.type=='timeZoneName').value;
+    c.querySelector('.p').textContent=new Intl.DateTimeFormat('fr',{timeZone:tz,weekday:'short',day:'numeric',month:'short'}).format(now)+' · '+off;
+    const k=h>=9&&h<18?'day':h>=6&&h<21?'dusk':'night';
+    c.classList.toggle('dusk',k=='dusk');c.classList.toggle('night',k=='night');
+    c.querySelector('.i').textContent={day:'☀️',dusk:h<12?'🌅':'🌇',night:'🌙'}[k];
+  }}
+setInterval(tick,1000);
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
@@ -209,11 +240,13 @@ async function load(){
   const idx=systems.map((s,i)=>[s,i]).sort((a,b)=>order.indexOf(a[0].name)-order.indexOf(b[0].name));
   $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up';
     return `<div class="card"><div class="head"><span class="dot ${up?'':'bad'}"></span><b>${esc(s.name)}</b><span class="grow"></span><span class="dim">${up?'allumée depuis '+(f.u>=86400?Math.floor(f.u/86400)+' j':Math.floor((f.u||0)/3600)+' h'):'injoignable'}</span></div>
+    ${clock(s.name)}
     ${up?meter('CPU',f.cpu||0)+meter('Mémoire',f.mp||0)+meter('Disque',f.dp||0)+spark(hist[i].map(h=>h.stats.cpu||0).reverse()):''}
     ${specs(s,dets.find(d=>d.system==s.id),hist[i])}
     ${services(s,checks)}
     ${containers(s,cts)}
     <button type="button" class="syslog" data-h="${esc(s.name)}" data-c="system">Journal système</button></div>`}).join('');
+  tick();
   document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
   const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
   if(checks){
