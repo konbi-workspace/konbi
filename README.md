@@ -20,7 +20,6 @@ This repository is konbi's **main** one: the webmail itself and, in [`plugins/`]
 - [Installing](#installing)
 - [Configuration](#configuration)
 - [Traffic to outside hosts](#traffic-to-outside-hosts)
-- [Sign-in and sign-out through Authelia](#sign-in-and-sign-out-through-authelia)
 - [Where the source is](#where-the-source-is)
 - [Development](#development)
 - [Versions and releases](#versions-and-releases)
@@ -56,9 +55,7 @@ The webmail is the front door of that stack: it is the page people open every da
 
 ## What is different from the project we forked
 
-The comparison is with Bulwark Webmail **1.22.2**, the version this code is based on. Outside of `plugins/` and translations, konbi touches about 200 files (roughly +6,800 and -1,100 lines). `git diff 334051feb -- . ':!plugins' ':!locales'` shows all of it.
-
-In one sentence: Bulwark is a webmail you point at a mail server; konbi turns it into the single front end of a whole self-hosted suite, where one account opens every app.
+Bulwark is a webmail you point at a mail server. konbi turns it into the front end of a whole self-hosted suite, where one account opens every app. Compared with Bulwark Webmail **1.22.2**, the version this code is based on:
 
 ### Signing in and out
 
@@ -66,56 +63,32 @@ In one sentence: Bulwark is a webmail you point at a mail server; konbi turns it
 | --- | --- | --- |
 | Opening the webmail | Its own login page, with OAuth as an option | Straight to [Authelia](https://www.authelia.com/), which asks for the password and the second factor. Already signed in to another konbi app: nothing to type |
 | Signing out | Ends the webmail's session | Ends the Authelia session too, and does it *first*, so another open tab cannot sign itself back in |
-| Framed apps | Not a concern | An app shown inside the webmail can go through Authelia in its frame |
 
-Code: `lib/konbi/`, `app/api/auth/konbi/`, `components/auth/konbi-sign-in.tsx`.
-
-### Accounts and Settings
-
-With `MANAGED_ACCOUNTS`, the directory (LLDAP) is the only owner of accounts, and Settings stops offering what it cannot honestly change.
-
-| | Bulwark 1.22.2 | konbi |
-| --- | --- | --- |
-| Password and sign-in | Managed in Settings | Left to LLDAP and Authelia |
-| Email addresses | Listed and edited in Settings | Left to the directory; signatures stay, under Composing |
-| Several accounts, shared accounts | Added from Settings | Decided in the directory |
+Passwords, addresses and accounts are managed in the directory (LLDAP), so Settings no longer offers them.
 
 ### Home and navigation
 
 | | Bulwark 1.22.2 | konbi |
 | --- | --- | --- |
-| Finding an app | The app bar | A **Home** page with a tile per app, which can also be the page konbi opens on |
-| What is in the bar | Fixed order, plugins after | Each person picks their apps, separately for computer and phone. The choice follows the account |
-| Administration | The admin dashboard | Also a section on Home for administrators: people and groups, second factors, mail server, file server |
-| Folded menu sections | Kept by the browser, in part | Kept with the account, the same on every device |
-| Side menus | Icons at every level | Section headings are words only, entries keep their icons |
-| Keyboard | Shortcuts in Mail | Also `j` / `k`, vi style, in Calendar and Contacts, and each plugin can list its keys in the shortcuts help |
-
-Code: `components/home/`, `lib/home/`, `components/settings/bar-settings.tsx`, `lib/folded-menus.ts`.
+| Finding an app | The app bar | A **Home** page with a tile per app |
+| What is in the bar | Fixed order, plugins after | Each person picks their apps, separately for computer and phone |
+| Administration | The admin dashboard | Also on Home, for administrators: people and groups, second factors, mail server, file server |
+| Keyboard | Shortcuts in Mail | Also `j` / `k`, vi style, in Calendar and Contacts |
 
 ### Calendar
 
-- **Team week**: everybody's week on one page, one row per person, with the shared tasks given to them.
-- **Pages inside Calendar**: a plugin can live in Calendar's menu instead of being one more app. That is how Appointments, Weather, Pomodoro, the word search and Events work.
-- **The weather where you look**: on the calendar's days, in the agenda, and on the phone's buttons.
-- Every view has its own address, so it can be bookmarked or reloaded.
-- On a phone, the header is a single row, with the view picked from a menu under the date.
-
-Code: `components/calendar/team-week.tsx`, `lib/team-week.ts`, `components/calendar/calendar-plugin-page.tsx`.
+- **Team week**: everybody's week on one page, one row per person.
+- **More inside Calendar**: appointments, weather, events, a Pomodoro timer and a daily word search.
 
 ### Chat, meetings and media
 
-- **A meeting window** that belongs to the app: a video call fills the content area, or only the conversation, survives moving around, and keeps the screen awake.
-- **Push notifications for Chat** that say who wrote what and open the message.
-- **A player that follows you**: music or a podcast keeps playing while you read your mail, shows as five small bars in the bar, and pauses with a click.
+- **Video meetings** open inside the app, and stay open while you move around.
+- **Chat notifications** say who wrote what, and open the message.
+- **Music and podcasts** keep playing while you read your mail.
 
-Code: `components/meetings/`, `components/layout/mini-player.tsx`, `app/api/push/chat/`.
+### On a phone
 
-### Phone
-
-- A plugin page uses the phone's header for its title, back button, menu entries and buttons, instead of drawing a second header under it.
-- The bottom bar holds a few apps and Home; the rest is one tap further.
-- The floating action button is the same size in Mail, Calendar, Contacts and Files.
+- Apps use the phone's own header for their title and buttons, and the bottom bar holds the few apps you use most.
 
 ### What plugins can do
 
@@ -123,22 +96,10 @@ Bulwark has the plugin system. konbi needed it to carry full applications, so it
 
 | | Bulwark 1.22.2 | konbi |
 | --- | --- | --- |
-| Credentials for a backend | Entered in the plugin's settings | **Issued by the server, per person**, and replaced automatically when they stop working. Nobody pastes an API key to see their photos |
-| Proxied requests | Rate limited | Configurable limit (`PLUGIN_PROXY_RATE_LIMIT`), and requests past eight at once wait their turn instead of failing |
+| Credentials for a backend | Entered in the plugin's settings | **Issued by the server, per person.** Nobody pastes an API key to see their photos |
 | A plugin's page | Reloaded when you come back | Can stay loaded while you use another app |
 | Where a page appears | In the app bar | In the bar, on Home only, for administrators only, or inside Calendar |
-| Working with other apps | Mostly on its own | Can open another app's page or show it over its own, search mail by tag, tag calendar events, open a day |
-| Dropped files | Handled by the webmail | A page can take them itself (Drive uploads them) |
-| Look | UI kit | The theme's skin and the app's scrollbars reach inside plugin frames; frames can go full screen |
-
-Code: `lib/plugin-sandbox/`, `lib/plugin-secrets/`.
-
-### Smaller things
-
-- Icons for Markdown and Excalidraw files, and one colour palette for all file types.
-- A keycap in search fields shows the shortcut that focuses them.
-- People's photos from Settings show up in the other apps.
-- The Docker build gets a 6 GB Node heap, as it ran out of memory at about 4 GB.
+| Working with other apps | Mostly on its own | Can open another app's page, search mail by tag, tag calendar events |
 
 ## What it does
 
@@ -234,16 +195,6 @@ NO_THIRD_PARTY_TRAFFIC=true
 With it on, the webmail stops using the built-in outside hosts. The list is in `lib/outgoing-hosts.ts`, and it still includes the upstream project's hosts for version checks, anonymous telemetry (off unless you opt in), the web push relay, the extension marketplace and a connector service, along with a few public services (icons, translation, avatars). Each one belongs to somebody else and is outside konbi's control.
 
 Be aware of what this means for features. Web push, for instance, goes through a relay unless you provide your own with `NEXT_PUBLIC_PUSH_RELAY_URL`. Replacing the remaining upstream hosts with konbi's own, or removing the features that need them, is on the to-do list; until then, this file and `lib/outgoing-hosts.ts` are the honest reference for what can leave your server.
-
-## Sign-in and sign-out through Authelia
-
-In the konbi stack, Authelia is the only place a person types a password. The webmail uses it as its OpenID Connect provider and does not show a login form of its own.
-
-- **Signing in** redirects to Authelia and returns to the webmail, which then opens a JMAP session on Stalwart with the same identity.
-- **Signing out** first ends the Authelia session through the webmail's own server route, then lands on Authelia's sign-out page, which comes back to the webmail. The order matters: if another tab noticed the sign-out first, it would sign straight back in on the still-valid Authelia session.
-- The sign-out never blocks. If ending the session fails, Authelia's sign-out page tries again.
-
-The code is in `lib/konbi/`, `components/auth/konbi-sign-in.tsx` and `stores/auth-store.ts`, with tests next to it.
 
 ## Where the source is
 
