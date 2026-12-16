@@ -41,6 +41,10 @@ Logs: `agent/logs.yaml` + `agent/vector.yaml` go in the same folder (included by
 copied to `/opt/monitoring` and added with `COMPOSE_FILE=compose.yaml:logs.yaml`). `.env` also needs `KONBI_HOST` (mail, dev, forge) and
 `LOGS_TOKEN`. Caddy lets `POST /vue/ingest/insert/jsonline` through with that bearer token, and `/vue/api/logs` with a valid Beszel sign-in.
 
+The machines' addresses, country and provider shown in the page come from `/opt/monitoring/private/machines.json` on the forge
+(`{"mail": {"ip", "ipv6", "city", "country", "org", "timezone", "hostname"}, …}`, written by hand, not in git), served at
+`/vue/api/machines` to a signed-in user only.
+
 **Never run the Docker socket proxy in host network mode.** It listens on every address and its read API shows the containers'
 environment, secrets included. It is published on `127.0.0.1` only. After any change: `ss -ltn | grep 2375` must show `127.0.0.1`.
 

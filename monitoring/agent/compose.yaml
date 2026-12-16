@@ -20,6 +20,7 @@ services:
       KEY: ${BESZEL_KEY}
       LISTEN: /tmp/beszel.sock          # no TCP port 45876 on this machine
       DOCKER_HOST: tcp://127.0.0.1:2375
+    volumes: ["agent-data:/var/lib/beszel-agent"]   # keeps the fingerprint: a renamed host stays the same system
     mem_limit: 64m
     depends_on: [socket-proxy]
   socket-proxy:
@@ -37,3 +38,5 @@ services:
     environment: {CONTAINERS: "1", INFO: "1", POST: "0"}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     mem_limit: 32m
+volumes:
+  agent-data:

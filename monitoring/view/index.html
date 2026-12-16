@@ -152,15 +152,21 @@ function containers(s,all){
     det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span><span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(x=>ctRow(x,s.name)).join(''))).join('');
   return det(s.id,'',`${c.length} conteneur${c.length>1?'s':''}`,body)}
 const gb=n=>(n>=100?Math.round(n):n.toFixed(1)).toString().replace('.',',')+' Go';
+let places={};   // addresses and location per machine, served only to a signed-in user
+const countries=new Intl.DisplayNames(['fr'],{type:'region'});
+const flag=c=>String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
 function specs(s,d,h){
   if(!d)return '';
-  const st=h[0]?.stats||{},f=s.info||{},rows=[
+  const p=places[s.name]||{},net=[
+    ['Pays',p.country?flag(p.country)+' '+countries.of(p.country):null],['Ville',p.city],
+    ['Hébergeur',p.org&&p.org.replace(/^AS\d+ /,'')],['IPv4',p.ip],['IPv6',p.ipv6],['Fuseau',p.timezone]].filter(r=>r[1]);
+  const st=h[0]?.stats||{},f=s.info||{},rows=[...net,
     ['Système',d.os_name],['Noyau',d.kernel+' · '+d.arch],['Processeur',d.cpu],['Cœurs',d.cores+' ('+d.threads+' threads)'],
     ['Mémoire',gb(d.memory/2**30)+(st.mu!=null?' · '+gb(st.mu)+' utilisés':'')],
     ['Swap',st.s?gb(st.s)+' · '+gb(st.su||0)+' utilisés':'aucun'],
     ['Disque',st.d?gb(st.d)+' · '+gb(st.du)+' utilisés · '+gb(st.d-st.du)+' libres':'—'],
     ['Charge',(f.la||[]).map(x=>x.toFixed(2)).join(' · ')||'—'],
-    ['Nom d’hôte',d.hostname],['Agent','Beszel '+(f.v||'')]];
+    ['Nom d’hôte',p.hostname||d.hostname],['Agent','Beszel '+(f.v||'')]];
   const id=s.id+':spec';
   return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>fiche technique</summary><dl class="spec">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`}
 let lg={};
@@ -197,6 +203,7 @@ async function load(){
     hist=await Promise.all(systems.map(s=>pb(`system_stats/records?perPage=60&sort=-created&filter=${encodeURIComponent(`system="${s.id}" && type="1m"`)}`)));
   }catch(e){if(e=='auth')return showLogin();
     $('app').hidden=false;$('summary').innerHTML='<span class="dot bad"></span><span>Impossible de lire les données.</span>';return}
+  places=await fetch('/vue/api/machines',{headers:{Authorization:token()||''}}).then(r=>r.ok?r.json():{}).catch(()=>({}));
   $('login').hidden=true;$('app').hidden=false;
   const order=['mail','forge','dev'];
   const idx=systems.map((s,i)=>[s,i]).sort((a,b)=>order.indexOf(a[0].name)-order.indexOf(b[0].name));

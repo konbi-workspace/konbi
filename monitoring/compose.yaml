@@ -42,6 +42,7 @@ services:
       DOCKER_HOST: tcp://127.0.0.1:2375
     volumes:
       - ./beszel/socket:/beszel_socket
+      - agent-data:/var/lib/beszel-agent   # keeps the fingerprint: a renamed host stays the same system
     mem_limit: 64m
     depends_on: [socket-proxy]
   socket-proxy:                        # the agent only reads containers, never the whole Docker API
@@ -91,3 +92,5 @@ services:
     mem_limit: 96m
 networks:
   forgejo_default: {external: true}
+volumes:
+  agent-data:
