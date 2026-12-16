@@ -82,6 +82,9 @@ services:
     environment:
       LLDAP_STALWART_BIND_PASSWORD: ${LLDAP_STALWART_BIND_PASSWORD}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}   # empty: DNS records are set by hand
+      DNS_TOKEN: ${DNS_TOKEN:-}                         # the other DNS providers' secrets, read by the DNS object
+      DNS_SECRET: ${DNS_SECRET:-}                       # scripts/dns-server.py makes (README, "DNS records")
+      DNS_CONSUMER_KEY: ${DNS_CONSUMER_KEY:-}
     ports:
       - "0.0.0.0:25:25"   # mail from other servers; IPv4 only, so that the sender's address is seen
       - "993:993"   # IMAPS (certificate: README, "Known limits")

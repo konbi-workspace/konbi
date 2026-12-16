@@ -282,7 +282,7 @@ as `no-reply@` through Stalwart (`MAILER_PASSWORD`); it does not start if Stalwa
   distribution lists (`MailingList`) are internal-only, so they can't come from LLDAP.
 - **CORS is permissive** on Stalwart, because Bulwark's browser code calls JMAP directly.
 - **Re-applying Stalwart config restarts Stalwart.** It's applied in recovery mode, so there's no standing admin API key yet.
-- **IMAPS and SMTP certificate:** with a Cloudflare token, Stalwart gets its own Let's Encrypt certificate for `stalwart.<domain>` and `mail.<domain>`, the names mail programs are given (ACME DNS-01 through Cloudflare, `stalwart/dns-cloudflare.ndjson.tmpl`, contact `postmaster@<mail domain>`) and renews it itself. Without a token it keeps its self-signed one.
+- **IMAPS and SMTP certificate:** with a DNS provider, Stalwart gets its own Let's Encrypt certificate for `stalwart.<domain>` and `mail.<domain>`, the names mail programs are given (ACME DNS-01 through Cloudflare, `stalwart/dns-cloudflare.ndjson.tmpl`, contact `postmaster@<mail domain>`) and renews it itself. Without a token it keeps its self-signed one.
 - **Bulwark's admin login is rate-limited.** Installing the plugin many times in a row
   (`install-plugins.py`) can get HTTP 429; wait a minute.
 - **EdenText runs inside Bulwark's plugin sandbox**, so its origin is opaque: no
@@ -676,7 +676,7 @@ downloaded from the webmail. Needs bulwark-immich 1.11.0.
 The mail server makes its DKIM keys itself and signs with them. Receivers need their public part
 in the DNS.
 
-**With a Cloudflare token** (`CLOUDFLARE_API_TOKEN` in `.env`, then `scripts/up.sh`), the mail
+**With a DNS provider** (`DNS_PROVIDER` and its token in `.env`, or `CLOUDFLARE_API_TOKEN` alone for Cloudflare; every provider `scripts/dns.sh` writes to except `ionos-cloud`, `netcup`, `wedos` and `regfish`, which Stalwart has no object for; then `scripts/up.sh`), the mail
 server publishes and keeps its records itself: DKIM, with new keys every 90 days; SPF
 (`v=spf1 mx -all` on the mail domain, `v=spf1 a -all` on its own name); TLS reports. It
 **replaces** what those names held. MX, DMARC and every other record stay yours. Make the token
@@ -697,8 +697,9 @@ address; nothing else in the zone is touched. `scripts/dns.sh --print` writes no
 lines for any provider (also what you get with no `DNS_PROVIDER`).
 The installer asks for these (`scripts/configure.py`: provider, its secrets, the server's address) and runs
 `scripts/dns.sh` after fetching the images and before starting; with no provider it prints the records and waits.
-A failed write leaves `.dns-pending` so that running `install.sh` again retries. With a provider other than
-Cloudflare the mail server's own records (DKIM, SPF) are still copied by hand.
+A failed write leaves `.dns-pending` so that running `install.sh` again retries. The mail server's own
+records use the same provider: `scripts/dns-server.py` writes Stalwart's DNS object for it (`stalwart/dns-provider.ndjson.tmpl`),
+the secrets staying in the mail server's environment (`compose.yaml`).
 
 **The A records** (`stalwart.<domain>` and the apps: `mail.`, `auth.`, `ldap.`, `files.`, `dav.`, `photos.`,
 `text.`, `draw.`; `--all` adds `meet.` and `vault.`) are not Stalwart's: it never creates an A record.
