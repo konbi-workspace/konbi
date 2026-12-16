@@ -46,6 +46,8 @@ function Harness() {
 async function renderSection() {
   render(<Harness />);
   await waitFor(() => expect(screen.getByTestId('org-external-sender-label')).toBeInTheDocument());
+  // The field fills itself from the draft after it mounts: typing before that is overwritten.
+  await waitFor(() => expect((screen.getByTestId('org-external-domains') as HTMLTextAreaElement).value).toBe('partner.com'));
 }
 
 beforeEach(() => {

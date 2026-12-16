@@ -27,6 +27,9 @@ const guard = (patch: Partial<InstalledPlugin> = {}): InstalledPlugin => ({
 const email: OutgoingEmail = { to: ['x@example.org'], cc: [], bcc: [], subject: 's', htmlBody: '', textBody: 't', identityId: 'i', attachments: [] };
 
 beforeEach(() => {
+  // A send asks the store to start the plugins. The real start ends whenever
+  // it ends, and marks these made-up plugins as failed in a later test.
+  usePluginStore.setState({ initializePlugins: async () => {} });
   localStorage.clear();
   // Plugins are on (the default policy has them off).
   const state = usePolicyStore.getState();
@@ -198,17 +201,10 @@ describe('runPluginSendCheck builds the message after the wait', () => {
 
   it('says whether a guard is starting or has stopped working', async () => {
     vi.useFakeTimers();
-    // Without the real start: it can fail within the 8 s on a slow machine.
-    const source = getSendGuardSource()!;
-    setSendGuardSource({ ...source, start: undefined });
     usePluginStore.setState({ plugins: [guard({ status: 'enabled' })] });
-    try {
-      const waiting = runPluginSendCheck(() => email);
-      await vi.advanceTimersByTimeAsync(8000);
-      expect(await waiting).toBe('guard-loading');
-    } finally {
-      setSendGuardSource(source);
-    }
+    const waiting = runPluginSendCheck(() => email);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await waiting).toBe('guard-loading');
     vi.useRealTimers();
     usePluginStore.setState({ plugins: [guard({ status: 'error', error: 'Bundle integrity mismatch' })] });
     expect(await runPluginSendCheck(() => email)).toBe('guard-failed');
