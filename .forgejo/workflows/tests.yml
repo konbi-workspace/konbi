@@ -29,7 +29,12 @@ jobs:
           npx next typegen
           npx tsc --noEmit -p tsconfig.build.json --incremental false
       - name: Tests touchés par la branche
-        run: npx vitest run --changed origin/main --passWithNoTests --pool=forks --maxWorkers=4 --testTimeout=15000
+        # Pas `--changed` : vitest relance tout dès qu'un package.json ou un vitest.config change,
+        # même celui d'un plugin. On ne lui donne que les fichiers du webmail.
+        run: |
+          git diff -z --name-only --diff-filter=d origin/main...HEAD -- . ':!plugins' ':!.forgejo' > /tmp/fichiers
+          if [ ! -s /tmp/fichiers ]; then echo "Aucun fichier du webmail touché."; exit 0; fi
+          xargs -0 -a /tmp/fichiers npx vitest related --run --passWithNoTests --pool=forks --maxWorkers=4 --testTimeout=15000
 
   # Seulement les plugins que la branche touche : leurs tests, puis leur zip.
   plugins:
