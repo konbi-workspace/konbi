@@ -1099,8 +1099,9 @@ describe('CalendarApp company calendars on a phone', () => {
     useSettingsStore.setState({ hiddenCompanyCalendars: [] } as never);
     try {
       renderApp();
-      // The toolbar's list (the sidebar heading has the same words).
-      fireEvent.click(document.querySelector<HTMLElement>('button[aria-label="my_calendars"]')!);
+      // konbi: on a phone the list opens from the header's ⋮.
+      fireEvent.click(await screen.findByRole('button', { name: /more/ }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'my_calendars' }));
       const list = (await screen.findByRole('heading', { name: 'my_calendars' })).parentElement!;
       fireEvent.click(within(list).getByRole('button', { name: 'Holidays' }));
       expect(useSettingsStore.getState().hiddenCompanyCalendars).toEqual(['hol']);

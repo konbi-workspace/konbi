@@ -33,6 +33,7 @@ const rows = () => screen.getAllByTestId('folder-row').filter((row) => row.getAt
 // longer than the default five seconds on a busy machine.
 describe('Sidebar mailbox pagination', () => {
   beforeEach(() => {
+    useSettingsStore.setState({ foldedMenus: {} } as never);
     localStorage.clear();
     useAuthStore.setState({ activeAccountId: null } as never);
     useSettingsStore.setState({ hideAccountSwitcher: true, showSharedMailAccounts: true } as never);

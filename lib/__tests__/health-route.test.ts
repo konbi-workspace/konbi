@@ -53,6 +53,9 @@ describe('health route', () => {
       arrayBuffers: 1_000_000,
     });
     vi.spyOn(process, 'uptime').mockReturnValue(123.45);
+    // The warning compares to V8's limit, which depends on the machine's memory.
+    const v8 = (await import('node:v8')).default;
+    vi.spyOn(v8, 'getHeapStatistics').mockReturnValue({ ...v8.getHeapStatistics(), heap_size_limit: 4_700_000_000 });
 
     const { GET } = await import('@/app/api/health/route');
     const response = await GET({ nextUrl: new URL('http://localhost/api/health?detailed=true') } as never);

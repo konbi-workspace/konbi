@@ -34,8 +34,8 @@ describe('local counters under a flood of other keys', () => {
   afterEach(() => resetLocalStoreForTests());
 
   it('keeps the admin sign-in ceiling when 50,000 other clients show up', async () => {
-    // Use up the ceiling: 50 wrong passwords, each from another address (5 per address are allowed).
-    for (let i = 0; i < 50; i++) {
+    // Use up the ceiling: 300 wrong passwords, each from another address (30 per address are allowed).
+    for (let i = 0; i < 300; i++) {
       expect((await checkRateLimit(`2001:db8::a:${i.toString(16)}`)).allowed).toBe(true);
     }
     expect((await checkRateLimit('2001:db8::b:1')).allowed).toBe(false);

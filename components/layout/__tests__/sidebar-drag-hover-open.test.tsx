@@ -48,6 +48,7 @@ const row = (name: string) => document.querySelector<HTMLElement>(`[data-folder-
 
 describe('Sidebar opens closed folders under dragged mail (#1952)', () => {
   beforeEach(() => {
+    useSettingsStore.setState({ foldedMenus: {} } as never);
     vi.useFakeTimers();
     drag.isDragging = true;
     localStorage.clear();

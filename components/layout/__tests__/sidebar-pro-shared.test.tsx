@@ -49,6 +49,7 @@ const sharedHeaders = () => screen.queryAllByTestId('section-shared-account').ma
 
 describe('Pro sidebar shared mailboxes with several logins (#1486)', () => {
   beforeEach(() => {
+    useSettingsStore.setState({ foldedMenus: {} } as never);
     localStorage.clear();
     useUIStore.setState({ sidebarCollapsed: false } as never);
     useAccountStore.setState({ accounts: [account('a'), account('b')] } as never);

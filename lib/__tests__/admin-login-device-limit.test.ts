@@ -65,11 +65,11 @@ async function login(browser: Map<string, string>, password: string, ip: string)
   return response.status;
 }
 
-/** Wrong passwords from 50 made-up addresses: the whole shared budget. */
+/** Wrong passwords from 300 made-up addresses: the whole shared budget. */
 async function spendSharedBudget() {
   const attacker = new Map<string, string>();
-  for (let i = 0; i < 50; i++) await login(attacker, 'guess', `198.51.100.${i}`);
-  expect(await login(attacker, 'guess', '198.51.100.200')).toBe(429);
+  for (let i = 0; i < 300; i++) await login(attacker, 'guess', `198.51.${Math.floor(i / 250)}.${i % 250}`);
+  expect(await login(attacker, 'guess', '203.0.113.200')).toBe(429);
 }
 
 describe('admin login device cookie', () => {
@@ -88,10 +88,10 @@ describe('admin login device cookie', () => {
     expect(await login(new Map(), 'right-password', '203.0.113.8')).toBe(429);
   });
 
-  it('limits a device on its own to 5 attempts', async () => {
+  it('limits a device on its own to 30 attempts', async () => {
     const admin = new Map<string, string>();
     expect(await login(admin, 'right-password', '203.0.113.7')).toBe(200);
-    for (let i = 0; i < 5; i++) expect(await login(admin, 'wrong', `192.0.2.${i}`)).toBe(401);
+    for (let i = 0; i < 30; i++) expect(await login(admin, 'wrong', `192.0.2.${i}`)).toBe(401);
     expect(await login(admin, 'right-password', '192.0.2.99')).toBe(429);
   });
 

@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/stores/settings-store';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Mailbox } from '@/lib/jmap/types';
@@ -48,6 +49,7 @@ function offer(id: string, name: string, slot: string, extraSlots: string[] = []
 }
 
 beforeEach(() => {
+  useSettingsStore.setState({ foldedMenus: {} } as never);
   createSlotInstance.mockClear();
   localStorage.clear();
 });

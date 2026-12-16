@@ -81,7 +81,7 @@ describe('External mail section', () => {
     const field = screen.getByTestId('org-external-domains');
     fireEvent.change(field, { target: { value: 'partner.com, Sister.example\n@third.test' } });
     fireEvent.blur(field);
-    expect(latest!.orgValue('externalMail', 'domains').value).toEqual(['partner.com', 'sister.example', 'third.test']);
+    await waitFor(() => expect(latest!.orgValue('externalMail', 'domains').value).toEqual(['partner.com', 'sister.example', 'third.test']));
     expect(screen.queryByTestId('org-external-domains-rejected')).toBeNull();
   });
 

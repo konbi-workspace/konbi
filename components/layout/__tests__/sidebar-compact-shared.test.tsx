@@ -49,6 +49,7 @@ const folderNames = (el: HTMLElement) =>
 
 describe('Sidebar compact shared mailboxes (#1342)', () => {
   beforeEach(() => {
+    useSettingsStore.setState({ foldedMenus: {} } as never);
     localStorage.setItem('sidebarSharedExpanded', 'true');
     // Without a stored state the sidebar opens every folder that has some.
     localStorage.setItem('expandedMailboxes', '[]');
