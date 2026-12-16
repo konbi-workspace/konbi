@@ -125,7 +125,8 @@ check_stalwart() {
   find "$SCRATCH/data" -type f ! -name '*.sst' ! -name '*.blob' -exec chmod a+rw {} +
   chmod a+rwx "$SCRATCH/data"
   rc=0
-  log=$(docker run --rm --network none -v "$SCRATCH/data:/var/lib/stalwart" -v "$SCRATCH/export:/export" \
+  # (a writable /var/log/stalwart: without it Stalwart 1.3 prints "Failed to create log file", read below as a failure)
+  log=$(docker run --rm --network none --tmpfs /var/log/stalwart:mode=1777 -v "$SCRATCH/data:/var/lib/stalwart" -v "$SCRATCH/export:/export" \
     -v "$STACK/stalwart/config.json:/etc/stalwart/config.json:ro" \
     --entrypoint /usr/local/bin/stalwart "$STALWART_IMAGE" -c /etc/stalwart/config.json -e /export 2>&1) || rc=1
   case $log in *Failed*|*rror*) rc=1;; esac
