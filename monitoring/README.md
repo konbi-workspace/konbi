@@ -6,6 +6,7 @@ Runs on the **forge** (`/opt/monitoring`), watches the forge, **mail** and **dev
 |---|---|---|---|
 | Machines and containers | [Beszel](https://github.com/henrygd/beszel) (MIT) | `monitor.konbi.cc` (sign-in) | CPU, memory, disk, network, every container, 30 days |
 | Services from outside | [Gatus](https://github.com/TwiN/gatus) (Apache 2) | `status.konbi.cc` (public) | HTTPS answers, certificate end, TCP ports, every minute |
+| Both on one page | `view/index.html` (ours, static) | `monitor.konbi.cc/vue/` (Beszel sign-in) | machines, containers and services; Caddy serves it and proxies Gatus's read API at `/vue/api/status` |
 | Alert mails | `alert-mail/relay.py` (ours) | internal only | turns both tools' alerts into one mail through JMAP (HTTPS) |
 
 Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konbi-watch`.

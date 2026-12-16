@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>konbi · surveillance</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--line:#e4e8f0;--text:#0f172a;--dim:#64748b;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--accent:#2563eb;--track:#edf0f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1120;--card:#131c31;--line:#22304d;--text:#e8edf7;--dim:#8a9ab8;--ok:#22c55e;--warn:#f59e0b;--bad:#f87171;--accent:#60a5fa;--track:#1d2942}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+h2{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:30px 0 10px;font-weight:600}
+.dim{color:var(--dim)} .grow{flex:1}
+a{color:var(--accent);text-decoration:none}
+#summary{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:flex;gap:12px;align-items:center;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok)}
+.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.machines{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.head{display:flex;align-items:center;gap:9px}
+.head b{font-size:16px}
+.m{display:grid;grid-template-columns:66px 1fr 42px;gap:10px;align-items:center;margin-top:11px}
+.bar{height:7px;border-radius:9px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--accent)}
+.bar i.warn{background:var(--warn)}.bar i.bad{background:var(--bad)}
+.m span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+svg.spark{display:block;width:100%;height:46px;margin-top:12px}
+svg.spark path{fill:none;stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke}
+details{margin-top:8px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--dim)}
+.ct{display:grid;grid-template-columns:1fr 54px 66px;gap:8px;padding:5px 0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.ct span:not(:first-child){text-align:right;color:var(--dim)}
+.ct span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:10px minmax(130px,1fr) minmax(90px,260px) 58px;gap:12px;align-items:center;padding:11px 16px}
+.row+.row{border-top:1px solid var(--line)}
+.beats{display:flex;gap:2px;height:20px;justify-content:flex-end;overflow:hidden}
+.beats i{flex:1;max-width:5px;border-radius:2px;background:var(--ok)}
+.beats i.bad{background:var(--bad)}
+.ms{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+form{max-width:330px;margin:18vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:12px}
+input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<form id="login" hidden>
+  <b>konbi · surveillance</b>
+  <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+  <button>Se connecter</button>
+  <span id="err" class="dim"></span>
+</form>
+<main id="app" hidden>
+  <header><h1>konbi · surveillance</h1><span class="dim" id="time"></span><span class="grow"></span>
+    <a href="/" target="_blank" rel="noopener">Beszel</a><a href="https://status.konbi.cc" target="_blank" rel="noopener">Gatus</a></header>
+  <div id="summary"><span class="dot"></span><span>Chargement…</span></div>
+  <h2>Machines</h2><div class="machines" id="machines"></div>
+  <div id="services"></div>
+</main>
+<script>
+const KEY='pocketbase_auth', $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token=()=>{try{return JSON.parse(localStorage.getItem(KEY)).token}catch{return null}};
+function showLogin(){$('login').hidden=false;$('app').hidden=true}
+$('login').onsubmit=async e=>{e.preventDefault();
+  const r=await fetch('/api/collections/users/auth-with-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identity:$('email').value,password:$('password').value})});
+  if(!r.ok){$('err').textContent='E-mail ou mot de passe refusé.';return}
+  localStorage.setItem(KEY,JSON.stringify(await r.json()));$('login').hidden=true;load()};
+async function pb(path){
+  const r=await fetch('/api/collections/'+path,{headers:{Authorization:token()||''}});
+  if(r.status==401||r.status==403)throw 'auth';
+  if(!r.ok)throw new Error(r.status);return (await r.json()).items}
+const open_=new Set();
+const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
+function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
+  const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
+  return `<svg class="spark" viewBox="0 0 100 46" preserveAspectRatio="none"><title>Processeur, dernière heure</title><path d="${p}"/></svg>`}
+async function load(){
+  if(!token())return showLogin();
+  let systems,cts,hist,checks;
+  try{
+    [systems,cts,checks]=await Promise.all([pb('systems/records?sort=name'),pb('containers/records?perPage=500&sort=-memory'),
+      fetch('/vue/api/status').then(r=>r.ok?r.json():null).catch(()=>null)]);
+    if(!systems.length)throw 'auth';
+    hist=await Promise.all(systems.map(s=>pb(`system_stats/records?perPage=60&sort=-created&filter=${encodeURIComponent(`system="${s.id}" && type="1m"`)}`)));
+  }catch(e){if(e=='auth')return showLogin();
+    $('app').hidden=false;$('summary').innerHTML='<span class="dot bad"></span><span>Impossible de lire les données.</span>';return}
+  $('login').hidden=true;$('app').hidden=false;
+  const order=['mail','forge','dev'];
+  const idx=systems.map((s,i)=>[s,i]).sort((a,b)=>order.indexOf(a[0].name)-order.indexOf(b[0].name));
+  $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up',c=cts.filter(x=>x.system==s.id);
+    return `<div class="card"><div class="head"><span class="dot ${up?'':'bad'}"></span><b>${esc(s.name)}</b><span class="grow"></span><span class="dim">${up?'allumée depuis '+(f.u>=86400?Math.floor(f.u/86400)+' j':Math.floor((f.u||0)/3600)+' h'):'injoignable'}</span></div>
+    ${up?meter('CPU',f.cpu||0)+meter('Mémoire',f.mp||0)+meter('Disque',f.dp||0)+spark(hist[i].map(h=>h.stats.cpu||0).reverse()):''}
+    <details data-id="${esc(s.id)}" ${open_.has(s.id)?'open':''}><summary>${c.length} conteneur${c.length>1?'s':''}</summary>
+    ${c.map(x=>`<div class="ct"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`).join('')}</details></div>`}).join('');
+  document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
+  const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
+  if(checks){
+    const groups={};for(const e of checks)(groups[e.group]??=[]).push(e);
+    $('services').innerHTML=Object.keys(groups).sort().reverse().map(g=>`<h2>Services · ${esc(g.toLowerCase())}</h2><div class="svc">${groups[g].map(e=>{
+      const rs=e.results||[],l=rs[rs.length-1],ok=!l||l.success;if(!ok)problems.push(e.name);
+      return `<div class="row"><span class="dot ${ok?'':'bad'}"></span><span>${esc(e.name)}</span><div class="beats">${rs.slice(-40).map(r=>`<i class="${r.success?'':'bad'}" title="${esc(new Date(r.timestamp).toLocaleTimeString('fr'))}"></i>`).join('')}</div><span class="ms">${l?Math.round(l.duration/1e6)+' ms':''}</span></div>`}).join('')}</div>`).join('');
+  }else problems.push('Gatus');
+  $('summary').innerHTML=problems.length?`<span class="dot bad"></span><span>À regarder : ${esc(problems.join(', '))}</span>`:'<span class="dot"></span><span>Tout va bien</span>';
+  $('time').textContent='mis à jour à '+new Date().toLocaleTimeString('fr');
+}
+load();setInterval(()=>{if(!document.hidden&&$('login').hidden)load()},30000);
+</script>
