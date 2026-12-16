@@ -35,6 +35,9 @@ summary{cursor:pointer;color:var(--dim)}
 .ct span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .machines{align-items:start}
 summary .bad{color:var(--bad)}
+details.app{margin:4px 0 0;border:0;padding:5px 0 0;font-size:12.5px}
+details.app summary{color:var(--text)}
+details.app .row{padding-left:17px}
 .row{display:grid;grid-template-columns:8px minmax(0,1fr) 64px 48px;gap:8px;align-items:center;padding:6px 0;font-size:12.5px}
 .row .dot{width:8px;height:8px}
 .row span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -77,10 +80,22 @@ const open_=new Set();
 const row=e=>{const rs=e.results||[],l=rs[rs.length-1],ok=!l||l.success;
   return `<div class="row"><span class="dot ${ok?'':'bad'}"></span><span title="${esc(e.name)}">${esc(e.name)}</span><div class="beats">${rs.slice(-20).map(r=>`<i class="${r.success?'':'bad'}" title="${esc(new Date(r.timestamp).toLocaleTimeString('fr'))}"></i>`).join('')}</div><span class="ms">${l?Math.round(l.duration/1e6)+' ms':''}</span></div>`};
 const failing=e=>{const l=(e.results||[]).at(-1);return l&&!l.success};
+// Which app each Gatus check belongs to. An app with one check is a plain line; a new check shows alone until listed here.
+const APPS={
+  'Mail':['Webmail','IMAP (TLS)','Admin du serveur de mail'],
+  'Drive':['Fichiers (Drive)','SFTP','Éditeur de texte','Dessin'],
+  'Forge':['Forge','Git par SSH'],
+  'Sites':['Site konbi.cc','Documentation'],
+};
 function services(s,checks){
   const list=(checks||[]).filter(e=>e.group.toLowerCase()==s.name);if(!list.length)return '';
-  const n=list.filter(failing).length,id=s.id+':svc';
-  return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${list.length} service${list.length>1?'s':''}${n?` · <span class="bad">${n} en panne</span>`:''}</summary>${list.map(row).join('')}</details>`}
+  const apps=new Map();
+  for(const e of list){const k=Object.keys(APPS).find(a=>APPS[a].includes(e.name))||e.name;(apps.get(k)||apps.set(k,[]).get(k)).push(e)}
+  const fold=(id,title,items,body,cls)=>{const n=items.filter(failing).length;
+    return `<details class="${cls}" data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${title}${n?` · <span class="bad">${n} en panne</span>`:''}</summary>${body}</details>`};
+  const body=[...apps].sort((x,y)=>(y[1].length>1)-(x[1].length>1)||x[0].localeCompare(y[0],'fr')).map(([k,es])=>
+    es.length>1?fold(s.id+':app:'+k,`${esc(k)} <span class="dim">· ${es.length}</span>`,es,es.map(row).join(''),'app'):row(es[0])).join('');
+  return fold(s.id+':svc',`${list.length} service${list.length>1?'s':''}`,list,body,'')}
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
