@@ -381,6 +381,19 @@ class GameRanking(unittest.TestCase):
         self.assertTrue([r for r in got["ranking"] if r["you"]][0]["name"] == "Bob")
         self.assertEqual(self.g.route("GET", "wordsearch", {"day": "2026-12-14"}, None, "bob", self.names, self.today)["ranking"], [])
 
+    def test_overall_counts_wins_podiums_and_games(self):
+        self.post("alice", 300, "2026-12-14"); self.post("bob", 200, "2026-12-14")
+        self.post("alice", 150); out = self.post("bob", 250)
+        self.post("carl", 500)
+        out = self.g.route("GET", "wordsearch", {"day": "2026-12-15"}, None, "alice", self.names, self.today)
+        self.assertEqual([(r["name"], r["wins"], r["podiums"], r["played"], r["best"], r["you"]) for r in out["overall"]],
+                         [("Alice M.", 1, 2, 2, 150, True), ("Bob", 1, 2, 2, 200, False), ("Carl T.", 0, 1, 1, 500, False)])
+
+    def test_each_game_has_its_own_ranking(self):
+        self.post("alice", 300)
+        out = self.g.route("GET", "sudoku", {"day": "2026-12-15"}, None, "alice", self.names, self.today)
+        self.assertEqual((out["ranking"], out["overall"]), ([], []))
+
     def test_refusals(self):
         for seconds in (3, 90000, "fast", True, None):
             with self.assertRaises(Error, msg=str(seconds)): self.post("alice", seconds)
