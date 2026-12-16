@@ -33,10 +33,12 @@ summary{cursor:pointer;color:var(--dim)}
 .ct{display:grid;grid-template-columns:1fr 54px 66px;gap:8px;padding:5px 0;font-size:12.5px;font-variant-numeric:tabular-nums}
 .ct span:not(:first-child){text-align:right;color:var(--dim)}
 .ct span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.svc{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:10px minmax(130px,1fr) minmax(90px,260px) 58px;gap:12px;align-items:center;padding:11px 16px}
-.row+.row{border-top:1px solid var(--line)}
-.beats{display:flex;gap:2px;height:20px;justify-content:flex-end;overflow:hidden}
+.machines{align-items:start}
+summary .bad{color:var(--bad)}
+.row{display:grid;grid-template-columns:8px minmax(0,1fr) 64px 48px;gap:8px;align-items:center;padding:6px 0;font-size:12.5px}
+.row .dot{width:8px;height:8px}
+.row span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.beats{display:flex;gap:1px;height:14px;justify-content:flex-end;overflow:hidden}
 .beats i{flex:1;max-width:5px;border-radius:2px;background:var(--ok)}
 .beats i.bad{background:var(--bad)}
 .ms{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -57,7 +59,6 @@ button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:poi
     <a href="/" target="_blank" rel="noopener">Beszel</a><a href="https://status.konbi.cc" target="_blank" rel="noopener">Gatus</a></header>
   <div id="summary"><span class="dot"></span><span>Chargement…</span></div>
   <h2>Machines</h2><div class="machines" id="machines"></div>
-  <div id="services"></div>
 </main>
 <script>
 const KEY='pocketbase_auth', $=id=>document.getElementById(id);
@@ -73,6 +74,13 @@ async function pb(path){
   if(r.status==401||r.status==403)throw 'auth';
   if(!r.ok)throw new Error(r.status);return (await r.json()).items}
 const open_=new Set();
+const row=e=>{const rs=e.results||[],l=rs[rs.length-1],ok=!l||l.success;
+  return `<div class="row"><span class="dot ${ok?'':'bad'}"></span><span title="${esc(e.name)}">${esc(e.name)}</span><div class="beats">${rs.slice(-20).map(r=>`<i class="${r.success?'':'bad'}" title="${esc(new Date(r.timestamp).toLocaleTimeString('fr'))}"></i>`).join('')}</div><span class="ms">${l?Math.round(l.duration/1e6)+' ms':''}</span></div>`};
+const failing=e=>{const l=(e.results||[]).at(-1);return l&&!l.success};
+function services(s,checks){
+  const list=(checks||[]).filter(e=>e.group.toLowerCase()==s.name);if(!list.length)return '';
+  const n=list.filter(failing).length,id=s.id+':svc';
+  return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${list.length} service${list.length>1?'s':''}${n?` · <span class="bad">${n} en panne</span>`:''}</summary>${list.map(row).join('')}</details>`}
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
@@ -93,15 +101,13 @@ async function load(){
   $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up',c=cts.filter(x=>x.system==s.id);
     return `<div class="card"><div class="head"><span class="dot ${up?'':'bad'}"></span><b>${esc(s.name)}</b><span class="grow"></span><span class="dim">${up?'allumée depuis '+(f.u>=86400?Math.floor(f.u/86400)+' j':Math.floor((f.u||0)/3600)+' h'):'injoignable'}</span></div>
     ${up?meter('CPU',f.cpu||0)+meter('Mémoire',f.mp||0)+meter('Disque',f.dp||0)+spark(hist[i].map(h=>h.stats.cpu||0).reverse()):''}
+    ${services(s,checks)}
     <details data-id="${esc(s.id)}" ${open_.has(s.id)?'open':''}><summary>${c.length} conteneur${c.length>1?'s':''}</summary>
     ${c.map(x=>`<div class="ct"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`).join('')}</details></div>`}).join('');
   document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
   const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
   if(checks){
-    const groups={};for(const e of checks)(groups[e.group]??=[]).push(e);
-    $('services').innerHTML=Object.keys(groups).sort().reverse().map(g=>`<h2>Services · ${esc(g.toLowerCase())}</h2><div class="svc">${groups[g].map(e=>{
-      const rs=e.results||[],l=rs[rs.length-1],ok=!l||l.success;if(!ok)problems.push(e.name);
-      return `<div class="row"><span class="dot ${ok?'':'bad'}"></span><span>${esc(e.name)}</span><div class="beats">${rs.slice(-40).map(r=>`<i class="${r.success?'':'bad'}" title="${esc(new Date(r.timestamp).toLocaleTimeString('fr'))}"></i>`).join('')}</div><span class="ms">${l?Math.round(l.duration/1e6)+' ms':''}</span></div>`}).join('')}</div>`).join('');
+    problems.push(...checks.filter(failing).map(e=>e.name));
   }else problems.push('Gatus');
   $('summary').innerHTML=problems.length?`<span class="dot bad"></span><span>À regarder : ${esc(problems.join(', '))}</span>`:'<span class="dot"></span><span>Tout va bien</span>';
   $('time').textContent='mis à jour à '+new Date().toLocaleTimeString('fr');
