@@ -259,5 +259,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.call("GET", "/import", headers=alice)[1]["import"]["state"], "queued")
         self.assertEqual(self.call("DELETE", "/import", headers=alice)[1]["import"]["state"], "cancelled")
 
+class Wiring(unittest.TestCase):
+    def test_the_webmail_proxy_may_call_the_service(self):
+        # The plugin reaches the service through Bulwark's proxy, which refuses private addresses not listed.
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "compose.yaml")
+        line = next(l for l in open(path) if "PLUGIN_PROXY_PRIVATE_ORIGINS:" in l)
+        self.assertIn("http://import-service:8000", line.split(":", 1)[1].strip().split(","))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
