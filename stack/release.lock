@@ -28,3 +28,4 @@ image konbi-sftpgo-hooks:latest sha256:6ee2f292762632ac5e6b4e5d42942df8c8ba24ca8
 image konbi-vault-service:1.1.0 sha256:47621bd6a37840729bf1a0ca7a5cba615897253e0e0fc36014b32b63bfaaa1ed
 image konbi-vpn-service:1.1.0 sha256:888f58d2388594a71f1fa4b427f83088652b9067b9b502a569b99f531433c85d
 image konbi-import-service:0.1.0 sha256:2e806fec502302fb5900c4c97cdde3b1f4dcdcdb035d29b4dea34a4b5c2b31f6
+image konbi-dns:0.1.0 sha256:8c2babb58352310fc424d038d9b5e7c01f6f80753f5fc5c9c7eb68f760773c1e
