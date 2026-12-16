@@ -4,6 +4,16 @@
 
 This repository is konbi's **main** one: the webmail itself and, in [`plugins/`](plugins/), the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
+<p align="center">
+<a href="screenshots/konbi/mail-message.png"><img src="screenshots/konbi/mail-message.png" alt="Mail in konbi" width="100%"></a>
+</p>
+<p align="center">
+<a href="screenshots/konbi/calendar-month.png"><img src="screenshots/konbi/calendar-month.png" alt="Calendar" width="49%"></a>
+<a href="screenshots/konbi/drive-folder.png"><img src="screenshots/konbi/drive-folder.png" alt="Drive" width="49%"></a>
+<a href="screenshots/konbi/chat.png"><img src="screenshots/konbi/chat.png" alt="Chat" width="49%"></a>
+<a href="screenshots/konbi/home.png"><img src="screenshots/konbi/home.png" alt="Home, with every app" width="49%"></a>
+</p>
+
 ## Contents
 
 - [Where this comes from](#where-this-comes-from)
