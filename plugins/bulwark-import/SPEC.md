@@ -6,7 +6,7 @@ without a terminal and without watching it run.
 ## Behaviour
 
 1. **Who.** Everyone with a mail account, into their own mailbox only.
-2. **Where.** Settings > Import mail. No app in the bar, no preferences.
+2. **Where.** Settings > Import. No app in the bar, no preferences.
 3. **Source.** v1: Gmail over IMAP, with a Google app password (the page links to where it is made).
 4. **Check first.** "Check" signs in to Gmail and shows messages and size per folder. Nothing is
    copied. "Import" is offered only if the size fits (see 9).
