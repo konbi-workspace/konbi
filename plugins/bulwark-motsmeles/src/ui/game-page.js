@@ -7,7 +7,7 @@ import { Button, Loading } from '@plugin-host/ui';
 import { clock, dayKey, line, puzzle, SIZE, wordAt } from '../lib/game.js';
 import { getApi } from '../lib/host.js';
 import { record, summary, TIMES } from '../lib/times.js';
-import { ranking as readRanking, submit } from '../lib/ranking.js';
+import { board as readBoard, submit } from '../lib/ranking.js';
 
 const KEY = 'today';                                    // {day, language, found: [[word, from, to]], seconds}
 
@@ -57,8 +57,8 @@ export function GamePage() {
   // The day's ranking: read with the page, and refreshed with one's own time once the grid is done.
   useEffect(() => {
     let live = true;
-    const give = won && state ? submit(api, day, state.seconds) : readRanking(api, day);
-    void Promise.resolve(give).then((rows) => { if (live && rows) setBoard(rows); }, () => {});
+    const give = won && state ? submit(api, 'wordsearch', day, state.seconds) : readBoard(api, 'wordsearch', day);
+    void Promise.resolve(give).then((rows) => { if (live && rows?.ranking) setBoard(rows.ranking); }, () => {});
     return () => { live = false; };
   }, [day, won]);
   // The clock runs while the page is on screen; a new day brings a new grid.

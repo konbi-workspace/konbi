@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- A sudoku of the day, as a second page in Calendar: the same grid for everyone, a mistake costs 30 seconds, ranking of the day and all time.
+
 ## 0.3.0
 
 - **Daily ranking** under the grid: everyone who finished the day's grid, fastest first, by first name and the last name's initial. Times go to the server (`admin_games.py`), one best time per person and day.
