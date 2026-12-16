@@ -9,7 +9,11 @@
 //   DNS_KEY, DNS_SECRET, DNS_CONSUMER_KEY, DNS_ENDPOINT   for the providers that ask for more
 //   DNS_TTL        seconds, default 300
 // A record already at a name is replaced by the new address; nothing else in the zone is touched.
-use dns_update::{DnsRecord, DnsRecordType, DnsUpdater};
+//
+//   konbi-dns <zone> --mx <name> <priority> <exchange>     sets the MX records of <name> (a full name) to this one
+//   konbi-dns <zone> --txt <name> <value>                  sets the TXT records of <name> (a full name) to this one
+// Whether these two may be written is decided before, by scripts/dns-mail.py.
+use dns_update::{DnsRecord, DnsRecordType, DnsUpdater, MXRecord};
 use std::{env, net::Ipv4Addr, process::exit, time::Duration};
 
 const T: Option<Duration> = Some(Duration::from_secs(30));
@@ -65,9 +69,34 @@ fn updater(provider: &str) -> Result<DnsUpdater, String> {
     })
 }
 
+async fn mail_record(args: &[String]) -> Result<String, String> {
+    let zone = args[0].trim_end_matches('.').to_lowercase();
+    let (kind, record) = match (args[1].as_str(), &args[3..]) {
+        ("--mx", [priority, exchange]) => (DnsRecordType::MX, DnsRecord::MX(MXRecord {
+            priority: priority.parse().map_err(|_| format!("{priority} is not a priority"))?,
+            exchange: exchange.clone(),
+        })),
+        ("--txt", [value]) => (DnsRecordType::TXT, DnsRecord::TXT(value.clone())),
+        _ => return Err("usage: konbi-dns <zone> --mx <name> <priority> <exchange> | --txt <name> <value>".into()),
+    };
+    let provider = var("DNS_PROVIDER")?.to_lowercase();
+    let ttl: u32 = env::var("DNS_TTL").ok().and_then(|v| v.parse().ok()).unwrap_or(300);
+    updater(&provider)?
+        .set_rrset(args[2].as_str(), kind, ttl, vec![record], zone.as_str())
+        .await.map_err(|e| e.to_string())?;
+    Ok(format!("{}  {}  ok", args[2], if args[1] == "--mx" { "MX" } else { "TXT" }))
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    if args.len() >= 3 && (args[1] == "--mx" || args[1] == "--txt") {
+        match mail_record(&args).await {
+            Ok(line) => println!("{line}"),
+            Err(m) => { eprintln!("konbi-dns: {m}"); exit(1) }
+        }
+        return;
+    }
     if args.len() < 3 || args[0] == "-h" || args[0] == "--help" {
         eprintln!("usage: konbi-dns <zone> <ipv4> <name>...   (names relative to the zone; @ is the zone itself)");
         exit(2);

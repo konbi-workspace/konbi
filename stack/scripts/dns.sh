@@ -2,7 +2,8 @@
 # The A records of the stack: stalwart.<domain>, mail., auth., ldap., files., dav., photos., text., draw.
 # (and meet. / vault. with --all). Written at the DNS provider that Stalwart's own DNS management
 # talks to, or printed as a zone file when there is none. Safe to re-run: an A record already at
-# a name gets the new address, nothing else in the zone is touched. README, "DNS records".
+# a name gets the new address. Then the mail domain's MX and DMARC: created if there is none; an MX that
+# points elsewhere is replaced only on a "yes"; a DMARC that exists is never touched. README, "DNS records".
 #
 #   scripts/dns.sh            write them (DNS_PROVIDER set in .env), or print them (no provider)
 #   scripts/dns.sh --print    print them as a zone file, write nothing
@@ -36,8 +37,13 @@ provider=${DNS_PROVIDER:-}
 [ -n "$provider" ] || { [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || { provider=cloudflare; DNS_TOKEN=${DNS_TOKEN:-$CLOUDFLARE_API_TOKEN}; }; }
 [ "$mode" = write ] || provider=none
 [ -n "$provider" ] || { provider=none; echo "no DNS_PROVIDER in .env: here are the records to create" >&2; }
-IMAGE=konbi-dns:0.1.0
+IMAGE=konbi-dns:0.2.0
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "building $IMAGE (a few minutes, once)..." >&2; docker build -q -t "$IMAGE" dns/ >/dev/null; }
-exec docker run --rm -e DNS_PROVIDER="$provider" -e DNS_TOKEN="${DNS_TOKEN:-}" -e DNS_KEY="${DNS_KEY:-}" \
+docker run --rm -e DNS_PROVIDER="$provider" -e DNS_TOKEN="${DNS_TOKEN:-}" -e DNS_KEY="${DNS_KEY:-}" \
   -e DNS_SECRET="${DNS_SECRET:-}" -e DNS_CONSUMER_KEY="${DNS_CONSUMER_KEY:-}" -e DNS_ENDPOINT="${DNS_ENDPOINT:-}" \
   -e DNS_TTL="${DNS_TTL:-300}" "$IMAGE" "$zone" "$ip" $rel
+
+# MX and DMARC of the mail domain: created when there is none, never changed without asking.
+DNS_PROVIDER="$provider" DNS_TOKEN="${DNS_TOKEN:-}" DNS_KEY="${DNS_KEY:-}" DNS_SECRET="${DNS_SECRET:-}" \
+  DNS_CONSUMER_KEY="${DNS_CONSUMER_KEY:-}" DNS_ENDPOINT="${DNS_ENDPOINT:-}" DNS_TTL="${DNS_TTL:-300}" \
+  python3 -I scripts/dns-mail.py "$IMAGE" "$zone" "${MAIL_DOMAIN:-$BASE_DOMAIN}" "stalwart.$BASE_DOMAIN"
