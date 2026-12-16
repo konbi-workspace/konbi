@@ -1,25 +1,17 @@
-# À chaque push, forge fait vérifier le code par le runner de l'organisation. Vert : on peut fusionner.
+# Sur chaque pull request vers main (ouverture, puis chaque push dessus) : le rapide seulement.
+# Un push sur une branche sans PR ne lance rien. Le complet tourne la nuit (tests-complets.yml).
 # (.github/workflows/ est celui de Bulwark amont : forge l'ignore dès que .forgejo/workflows/ existe.)
 name: Tests
 
-on: push
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  # Le webmail : ça compile-t-il, est-ce propre ?
-  lint:
-    runs-on: docker
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm ci
-      - name: Types
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: npm run typecheck
-      - name: Lint
-        run: npm run lint
-
-  # Le webmail : ça marche-t-il encore ? Seulement les tests que la branche touche : la suite complète
-  # prend plus d'une demi-heure, elle tourne la nuit (tests-complets.yml).
   webmail:
     runs-on: docker
     steps:
@@ -27,22 +19,34 @@ jobs:
         with:
           fetch-depth: 0
       - run: npm ci
+      - name: Lint
+        run: npm run lint
+      # Sans les fichiers de test (tsconfig.build.json) : 1 minute et 2,5 Go. Avec, tsc dépasse la mémoire du runner.
+      - name: Types
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npx next typegen
+          npx tsc --noEmit -p tsconfig.build.json --incremental false
       - name: Tests touchés par la branche
-        run: npx vitest run --changed origin/main --passWithNoTests --pool=forks --maxWorkers=2 --testTimeout=15000
+        run: npx vitest run --changed origin/main --passWithNoTests --pool=forks --maxWorkers=4 --testTimeout=15000
 
-  # Chaque plugin, l'un après l'autre : ses tests, puis on vérifie que son zip se fabrique.
+  # Seulement les plugins que la branche touche : leurs tests, puis leur zip.
   plugins:
     runs-on: docker
     steps:
       - uses: actions/checkout@v4
-      - name: Tests et zip de chaque plugin
+        with:
+          fetch-depth: 0
+      - name: Tests et zip des plugins touchés
         run: |
           failed=""
-          for dir in plugins/bulwark-*; do
-            name=$(basename "$dir")
+          for name in $(git diff --name-only origin/main...HEAD -- 'plugins/bulwark-*' | cut -d/ -f2 | sort -u); do
+            dir="plugins/$name"
+            [ -f "$dir/package.json" ] || continue
             echo "::group::$name"
             (cd "$dir" && npm ci --no-audit --no-fund && npm test && npm run package) || failed="$failed $name"
             echo "::endgroup::"
           done
           [ -z "$failed" ] || { echo "En échec :$failed"; exit 1; }
-          echo "Tous les plugins passent."
+          echo "Les plugins touchés passent."
