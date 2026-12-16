@@ -16,6 +16,9 @@ jobs:
       - name: Reverse DNS
         run: python3 stack/tests/test_dns_reverse.py -v
 
+      - name: Comptes de service
+        run: python3 stack/tests/test_service_accounts.py -v
+
   # Un deuxième job, en parallèle du premier : aucun mot de passe ni jeton ne doit entrer dans ce repo public.
   secrets:
     runs-on: docker
