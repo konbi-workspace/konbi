@@ -7,6 +7,7 @@ Runs on the **forge** (`/opt/monitoring`), watches the forge, **mail** and **dev
 | Machines and containers | [Beszel](https://github.com/henrygd/beszel) (MIT) | `monitor.konbi.cc` (sign-in) | CPU, memory, disk, network, every container, 30 days |
 | Services from outside | [Gatus](https://github.com/TwiN/gatus) (Apache 2) | `status.konbi.cc` (public) | HTTPS answers, certificate end, TCP ports, every minute |
 | Both on one page | `view/index.html` (ours, static) | `monitor.konbi.cc/vue/` (Beszel sign-in) | machines, containers and services; Caddy serves it and proxies Gatus's read API at `/vue/api/status` |
+| Logs | [VictoriaLogs](https://github.com/VictoriaMetrics/VictoriaLogs) on the forge, [Vector](https://vector.dev) on each machine | in `/vue/`: click a container, or "Journal système" | systemd journal and every container, 30 days, 5 GiB at most |
 | Alert mails | `alert-mail/relay.py` (ours) | internal only | turns both tools' alerts into one mail through JMAP (HTTPS) |
 
 Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konbi-watch`.
@@ -35,5 +36,12 @@ Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konb
 Copy `agent/` to the machine (`~/konbi/monitoring-agent`), add `.env` (`BESZEL_KEY`, `BESZEL_TOKEN`), `docker compose up -d`.
 The agent calls out to the hub; it opens no port, and reads containers through a read-only Docker proxy.
 On mail an override mounts the host's real resolver (`/run/systemd/resolve/resolv.conf`) because Docker's rewrite does not answer.
+
+Logs: `agent/logs.yaml` + `agent/vector.yaml` go in the same folder (included by `agent/compose.yaml`; on the forge they are
+copied to `/opt/monitoring` and added with `COMPOSE_FILE=compose.yaml:logs.yaml`). `.env` also needs `KONBI_HOST` (mail, dev, forge) and
+`LOGS_TOKEN`. Caddy lets `POST /vue/ingest/insert/jsonline` through with that bearer token, and `/vue/api/logs` with a valid Beszel sign-in.
+
+**Never run the Docker socket proxy in host network mode.** It listens on every address and its read API shows the containers'
+environment, secrets included. It is published on `127.0.0.1` only. After any change: `ss -ltn | grep 2375` must show `127.0.0.1`.
 
 Versions are pinned in both `compose.yaml` files; upgrade by changing the tag, after reading the release notes.

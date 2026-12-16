@@ -1,0 +1,25 @@
+# The log shipper, next to the Beszel agent (same folder, included by compose.yaml).
+services:
+  vector:
+    image: timberio/vector:0.64.0-debian
+    restart: unless-stopped
+    network_mode: host                  # reaches the loopback Docker proxy; its own API is loopback only
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      KONBI_HOST: ${KONBI_HOST}
+      LOGS_TOKEN: ${LOGS_TOKEN}
+      VECTOR_DANGEROUSLY_ALLOW_ENV_VAR_INTERPOLATION: "true"
+    volumes:
+      - ./vector.yaml:/etc/vector/vector.yaml:ro
+      - /var/log/journal:/var/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - vector-data:/var/lib/vector
+    mem_limit: 256m
+    depends_on: [socket-proxy]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8686"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  vector-data:

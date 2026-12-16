@@ -2,6 +2,7 @@
 #   docker compose up -d
 # .env has BESZEL_KEY and BESZEL_TOKEN (from the hub, see ../README.md). The agent only calls out to
 # the hub (websocket); it opens no port on the machine, and sees containers through a read-only proxy.
+include: [logs.yaml]
 services:
   agent:
     healthcheck:

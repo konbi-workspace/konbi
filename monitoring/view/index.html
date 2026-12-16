@@ -50,6 +50,21 @@ form{max-width:330px;margin:18vh auto;background:var(--card);border:1px solid va
 input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
 button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
 [hidden]{display:none!important}
+.sub{color:var(--dim);font-size:12.5px;margin:6px 0 0 19px}
+.spec{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 10px;padding:10px 0 2px;font-size:12.5px}
+.spec dt{color:var(--dim)} .spec dd{margin:0;overflow-wrap:anywhere}
+.ct[data-c]{cursor:pointer;border-radius:7px} .ct[data-c]:hover{background:var(--track)}
+.syslog{display:block;width:100%;margin-top:10px;background:var(--bg);color:var(--text);border-color:var(--line);text-align:left;font-size:12.5px}
+dialog{width:min(1100px,96vw);height:min(820px,92vh);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0008}
+.lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lh b{margin-right:auto} .lh input,.lh select,.lh button,.lh label{font-size:13px}
+.lh input,.lh select,.lh button{padding:7px 10px}
+#lines{flex:1;overflow:auto;padding:10px 14px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.ln{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:2px 0;border-bottom:1px solid var(--line)}
+.ln time{color:var(--dim)} .ln span{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.ln{grid-template-columns:1fr;gap:0}}
 </style>
 <form id="login" hidden>
   <b>konbi · surveillance</b>
@@ -64,6 +79,14 @@ button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:poi
   <div id="summary"><span class="dot"></span><span>Chargement…</span></div>
   <h2>Machines</h2><div class="machines" id="machines"></div>
 </main>
+<dialog id="logs">
+  <div class="lh"><b id="ltitle"></b>
+    <input id="lq" type="search" placeholder="Chercher…">
+    <select id="lp"><option value="1h">1 heure</option><option value="24h" selected>24 heures</option><option value="7d">7 jours</option><option value="30d">30 jours</option></select>
+    <label><input id="le" type="checkbox"> erreurs</label>
+    <button id="lx" type="button">Fermer</button></div>
+  <div id="lines"></div>
+</dialog>
 <script>
 const KEY='pocketbase_auth', $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,7 +140,7 @@ const CT_APPS=[
   ['Forge',/forgejo-forgejo/],
   ['Infra',/switch/],
 ];
-const ctRow=x=>`<div class="ct"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`;
+const ctRow=(x,h)=>`<div class="ct" data-h="${esc(h)}" data-c="${esc(x.name)}"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`;
 function containers(s,all){
   const byName=new Map();   // a recreated container leaves its old record behind for a while
   for(const x of all)if(x.system==s.id&&!(byName.get(x.name)?.updated>x.updated))byName.set(x.name,x);
@@ -126,17 +149,49 @@ function containers(s,all){
   const det=(id,cls,title,body)=>`<details class="${cls}" data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${title}</summary>${body}</details>`;
   const sum=(xs,f)=>xs.reduce((n,x)=>n+(x[f]||0),0);
   const body=[...apps].sort((p,q)=>sum(q[1],'memory')-sum(p[1],'memory')).map(([k,xs])=>
-    det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span><span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(ctRow).join(''))).join('');
+    det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span><span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(x=>ctRow(x,s.name)).join(''))).join('');
   return det(s.id,'',`${c.length} conteneur${c.length>1?'s':''}`,body)}
+const gb=n=>(n>=100?Math.round(n):n.toFixed(1)).toString().replace('.',',')+' Go';
+function specs(s,d,h){
+  if(!d)return '';
+  const st=h[0]?.stats||{},f=s.info||{},rows=[
+    ['Système',d.os_name],['Noyau',d.kernel+' · '+d.arch],['Processeur',d.cpu],['Cœurs',d.cores+' ('+d.threads+' threads)'],
+    ['Mémoire',gb(d.memory/2**30)+(st.mu!=null?' · '+gb(st.mu)+' utilisés':'')],
+    ['Swap',st.s?gb(st.s)+' · '+gb(st.su||0)+' utilisés':'aucun'],
+    ['Disque',st.d?gb(st.d)+' · '+gb(st.du)+' utilisés · '+gb(st.d-st.du)+' libres':'—'],
+    ['Charge',(f.la||[]).map(x=>x.toFixed(2)).join(' · ')||'—'],
+    ['Nom d’hôte',d.hostname],['Agent','Beszel '+(f.v||'')]];
+  const id=s.id+':spec';
+  return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>fiche technique</summary><dl class="spec">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></details>`}
+let lg={};
+async function readLogs(){
+  const q=$('lq').value.trim(), me=lg.n=(lg.n||0)+1;
+  let query=`_time:${$('lp').value} host:=${JSON.stringify(lg.h)} container:=${JSON.stringify(lg.c)}`;
+  if(q)query+=' '+JSON.stringify(q);
+  if($('le').checked)query+=' (i("error") or i("fatal") or i("panic") or i("failed") or i("warn"))';
+  query+=' | sort by (_time) desc | limit 400';
+  const r=await fetch('/vue/api/logs?query='+encodeURIComponent(query),{headers:{Authorization:token()||''}}).catch(()=>null);
+  const txt=r&&r.ok?await r.text():null;
+  if(me!=lg.n)return;
+  if(txt==null){$('lines').textContent=r&&r.status==401?'Session expirée : recharge la page.':'Impossible de lire les journaux.';return}
+  const ls=txt.split('\n').filter(Boolean).map(l=>JSON.parse(l));
+  $('lines').innerHTML=ls.length?ls.map(x=>`<div class="ln"><time>${esc(new Date(x._time).toLocaleString('fr',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</time><span>${esc((x.unit?x.unit.replace(/\.service$/,'')+'  ':'')+String(x._msg).replace(/\x1b\[[0-9;]*[A-Za-z]/g,''))}</span></div>`).join(''):'Aucune ligne sur cette période.';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;
+  lg={h:b.dataset.h,c:b.dataset.c,n:lg.n};$('ltitle').textContent=lg.h+' · '+(lg.c=='system'?'journal système':lg.c);
+  $('lq').value='';$('lines').textContent='Chargement…';$('logs').showModal();readLogs()});
+$('lx').onclick=()=>$('logs').close();
+$('lp').onchange=$('le').onchange=readLogs;
+let lt;$('lq').oninput=()=>{clearTimeout(lt);lt=setTimeout(readLogs,400)};
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
   return `<svg class="spark" viewBox="0 0 100 46" preserveAspectRatio="none"><title>Processeur, dernière heure</title><path d="${p}"/></svg>`}
 async function load(){
   if(!token())return showLogin();
-  let systems,cts,hist,checks;
+  let systems,cts,hist,checks,dets;
   try{
-    [systems,cts,checks]=await Promise.all([pb('systems/records?sort=name'),pb('containers/records?perPage=500&sort=-memory'),
+    [systems,cts,dets,checks]=await Promise.all([pb('systems/records?sort=name'),pb('containers/records?perPage=500&sort=-memory'),pb('system_details/records').catch(()=>[]),
       fetch('/vue/api/status').then(r=>r.ok?r.json():null).catch(()=>null)]);
     if(!systems.length)throw 'auth';
     hist=await Promise.all(systems.map(s=>pb(`system_stats/records?perPage=60&sort=-created&filter=${encodeURIComponent(`system="${s.id}" && type="1m"`)}`)));
@@ -148,8 +203,10 @@ async function load(){
   $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up';
     return `<div class="card"><div class="head"><span class="dot ${up?'':'bad'}"></span><b>${esc(s.name)}</b><span class="grow"></span><span class="dim">${up?'allumée depuis '+(f.u>=86400?Math.floor(f.u/86400)+' j':Math.floor((f.u||0)/3600)+' h'):'injoignable'}</span></div>
     ${up?meter('CPU',f.cpu||0)+meter('Mémoire',f.mp||0)+meter('Disque',f.dp||0)+spark(hist[i].map(h=>h.stats.cpu||0).reverse()):''}
+    ${specs(s,dets.find(d=>d.system==s.id),hist[i])}
     ${services(s,checks)}
-    ${containers(s,cts)}</div>`}).join('');
+    ${containers(s,cts)}
+    <button type="button" class="syslog" data-h="${esc(s.name)}" data-c="system">Journal système</button></div>`}).join('');
   document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
   const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
   if(checks){

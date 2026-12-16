@@ -59,6 +59,14 @@ services:
     environment: {CONTAINERS: "1", INFO: "1", POST: "0"}
     volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
     mem_limit: 32m
+  victorialogs:                       # logs of the three machines, 30 days (agents push, the page reads)
+    image: victoriametrics/victoria-logs:v1.56.0
+    restart: unless-stopped
+    command: ["-storageDataPath=/data", "-retentionPeriod=30d", "-retention.maxDiskSpaceUsageBytes=5GiB"]
+    volumes:
+      - ./victorialogs:/data
+    networks: [default, forgejo_default]
+    mem_limit: 384m                   # no healthcheck: the image has no tool to run one
   alert-mail:                          # sends the alerts as mail through JMAP (HTTPS), see alert-mail/relay.py
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/', timeout=3)"]
