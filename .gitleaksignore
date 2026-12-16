@@ -1,0 +1,5 @@
+# Already in the history of this public repository (proto/news/.env, removed): these passwords are burnt and
+# must not be used anywhere. Listed so that the check stays red only for NEW secrets. Don't add a line here
+# for a secret that still works: change the secret first.
+3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:1
+3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:3
