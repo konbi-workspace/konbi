@@ -1,6 +1,6 @@
 [package]
 name = "konbi-dns"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "Writes the A records a konbi stack needs, at the DNS provider the mail server already uses"
 license = "AGPL-3.0-or-later"

@@ -1,0 +1,45 @@
+# Publie l'image konbi-dns sur forge quand on pose un tag dns-vX.Y.Z sur main.
+# Pour sortir une version : 1. monter `version` dans stack/dns/Cargo.toml (par une PR), 2. créer le tag dns-vX.Y.Z.
+# Les serveurs ne la prennent pas tout seuls : ils installent ce que dit stack/release.lock.
+name: Publier konbi-dns
+
+on:
+  push:
+    tags: ["dns-v*"]                  # QUAND ? seulement sur ces tags
+
+jobs:
+  publish:
+    runs-on: publish                  # OÙ ? le runner de publication, pas celui des tests
+    steps:
+      - name: Récupérer le code du tag
+        run: |
+          apk add --no-cache git >/dev/null
+          git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" /tmp/src
+          git -C /tmp/src checkout -q "refs/tags/$GITHUB_REF_NAME"
+
+      - name: Garde-fous
+        run: |
+          cd /tmp/src
+          version="${GITHUB_REF_NAME#dns-v}"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Le tag doit ressembler à dns-v1.2.3"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/main || { echo "Ce tag n'est pas sur main : on ne publie que du code fusionné"; exit 1; }
+          grep -qx "version = \"$version\"" stack/dns/Cargo.toml || { echo "Cargo.toml ne dit pas version $version : monte-la d'abord, par une PR"; exit 1; }
+          if docker manifest inspect "forge.konbi.cc/konbi/konbi-dns:$version" >/dev/null 2>&1; then
+            echo "konbi-dns:$version est déjà publiée : une version publiée ne change jamais, prends le numéro suivant"; exit 1
+          fi
+
+      - name: Compiler l'image
+        run: docker build -t "forge.konbi.cc/konbi/konbi-dns:${GITHUB_REF_NAME#dns-v}" /tmp/src/stack/dns
+
+      - name: Vérifier qu'elle démarre
+        run: docker run --rm -e DNS_PROVIDER=none "forge.konbi.cc/konbi/konbi-dns:${GITHUB_REF_NAME#dns-v}" example.org 203.0.113.10 mail
+
+      - name: Publier sur forge
+        env:
+          TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          WHO: ${{ secrets.PACKAGES_USER }}
+        run: |
+          [ -n "$TOKEN" ] && [ -n "$WHO" ] || { echo "Il manque les secrets PACKAGES_TOKEN et PACKAGES_USER (Paramètres du dépôt > Actions > Secrets)"; exit 1; }
+          echo "$TOKEN" | docker login forge.konbi.cc -u "$WHO" --password-stdin
+          docker push "forge.konbi.cc/konbi/konbi-dns:${GITHUB_REF_NAME#dns-v}"
+          docker logout forge.konbi.cc
