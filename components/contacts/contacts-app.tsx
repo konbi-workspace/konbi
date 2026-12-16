@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@/lib/lazy-component";
 import { isAppLockedNow } from "@/lib/app-lock/state";
 import { AppMain, SkipLink } from "@/components/layout/app-landmarks";
 import { Suspense, useState, useEffect, useCallback, useRef, useMemo } from "react";
@@ -44,7 +45,6 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { toast } from "@/stores/toast-store";
 import { cn, generateUUID } from "@/lib/utils";
 import { NavigationRail } from "@/components/layout/navigation-rail";
-import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { useSidebarApps } from "@/hooks/use-sidebar-apps";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
@@ -85,6 +85,8 @@ import {
 } from "@/components/contacts/contact-print-views";
 import { useCollectionNames } from "@/hooks/use-collection-names";
 import { contactKeywordNames } from "@/lib/contacts/keywords";
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 type View =
   | "list"
@@ -1692,7 +1694,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
         )}
       </div>
 
-      <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />
+      {showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
       <ConfirmDialog {...confirmDialogProps} />
       <PromptDialog
         isOpen={renamingKeyword !== null}

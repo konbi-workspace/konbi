@@ -1,5 +1,6 @@
 "use client";
 
+import { lazyComponent } from "@/lib/lazy-component";
 import { calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
 import { useRouter } from "@/i18n/navigation";
 
@@ -16,7 +17,6 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ArrowLeft, Menu, iconForName } from "@/components/icons";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { phoneHeader, pressPhoneHeader, pressPhoneMenu, subscribePhoneHeader } from "@/lib/plugin-sandbox/phone-header";
-import { SidebarAppsModal } from "@/components/layout/sidebar-apps-modal";
 import { InlineAppView } from "@/components/layout/inline-app-view";
 import { MvTopBar } from "@/components/layout/mv-top-bar";
 import { MvSidePanel } from "@/components/layout/mv-side-panel";
@@ -35,6 +35,8 @@ import { offersForSlot, subscribe as subscribeSlots } from "@/lib/plugin-sandbox
 import { cn } from "@/lib/utils";
 import { PluginPageSkeleton, PluginPageSkeletonBody } from "@/components/boot-skeleton/plugin-page-skeleton";
 import { useSkeletonLabels } from "@/components/boot-skeleton/use-skeleton-labels";
+
+const SidebarAppsModal = lazyComponent(() => import("@/components/layout/sidebar-apps-modal").then((m) => m.SidebarAppsModal));
 
 export interface PluginPageAppProps {
   /** Path segments after `/apps`: `[pluginId, ...]`, read by resolvePage. */
@@ -293,7 +295,7 @@ function PluginPageShell({ linkSegments, away, frames, currentKey }: Required<Pl
       {!away && mvShell && !inlineApp && <MvSidePanel pluginsOnly />}
       {!away && !mvShell && !isMobile && !isEmbedded && !inlineApp && <PluginSidePanel />}
       </div>
-      {!away && <SidebarAppsModal isOpen={showAppsModal} onClose={closeAppsModal} />}
+      {!away && showAppsModal && <SidebarAppsModal isOpen onClose={closeAppsModal} />}
     </div>
   );
 }
