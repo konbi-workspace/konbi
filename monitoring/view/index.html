@@ -37,7 +37,8 @@ summary{cursor:pointer;color:var(--dim)}
 summary .bad{color:var(--bad)}
 details.app{margin:4px 0 0;border:0;padding:5px 0 0;font-size:12.5px}
 details.app summary{color:var(--text)}
-details.app .row{padding-left:17px}
+details.app .row,details.app .ct{padding-left:17px}
+.tot{float:right;color:var(--dim);font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:8px minmax(0,1fr) 64px 48px;gap:8px;align-items:center;padding:6px 0;font-size:12.5px}
 .row .dot{width:8px;height:8px}
 .row span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -96,6 +97,37 @@ function services(s,checks){
   const body=[...apps].sort((x,y)=>(y[1].length>1)-(x[1].length>1)||x[0].localeCompare(y[0],'fr')).map(([k,es])=>
     es.length>1?fold(s.id+':app:'+k,`${esc(k)} <span class="dim">· ${es.length}</span>`,es,es.map(row).join(''),'app'):row(es[0])).join('');
   return fold(s.id+':svc',`${list.length} service${list.length>1?'s':''}`,list,body,'')}
+// Which app each container belongs to, by name (first match wins; no match = Autres).
+const CT_APPS=[
+  ['Surveillance',/monitoring|^agent-/],
+  ['Mail',/stalwart|bulwark|booking/],
+  ['Drive',/sftpgo|syncthing|draw|edentext|pdf-shrink/],
+  ['Photos',/immich/],
+  ['Chat',/chat/],
+  ['Visio',/meet-/],
+  ['Feed',/news-/],
+  ['Memos',/memos/],
+  ['Coffre-fort',/vault/],
+  ['VPN',/adguard|wg-portal|vpn/],
+  ['Sauvegardes',/backup|zerobyte/],
+  ['Comptes et connexion',/authelia|lldap|admin-service/],
+  ['Quixote',/quixote/],
+  ['Sites',/forgejo-help/],
+  ['Serveur web',/caddy/],
+  ['Forge',/forgejo-forgejo/],
+  ['Infra',/switch/],
+];
+const ctRow=x=>`<div class="ct"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`;
+function containers(s,all){
+  const byName=new Map();   // a recreated container leaves its old record behind for a while
+  for(const x of all)if(x.system==s.id&&!(byName.get(x.name)?.updated>x.updated))byName.set(x.name,x);
+  const c=[...byName.values()],apps=new Map();
+  for(const x of c){const k=(CT_APPS.find(a=>a[1].test(x.name))||['Autres'])[0];(apps.get(k)||apps.set(k,[]).get(k)).push(x)}
+  const det=(id,cls,title,body)=>`<details class="${cls}" data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>${title}</summary>${body}</details>`;
+  const sum=(xs,f)=>xs.reduce((n,x)=>n+(x[f]||0),0);
+  const body=[...apps].sort((p,q)=>sum(q[1],'memory')-sum(p[1],'memory')).map(([k,xs])=>
+    det(s.id+':ct:'+k,'app ctapp',`${esc(k)} <span class="dim">· ${xs.length}</span><span class="tot">${Math.round(sum(xs,'memory'))} Mo</span>`,xs.map(ctRow).join(''))).join('');
+  return det(s.id,'',`${c.length} conteneur${c.length>1?'s':''}`,body)}
 const meter=(label,v)=>`<div class="m"><span class="dim">${label}</span><div class="bar"><i class="${v>=90?'bad':v>=75?'warn':''}" style="width:${Math.min(100,v)}%"></i></div><span>${Math.round(v)} %</span></div>`;
 function spark(vals){if(vals.length<2)return '<svg class="spark"></svg>';
   const max=Math.max(20,...vals),p=vals.map((v,i)=>(i?'L':'M')+(i*100/(vals.length-1)).toFixed(1)+' '+(44-v/max*40).toFixed(1)).join('');
@@ -113,12 +145,11 @@ async function load(){
   $('login').hidden=true;$('app').hidden=false;
   const order=['mail','forge','dev'];
   const idx=systems.map((s,i)=>[s,i]).sort((a,b)=>order.indexOf(a[0].name)-order.indexOf(b[0].name));
-  $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up',c=cts.filter(x=>x.system==s.id);
+  $('machines').innerHTML=idx.map(([s,i])=>{const f=s.info||{},up=s.status=='up';
     return `<div class="card"><div class="head"><span class="dot ${up?'':'bad'}"></span><b>${esc(s.name)}</b><span class="grow"></span><span class="dim">${up?'allumée depuis '+(f.u>=86400?Math.floor(f.u/86400)+' j':Math.floor((f.u||0)/3600)+' h'):'injoignable'}</span></div>
     ${up?meter('CPU',f.cpu||0)+meter('Mémoire',f.mp||0)+meter('Disque',f.dp||0)+spark(hist[i].map(h=>h.stats.cpu||0).reverse()):''}
     ${services(s,checks)}
-    <details data-id="${esc(s.id)}" ${open_.has(s.id)?'open':''}><summary>${c.length} conteneur${c.length>1?'s':''}</summary>
-    ${c.map(x=>`<div class="ct"><span title="${esc(x.name)}">${esc(x.name.replace(/^konbi-|-1$/g,''))}</span><span>${(x.cpu||0).toFixed(1)} %</span><span>${Math.round(x.memory||0)} Mo</span></div>`).join('')}</details></div>`}).join('');
+    ${containers(s,cts)}</div>`}).join('');
   document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?open_.add(d.dataset.id):open_.delete(d.dataset.id));
   const problems=systems.filter(s=>s.status!='up').map(s=>s.name);
   if(checks){
