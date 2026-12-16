@@ -37,7 +37,7 @@ provider=${DNS_PROVIDER:-}
 [ -n "$provider" ] || { [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || { provider=cloudflare; DNS_TOKEN=${DNS_TOKEN:-$CLOUDFLARE_API_TOKEN}; }; }
 [ "$mode" = write ] || provider=none
 [ -n "$provider" ] || { provider=none; echo "no DNS_PROVIDER in .env: here are the records to create" >&2; }
-IMAGE=konbi-dns:0.2.0
+IMAGE=konbi-dns:0.2.1
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "building $IMAGE (a few minutes, once)..." >&2; docker build -q -t "$IMAGE" dns/ >/dev/null; }
 docker run --rm -e DNS_PROVIDER="$provider" -e DNS_TOKEN="${DNS_TOKEN:-}" -e DNS_KEY="${DNS_KEY:-}" \
   -e DNS_SECRET="${DNS_SECRET:-}" -e DNS_CONSUMER_KEY="${DNS_CONSUMER_KEY:-}" -e DNS_ENDPOINT="${DNS_ENDPOINT:-}" \
