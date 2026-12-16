@@ -1,6 +1,6 @@
 # konbi webmail
 
-**konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts and files behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is deployed from [`konbi/infra`](https://forge.konbi.cc/konbi/infra).
+**konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts, files, photos and chat behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is deployed from [`konbi/infra`](https://forge.konbi.cc/konbi/infra).
 
 This repository is konbi's **main** one: the webmail itself and, in [`plugins/`](plugins/), the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
@@ -50,7 +50,7 @@ The webmail is the front door of that stack: it is the page people open every da
 
 ## What is different from the project we forked
 
-These are the changes konbi has made so far. Each one is a commit whose message starts with `konbi:`; `git log --grep '^konbi'` lists them.
+These are the main changes konbi has made so far. The detail, commit by commit, is in the Git history.
 
 **Sign-in and sign-out**
 - One sign-in by [Authelia](https://www.authelia.com/). The webmail does not ask for a second password; the login page is replaced by the single sign-in.
@@ -121,7 +121,7 @@ The webmail has a plugin system, and konbi uses it for everything that is not ma
 | Pomodoro | [`plugins/bulwark-pomodoro`](plugins/bulwark-pomodoro) | A focus timer in Calendar |
 | Events | [`plugins/bulwark-events`](plugins/bulwark-events) | Outings near you, from open data |
 
-The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are archived. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
+The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are gone. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
 
 The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server, or the additions listed above), the code and this file are the reference.
 
@@ -129,7 +129,7 @@ The plugin system itself is documented upstream under "Extensions"; those pages 
 
 The supported way to run konbi is the whole stack: Stalwart, LLDAP, Authelia, Caddy, SFTPGo, Immich, this webmail and its plugins, with certificates, secrets, the directory of people and the plugins taken care of. You choose the brand name, team and domain when you install.
 
-You need a server with **at least 4 GB of RAM**, running Debian 13, that can send mail out on port 25, and a domain whose DNS you control. Then, on the server, as your own user:
+You need a server with **at least 4 GB of RAM**, running Debian 13, that can send mail out on port 25, and a domain whose DNS you control. Then, on the server, as your own user with `sudo` (not root):
 
 ```bash
 curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
@@ -231,7 +231,7 @@ npm run package            # builds bulwark-sftpgo.zip, the file the admin API t
 Notes for working on konbi:
 
 - `tsc` and `next build` use a lot of memory. On a small machine, give Node 6 GB (`NODE_OPTIONS=--max-old-space-size=6144`) and run one heavy job at a time.
-- konbi's commits start with `konbi:`. Keep your changes small, tested and described so that the history stays readable.
+- A commit message says what changed, and where (`Drive 0.89.0: …`, `konbi: …`, `README: …`). Keep your changes small, tested and described so that the history stays readable.
 - The stack of the code: Next.js and React, TypeScript, Tailwind CSS, Zustand, Tiptap, next-intl, Tabler Icons, and our own JMAP client (RFC 8620). Tests run on Vitest and Playwright.
 - [`integration/README.md`](integration/README.md) describes the end-to-end tests against a real Stalwart.
 
