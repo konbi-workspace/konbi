@@ -78,7 +78,8 @@ Passwords, addresses and accounts are managed in the directory (LLDAP), so Setti
 ### Calendar
 
 - **Team week**: everybody's week on one page, one row per person.
-- **More inside Calendar**: appointments, weather, a Pomodoro timer and a daily word search.
+- **More inside Calendar**: appointments, weather and a daily word search.
+- **Time**: timers, a stopwatch and focus on a task, with the time left in the app bar.
 
 ### Chat, meetings and media
 
@@ -133,7 +134,7 @@ The webmail has a plugin system, and konbi uses it for everything that is not ma
 | Tags | [`plugins/bulwark-tags`](plugins/bulwark-tags) | One list of tags across files, mail, events and memos |
 | Weather | [`plugins/bulwark-weather`](plugins/bulwark-weather) | A city's forecast on Home and on the calendar's days |
 | Word search | [`plugins/bulwark-motsmeles`](plugins/bulwark-motsmeles) | A daily word search in Calendar |
-| Pomodoro | [`plugins/bulwark-pomodoro`](plugins/bulwark-pomodoro) | A focus timer in Calendar |
+| Time | [`plugins/bulwark-pomodoro`](plugins/bulwark-pomodoro) | Timers, stopwatch and focus (Pomodoro) |
 
 The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are gone. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
 
