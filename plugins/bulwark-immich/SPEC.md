@@ -210,6 +210,12 @@ Asked by lip, after Drive's: "le meme type de barre pour photos".
   `ui/status-bar.js` and `lib/usage.js`. The phone's upload button sits above it.
 - Checked by `test/status.test.mjs` and `shared/photo-editor/test/status.test.mjs`.
 
+### F19 Badge on the icon (1.22.0)
+The Photos icon shows how many photos and videos were uploaded since the app was last open: the
+person's own and those in shared albums, each once, "99+" above 99. The upload date counts, so an
+older photo added to an album later does not. Looked for at start and every 5 minutes; opening
+Photos removes it, on every device of the account. The first time, nothing counts as new.
+
 ## 6. Configuration (admin, in Bulwark)
 
 Immich address (internal `http://immich-server:2283`, public `https://photos.<domain>`),

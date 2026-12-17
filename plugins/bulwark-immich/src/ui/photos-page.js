@@ -24,6 +24,7 @@ import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { hasMemos, publishPhotos } from '../lib/memo.js';
 import { AppsView } from './apps-view.js';
+import { WHILE_OPEN, markSeen } from '../lib/badge.js';
 import { PhotosStatus, PhotosUsage, STATUS_HEIGHT, usePhotosFigures } from './status-bar.js';
 
 export function PhotosPage({ path = '', menuTick, headerPress }) {
@@ -98,6 +99,13 @@ function App({ api, origin, user, path, onExpired }) {
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
   }, []);
   useEffect(() => { setMenu(false); }, [path]);
+  // Photos is open: the badge goes, and what arrives meanwhile is seen too.
+  useEffect(() => {
+    const seen = () => { if (!document.hidden) void markSeen(api).catch(() => {}); };
+    seen();
+    const timer = setInterval(seen, WHILE_OPEN);
+    return () => { clearInterval(timer); seen(); };
+  }, [api]);
   const go = (kind, id) => void openRoute(api, kind, id);
   // Upload (menu header, like Drive): into the open timeline or album, else the timeline.
   const uploadRef = useRef(null);
