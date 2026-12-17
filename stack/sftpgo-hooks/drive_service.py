@@ -8,6 +8,7 @@ here. The key names the user and opens the plugin's routes only (key_routes.py):
   POST   /drive/move       {from, to}: move a shared folder, or a folder of mine that holds one
   POST   /drive/shrink     {path, level, word}: a smaller copy of a PDF -> {job} (shrink.py)
   GET    /drive/shrink/ID  -> {state, error?, result?, before?, after?}
+  POST   /drive/shrink-file?level=  body: a PDF (25 MB) -> the rewritten PDF (Mail's "Compress")
   GET    /drive/search?q=  names in my own and shared folders (search.py)
   GET    /drive/usage      the space my files take and may take (usage.py)
   GET    /drive/tags       ... and the other /drive/tags routes: tags on files and folders (tags.py)
@@ -146,6 +147,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path.split("?", 1)[0].startswith("/drive/tags"): return self._tags("POST")
         path = self.path.split("?", 1)[0]
+        if path == "/drive/shrink-file": return self._shrink_file()           # its body is a PDF, not JSON
         one = re.fullmatch(r"/drive/shares/([0-9a-f]{12})", path)
         if path not in ("/drive/move", "/drive/shares", "/drive/shrink", "/drive/mounts", "/drive/sync/devices", "/drive/sync/folders", "/drive/sync/look", "/drive/sync/offers") and not one: return self.send(404, {"error": "not found"})
         uid = self._who()
@@ -222,6 +224,22 @@ class Handler(BaseHTTPRequestHandler):
             job = shrink.submit(uid, info[1], body.get("path"), body.get("level"), body.get("word"))
             self.log_message("shrink asked by %s", uid)
             self.send(202, {"job": job})
+        except shrink.Error as e: self.send(e.status, {"error": e.code})
+        except Exception as e: self._failed(e)
+
+    def _shrink_file(self):
+        import shrink
+        from hooks import lookup
+        uid = self._who()
+        if not uid: return
+        try:
+            info = lookup(uid)
+            if not info or not info[2]: return self.send(403, {"error": "forbidden"})
+            level = urllib.parse.parse_qs(self.path.partition("?")[2]).get("level", [""])[0]
+            raw = shrink.once(uid, level, self.rfile, int(self.headers.get("Content-Length") or 0))
+            self.log_message("attachment shrunk for %s", uid)
+            self.send_response(200); self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
         except shrink.Error as e: self.send(e.status, {"error": e.code})
         except Exception as e: self._failed(e)
 

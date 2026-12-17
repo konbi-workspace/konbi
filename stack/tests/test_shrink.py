@@ -57,6 +57,19 @@ class Engine(unittest.TestCase):
         self.assertNotIn("result", shrink.convert(files, "/a.pdf", "strong", "small"))
         self.assertEqual(len(files.files), 1)
 
+    def test_a_sent_file_comes_back_smaller_and_nothing_is_kept(self):
+        small = shrink.once("ann", "medium", io.BytesIO(self.big), len(self.big))
+        self.assertTrue(small.startswith(b"%PDF"))
+        self.assertLess(len(small), len(self.big) / 4)
+        self.assertEqual(shrink._sending, set())
+
+    def test_a_sent_file_is_bounded_and_checked(self):
+        for level, size, code in (("huge", 10, "bad level"), ("medium", 0, "too large"),
+                                  ("medium", shrink.SENT_LIMIT + 1, "too large"), ("medium", 100, "cut short"), ("medium", 5, "damaged")):
+            with self.assertRaises(shrink.Error) as refused: shrink.once("ann", level, io.BytesIO(b"hello"), size)
+            self.assertEqual(refused.exception.code, code)
+        self.assertEqual(shrink._sending, set())
+
     def test_what_is_not_a_pdf_is_refused(self):
         files = FakeFiles({"/a.pdf": b"not a pdf at all"})
         with self.assertRaises(shrink.Error) as e: shrink.convert(files, "/a.pdf", "medium", "small")

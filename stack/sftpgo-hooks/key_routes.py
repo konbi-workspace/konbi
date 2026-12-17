@@ -15,7 +15,7 @@ ROUTES = {
                        ("GET POST", "/drive/tags"), ("GET", "/drive/tags/in"), ("GET", "/drive/tags/items"), ("POST", "/drive/tags/apply"),
                        ("POST", "/drive/tags/moved"), ("POST DELETE", r"/drive/tags/[0-9a-f]{12}"),
                        ("GET", "/drive/shares"), ("GET", "/drive/shares/people"), ("POST", "/drive/shares"), ("POST DELETE", r"/drive/shares/[0-9a-f]{12}"),
-                       ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+"),
+                       ("POST", "/drive/shrink"), ("GET", r"/drive/shrink/[A-Za-z0-9_-]+"), ("POST", "/drive/shrink-file"),
                        ("GET POST", "/drive/mounts"), ("DELETE", r"/drive/mounts/[A-Za-z0-9._-]+"),
                        ("GET", "/drive/sync"), ("GET", "/drive/sync/paths"), ("POST", "/drive/sync/devices"), ("POST", "/drive/sync/look"), ("POST", "/drive/sync/offers"), ("POST", "/drive/sync/folders"),
                        ("DELETE", r"/drive/sync/devices/[A-Z0-9-]+"), ("DELETE", r"/drive/sync/folders/[A-Za-z0-9._-]+")],
