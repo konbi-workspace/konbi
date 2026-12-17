@@ -1,0 +1,38 @@
+---
+name: forge-konbi
+description: Comment travailler sur la forge de konbi (forge.konbi.cc) : créer ou découper des tickets, ouvrir une pull request, suivre la CI, fermer un ticket. À utiliser dès qu'il est question d'un ticket, d'une pull request ou d'une nouvelle fonctionnalité de konbi.
+---
+
+# Travailler sur la forge de konbi
+
+## Où
+- **Tickets et wiki : `konbi/infra`**, même quand le code est ailleurs.
+- **Code de la webmail et des plugins : `konbi/konbi`** (`plugins/bulwark-*`).
+- Depuis `konbi/konbi`, on renvoie au ticket avec `konbi/infra#12`.
+
+## Tickets
+- Un ticket = une chose visible = une pull request, essayable en 2 minutes.
+- Champs : **Goal** (ce qu'on pourra faire), **Tasks**, **Done when** (une vérification que n'importe qui peut faire).
+- Gros sujet : **un ticket central** et des tickets enfants. Dans la liste du central, mettre **le nom et le numéro**
+  (`- [ ] Drive : fusionner des PDF (#51)`), jamais le numéro seul. Ajouter aussi les enfants comme dépendances.
+- Chercher d'abord un ticket existant et ce que l'app fait déjà : pas de doublon.
+- **Assigné** : vide tant que personne n'a commencé ; puis la personne (ou `claude`) qui doit agir.
+- Créer des tickets quand on le demande, pas de sa propre initiative.
+
+## Du ticket à la mise en ligne
+1. Une branche par ticket, à partir de `origin/main`.
+2. Tests et paquet du plugin touché.
+3. Pull request : quoi et pourquoi, `Refs konbi/infra#12`, ce qui a été essayé **et ce qui ne l'a pas été**.
+4. Attendre la CI et dire son résultat tel quel.
+5. **La fusion dans `main` revient au responsable du projet.** Claude ne fusionne pas et ne pousse pas sur `main`.
+6. Le ticket se ferme quand c'est installé et essayé, pas à la fusion (donc `Refs`, pas `Closes`).
+7. Cocher la case dans le ticket central.
+
+## Produit
+- Les outils vont **là où sont les fichiers** (Drive, Photos), pas dans le mail.
+- Pas de nouvelle app dans le menu sans accord ; jamais épinglée dans la barre par défaut.
+
+## API
+`https://forge.konbi.cc/api/v1/repos/konbi/<dépôt>/...` (`issues`, `issues/N/comments`, `issues/N/dependencies`,
+`pulls`, `commits/SHA/status`), avec le jeton du compte `claude`, gardé hors du dépôt.
+Ne jamais l'écrire dans un fichier suivi, un ticket ou une sortie de commande.
