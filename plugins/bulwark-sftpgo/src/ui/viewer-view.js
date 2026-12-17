@@ -22,7 +22,7 @@ import { MediaView } from './media-view.js';
 import { PhotoRetouch } from './photo-retouch.js';
 import { ImageMenu } from './image-menu.js';
 import { useNarrow } from './use-narrow.js';
-import { isToolImage } from '../lib/images.js';
+import { canTurnInEditor, isToolImage } from '../lib/images.js';
 import { onRetouchAsked, takeRetouch } from '../lib/retouch-request.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
@@ -54,7 +54,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
   const media = kind === 'audio' || kind === 'video';
   const narrow = useNarrow('(max-width: 639px)');
-  const [retouching, setRetouching] = useState(false);  // the photo editor is open
+  const [retouching, setRetouching] = useState(null);  // the photo editor is open: {tool}
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
   const bytesOf = useRef(null);                        // whose bytes those are: a warm picture shows before its own
@@ -68,7 +68,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     const warm = kind === 'image' && !none ? peekImageUrl(imageKey({ path, size, modified: entry?.modified })) : null;
     const ready = kind === 'audio' && !none ? peekSong(imageKey({ path, size, modified: entry?.modified })) : null;
     if (ready) { setSong(ready); setState({ status: 'ready' }); setError(null); setUnplayable(false); return undefined; }
-    setState(warm ? { status: 'ready' } : { status: 'loading' }); setError(null); setUrl(warm); setFetched(0); setUnplayable(false); setRetouching(false);
+    setState(warm ? { status: 'ready' } : { status: 'loading' }); setError(null); setUrl(warm); setFetched(0); setUnplayable(false); setRetouching(null);
     if (none) return undefined;
     const stop = new AbortController();
     (async () => {
@@ -125,7 +125,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
   const close = onBack ?? (() => openRoute(api, pagePath(path)));
   useEffect(() => {
-    if (kind === 'image' && state.status === 'ready' && bytesOf.current === path && takeRetouch(path)) setRetouching(true);
+    if (kind === 'image' && state.status === 'ready' && bytesOf.current === path) { const wanted = takeRetouch(path); if (wanted) setRetouching(wanted); }
   }, [path, state, asked]);
 
   // Sign (F45): the signed copy goes beside the PDF, which is never written over; then on to it.
@@ -149,19 +149,19 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     onExtract: actions ? () => { if (!actions.unsaved()) void actions.extractPdf(entry ?? { path, name, size }, drawUrl); } : null,
     onRotate: actions ? () => { if (!actions.unsaved()) void actions.rotatePdf(entry ?? { path, name, size }, drawUrl); } : null });
   const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
-  const editing = retouching && kind === 'image' && state.status === 'ready';
+  const editing = !!retouching && kind === 'image' && state.status === 'ready';
   // The Image button (F54), also for a picture too large to show.
-  const retouchable = !!image.controls && canEditPhoto(name);
+  const turnable = !!image.controls && canTurnInEditor({ name, size });
   const imageMenu = kind === 'image' && actions && isToolImage({ name })
     ? h(ImageMenu, { api, compact: narrow, busy: actions.busy === 'image', disabled: !!actions.busy,
-      onRetouch: retouchable ? () => setRetouching(true) : null,
+      retouch: canEditPhoto(name), onEdit: turnable ? (tool) => setRetouching({ tool }) : null,
       onTool: (tool) => { if (!actions.unsaved()) void actions.imageTools(entry ?? { path, name, size }, tool); } })
     : null;
   const controls = editing ? null : pdf.controls ?? (imageMenu
     ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 2 } }, image.controls, imageMenu)
     : image.controls);
   // The copy is saved: on to it, where the original was shown.
-  const retouched = (dest) => { setRetouching(false); onChanged?.(); void openRoute(api, (head ? pagePath : viewPath)(dest)); };
+  const retouched = (dest) => { setRetouching(null); onChanged?.(); void openRoute(api, (head ? pagePath : viewPath)(dest)); };
   const editable = kind === 'text' && state.status === 'ready' && !state.readOnly;
   const status = saving ? t('editor.saving') : dirty ? t('editor.unsaved') : state.readOnly ? t('view.readOnly') : '';
   const saveButton = kind === 'text' && state.status === 'ready'
@@ -177,7 +177,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   else if (state.status === 'loading') body = h(Loading, { label: fetched ? t('view.loading', { percent: fetched, size: formatSize(size, api.i18n.getLocale?.()) }) : t('editor.loading') });
   else if (state.status === 'error') body = h('div', { style: { padding: 16 } }, h(Alert, { tone: 'error' },
     state.error instanceof SftpgoError ? errorText(t, state.error) : state.error.message || String(state.error)));
-  else if (editing) body = h(PhotoRetouch, { api, client, connection, path, name, bytes: bytesRef.current, onSaved: retouched, onClose: () => setRetouching(false) });
+  else if (editing) body = h(PhotoRetouch, { api, client, connection, path, name, bytes: bytesRef.current, tool: retouching.tool, onSaved: retouched, onClose: () => setRetouching(null) });
   else if (kind === 'image') body = image.body;
   else if (media && unplayable) body = h(FileInfo, { api, client, entry: entry ?? { path, name }, note: t('view.cantPlay'), actions });
   else if (media) body = url && kind === 'video' ? h(MediaView, { key: url, api, client, path, kind, url, name, inPane: !!head, onFail: () => setUnplayable(true) }) : null;

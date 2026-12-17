@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.98.0
+
+- **Crop, Rotate and Flip show the result before saving:** they open the photo editor on that tool. Drag the frame with the mouse or a finger, turn, mirror, then **Save a copy**. The old forms (percentages, choice of angle) and their "replace the original" box are gone.
+- On a phone, the editor's Cancel and Save a copy have their own row.
+
 ## 0.97.0
 
 - **An Image button** with its own icon holds every action on a picture, on a ticked one and on an open one: Retouch (the photo editor), Crop, Rotate, Flip, Resize, Convert, Compress, Remove metadata. It replaces "Image tools" and "Edit photo". Rotating and mirroring are two entries now.

@@ -3,7 +3,8 @@
 // Pure parts (plans, names, sizes) are here; the canvas part is processImage().
 
 // What a browser's canvas writes and holds is the same for the photo editor.
-import { FORMATS, MAX_SIDE, sameFormat } from '../../shared/photo-editor/src/photo.js';
+import { FORMATS, MAX_SIDE, canEditPhoto, sameFormat } from '../../shared/photo-editor/src/photo.js';
+import { tooBig } from './preview.js';
 export { FORMATS, MAX_SIDE, sameFormat };
 
 const ext = (name) => (/\.([^./]+)$/.exec(String(name || '').toLowerCase()) || [])[1] || '';
@@ -18,14 +19,13 @@ const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 export const IMAGE_TOOLS = [
   { id: 'resize', suffix: 'resized', inPlace: true, defaults: { mode: 'percent', percent: '50', width: '1920', height: '1080' },
     valid: (o) => o.mode === 'percent' ? +o.percent > 0 && +o.percent <= 400 : +o.width > 0 || +o.height > 0 },
-  { id: 'rotate', suffix: 'rotated', inPlace: true, defaults: { turn: '90' } },
-  { id: 'flip', suffix: 'flipped', inPlace: true, defaults: { flip: 'horizontal' } },
-  { id: 'crop', suffix: 'cropped', inPlace: true, defaults: { top: '0', right: '0', bottom: '0', left: '0' },
-    valid: (o) => ['top', 'right', 'bottom', 'left'].every((k) => +o[k] >= 0 && +o[k] < 100) && +o.left + +o.right < 100 && +o.top + +o.bottom < 100 },
   { id: 'convert', suffix: '', inPlace: false, defaults: { format: 'webp', quality: '85' } },
   { id: 'compress', suffix: 'compressed', inPlace: true, defaults: { quality: '75', max: '2560' } },
   { id: 'strip', suffix: 'clean', inPlace: true, defaults: {} },
 ];
+// Crop, turn and mirror are done in the photo editor, seeing the result (konbi/infra#88). It also
+// takes a GIF for those (the copy is a still PNG), and only a picture small enough to be shown.
+export const canTurnInEditor = (entry) => (canEditPhoto(entry.name) || ext(entry.name) === 'gif') && !tooBig('image', entry.size);
 export const imageToolById = (id) => IMAGE_TOOLS.find((x) => x.id === id);
 
 const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
@@ -35,7 +35,7 @@ const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) |
  * width, height (output), type (mime), quality (0-1 or undefined) }.
  */
 export function planImage(tool, options, { width: W, height: H, name }) {
-  const plan = { crop: { x: 0, y: 0, w: W, h: H }, rotate: 0, flipX: false, flipY: false, width: W, height: H, type: sameFormat(name), quality: undefined };
+  const plan = { width: W, height: H, type: sameFormat(name), quality: undefined };
   const o = options || {};
   if (tool === 'resize') {
     let w, h;
@@ -46,16 +46,6 @@ export function planImage(tool, options, { width: W, height: H, name }) {
       w = W * f; h = H * f;
     }
     plan.width = clampInt(w, 1, MAX_SIDE); plan.height = clampInt(h, 1, MAX_SIDE);
-  } else if (tool === 'rotate') {
-    plan.rotate = { '90': 90, '180': 180, '270': 270 }[o.turn] || 0;
-    if (plan.rotate % 180) { plan.width = H; plan.height = W; }
-  } else if (tool === 'flip') {
-    plan.flipX = o.flip === 'horizontal'; plan.flipY = o.flip === 'vertical';
-  } else if (tool === 'crop') {
-    const x = Math.round(W * (+o.left || 0) / 100), y = Math.round(H * (+o.top || 0) / 100);
-    const w = Math.max(1, W - x - Math.round(W * (+o.right || 0) / 100));
-    const h = Math.max(1, H - y - Math.round(H * (+o.bottom || 0) / 100));
-    plan.crop = { x, y, w, h }; plan.width = w; plan.height = h;
   } else if (tool === 'convert') {
     plan.type = FORMATS[o.format] || FORMATS.png;
     plan.quality = plan.type === FORMATS.png ? undefined : clampInt(o.quality || 85, 1, 100) / 100;
@@ -97,13 +87,7 @@ export async function processImage(bytes, name, tool, options) {
     const ctx = canvas.getContext('2d');
     if (plan.type === FORMATS.jpeg) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, plan.width, plan.height); }   // no alpha in JPEG
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.translate(plan.width / 2, plan.height / 2);
-    ctx.rotate(plan.rotate * Math.PI / 180);
-    ctx.scale(plan.flipX ? -1 : 1, plan.flipY ? -1 : 1);
-    const sideways = plan.rotate % 180 !== 0;
-    const dw = sideways ? plan.height : plan.width, dh = sideways ? plan.width : plan.height;
-    const c = plan.crop;
-    ctx.drawImage(bitmap, c.x, c.y, c.w, c.h, -dw / 2, -dh / 2, dw, dh);
+    ctx.drawImage(bitmap, 0, 0, plan.width, plan.height);
     let blob = await new Promise((resolve) => canvas.toBlob(resolve, plan.type, plan.quality));
     // A browser that can't encode WebP hands back PNG: use JPEG then.
     if (blob && plan.type === FORMATS.webp && blob.type !== FORMATS.webp) {

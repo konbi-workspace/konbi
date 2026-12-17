@@ -14,7 +14,7 @@ import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
 import { NewMenu } from './new-menu.js';
 import { PdfMenu } from './pdf-menu.js';
 import { ImageMenu } from './image-menu.js';
-import { isToolImage } from '../lib/images.js';
+import { canTurnInEditor, isToolImage } from '../lib/images.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TagsMenu } from './tags-menu.js';
 import { isPdf } from '../lib/shrink.js';
@@ -160,7 +160,7 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
     labels ? h(TagsMenu, { key: 'tags', api, all: labels.all, items: picked, changed: labels.changed, onNew: () => actions.tags(picked), compact: small, disabled: !!busy }) : null,
     pdfItems.length ? h(PdfMenu, { key: 'pdf', items: pdfItems, compact: small, busy: busy === 'merge', disabled: !!busy }) : null,
     picture && image ? h(ImageMenu, { key: 'image', api, compact: small, busy: image.busy, disabled: !!busy || image.busy,
-      onRetouch: canEditPhoto(picture.name) ? () => image.retouch(picture) : null, onTool: (tool) => image.tool(picture, tool) }) : null,
+      retouch: canEditPhoto(picture.name), onEdit: canTurnInEditor(picture) ? (tool) => image.retouch(picture, tool) : null, onTool: (tool) => image.tool(picture, tool) }) : null,
     button('move', 'folder-symlink', 'select.move', () => void actions.move(picked)),
     slim ? null : button('copy', 'copy', 'select.copy', () => void actions.copy(picked)),
     button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),

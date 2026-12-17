@@ -570,7 +570,10 @@ and errors.
 
 Asked by lip: "build the photo editor into Drive".
 - A picture's preview (png, jpg, webp, bmp, avif; not gif, which may be animated, nor svg)
-  has "Retouch" in its Image menu (F54), in the pane and full size. F16's form-based tools stay.
+  has "Retouch" in its Image menu (F54), in the pane and full size. F16's other tools keep their form.
+- **Crop, Rotate, Flip** (0.98.0) open it on that tool: the frame takes the keyboard, or the two
+  buttons stand out, and a line says what to do. A GIF too (the copy is a still PNG); not a picture
+  over 50 MB, which isn't shown. On a narrow screen Cancel and Save a copy have their own row.
 - Rotate left and right, mirror, crop by dragging the box or its handles (arrows move it,
   Shift + arrows resize it), brightness, contrast, saturation (double-click: back to 0), a
   smaller longest side. The preview follows; "Undo all changes" starts again.
@@ -831,9 +834,7 @@ tables, links, images, code. Save or Ctrl+S writes the Markdown back. **New > Ma
 **Image tools** (in the Image menu since 0.97.0, F54) on a selected picture (png, jpg, webp, gif, bmp, avif), done
 in the browser (canvas): nothing goes to a server, and it's instant.
 - **Resize**: by percent, or to a maximum width/height keeping proportions.
-- **Rotate**: 90°, 180°, 270°.
-- **Flip**: mirror left–right or top–bottom.
-- **Crop**: percent to cut from each side.
+- **Crop, Rotate, Flip**: in the photo editor (F31) since 0.98.0, to see the result first; always a copy.
 - **Convert**: PNG, JPEG (white behind transparency) or WebP, with a quality.
 - **Compress**: quality and an optional longest side; PNG becomes WebP (JPEG where the browser
   can't encode WebP).
@@ -1268,7 +1269,7 @@ In a message being written, a JPEG, PNG or PDF of 1 MB to 25 MB shows **Compress
 
 ### F54 An Image button (konbi). 0.97.0
 
-Every action on a picture is in the menu of one button, icon `photo`, label "Image" (the icon alone on small screens): Retouch (F31; not on a GIF), Crop, Rotate, Flip, Resize, Convert, Compress, Remove metadata (F16). Each F16 entry opens the dialog on that tool.
+Every action on a picture is in the menu of one button, icon `photo`, label "Image" (the icon alone on small screens): Retouch (F31; not on a GIF), Crop, Rotate, Flip, Resize, Convert, Compress, Remove metadata (F16). Crop, Rotate and Flip open the photo editor (F31) on that tool, with a line saying what to do; Resize, Convert, Compress and Remove metadata open the F16 dialog. (0.98.0)
 
 - **List:** in the selection bar when exactly one picture is ticked. Retouch opens the picture, then the editor.
 - **Open picture** (pane and full size): beside the zoom buttons, also when the picture is too large to show (without Retouch).

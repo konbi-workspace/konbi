@@ -520,7 +520,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, labels: taggable ? { all: tags, changed: reload } : null, image: {
       busy: actions.busy === 'image',
       tool: (entry, tool) => { if (!unsaved()) void actions.imageTools(entry, tool); },
-      retouch: (entry) => { if (!unsaved()) { askRetouch(entry.path); selection.clear(); select(entry); } },
+      retouch: (entry, tool) => { if (!unsaved()) { askRetouch(entry.path, tool); selection.clear(); select(entry); } },
     }, pdf: {
       shrink: (entry) => { if (!unsaved()) void actions.shrink(entry); },
       extract: (entry) => { if (!unsaved()) void actions.extractPdf(entry, config?.drawUrl || ''); },
@@ -535,7 +535,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       h(ToolbarSpacer, null),
       canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
       isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
-      fileActions(narrow, (entry) => { askRetouch(entry.path); view(entry); }));
+      fileActions(narrow, (entry, tool) => { askRetouch(entry.path, tool); view(entry); }));
   } else if (slim && filterOpen) {
     // Phones, and beside the pane: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,

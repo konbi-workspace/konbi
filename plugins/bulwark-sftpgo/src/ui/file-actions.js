@@ -8,7 +8,7 @@ import { ToolbarButton } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { attachable } from '../lib/attach.js';
 import { attachToNewMessage, canDownload, deleteEntry, downloadToComputer, renameEntry } from '../lib/files.js';
-import { isToolImage } from '../lib/images.js';
+import { canTurnInEditor, isToolImage } from '../lib/images.js';
 import { hasUnsaved } from '../lib/leave.js';
 import { baseName, parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
@@ -161,7 +161,7 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
    *  `retouch`: given where no viewer shows the file (an open picture has its Image button in the viewer). */
   const buttons = (file, small, tight = false, retouch = null) => (!file ? null : [
     retouch && isToolImage(file) ? h(ImageMenu, { key: 'image', api, compact: small, busy: busy === 'image', disabled: !!busy,
-      onRetouch: canEditPhoto(file.name) ? () => retouch(file) : null, onTool: (tool) => { if (!unsaved()) void imageTools(file, tool); } }) : null,
+      retouch: canEditPhoto(file.name), onEdit: canTurnInEditor(file) ? (tool) => retouch(file, tool) : null, onTool: (tool) => { if (!unsaved()) void imageTools(file, tool); } }) : null,
     isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
     canDownload(file) && !tight ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void download(file) }) : null,
     allTags?.available && canTag(file) ? h(TagsMenu, { key: 'tags', api, all: allTags, items: [{ path: file.path, name: file.name }], changed, onNew: () => tags(file), compact: small, disabled: !!busy }) : null,

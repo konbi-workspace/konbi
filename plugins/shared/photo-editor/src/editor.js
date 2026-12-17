@@ -7,6 +7,7 @@ import { Alert, Button, Input, Loading, Text, Toolbar, ToolbarButton, ToolbarSpa
 import { UNEDITED, WHOLE, dragCrop, isEdited, mirror, openPhoto, orientedSize, outputPlan, paint, renderPhoto, rotate } from './photo.js';
 import { photoText } from './locales.js';
 
+const NARROW = 460;                                     // px: under it, the toolbar can't hold everything
 const PREVIEW = 1400;                                   // px, the longest side drawn on screen
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const CURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
@@ -20,9 +21,11 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
  * `askToLeave()`: resolves true to give up the changes; default: the host's confirm dialog.
  * `holdUnsaved({dirty, ask})`: for a plugin that guards its own navigation; returns release.
  * `errorText(error)`: words for an error of onSave.
+ * `tool`: 'crop', 'rotate' or 'flip' when the editor was opened for that: its buttons stand
+ *   out (the crop box takes the keyboard) and a line says what to do.
  * `closeOnEscape`: off where the plugin already handles Escape around the editor.
  */
-export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToLeave, holdUnsaved, errorText, closeOnEscape = false }) {
+export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToLeave, holdUnsaved, errorText, tool: chosen = null, closeOnEscape = false }) {
   const t = photoText(api);
   const [bitmap, setBitmap] = useState(null);
   const [edit, setEdit] = useState(UNEDITED);
@@ -32,6 +35,7 @@ export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToL
   const [stage, setStage] = useState(null);
   const canvas = useRef(null);
   const drag = useRef(null);
+  const box = useRef(null);
   const done = useRef(false);                           // saved or given up: nothing to lose
   const dirty = useRef(false);
   dirty.current = !done.current && isEdited(edit);
@@ -65,6 +69,8 @@ export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToL
     });
     return () => cancelAnimationFrame(frame);
   }, [bitmap, edit.turn, edit.flip, edit.brightness, edit.contrast, edit.saturation]);
+
+  useEffect(() => { if (chosen === 'crop' && bitmap) box.current?.focus({ preventScroll: true }); }, [chosen, bitmap]);
 
   const fit = source && room.w && room.h ? Math.min((room.w - 24) / source.width, (room.h - 24) / source.height) : 0;
   const shown = fit > 0 ? { width: Math.round(source.width * fit), height: Math.round(source.height * fit) } : null;
@@ -114,7 +120,7 @@ export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToL
     setEdit((now) => ({ ...now, crop: dragCrop(now.crop, e.shiftKey ? 'se' : 'move', by[0] / 100, by[1] / 100) }));
   };
 
-  const tool = (icon, key, change) => h(ToolbarButton, { icon, label: t(key), compact: true, disabled: !bitmap || saving, onClick: () => setEdit(change) });
+  const tool = (icon, key, change, group) => h(ToolbarButton, { icon, label: t(key), compact: true, active: chosen === group, disabled: !bitmap || saving, onClick: () => setEdit(change) });
   const slider = (key) => h('label', { key, style: { display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 220px', minWidth: 0 } },
     h('span', { style: { width: 84, flex: 'none' } }, h(Text, { size: 'sm' }, t(`photo.${key}`))),
     h('input', { type: 'range', min: -100, max: 100, value: edit[key], disabled: !bitmap || saving, 'aria-label': t(`photo.${key}`),
@@ -134,16 +140,23 @@ export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToL
 
   const errText = (err) => (String(err.code).startsWith('image_') ? t(`photo.error.${err.code}`) : errorText?.(err) ?? String(err.message || err));
 
+  const narrow = room.w > 0 && room.w < NARROW;
+  const actions = [
+    h(Button, { key: 'cancel', size: 'sm', variant: 'secondary', disabled: saving, onClick: () => void close() }, t('photo.cancel')),
+    h(Button, { key: 'save', size: 'sm', icon: 'device-floppy', busy: saving, disabled: !bitmap || saving || !isEdited(edit), onClick: () => void save() }, t('photo.saveCopy'))];
+
   return h('div', { 'data-testid': 'photo-editor', style: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } },
     h(Toolbar, null,
-      tool('rotate', 'photo.rotateLeft', (e) => rotate(e, -90)),
-      tool('rotate-clockwise', 'photo.rotateRight', (e) => rotate(e, 90)),
-      tool('flip-vertical', 'photo.flipH', (e) => mirror(e)),
-      tool('flip-horizontal', 'photo.flipV', (e) => mirror(e, true)),
+      tool('rotate', 'photo.rotateLeft', (e) => rotate(e, -90), 'rotate'),
+      tool('rotate-clockwise', 'photo.rotateRight', (e) => rotate(e, 90), 'rotate'),
+      tool('flip-vertical', 'photo.flipH', (e) => mirror(e), 'flip'),
+      tool('flip-horizontal', 'photo.flipV', (e) => mirror(e, true), 'flip'),
       h(ToolbarButton, { icon: 'refresh', label: t('photo.reset'), compact: true, disabled: !isEdited(edit) || saving, onClick: () => setEdit(UNEDITED) }),
-      h(ToolbarSpacer, null),
-      h(Button, { size: 'sm', variant: 'secondary', disabled: saving, onClick: () => void close() }, t('photo.cancel')),
-      h(Button, { size: 'sm', icon: 'device-floppy', busy: saving, disabled: !bitmap || saving || !isEdited(edit), onClick: () => void save() }, t('photo.saveCopy'))),
+      narrow ? null : h(ToolbarSpacer, null),
+      narrow ? null : actions),
+    // On a phone the two buttons that end the work get their own row, where they fit.
+    narrow ? h(Toolbar, null, h(ToolbarSpacer, null), actions) : null,
+    chosen ? h('div', { 'data-testid': 'photo-hint', style: { flex: 'none', padding: '6px 12px' } }, h(Text, { size: 'sm', tone: 'muted' }, t(`photo.hint.${chosen}`))) : null,
     error ? h(Alert, { tone: 'error' }, errText(error)) : null,
     h('div', { ref: setStage, style: { flex: 1, minHeight: 160, position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: 'repeating-conic-gradient(var(--color-muted) 0% 25%, transparent 0% 50%) 50% / 20px 20px' } },
@@ -153,7 +166,7 @@ export function PhotoEditor({ api, name, bytes, onSave, onSaved, onClose, askToL
       // What is cut off is dimmed; the box's huge shadow does it, kept inside the picture.
       h('div', { style: { position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' } },
         h('div', { style: { position: 'absolute', left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h), boxShadow: '0 0 0 100vmax rgba(0,0,0,.55)' } })),
-      h('div', { role: 'group', tabIndex: 0, 'aria-label': t('photo.crop'), 'data-testid': 'crop-box', onKeyDown: nudge,
+      h('div', { ref: box, role: 'group', tabIndex: 0, 'aria-label': t('photo.crop'), 'data-testid': 'crop-box', onKeyDown: nudge,
         onPointerDown: down('move'), onPointerMove: move, onPointerUp: up, onPointerCancel: up,
         style: { position: 'absolute', left: pct(c.x), top: pct(c.y), width: pct(c.w), height: pct(c.h), boxSizing: 'border-box', border: '1px solid #fff', cursor: 'move', touchAction: 'none' } },
         HANDLES.map(handle)))),

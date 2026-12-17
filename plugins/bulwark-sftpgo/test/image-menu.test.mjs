@@ -8,8 +8,10 @@ describe('a Retouch asked from the list', () => {
     askRetouch('/a.png');
     off();
     expect(told).toBe(1);
-    expect(takeRetouch('/b.png')).toBe(false);
-    expect(takeRetouch('/a.png')).toBe(true);
-    expect(takeRetouch('/a.png')).toBe(false);
+    expect(takeRetouch('/b.png')).toBe(null);
+    expect(takeRetouch('/a.png')).toEqual({ tool: null });
+    expect(takeRetouch('/a.png')).toBe(null);
+    askRetouch('/a.png', 'crop');
+    expect(takeRetouch('/a.png')).toEqual({ tool: 'crop' });
   });
 });
