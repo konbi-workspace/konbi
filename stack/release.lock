@@ -1,7 +1,7 @@
 # What scripts/fetch.sh takes from forge.konbi.cc. Written by scripts/publish.sh: do not edit.
 # plugin <name> <version> <sha256 of the zip>
 # image <name:tag> <digest on forge.konbi.cc/konbi>
-plugin bulwark-sftpgo 0.94.0 1101de0cbed44ac9daed4b79046abe2410ac9508a2eeb6f98bcf7d203e527c6a
+plugin bulwark-sftpgo 0.95.0 aaa22c19a586d2835c36a6d9cc35e895407450a5ff79b81437271bed38ee7bb1
 plugin bulwark-immich 1.22.0 f885b4c908313c2a5128167fac49c081f57297aaf76fd0958588c45f9b573b12
 plugin bulwark-admin 0.14.1 f6e07e4007efa71b67d8a2951b2fa8108e7dc0fbb9c03efac3d1858efcffea5e
 plugin bulwark-account 0.3.0 060594f976961c93edb8ad66662564f9b8720b68b17a4c75cc4fece292d6afce
