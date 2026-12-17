@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { extractPages, openPdf, parsePages } from '../src/lib/pages.js';
+import { extractPages, openPdf, parsePages, writePages } from '../src/lib/pages.js';
 
 describe('parsePages', () => {
   it('reads pages and ranges, in the order written', () => {
@@ -21,5 +21,13 @@ describe('extractPages', () => {
   });
   it('says a file that is not a PDF is damaged', async () => {
     await expect(openPdf(new TextEncoder().encode('hello'))).rejects.toMatchObject({ reason: 'damaged' });
+  });
+});
+
+describe('writePages', () => {
+  it('writes runs as ranges, readable again', () => {
+    expect(writePages([1, 2, 3, 5])).toBe('1-3, 5');
+    expect(parsePages(writePages([2, 4, 5]), 5)).toEqual([2, 4, 5]);
+    expect(writePages([])).toBe('');
   });
 });

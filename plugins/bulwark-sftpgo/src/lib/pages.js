@@ -35,3 +35,13 @@ export async function extractPages(doc, pages) {
   for (const page of await out.copyPages(doc, pages.map((p) => p - 1))) out.addPage(page);
   return out.save();
 }
+
+/** [1,2,3,5] as "1-3, 5": what parsePages reads. */
+export function writePages(pages) {
+  const runs = [];
+  for (const p of pages) {
+    const last = runs[runs.length - 1];
+    if (last && p === last[1] + 1) last[1] = p; else runs.push([p, p]);
+  }
+  return runs.map(([a, b]) => (a === b ? String(a) : `${a}-${b}`)).join(', ');
+}

@@ -135,7 +135,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   };
   const pdf = usePdfReader({ api, active: kind === 'pdf' && state.status === 'ready', bytesRef, name, drawUrl, path, onSign: sign,
     onShrink: actions ? () => { if (!actions.unsaved()) void actions.shrink(entry ?? { path, name }); } : null,
-    onExtract: actions ? () => { if (!actions.unsaved()) void actions.extractPdf(entry ?? { path, name }); } : null });
+    onExtract: actions ? () => { if (!actions.unsaved()) void actions.extractPdf(entry ?? { path, name, size }, drawUrl); } : null });
   const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
   const editing = retouching && kind === 'image' && state.status === 'ready';
   const controls = editing ? null : pdf.controls ?? (image.controls && canEditPhoto(name)

@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.92.0
+## 0.92.1
 
-- **Extract pages:** in the PDF button's menu, choose the pages to keep (for example 1-3, 5) and a new "(extract)" copy goes beside the PDF, which stays as it is.
+- **Extract pages:** in the PDF button's menu, touch the pages to keep on their thumbnails or write them (1-3, 5); needs draw 0.8.0 and a new "(extract)" copy goes beside the PDF, which stays as it is.
 
 ## 0.91.0
 
