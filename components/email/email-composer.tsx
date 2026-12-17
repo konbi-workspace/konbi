@@ -612,6 +612,8 @@ interface EmailComposerProps {
 }
 
 type ComposerAttachment = {
+  // What plugins call this file (api.composer); kept while its content changes.
+  pluginRef?: string;
   file?: File;
   // The desktop app's Edit: which session's file this is. See useComposerEdits.
   editSessionId?: string;
@@ -673,6 +675,20 @@ export function normalizePluginAttachment(raw: unknown): { name: string; type: s
   if (!name) return null;
   const type = typeof r.type === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(r.type) ? r.type : 'application/octet-stream';
   return { name, type, size: Math.floor(r.size), blobId: r.blobId };
+}
+
+/** From this size a file of the message offers plugins' controls (composer-attachment-actions). */
+const HEAVY_ATTACHMENT_BYTES = 1_000_000;
+
+/** The id plugins know an attachment by, given on first use. */
+function pluginRefOf(att: ComposerAttachment): string {
+  att.pluginRef ??= generateUUID();
+  return att.pluginRef;
+}
+
+function ComposerAttachmentFrames({ composerId, id, name, type, size }: { composerId: string; id: string; name: string; type: string; size: number }) {
+  const extraProps = useMemo(() => ({ composerId, attachment: { id, name, type, size } }), [composerId, id, name, type, size]);
+  return <PluginSlot name="composer-attachment-actions" extraProps={extraProps} />;
 }
 
 /** How long a plugin may take over onBeforeDraftAutoSave before the save goes on without it. */
@@ -3308,6 +3324,32 @@ export function EmailComposer({
     setAttachments(prev => [...prev, sourceAccountId ? { ...upload, sourceAccountId } : upload]);
     return true;
   }, [composerClient, t]);
+  // api.composer.replaceAttachment: another content in the same place, through the same
+  // checks. An inline picture belongs to the text and is left alone.
+  const handlePluginAttachmentReplace = useCallback(async (id: string, raw: PluginAttachmentUpload): Promise<boolean> => {
+    const upload = normalizePluginAttachment(raw);
+    const find = () => attachmentsRef.current.find(att => att.pluginRef === id && !att.uploading && !att.error);
+    if (!upload || !find()) return false;
+    const ok = await emailHooks.onBeforeAttachmentUpload.intercept({
+      name: upload.name, type: upload.type, size: upload.size,
+    });
+    const old = find();
+    if (!ok || !old || old.cid) return false;
+    const maxTotal = composerClient?.getMaxSizeAttachmentsPerEmail?.() ?? 0;
+    const total = attachmentsRef.current.reduce((sum, att) => sum + (att.size || 0), 0) - old.size;
+    if (maxTotal > 0 && total + upload.size > maxTotal) {
+      toast.error(t('attachments_total_too_large', { max: formatFileSize(maxTotal) }));
+      return false;
+    }
+    const next: ComposerAttachment = { ...upload, pluginRef: id, editBlocked: old.editBlocked };
+    const swap = (list: ComposerAttachment[]) => list.map(att => (att.pluginRef === id ? next : att));
+    attachmentRenamedRef.current = true;
+    changeVersionRef.current += 1;
+    markEdited();
+    attachmentsRef.current = swap(attachmentsRef.current);
+    setAttachments(swap);
+    return true;
+  }, [composerClient, t, markEdited]);
   // Stable props, so a re-render of the composer doesn't post them to the
   // plugin's iframe again.
   const pluginToolbarOffers = usePluginSlotOffers('composer-toolbar');
@@ -3925,7 +3967,8 @@ export function EmailComposer({
   };
   const pluginAttachRef = useRef(handlePluginAttachmentAdd);
   pluginAttachRef.current = handlePluginAttachmentAdd;
-  const pluginAttachmentIdsRef = useRef(new WeakMap<ComposerAttachment, string>());
+  const pluginReplaceRef = useRef(handlePluginAttachmentReplace);
+  pluginReplaceRef.current = handlePluginAttachmentReplace;
   // Read live draft data without re-registering the composer on every edit.
   const pluginData = {
     readMetadata: () => {
@@ -3936,14 +3979,12 @@ export function EmailComposer({
         pending: attachmentsRef.current.some(att => att.uploading || att.error || !att.blobId),
         attachments: attachmentsRef.current.flatMap(att => {
           if (!att.blobId || att.uploading || att.error) return [];
-          const id = pluginAttachmentIdsRef.current.get(att) ?? generateUUID();
-          pluginAttachmentIdsRef.current.set(att, id);
-          return [{ id, name: att.name, type: att.type || 'application/octet-stream', size: att.size }];
+          return [{ id: pluginRefOf(att), name: att.name, type: att.type || 'application/octet-stream', size: att.size }];
         }),
       };
     },
     readAttachment: async (attachmentId: string) => {
-      const file = attachmentsRef.current.find(att => pluginAttachmentIdsRef.current.get(att) === attachmentId && !att.uploading && !att.error);
+      const file = attachmentsRef.current.find(att => att.pluginRef === attachmentId && !att.uploading && !att.error);
       if (!file?.blobId) throw new Error('attachment_unavailable');
       let owner = composerClient;
       if (file.sourceAccountId && file.sourceAccountId !== composerAccountId) owner = useAuthStore.getState().getClientForAccount(file.sourceAccountId) ?? null;
@@ -4024,6 +4065,7 @@ export function EmailComposer({
         }
         return true;
       },
+      replaceAttachment: (attachmentId, file) => pluginReplaceRef.current(attachmentId, file),
       attach: (file) => pluginAttachRef.current(file as PluginAttachmentUpload),
       attachFile: ({ sourceAccountId, ...file }) => pluginAttachRef.current(file as PluginAttachmentUpload, sourceAccountId),
     });
@@ -6580,7 +6622,7 @@ export function EmailComposer({
                 );
                 return (
                 <div
-                  key={index}
+                  key={pluginRefOf(att)}
                   onContextMenu={(e) => attachmentMenu.openContextMenu(e, index)}
                   className={cn(
                     "relative flex items-center gap-2 px-3 py-1.5 rounded-md text-sm overflow-hidden",
@@ -6643,6 +6685,10 @@ export function EmailComposer({
                       >
                         {tEdit('update')}
                       </button>
+                    )}
+                    {/* A plugin's control on a heavy file: compress it. */}
+                    {pluginComposerId && att.size >= HEAVY_ATTACHMENT_BYTES && att.blobId && !att.uploading && !att.error && !att.cid && (
+                      <ComposerAttachmentFrames composerId={pluginComposerId} id={pluginRefOf(att)} name={att.name} type={att.type} size={att.size} />
                     )}
                     {canRenameChip(att) && (
                       <button

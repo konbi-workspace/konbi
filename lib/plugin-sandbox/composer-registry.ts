@@ -52,6 +52,8 @@ export interface ComposerHandle {
   setSubject?(subject: string): boolean;
   /** Attach a blob the plugin uploaded, through the composer's usual checks. */
   attach(file: ComposerAttachment): Promise<boolean>;
+  /** Put another file in an attachment's place (same spot in the list). */
+  replaceAttachment?(id: string, file: ComposerAttachment): Promise<boolean>;
   /**
    * Attach a file from the user's Files (host only, api.files.attach), with
    * the login whose Files hold it, through the same checks.

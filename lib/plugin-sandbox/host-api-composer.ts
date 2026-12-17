@@ -11,6 +11,7 @@
 //   composer.replaceBody(id, content, opts)     compose:write
 //   composer.setSubject(id, subject)            compose:write
 //   composer.attach(id, file)                   email:blob-write
+//   composer.replaceAttachment(id, attachmentId, file) email:blob-write
 //
 // `content` is { text } or { html }. HTML goes through the same sanitiser as
 // compose.open bodies. Edits are single editor transactions (one Ctrl+Z) and
@@ -136,9 +137,7 @@ export async function doComposerReadAttachment(_plugin: InstalledPlugin, id: unk
   return { name: file.name, type: file.type, size: result.data.byteLength, data: result.data };
 }
 
-export async function doComposerAttach(plugin: InstalledPlugin, id: unknown, file: unknown): Promise<boolean> {
-  const method = 'composer.attach';
-  const handle = handleFor(method, id);
+function readBlobRef(method: string, file: unknown): { blobId: string; name: string; type: string; size: number } {
   const data = readObject(file, method, 'file', ['blobId', 'name', 'type', 'size']);
   const blobId = readId(data.blobId, method, 'file.blobId');
   const name = readString(data.name, method, 'file.name', 255, { min: 1 });
@@ -146,6 +145,24 @@ export async function doComposerAttach(plugin: InstalledPlugin, id: unknown, fil
   if (typeof data.size !== 'number' || !Number.isSafeInteger(data.size) || data.size < 0) {
     throw new Error(`${method}: file.size must be a whole number of bytes`);
   }
+  return { blobId, name, type, size: data.size };
+}
+
+export async function doComposerAttach(plugin: InstalledPlugin, id: unknown, file: unknown): Promise<boolean> {
+  const method = 'composer.attach';
+  const handle = handleFor(method, id);
+  const ref = readBlobRef(method, file);
   rateLimited(method, plugin);
-  return handle.attach({ blobId, name, type, size: data.size });
+  return handle.attach(ref);
+}
+
+/** Put a file the plugin uploaded (a smaller copy, say) where an attachment is. */
+export async function doComposerReplaceAttachment(plugin: InstalledPlugin, id: unknown, attachmentId: unknown, file: unknown): Promise<boolean> {
+  const method = 'composer.replaceAttachment';
+  const handle = handleFor(method, id);
+  const fileId = readId(attachmentId, method, 'attachmentId');
+  const ref = readBlobRef(method, file);
+  if (!handle.replaceAttachment) throw new Error('attachment_not_in_composer');
+  rateLimited(method, plugin);
+  return handle.replaceAttachment(fileId, ref);
 }
