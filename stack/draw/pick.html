@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF pages</title>
+  <script src="/konbi-storage-shim.js"></script>
+  <style>
+    html, body { margin: 0; background: #f1f5f9; color: #475569; font: 14px system-ui, sans-serif; }
+    #pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding: 10px; }
+    #pages button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+    #pages button[aria-pressed="true"] { border-color: var(--pick-color, #2563eb); background: color-mix(in srgb, var(--pick-color, #2563eb) 14%, transparent); }
+    #pages .sheet { width: 100%; aspect-ratio: 1 / 1.414; display: flex; align-items: center; justify-content: center; }
+    #pages canvas { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .22); }
+  </style>
+</head>
+<body>
+  <div id="pages"></div>
+  <script type="module" src="/src/pick.js"></script>
+</body>
+</html>
