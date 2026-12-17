@@ -32,8 +32,7 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 1. Une branche par ticket, à partir de `origin/main`. Son nom porte le numéro du ticket :
    `feat/87-menu-image`.
 2. Tests et paquet du plugin touché.
-3. Pull request ouverte **dès le premier commit**, titre commençant par `WIP: ` (la forge bloque la fusion) ;
-   on pousse au fil du travail et on retire `WIP: ` quand elle est prête. Elle dit : quoi et pourquoi, `Refs konbi/infra#12`, ce qui a été essayé **et ce qui ne l'a pas été**.
+3. Pull request : quoi et pourquoi, `Refs konbi/infra#12`, ce qui a été essayé **et ce qui ne l'a pas été**.
 4. Attendre la CI et dire son résultat tel quel.
 5. **La fusion dans `main` revient au responsable du projet.** Claude ne fusionne pas et ne pousse pas sur `main`.
 6. Le ticket se ferme quand c'est installé et essayé, pas à la fusion (donc `Refs`, pas `Closes`).
