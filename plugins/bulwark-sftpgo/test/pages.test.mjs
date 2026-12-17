@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PDFDocument } from 'pdf-lib';
-import { extractPages, openPdf, parsePages, writePages } from '../src/lib/pages.js';
+import { PDFDocument, degrees } from 'pdf-lib';
+import { extractPages, openPdf, parsePages, rotatePages, writePages } from '../src/lib/pages.js';
 
 describe('parsePages', () => {
   it('reads pages and ranges, in the order written', () => {
@@ -29,5 +29,15 @@ describe('writePages', () => {
     expect(writePages([1, 2, 3, 5])).toBe('1-3, 5');
     expect(parsePages(writePages([2, 4, 5]), 5)).toEqual([2, 4, 5]);
     expect(writePages([])).toBe('');
+  });
+});
+
+describe('rotatePages', () => {
+  it('turns the pages asked, on top of their own turn', async () => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < 3; i++) doc.addPage([10, 20]);
+    doc.getPage(2).setRotation(degrees(270));
+    const out = await rotatePages(await openPdf(await doc.save()), [90, 0, 180]);
+    expect((await PDFDocument.load(out)).getPages().map((p) => p.getRotation().angle)).toEqual([90, 0, 90]);
   });
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.93.0
+
+- **Rotate pages:** in the PDF button's menu, touch the pages to turn (or none for all), turn left or right, and a new "(rotated)" copy goes beside the PDF. Needs draw 0.9.0.
+
 ## 0.92.1
 
 - **Extract pages:** in the PDF button's menu, touch the pages to keep on their thumbnails or write them (1-3, 5); needs draw 0.8.0 and a new "(extract)" copy goes beside the PDF, which stays as it is.

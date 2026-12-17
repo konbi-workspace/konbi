@@ -143,6 +143,7 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
       { id: 'sign', icon: 'signature', label: t('sign.button'), onSelect: () => pdf.sign(picked[0]) },
       { id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => pdf.shrink(picked[0]) },
       { id: 'pages', icon: 'file-export', label: t('pages.menu'), onSelect: () => pdf.extract(picked[0]) },
+      { id: 'rotate', icon: 'rotate-clockwise', label: t('rotate.menu'), onSelect: () => pdf.rotate(picked[0]) },
     ] : []),
   ];
   return h(Toolbar, null,
