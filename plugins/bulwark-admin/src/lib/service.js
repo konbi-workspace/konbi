@@ -55,10 +55,6 @@ export async function adminService(api) {
     allow: (address) => call('POST', '/admin/mail/allowed', { address }),
     unallow: (id) => call('DELETE', `/admin/mail/allowed/${encodeURIComponent(id)}`),
     mailReports: () => call('GET', '/admin/mail/reports'),
-    // Services: keys of outside services (admin_services.py)
-    services: () => call('GET', '/admin/services'),
-    setServiceKey: (name, value) => call('PUT', `/admin/services/${encodeURIComponent(name)}`, { value }),
-    removeServiceKey: (name) => call('DELETE', `/admin/services/${encodeURIComponent(name)}`),
     // Home > Administration > File server (admin_files.py)
     connections: () => call('GET', '/admin/files/connections'),
     disconnect: (id) => call('DELETE', `/admin/files/connections/${encodeURIComponent(id)}`),

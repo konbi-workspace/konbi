@@ -1,8 +1,5 @@
 // Users & groups for Bulwark (SPEC.md): pages in Home > Administration, for the server's administrators.
-import { createElement as h, useEffect, useState } from 'react';
-import { Loading, Tabs } from '@plugin-host/ui';
-import { adminService } from './lib/service.js';
-import { ServicesPage } from './ui/services.js';
+import { createElement as h } from 'react';
 import { getApi, setApi } from './lib/host.js';
 import { checkAdmin, isAdmin } from './lib/admin.js';
 import { AdminPage } from './ui/page.js';
@@ -32,17 +29,10 @@ export async function activate(api) {
   }
 }
 
-// Settings holds two tabs for the administrators: Users & groups, and the keys of outside services.
+// The administrators' page in Settings has a fixed height: Settings gives its pages none of their own.
 function SettingsAdmin(props) {
-  const api = getApi(); const t = api.i18n.t;
-  const [tab, setTab] = useState('users');
-  const [svc, setSvc] = useState(undefined);
-  useEffect(() => { adminService(api).then(setSvc, () => setSvc(null)); }, []);
-  const tabs = [{ id: 'users', label: t('page.title') }, { id: 'services', label: t('services.title') }];
-  return h('div', { style: { height: 680, display: 'flex', flexDirection: 'column' } },
-    h(Tabs, { label: t('page.title'), value: tab, onChange: setTab, tabs }),
-    h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
-      tab === 'users' ? h(AdminPage, { ...props, api }) : svc === undefined ? h(Loading, { label: t('loading') }) : svc ? h(ServicesPage, { api, svc }) : null));
+  return h('div', { style: { height: 680, display: 'flex', flexDirection: 'column', overflowY: 'auto' } },
+    h(AdminPage, { ...props, api: getApi() }));
 }
 
 export const slots = {
