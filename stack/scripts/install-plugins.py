@@ -105,9 +105,16 @@ for z in zips:
 # Plugins set aside for now (wiki decisions 285, 286): their code stays in their repositories and their
 # data in plugin storage, but they are turned off where an earlier release had installed them.
 RETIRED = {"manager", "lists"}
+# Plugins gone from konbi: uninstalled where an earlier release had installed them. Named one by one, so
+# that a plugin an administrator added themselves is never touched. What people made with them stays
+# (the events Events put in a calendar are the calendar's).
+REMOVED = {"events"}
 listed = call("GET", "/api/admin/plugins")
 listed = listed.get("plugins", listed) if isinstance(listed, dict) else listed
 for plugin in listed or []:
-    if plugin.get("id") in RETIRED and plugin.get("enabled"):
+    if plugin.get("id") in REMOVED:
+        call("DELETE", "/api/admin/plugins", {"id": plugin["id"]})
+        print(f"plugin {plugin['id']}: uninstalled (no longer part of konbi)")
+    elif plugin.get("id") in RETIRED and plugin.get("enabled"):
         call("PATCH", "/api/admin/plugins", {"id": plugin["id"], "enabled": False, "forceEnabled": False})
         print(f"plugin {plugin['id']}: turned off (set aside)")

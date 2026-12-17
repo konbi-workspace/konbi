@@ -25,6 +25,9 @@ jobs:
       - name: Images tierces figées
         run: python3 stack/tests/test_fetch_upstream.py -v
 
+      - name: Plugins retirés désinstallés
+        run: python3 stack/tests/test_removed_plugins.py -v
+
   # Un deuxième job, en parallèle du premier : aucun mot de passe ni jeton ne doit entrer dans ce repo public.
   secrets:
     runs-on: docker
