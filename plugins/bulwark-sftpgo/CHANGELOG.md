@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.91.0
+
+- **A PDF button** with its own icon holds every action on PDFs: tick PDFs (only PDFs) for Merge, or one for Sign and Reduce size; in the reader it takes the place of the Sign button. Reduce size and Merge have left the ⋯ menus.
+
 ## 0.90.0
 
 - **Merge PDFs:** tick two or more PDFs, then ⋯ > Merge PDFs. The pages follow the order of the list, and a new "(merged)" copy goes beside the files, which stay as they are. Form fields and bookmarks are not carried over; 100 MB at most together.

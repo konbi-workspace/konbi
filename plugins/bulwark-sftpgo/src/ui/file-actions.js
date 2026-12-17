@@ -137,7 +137,6 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
         { id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void copyTo(file) },
         { id: 'move', icon: 'folder-symlink', label: t('select.move'), onSelect: () => move(file) },
         ...(isZip(file) ? [] : [{ id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void compress(file) }]),
-        ...(isPdf(file) ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => { if (!unsaved()) void shrink(file); } }] : []),
         { id: 'rename', icon: 'pencil', label: t('files.rename'), onSelect: () => rename(file) },
         { id: 'delete', icon: 'trash', label: t('files.delete'), danger: true, separated: true, onSelect: () => remove(file) },
   ];
@@ -150,9 +149,9 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'shrink', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: menuItems(file, tight),
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, share, people, tags, download, attach, buttons, menuItems };
+  return { busy, shared, run, unsaved, compress, shrink, share, people, tags, download, attach, buttons, menuItems };
 }
