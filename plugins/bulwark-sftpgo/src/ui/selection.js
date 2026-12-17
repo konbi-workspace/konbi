@@ -3,11 +3,13 @@
 
 import { createElement as h, useEffect, useMemo, useState } from 'react';
 import { Text, Toolbar, ToolbarButton, ToolbarSpacer } from '@plugin-host/ui';
-import { DOWNLOAD_LIMIT } from '../lib/client.js';
+import { DOWNLOAD_LIMIT, UPLOAD_LIMIT } from '../lib/client.js';
 import { SftpgoError, errorFromException, errorText } from '../lib/errors.js';
 import { canDownload, downloadToComputer } from '../lib/files.js';
 import { hasUnsaved } from '../lib/leave.js';
+import { canMerge, mergePdfs } from '../lib/merge.js';
 import { removeItem } from '../lib/shared.js';
+import { signedName } from '../lib/sign.js';
 import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
 import { NewMenu } from './new-menu.js';
 import { openTags } from './file-actions.js';
@@ -79,6 +81,21 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
       await client.upload(dest, bytes);
       api.toast.success(t('zip.made', { name: dest.split('/').pop() }));
     }),
+    // In the order of the list; the result goes beside them, which are never written over (F47).
+    merge: (entries) => run('merge', async () => {
+      const total = entries.reduce((sum, e) => sum + (Number(e.size) || 0), 0);
+      if (total > UPLOAD_LIMIT) { api.toast.error(t('merge.tooBig')); return; }
+      const files = [];
+      for (const e of entries) files.push({ name: e.name, bytes: await client.download(e) });
+      let out;
+      try { out = await mergePdfs(files); } catch (err) {
+        api.toast.error(t(`merge.error.${err.reason === 'locked' ? 'locked' : 'damaged'}`, { name: err.fileName ?? '' }));
+        return;
+      }
+      const dest = await freePath(client, folder, signedName(entries[0].name, t('merge.word')));
+      await client.upload(dest, out);
+      api.toast.success(t('merge.done', { name: dest.split('/').pop() }));
+    }),
     download: (entries) => run('download', async () => {
       if (entries.length === 1 && canDownload(entries[0])) { await downloadToComputer(api, client, entries[0]); return; }
       const total = entries.reduce((sum, e) => sum + (Number(e.size) || 0), 0);
@@ -127,10 +144,11 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
     button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),
     h(NewMenu, {
       label: t('select.more'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'tags', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'merge', 'zip', 'share', 'tags', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(slim ? [{ id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void actions.copy(picked) }] : []),
         { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void actions.duplicate(picked) },
+        ...(canMerge(picked) ? [{ id: 'merge', icon: 'files', label: t('merge.menu'), onSelect: () => void actions.merge(picked) }] : []),
         { id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void actions.zip(picked) },
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void actions.share(picked) },
         ...(canTag ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void actions.tags(picked) }] : []),

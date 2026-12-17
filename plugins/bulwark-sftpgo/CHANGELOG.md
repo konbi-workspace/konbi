@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.90.0
+
+- **Merge PDFs:** tick two or more PDFs, then ⋯ > Merge PDFs. The pages follow the order of the list, and a new "(merged)" copy goes beside the files, which stay as they are. Form fields and bookmarks are not carried over; 100 MB at most together.
+
 ## 0.89.0
 
 - **Bullets is gone** (SilverBullet was set aside and removed from the stack, wiki decision 305): no Bullets entry in the menu, no notebook view, no `bulletsUrl` setting, no SilverBullet credit. A folder called Bullets in someone's Drive is a folder like any other, and its files stay.
