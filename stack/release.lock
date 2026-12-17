@@ -3,7 +3,7 @@
 # image <name:tag> <digest on forge.konbi.cc/konbi>
 plugin bulwark-sftpgo 0.95.0 aaa22c19a586d2835c36a6d9cc35e895407450a5ff79b81437271bed38ee7bb1
 plugin bulwark-immich 1.22.0 f885b4c908313c2a5128167fac49c081f57297aaf76fd0958588c45f9b573b12
-plugin bulwark-admin 0.14.1 f6e07e4007efa71b67d8a2951b2fa8108e7dc0fbb9c03efac3d1858efcffea5e
+plugin bulwark-admin 0.15.0 339e5d02022af3073f853585d401e66ec4cabe0f4c8875a326f8b7d660e115c1
 plugin bulwark-account 0.3.0 060594f976961c93edb8ad66662564f9b8720b68b17a4c75cc4fece292d6afce
 plugin bulwark-vault 1.4.2 93ff0693de59dd27882a55a9fb268781fadc1ffebc5d6a404d0afd8604d10d7d
 plugin bulwark-vpn 1.3.0 4e20a6b747fa55d7990586a88133562940c9742abb6e1c7dbb5c282e8f6482e2
