@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- The Timer tab times tasks (konbi/infra#31), as on a forge ticket: stop, start again, the time
+  adds up. It replaces the countdowns (5, 15, 25 minutes or free).
+- The running time shows in the webmail's bar (konbi114).
+
 ## 1.0.0
 
 - Time (konbi/infra#31): the Pomodoro becomes the Focus tab of an app with Timer and Stopwatch.

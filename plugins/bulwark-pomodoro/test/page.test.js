@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { setApi } from '../src/lib/host.js';
 import { initial, KEY, start } from '../src/lib/timer.js';
-import * as timers from '../src/lib/timers.js';
+import * as tracks from '../src/lib/tracks.js';
 import * as stopwatch from '../src/lib/stopwatch.js';
 import { activate, forget, watch } from '../src/index.js';
 import { TimePage } from '../src/ui/page.js';
@@ -31,29 +31,36 @@ describe('the plugin', () => {
     await activate(api);
     expect(api.ui.setPages).toHaveBeenCalledWith([expect.objectContaining({ id: 'pomodoro', homeOnly: true, keepAlive: true })]);
   });
-  it('ends timers and focus in the background, says so once, and tells the bar what is next', async () => {
+  it('ends the focus in the background, says so once, and tells the bar what runs', async () => {
     const now = Date.now();
-    const list = timers.add(timers.add([], 'Long', 30, now), 'Thé', 5, now - 6 * MIN);
-    const api = host({ [timers.KEY]: list, [KEY]: start(initial(now), now - 26 * MIN) });
+    const list = tracks.open([], { name: 'Devis' }, now - 5 * MIN);
+    const api = host({ [tracks.KEY]: list, [KEY]: start(initial(now), now - 24 * MIN) });
     await watch(api, now);
-    await watch(api, now);
-    expect(api.notifications.show).toHaveBeenCalledTimes(2);
-    expect(api.store[KEY].phase).toBe('short');
-    expect(api.ui.setCountdown).toHaveBeenCalledTimes(1);
-    expect(api.ui.setCountdown).toHaveBeenCalledWith({ page: 'pomodoro', ends: [{ at: now + 30 * MIN, path: '' }] });
-    await watch(api, now + 31 * MIN);
+    expect(api.ui.setCountdown).toHaveBeenLastCalledWith({ page: 'pomodoro', ends: [{ at: now + MIN, path: 'focus' }], since: [{ from: now - 5 * MIN, path: '' }] });
+    await watch(api, now + 2 * MIN);
+    await watch(api, now + 2 * MIN);
+    expect(api.notifications.show).toHaveBeenCalledTimes(1);
+    expect(api.ui.setCountdown).toHaveBeenCalledTimes(2);
+    api.store[tracks.KEY] = tracks.stop(list, list[0].id, now);
+    await watch(api, now + 3 * MIN);
     expect(api.ui.setCountdown).toHaveBeenLastCalledWith(null);
   });
-  it('starts a named timer and a free one', async () => {
+  it('times a task, stops it, takes it up again and removes it only when confirmed', async () => {
     const api = host();
     render(h(TimePage));
-    fireEvent.change(await screen.findByLabelText('timer.name'), { target: { value: 'Thé' } });
-    fireEvent.click((await screen.findAllByRole('button', { name: 'timer.minutes' }))[0]);
-    await vi.waitFor(() => expect(api.store[timers.KEY]?.length).toBeGreaterThan(0));
-    await press('timer.free');
-    fireEvent.change(screen.getByLabelText('timer.freeLabel'), { target: { value: '42' } });
-    fireEvent.submit(screen.getByLabelText('timer.freeLabel').closest('form'));
-    await vi.waitFor(() => expect(api.store[timers.KEY][0].minutes).toBe(42));
+    await press('task.choose');
+    await press('Devis Martin');
+    await press('button.stop');
+    await vi.waitFor(() => expect(api.store[tracks.KEY][0]).toMatchObject({ taskId: 't1', title: 'Devis Martin', since: null }));
+    expect(api.store[tracks.KEY][0].sessions).toHaveLength(1);
+    await press('task.choose');
+    await press('Devis Martin');
+    await vi.waitFor(() => expect(api.store[tracks.KEY][0].since).not.toBeNull());
+    expect(api.store[tracks.KEY]).toHaveLength(1);
+    await press('button.remove');
+    expect(api.store[tracks.KEY]).toHaveLength(1);
+    fireEvent.click(screen.getAllByRole('button', { name: 'button.remove' })[1]);
+    await vi.waitFor(() => expect(api.store[tracks.KEY]).toHaveLength(0));
   });
   it('runs the stopwatch and puts it in the calendar once', async () => {
     const api = host();

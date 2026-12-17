@@ -5,11 +5,11 @@ import { getApi } from '../lib/host.js';
 import { Focus } from './focus.js';
 import { border, muted } from './parts.js';
 import { Stopwatch } from './stopwatch.js';
-import { Timers } from './timers.js';
+import { Tracks } from './tracks.js';
 
 export const PAGE_ID = 'pomodoro';
 const TABS = [
-  { path: '', label: 'tab.timer', view: Timers },
+  { path: '', label: 'tab.timer', view: Tracks },
   { path: 'chrono', label: 'tab.stopwatch', view: Stopwatch },
   { path: 'focus', label: 'tab.focus', view: Focus },
 ];
