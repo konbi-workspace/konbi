@@ -17,6 +17,7 @@ the Restic repository encrypted.
 | `ram/db/news.sql` | News: Miniflux's PostgreSQL (accounts, sources, categories, the last 14 days of articles) | tmpfs (memory) |
 | `ram/volumes/` | Small volumes (among them News's `news-state`: categories added, what was read, suggestions; and Syncthing's key and `config.xml`, which hold the server's device ID: without them every device must be added again; its index is left out and rebuilt; Memos's attached files) and SQLite databases for Authelia, LLDAP, SFTPGo, Vaultwarden, the VPN, Memos and Zerobyte (its settings, without its cache) | tmpfs; SQLite is captured with SQLite's online backup API and checked with `integrity_check` |
 | `ram/stack/` | Deployed configuration, `.env`, secrets and Stalwart config | tmpfs; plugin ZIPs excluded because they are currently built separately |
+| `ram/monitoring-agent/`, `ram/extra/` | If they exist: the monitoring agent's folder, and anything an administrator put in `/var/lib/konbi-backup-extra` (data of an app since removed) | tmpfs |
 | `ram/STATUS` | Last run result and UTC timestamp, or failure reason | tmpfs |
 
 The tmpfs has a 512 MB limit. A reboot clears the prepared export in RAM until the next successful
@@ -24,6 +25,9 @@ run. The Photos and Drive data are exposed read-only in place, so a second copy 
 application server. Stalwart's check uses hard links for immutable files and temporary disk space
 for changing files and the export; this space is cleaned up after the check. Nothing is stopped
 during the backup.
+
+A new volume in `compose.yaml` must be added to `scripts/backup.sh`, either to what is copied or to the
+list of what is not, with the reason: `tests/test_backup_coverage.py` fails in CI until then.
 
 ## From the server itself (the Backups app)
 
