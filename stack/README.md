@@ -203,7 +203,7 @@ Immich, and installs Drive and Photos.
 | `icons/` | konbi's icon (konbi.cc's logo) for browser tabs and home screens: Caddy serves it at each app's own icon paths (`caddy/Caddyfile`). Made by `scripts/make-icons.sh` from `konbi.svg` (home screens) and `favicon.svg` (a thicker line, for tabs). The installed webmail's launch screen has the dark blue of the dark icon, `#0f172a` (`PWA_BACKGROUND_COLOR` in `compose.yaml`). A new version of an app may name its icons differently: `tests/test_icons.sh` |
 | `tests/` | Playwright browser checks (sign-in, SFTPGo, plugin connect, plugin M2, plugin page, share links, request files) |
 | `scripts/sync-directory.py` | Brings the address books up to date now ([Directory](#directory)) |
-| `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on |
+| `scripts/install-plugins.py` | Turns plugins on in Bulwark and installs Drive and Photos (the zips in `plugins/`, else those built next to this repository); leaves the calendar's own tasks on; uninstalls the plugins konbi no longer has (`REMOVED`: Events) |
 
 ### The sign-in page
 
