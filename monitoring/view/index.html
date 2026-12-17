@@ -126,10 +126,12 @@ dialog::backdrop{background:#0008}
 .s span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .s i{font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
 .s em{font-style:normal;font-size:11px;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px}
+.s em.atk{background:#7c3aed}
 #lines{overflow:auto;padding:8px 12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
 .ln{display:grid;grid-template-columns:112px minmax(0,1fr);gap:10px;padding:3px 7px;border-left:3px solid transparent;border-bottom:1px solid var(--line)}
 .ln.error{border-left-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,transparent)}
 .ln.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,transparent)}
+.ln.atk{border-left-color:#7c3aed}
 .ln time{color:var(--dim)} .ln span{white-space:pre-wrap;overflow-wrap:anywhere}
 .ln u{text-decoration:none;color:var(--accent);margin-right:8px}
 .ln s{text-decoration:none;background:var(--track);border-radius:9px;padding:0 6px;margin-left:8px;color:var(--dim)}
@@ -161,7 +163,7 @@ dialog::backdrop{background:#0008}
   <div class="lh"><b id="ltitle"></b>
     <input id="lq" type="search" placeholder="Chercher…">
     <select id="lp"><option value="1h">1 heure</option><option value="24h" selected>24 heures</option><option value="7d">7 jours</option><option value="30d">30 jours</option></select>
-    <label><input id="le" type="checkbox"> erreurs</label>
+    <select id="le"><option value="">tout</option><option value="err">erreurs</option><option value="atk">attaques</option></select>
     <button id="lx" type="button">Fermer</button></div>
   <div class="lb"><nav id="src"></nav><div id="lines"></div></div>
 </dialog>
@@ -266,7 +268,23 @@ function specs(s,d,h){
   const id=s.id+':spec';
   return `<details data-id="${esc(id)}" ${open_.has(id)?'open':''}><summary>fiche technique</summary><dl class="spec">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}${occ(k)}</dd>`).join('')}</dl></details>`}
 let lg={};
-const ERR='(i("error") or i("fatal") or i("panic")) !(i("info") or i("debug") or i("telemetry.log-error"))';
+// An attack is a stranger being turned away (SSH, Syncthing, mail, SFTP, sign-in): it works as intended, so it is
+// not an error. One pattern for the browser and for VictoriaLogs.
+const ATK=[
+  'Invalid user','Failed password for','by authenticating user','by invalid user','banner exchange','kex_exchange_identification',
+  'Unable to negotiate with','maximum authentication attempts','pam_unix(sshd:auth): authentication failure','preauth',
+  'Failed TLS handshake','peer certificate list of incorrect length','did not negotiate bep',
+  'security.ip-blocked','security.scan-ban','security.abuse-ban','security.authentication-ban','security.loiter-ban','auth.failed',
+  'connection_failed','failed to accept an incoming connection','Unsuccessful 1FA','Unsuccessful TOTP','/.env','/.git/config','wp-login.php',
+];
+// The monitoring's own check of the SFTP port (from the forge) is neither.
+const SELF_IP='192.0.2.20', SELF=['connection_failed','failed to accept an incoming connection'];
+const isSelf=l=>l.includes(SELF_IP)&&SELF.some(p=>l.includes(p)), isAttack=l=>!isSelf(l)&&ATK.some(p=>l.includes(p));
+// Phrases, not one regular expression: VictoriaLogs indexes them, a regex over a day of logs times out.
+const any=ps=>'('+ps.map(p=>JSON.stringify(p)).join(' or ')+')';
+const NOTSELF=' !('+JSON.stringify(SELF_IP)+' '+any(SELF)+')';
+const ATTACKS=any(ATK)+NOTSELF;
+const ERR='(i("error") or i("fatal") or i("panic")) !(i("info") or i("debug") or "INF" or "DBG" or i("telemetry.log-error")) !'+any(ATK)+NOTSELF;
 const unitName=u=>(u||'autre').replace(/^session-.*\.scope$/,'sessions').replace(/^(ssh|sshd)@.*$/,'ssh').replace(/\.(service|scope)$/,'');
 const appOf=c=>(CT_APPS.find(a=>a[1].test(c))||['Autres'])[0];
 async function vl(query){
@@ -276,13 +294,13 @@ async function vl(query){
 const base=()=>`_time:${$('lp').value} host:=${JSON.stringify(lg.h)}`;
 async function readSources(){
   const me=lg.sn=(lg.sn||0)+1, by=' | stats by (container, unit) count() n';
-  let all,bad;try{[all,bad]=await Promise.all([vl(base()+by),vl(base()+' '+ERR+by)])}catch{return}
+  let all,bad,atks;try{[all,bad,atks]=await Promise.all([vl(base()+by),vl(base()+' '+ERR+by),vl(base()+' '+ATTACKS+by)])}catch{return}
   if(me!=lg.sn)return;
   const m=new Map(),add=(rows,k)=>{for(const x of rows){const sys=x.container=='system',key=sys?'u:'+unitName(x.unit):'c:'+x.container;
-    const o=m.get(key)||m.set(key,{n:0,e:0,units:new Set()}).get(key);o[k]+=+x.n;if(sys)o.units.add(x.unit||'')}};
-  add(all,'n');add(bad,'e');lg.src=m;
-  const btn=(key,label,o,cls='')=>`<button type="button" class="s ${cls} ${key==lg.sel?'on':''}" data-src="${esc(key)}"><span>${esc(label)}</span>${o.e?`<em>${o.e}</em>`:''}<i>${o.n}</i></button>`;
-  const tot=xs=>xs.reduce((a,[,o])=>({n:a.n+o.n,e:a.e+o.e}),{n:0,e:0});
+    const o=m.get(key)||m.set(key,{n:0,e:0,a:0,units:new Set()}).get(key);o[k]+=+x.n;if(sys)o.units.add(x.unit||'')}};
+  add(all,'n');add(bad,'e');add(atks,'a');lg.src=m;
+  const btn=(key,label,o,cls='')=>`<button type="button" class="s ${cls} ${key==lg.sel?'on':''}" data-src="${esc(key)}"><span>${esc(label)}</span>${o.e?`<em title="erreurs">${o.e}</em>`:''}${o.a?`<em class="atk" title="attaques">${o.a}</em>`:''}<i>${o.n}</i></button>`;
+  const tot=xs=>xs.reduce((a,[,o])=>({n:a.n+o.n,e:a.e+o.e,a:a.a+o.a}),{n:0,e:0,a:0});
   const cs=[...m].filter(([k])=>k[0]=='c'),us=[...m].filter(([k])=>k[0]=='u').sort((a,b)=>b[1].n-a[1].n);
   const apps={};for(const x of cs)(apps[appOf(x[0].slice(2))]??=[]).push(x);
   $('src').innerHTML=btn('all','Tout',tot([...m]))+'<h3>Applis</h3>'+
@@ -305,13 +323,15 @@ function pretty(raw){
     const main=d.msg||d.message;
     if(main){const rest=Object.entries(d).filter(([k,v])=>!['level','lvl','msg','message','time','ts','timestamp','@timestamp','sender'].includes(k)&&v!==''&&v!=null).map(([k,v])=>k+'='+(typeof v=='object'?JSON.stringify(v):v));
       msg=main+(rest.length?'   '+rest.join('  '):'')}}catch{}
+  if(isSelf(raw))return [msg,''];
+  if(isAttack(raw))return [msg,'atk'];
   const probe=lvl||msg.slice(0,200);
   return [msg,/\b(error|err|fatal|panic|failed)\b/i.test(probe)?'error':/\b(warn|warning|wrn)\b/i.test(probe)?'warn':'']}
 async function readLogs(){
   const q=$('lq').value.trim(), me=lg.n=(lg.n||0)+1;
   let query=base()+scope();
   if(q)query+=' '+JSON.stringify(q);
-  if($('le').checked)query+=' '+ERR;
+  if($('le').value)query+=' '+($('le').value=='atk'?ATTACKS:ERR);
   let ls;
   try{ls=await vl(query+' | sort by (_time) desc | limit 500')}
   catch(e){if(me==lg.n)$('lines').textContent=e==401?'Session expirée : recharge la page.':'Impossible de lire les journaux.';return}
@@ -328,7 +348,7 @@ function pick(key){lg.sel=key;$('ltitle').textContent=lg.h+' · journaux';$('lin
 document.addEventListener('click',async e=>{
   const s=e.target.closest('[data-src]');if(s)return pick(s.dataset.src);
   const b=e.target.closest('[data-c]');if(!b)return;
-  $('le').checked=!!e.target.closest('[data-err]');
+  $('le').value=e.target.closest('[data-err]')?'err':'';
   lg={h:b.dataset.h,n:lg.n,sn:lg.sn,sel:'c:'+b.dataset.c};
   $('lq').value='';$('src').innerHTML='';$('logs').showModal();pick(lg.sel);readSources()});
 $('lx').onclick=()=>$('logs').close();
