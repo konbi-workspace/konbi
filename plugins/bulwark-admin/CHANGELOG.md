@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- The **Services** tab in Settings is gone: its only key (TMDB) served Events, which was removed.
+
 ## 0.14.1
 
 - A person's last sign-in is shown again: it comes from Authelia's log (their last password sign-in), formatted in the webmail's language.
