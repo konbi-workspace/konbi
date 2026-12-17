@@ -1,6 +1,6 @@
 ---
 name: forge-konbi
-description: Comment travailler sur la forge de konbi (forge.konbi.cc) : créer ou découper des tickets, ouvrir une pull request, suivre la CI, fermer un ticket. À utiliser dès qu'il est question d'un ticket, d'une pull request ou d'une nouvelle fonctionnalité de konbi.
+description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer ou découper des tickets, ouvrir une pull request, suivre la CI, fermer un ticket. À utiliser dès qu'il est question d'un ticket, d'une pull request ou d'une nouvelle fonctionnalité de konbi."
 ---
 
 # Travailler sur la forge de konbi
