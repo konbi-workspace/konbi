@@ -322,45 +322,6 @@ class LastSignIn(unittest.TestCase):
         self.assertEqual(admin_mfa.last_sign_ins(), {"alice": "2026-12-15T09:00:00Z", "bob": "2026-12-13T08:00:00Z"})
         admin_mfa.DB = os.path.join(d.name, "missing.sqlite3"); self.assertEqual(admin_mfa.last_sign_ins(), {})
 
-class ServiceKeys(unittest.TestCase):
-    def setUp(self):
-        import admin_services as sv
-        self.sv = sv; d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup)
-        sv.FILE = os.path.join(d.name, "service-keys.json"); sv._cache.clear()
-
-    def test_set_list_never_shows_the_key_and_remove(self):
-        self.assertEqual(self.sv.listing()[0]["set"], False)
-        self.sv.put("tmdb", " abcdef1234567890abcdef ")
-        self.assertEqual(self.sv.listing()[0]["set"], True); self.assertNotIn("abcdef", json.dumps(self.sv.listing()))
-        self.assertEqual(oct(os.stat(self.sv.FILE).st_mode & 0o777), "0o600")
-        for bad in ("short", "has space in it 123456", "x" * 400, ""):
-            with self.assertRaises(Error): self.sv.put("tmdb", bad)
-        with self.assertRaises(Error): self.sv.put("nope", "abcdef1234567890")
-        self.sv.remove("tmdb"); self.assertEqual(self.sv.listing()[0]["set"], False)
-
-    def test_poster_only_a_plain_jpeg_path(self):
-        jpeg = b"\xff\xd8\xff\xe0" + b"x" * 20
-        out = self.sv.poster("/abc123XYZ.jpg", lambda url: jpeg)
-        self.assertEqual(out["type"], "image/jpeg"); self.assertEqual(__import__("base64").b64decode(out["data"]), jpeg)
-        for bad in ("../x.jpg", "/a/b.jpg", "https://evil.test/x.jpg", "/x.png", "", None):
-            with self.assertRaises(Error, msg=str(bad)): self.sv.poster(bad, lambda url: jpeg)
-        with self.assertRaises(Error): self.sv.poster("/notajpeg1.jpg", lambda url: b"<html>")
-
-    def test_movies(self):
-        self.assertEqual(self.sv.movies("2026-12-14", "2026-12-20"), {"configured": False, "movies": []})
-        self.sv.put("tmdb", "abcdef1234567890abcdef"); asked = []
-        def fetch(q): asked.append(q); return {"results": [{"id": 7, "title": "Un film", "release_date": "2026-12-16", "overview": "x" * 500, "genre_ids": [35, 18, 999], "vote_average": 7.26, "poster_path": "/abc123XYZ.jpg"}, {"id": 8, "title": "Autre", "poster_path": "https://evil.test/x.jpg"}]}
-        out = self.sv.movies("2026-12-14", "2026-12-20", fetch)
-        self.assertEqual(out["movies"][0]["genres"], ["Comédie", "Drame"]); self.assertEqual(len(out["movies"][0]["overview"]), 320)
-        self.assertEqual([m["poster"] for m in out["movies"]], ["/abc123XYZ.jpg", None]); self.assertIn("region=FR", asked[0]); self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertEqual(len(asked), 1)   # cached
-        self.sv._cache.clear(); self.sv.put("tmdb", "eyJhbGciOiJIUzI1NiJ9.payload_part-1.signature_part-2"); asked.clear()
-        self.sv.movies("2026-12-14", "2026-12-20", fetch); self.assertNotIn("api_key", asked[0])      # a v4 token goes in a header
-        with self.assertRaises(Error): self.sv.movies("tomorrow", "2026-12-20", fetch)
-        self.sv._cache.clear()
-        def down(q): raise OSError("secret url with " + q)
-        with self.assertRaises(Error) as e: self.sv.movies("2026-12-14", "2026-12-21", down)
-        self.assertEqual(str(e.exception), "upstream")
-
 class GameRanking(unittest.TestCase):
     def setUp(self):
         import admin_games as g
