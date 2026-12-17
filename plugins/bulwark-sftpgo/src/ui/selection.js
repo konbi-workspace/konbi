@@ -12,6 +12,8 @@ import { removeItem } from '../lib/shared.js';
 import { signedName } from '../lib/sign.js';
 import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
 import { NewMenu } from './new-menu.js';
+import { PdfMenu } from './pdf-menu.js';
+import { isPdf } from '../lib/shrink.js';
 import { openTags } from './file-actions.js';
 
 /** The ticked rows of the folder on screen; leaving the folder unticks them. */
@@ -129,26 +131,34 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
 }
 
 /** `small`: icons only; `slim`: the list is beside the pane or on a phone. */
-export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false, canTag = false }) {
+export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false, canTag = false, pdf = null }) {
   const t = api.i18n.t;
   const { picked } = selection;
   const busy = actions.busy;
   const button = (key, icon, label, onClick, compact = small) => h(ToolbarButton, { key, icon, label: t(label), compact, busy: busy === key, disabled: !!busy, onClick });
+  // The PDF button: only when everything ticked is a PDF.
+  const pdfItems = !picked.length || !picked.every(isPdf) ? [] : [
+    ...(canMerge(picked) ? [{ id: 'merge', icon: 'files', label: t('merge.menu'), onSelect: () => void actions.merge(picked) }] : []),
+    ...(picked.length === 1 && pdf ? [
+      { id: 'sign', icon: 'signature', label: t('sign.button'), onSelect: () => pdf.sign(picked[0]) },
+      { id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => pdf.shrink(picked[0]) },
+    ] : []),
+  ];
   return h(Toolbar, null,
     lead,
     h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: selection.clear }),
     h('span', { 'data-testid': 'selected-count', style: { whiteSpace: 'nowrap' } }, h(Text, { weight: 'medium' }, slim ? String(picked.length) : t('select.count', { count: picked.length }))),
     h(ToolbarSpacer, null),
+    pdfItems.length ? h(PdfMenu, { key: 'pdf', items: pdfItems, compact: small, busy: busy === 'merge', disabled: !!busy }) : null,
     button('move', 'folder-symlink', 'select.move', () => void actions.move(picked)),
     slim ? null : button('copy', 'copy', 'select.copy', () => void actions.copy(picked)),
     button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),
     h(NewMenu, {
       label: t('select.more'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'merge', 'zip', 'share', 'tags', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('select.more'), compact: true, busy: ['duplicate', 'zip', 'share', 'tags', 'download'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: [
         ...(slim ? [{ id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void actions.copy(picked) }] : []),
         { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void actions.duplicate(picked) },
-        ...(canMerge(picked) ? [{ id: 'merge', icon: 'files', label: t('merge.menu'), onSelect: () => void actions.merge(picked) }] : []),
         { id: 'zip', icon: 'archive', label: t('zip.compress'), onSelect: () => void actions.zip(picked) },
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void actions.share(picked) },
         ...(canTag ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void actions.tags(picked) }] : []),

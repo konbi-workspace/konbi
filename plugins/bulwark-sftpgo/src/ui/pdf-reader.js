@@ -8,6 +8,8 @@ import { Alert, Button, Input, Text, Toolbar, ToolbarButton, ToolbarSpacer } fro
 import { DEFAULT_DRAW_URL, editorOrigin } from '../lib/documents.js';
 import { PDF_START, foundText, pdfLink, pdfState, typedPage } from '../lib/pdf-view.js';
 import { validSpot } from '../lib/sign.js';
+import { takeSign } from '../lib/pdf-sign-request.js';
+import { PdfMenu } from './pdf-menu.js';
 
 const TYPING = 250;                                    // ms without a key before searching
 
@@ -23,7 +25,7 @@ function useNarrow() {
 /** {controls, bar, body}: the parts the preview puts in its toolbar, under it and below. All
  * empty until `active` (the file is a PDF and its bytes are here). `onSign(signature, spot)`
  * saves the signed copy; without it there is no Sign. */
-export function usePdfReader({ api, active, bytesRef, name, drawUrl, onSign = null }) {
+export function usePdfReader({ api, active, bytesRef, name, drawUrl, path = null, onSign = null, onShrink = null }) {
   const t = api.i18n.t;
   const frameRef = useRef(null);
   const [state, setState] = useState(PDF_START);
@@ -86,6 +88,10 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl, onSign = nu
     return () => clearTimeout(timer);
   }, [query, searching]);
 
+  // Sign asked from the list (F48): once the pages are there.
+  const signNow = useRef(null);
+  useEffect(() => { if (active && state.ready && onSign && takeSign(path)) void signNow.current?.(); }, [active, state.ready, path]);
+
   // A new file, or the reader closing: nothing stays placed.
   useEffect(() => { setPlacing(null); setSigning(false); }, [active, name]);
 
@@ -105,6 +111,7 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl, onSign = nu
     post({ type: 'where', id });
     setTimeout(() => { if (asking.current.delete(id)) resolve(null); }, 3000);
   });
+  signNow.current = startSign;
   const finishSign = async () => {
     setSigning(true);
     try {
@@ -128,7 +135,10 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl, onSign = nu
     narrow ? null : button('arrow-autofit-width', 'view.pdfFitWidth', () => zoom('page-width'), { active: state.fit === 'page-width' }),
     narrow ? null : button('arrow-autofit-height', 'view.pdfFitPage', () => zoom('page-fit'), { active: state.fit === 'page-fit' }),
     placing ? null : button('search', 'view.pdfSearch', () => (searching ? closeSearch() : openSearch()), { active: searching }),
-    onSign && !placing ? h(ToolbarButton, { icon: 'signature', label: t('sign.button'), compact: narrow, onClick: () => void startSign() }) : null) : null;
+    onSign && !placing ? h(PdfMenu, { compact: narrow, items: [
+      { id: 'sign', icon: 'signature', label: t('sign.button'), onSelect: () => void startSign() },
+      ...(onShrink ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => onShrink() }] : []),
+    ] }) : null) : null;
   const signBar = placing ? h('div', { 'data-testid': 'pdf-sign-bar', style: { flex: 'none' } }, h(Toolbar, null,
     h('div', { style: { flex: '1 1 auto', minWidth: 0, padding: '0 6px' } }, h(Text, { size: 'sm', tone: 'muted' }, t(narrow ? 'sign.placeShort' : 'sign.placeHint'))),
     h(Button, { variant: 'ghost', size: 'sm', disabled: signing, onClick: stopSign }, t('common.cancel')),

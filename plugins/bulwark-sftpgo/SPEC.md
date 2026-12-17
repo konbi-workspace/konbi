@@ -1235,3 +1235,11 @@ lip, 2026-12-14, after studying Stirling-PDF again: "integre la signature a driv
 
 With two or more ticked items, all PDF files, the ⋯ menu of the selection bar offers **Merge PDFs**. The pages follow the order of the list on screen. The result is saved in the same folder as `<first name> (merged).pdf`, or with a number if taken; the originals are never written over. It is made in the browser (pdf-lib). Refused: more than 100 MB together, a password-protected or unreadable file (named in the message). Form fields and bookmarks are not carried over.
 
+### F48 A PDF button (konbi). 0.91.0
+
+Every action on PDFs is in the menu of one button, icon `file-type-pdf`, label "PDF" (the icon alone on small screens).
+
+- **List:** shown in the selection bar when every ticked item is a PDF. Two or more: Merge PDFs (F47). One: Sign (opens the file, then F46), Reduce size (F22).
+- **Reader:** takes the place of the Sign button: Sign, Reduce size.
+- Reduce size is no longer in a file's ⋮ menu, nor Merge in the selection's ⋯.
+

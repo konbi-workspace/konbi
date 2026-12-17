@@ -34,7 +34,8 @@ function setup({ signature = SIGNATURE, onSign = async () => true } = {}) {
 describe('Sign in the PDF reader', () => {
   it('places the signature, asks where it is, and signs a copy there', async () => {
     const { posted, signed, fromFrame } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign' }));
     await waitFor(() => expect(posted.some((m) => m.type === 'place')).toBe(true));
     expect(posted.find((m) => m.type === 'place')).toMatchObject({ image: SIGNATURE.png, ratio: 2 });
     expect(screen.getByTestId('pdf-sign-bar')).toBeTruthy();
@@ -52,7 +53,8 @@ describe('Sign in the PDF reader', () => {
 
   it('keeps the signature placed when saving fails', async () => {
     const { posted, fromFrame } = setup({ onSign: async () => false });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign' }));
     await waitFor(() => expect(posted.some((m) => m.type === 'place')).toBe(true));
     fireEvent.click(screen.getByTestId('pdf-sign-save'));
     await waitFor(() => expect(posted.some((m) => m.type === 'where')).toBe(true));
@@ -64,13 +66,15 @@ describe('Sign in the PDF reader', () => {
 
   it('does nothing when the signature dialog is cancelled, and Cancel takes a placed one away', async () => {
     const cancelled = setup({ signature: null });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign' }));
     await new Promise((r) => setTimeout(r, 20));
     expect(cancelled.posted.some((m) => m.type === 'place')).toBe(false);
     cleanup();
 
     const { posted } = setup();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign' }));
     await waitFor(() => expect(screen.getByTestId('pdf-sign-bar')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(posted.some((m) => m.type === 'unplace')).toBe(true);

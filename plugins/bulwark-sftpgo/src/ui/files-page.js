@@ -43,6 +43,7 @@ import { hasUnsaved, keepAsking, mayLeave } from '../lib/leave.js';
 import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
 import { keyIntent, neighbour } from '../lib/browse.js';
 import { useFileActions } from './file-actions.js';
+import { askSign } from '../lib/pdf-sign-request.js';
 import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/sync.js';
@@ -514,7 +515,10 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const boxLabel = t(canSearch ? 'search.title' : 'browser.filter');
   let toolbar;
   if (selection.picked.length) {
-    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, canTag: taggable });
+    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, canTag: taggable, pdf: {
+      shrink: (entry) => { if (!unsaved()) void actions.shrink(entry); },
+      sign: (entry) => { askSign(entry.path); selection.clear(); select(entry); },
+    } });
   } else if (file && !paneFile) {
     toolbar = h(Toolbar, null,
       lead,
