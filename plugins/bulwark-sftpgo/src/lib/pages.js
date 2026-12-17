@@ -1,5 +1,5 @@
 // Extract pages (F49): a new PDF with the pages asked for, made in the browser with pdf-lib.
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 
 /** "1-3, 5" as page numbers [1,2,3,5], in the order written; null when it isn't a list of
  * pages between 1 and `count`. "5-3" gives 5, 4, 3. */
@@ -44,4 +44,13 @@ export function writePages(pages) {
     if (last && p === last[1] + 1) last[1] = p; else runs.push([p, p]);
   }
   return runs.map(([a, b]) => (a === b ? String(a) : `${a}-${b}`)).join(', ');
+}
+
+/** `turns` (0, 90, 180, 270 per page, first page first) added to the pages of `doc`, which
+ * is changed; resolves to the PDF (Uint8Array). Forms and bookmarks stay. */
+export async function rotatePages(doc, turns) {
+  doc.getPages().forEach((page, i) => {
+    if (turns[i]) page.setRotation(degrees((((page.getRotation().angle + turns[i]) % 360) + 360) % 360));
+  });
+  return doc.save();
 }
