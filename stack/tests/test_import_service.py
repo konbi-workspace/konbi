@@ -118,6 +118,9 @@ class Test(unittest.TestCase):
         self.assertIn("--folderlast\n[Gmail]/Tous les messages", argv)
         self.assertNotIn("abcdefghijklmnop", argv); self.assertNotIn("writer-secret", argv)
         self.assertNotIn("--delete", argv)
+        # a message without a Message-ID is copied too (infra#34), once: not told apart by its number in a folder
+        self.assertIn("--addheader", argv)
+        for header in ("Message-Id", "Received", "Date", "From", "Subject"): self.assertIn(f"--useheader\n{header}", argv)
 
     def test_done_leaves_a_message_in_the_inbox(self):
         self.i.create("alice", GOOD); self.run_once()
