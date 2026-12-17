@@ -208,6 +208,25 @@ describe('Drive', () => {
       await waitFor(() => expect(screen.queryByTestId('photo-editor')).toBe(null));
     } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
   });
+  for (const [tool, pressed] of [['crop', null], ['rotate', 'Rotate right'], ['flip', 'Mirror left–right']]) {
+    it(`opens the editor on ${tool}, with no form, from the list (konbi/infra#88)`, async () => {
+      globalThis.createImageBitmap = async () => ({ width: 400, height: 300, close() {} });
+      const was = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
+      try {
+        start('');
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'c.png' }));
+        const bar = within(screen.getByTestId('selected-count').closest('[role="toolbar"]'));
+        fireEvent.click(bar.getByRole('button', { name: 'img.menu' }));
+        fireEvent.click(bar.getByRole('menuitem', { name: `img.tool.${tool}` }));
+        await waitFor(() => expect(screen.getByTestId('photo-size').textContent).toBe('400 × 300'), { timeout: 5000 });
+        expect(screen.getByTestId('photo-hint').textContent).toBeTruthy();
+        expect(screen.queryByRole('checkbox', { name: /img\.replace/ })).toBe(null);
+        if (pressed) expect(screen.getByRole('button', { name: pressed }).getAttribute('aria-pressed')).toBe('true');
+        else await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('crop-box')));
+      } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
+    });
+  }
   it('has one Image button on a ticked picture, none with another file (F54)', async () => {
     start('');
     const tick = async (name) => fireEvent.click(await screen.findByRole('checkbox', { name }));

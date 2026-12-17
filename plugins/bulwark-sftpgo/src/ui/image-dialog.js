@@ -33,17 +33,6 @@ function ToolOptions({ t, tool, options, set }) {
           : h(Row, { gap: 3 },
             h(Field, { label: t('img.maxWidth') }, h(Input, { type: 'number', min: 1, value: options.width, onChange: (e) => set({ width: num(e.target.value) }) })),
             h(Field, { label: t('img.maxHeight') }, h(Input, { type: 'number', min: 1, value: options.height, onChange: (e) => set({ height: num(e.target.value) }) }))));
-    case 'rotate':
-      return h(Field, { label: t('img.turn') }, h(Segmented, { value: options.turn, onChange: (v) => set({ turn: v }), label: t('img.turn'),
-        options: [{ value: '90', label: t('img.angleRight') }, { value: '180', label: '180°' }, { value: '270', label: t('img.angleLeft') }] }));
-    case 'flip':
-      return h(Field, { label: t('img.flip') }, h(Segmented, { value: options.flip, onChange: (v) => set({ flip: v }), label: t('img.flip'),
-        options: [{ value: 'horizontal', label: t('img.flipH') }, { value: 'vertical', label: t('img.flipV') }] }));
-    case 'crop':
-      return h(Stack, { gap: 2 },
-        h(Text, { tone: 'muted', size: 'sm' }, t('img.cropHint')),
-        h(Row, { gap: 3 }, ['top', 'bottom', 'left', 'right'].map((k) =>
-          h(Field, { key: k, label: t(`img.${k}`) }, h(Input, { type: 'number', min: 0, max: 99, value: options[k], onChange: (e) => set({ [k]: num(e.target.value) || '0' }) })))));
     case 'convert':
       return h(Stack, { gap: 3 },
         h(Field, { label: t('img.format') }, h(Segmented, { value: options.format, onChange: (v) => set({ format: v }), label: t('img.format'),

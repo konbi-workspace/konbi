@@ -10,8 +10,8 @@ import { askToLeave, holdUnsaved } from '../lib/leave.js';
 import { parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
 
-/** `bytes`: the picture's file. `onSaved(path)`: the copy's. `onClose()`. */
-export function PhotoRetouch({ api, client, connection, path, name, bytes, onSaved, onClose }) {
+/** `bytes`: the picture's file. `tool`: the editor's (crop, rotate, flip) if opened for one. `onSaved(path)`: the copy's. `onClose()`. */
+export function PhotoRetouch({ api, client, connection, path, name, bytes, tool, onSaved, onClose }) {
   const t = api.i18n.t;
   const save = async (out) => {
     try {
@@ -24,6 +24,6 @@ export function PhotoRetouch({ api, client, connection, path, name, bytes, onSav
       throw err;
     }
   };
-  return h(PhotoEditor, { api, name, bytes, onSave: save, onSaved, onClose, holdUnsaved,
+  return h(PhotoEditor, { api, name, bytes, tool, onSave: save, onSaved, onClose, holdUnsaved,
     askToLeave: () => askToLeave(api, name), errorText: (err) => (err instanceof SftpgoError ? errorText(t, err) : undefined) });
 }

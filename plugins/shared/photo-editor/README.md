@@ -25,7 +25,8 @@ import { canEditPhoto, editedName } from '../../shared/photo-editor/src/photo.js
 h(PhotoEditor, { api, name, bytes, onSave: async (out) => keep(editedName(name, out.type), out.bytes), onClose });
 ```
 
-The plugin only says how a copy is kept; the props are described in `src/editor.js`.
+The plugin only says how a copy is kept; the props are described in `src/editor.js`
+(`tool`: opened to crop, turn or mirror).
 `react` and `@plugin-host/ui` come from the plugin. Texts (English, French, German) are
 registered by the editor: nothing to add to a manifest.
 
