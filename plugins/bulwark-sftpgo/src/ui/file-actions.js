@@ -65,6 +65,17 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
     if (result?.path) { api.toast.success(t('pdf.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); await open(result.path); }
     changed();                                           // closed while it ran: the copy may be there
   });
+  // Some pages of a PDF into a new file beside it (F49): chosen in a dialog, on thumbnails.
+  const extractPdf = (entry, drawUrl = '') => run('pages', async () => {
+    const result = await api.ui.openDialog({
+      title: t('pages.title', { name: entry.name }), slot: 'plugin-dialog', width: 720,
+      extraProps: { view: 'pages', path: entry.path, size: entry.size, drawUrl },
+    });
+    if (!result?.path) return;
+    client.forget();
+    api.toast.success(t('pages.done', { name: baseName(result.path) }));
+    await open(result.path); changed();
+  });
   // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
   const compress = (entry) => run('zip', async () => {
     const bytes = await client.zip([entry.path]);
@@ -153,5 +164,5 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
       items: menuItems(file, tight),
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, shrink, share, people, tags, download, attach, buttons, menuItems };
+  return { busy, shared, run, unsaved, compress, shrink, extractPdf, share, people, tags, download, attach, buttons, menuItems };
 }

@@ -1243,3 +1243,7 @@ Every action on PDFs is in the menu of one button, icon `file-type-pdf`, label "
 - **Reader:** takes the place of the Sign button: Sign, Reduce size.
 - Reduce size is no longer in a file's ⋮ menu, nor Merge in the selection's ⋯.
 
+### F49 Extract pages of a PDF (konbi). 0.92.1
+
+**Extract pages…** in the PDF menu (F48), with one PDF ticked or open. A dialog shows the pages as thumbnails (konbi's page picker, `pick.html`, needs draw 0.8.0): touch the pages to keep, or write them; the two stay in step. Touched pages are kept in page order. Written: numbers and ranges separated by commas (`1-3, 5`), kept in the order written; `5-3` runs backwards. The result is saved beside the file as `<name> (extract).pdf`; the original is never written over. Refused: a page that isn't there, a password-protected or unreadable file.
+
