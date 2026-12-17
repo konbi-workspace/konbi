@@ -29,6 +29,15 @@
 	}
 }
 
+# Robots looking for leaked secrets or a WordPress get a plain 404 here, before any app. Only near the root:
+# deeper down a path can hold the name of someone's file. Not on dav., whose paths are people's own files.
+(noscan) {
+	@scan path_regexp (?i)^(/([^/]+/)?([^/]+/)?\.(env[^/]*|git(/.*)?|aws/.*)$|/([^/]+/)?(wp-(admin|content|includes|login\.php|config[^/]*)|xmlrpc\.php|phpinfo(\.php)?)(/.*)?$|/[^/]+\.php$)
+	handle @scan {
+		respond 404
+	}
+}
+
 # konbi's icon in place of an app's own: `import icon <the app's path> <file of icons/>`.
 (icon) {
 	handle {args[0]} {
@@ -40,6 +49,7 @@
 
 auth.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	# konbi's look for the sign-in page (README, "The sign-in page"). Authelia takes no style of its own, so its
@@ -70,6 +80,7 @@ auth.{$BASE_DOMAIN} {
 
 mail.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	# TALK's live updates (chat-relay): only with a ticket chat-service gave.
 	handle /chat-relay {
 		reverse_proxy chat-relay:8080
@@ -104,6 +115,7 @@ mail.{$BASE_DOMAIN} {
 
 stalwart.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /admin/favicon.ico favicon.ico
@@ -118,6 +130,7 @@ stalwart.{$BASE_DOMAIN} {
 # LLDAP admin UI: lldap_admin members only, with 2FA (Authelia), then LLDAP's own login
 ldap.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	handle {
@@ -135,6 +148,7 @@ ldap.{$BASE_DOMAIN} {
 # own (module, crossorigin) scripts and styles cross-origin: allow that. Public static files.
 text.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	header Access-Control-Allow-Origin "*"
 	import icon /favicon.ico favicon.ico
@@ -147,6 +161,7 @@ text.{$BASE_DOMAIN} {
 
 {$PHOTOS_SITE} {
 	import access
+	import noscan
 	encode zstd gzip
 	request_body {
 		max_size 50GB
@@ -166,6 +181,7 @@ text.{$BASE_DOMAIN} {
 
 draw.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	# Embedded by Drive inside Bulwark's sandbox (opaque origin): module scripts and
 	# fonts need CORS, and no frame-ancestors (it can't name an opaque parent).
@@ -180,6 +196,7 @@ draw.{$BASE_DOMAIN} {
 
 files.{$BASE_DOMAIN} {
 	import access
+	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
 	import icon /static/favicon.png favicon.png
@@ -218,6 +235,7 @@ import /etc/caddy/extra/*.caddy
 # TALK's meetings (Jitsi). Only the webmail shows them in a frame.
 {$MEET_SITE} {
 	import access
+	import noscan
 	header Content-Security-Policy "frame-ancestors 'self' https://mail.{$BASE_DOMAIN}"
 	# Jitsi takes its language from the address only: a guest's browser chooses it here.
 	@fr {
@@ -259,6 +277,7 @@ import /etc/caddy/extra/*.caddy
 # The apps' own routes: no admin page, no sign-up, nothing else.
 {$VAULT_SITE} {
 	import access
+	import noscan
 	@apps {
 		path /identity/* /api/* /attachments/* /alive
 		not path /api/accounts/register* /identity/accounts/register*
