@@ -14,6 +14,7 @@ import { requestBlock } from './lib/requests.js';
 import { refreshCommands } from './lib/commands.js';
 import { createElement as h } from 'react';
 import { PluginDialog } from './ui/dialog.js';
+import { CompressButton } from './ui/compress-button.js';
 import { NetworkSettings } from './ui/network-settings.js';
 import { FilesPage } from './ui/files-page.js';
 import { PAGE_ID, SECTIONS, openRoute } from './lib/routes.js';
@@ -119,6 +120,8 @@ export const slots = {
   // Settings > Drive: one's own network folders (F23).
   'settings-page': { component: withCredits((props) => h(NetworkSettings, { ...props, api: getApi() })) },
   'plugin-dialog': { component: PluginDialog },
+  // F53: "Compress" beside a heavy picture or PDF of a message being written.
+  'composer-attachment-actions': { component: (props) => h(CompressButton, { ...props, api: getApi() }) },
   // fill: the frame takes the whole content area; the app scrolls its own parts.
   'app-page': { component: FilesPage, fill: true },
 };

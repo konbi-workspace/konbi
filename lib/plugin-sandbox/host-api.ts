@@ -92,7 +92,7 @@ import { navigateInApp, requestPageNavigation } from './page-navigation';
 import { requestCalendarView } from './calendar-navigation';
 import { requestOpenTask } from './open-task';
 import { requestOpenEmail } from './open-email';
-import { doComposerAttach, doComposerGetBody, doComposerGetSelection, doComposerGetSnapshot, doComposerReadAttachment, doComposerReplaceBody, doComposerReplaceSelection, doComposerSetSubject } from './host-api-composer';
+import { doComposerAttach, doComposerReplaceAttachment, doComposerGetBody, doComposerGetSelection, doComposerGetSnapshot, doComposerReadAttachment, doComposerReplaceBody, doComposerReplaceSelection, doComposerSetSubject } from './host-api-composer';
 import { wkdAllowed } from '../outgoing-hosts';
 import { noThirdPartyTraffic } from '../third-party-mode';
 import { isMeetingUrl } from '../meetings';
@@ -408,6 +408,7 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'composer.setSubject': 'compose:write',
   // Attach a file the plugin uploaded (jmap.uploadBlob).
   'composer.attach': 'email:blob-write',
+  'composer.replaceAttachment': 'email:blob-write',
   // Text checkers (checkers.ts): compose:check for one the host sends text
   // to while the user types, compose:read for one that checks when asked.
   // host-api-checker.ts checks which, by the checker's mode.
@@ -2671,6 +2672,7 @@ export async function dispatchApiCall(
     case 'composer.replaceBody': return doComposerReplaceBody(plugin, args[0], args[1], args[2]);
     case 'composer.setSubject': return doComposerSetSubject(plugin, args[0], args[1]);
     case 'composer.attach': return doComposerAttach(plugin, args[0], args[1]);
+    case 'composer.replaceAttachment': return doComposerReplaceAttachment(plugin, args[0], args[1], args[2]);
     case 'composer.registerChecker': return doRegisterChecker(plugin, args[0], opts?.frame);
     case 'composer.updateChecker': return doUpdateChecker(plugin, args[0], args[1]);
     case 'composer.recheck': return doRecheck(plugin, args[0]);

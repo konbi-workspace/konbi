@@ -111,3 +111,7 @@ The full plugin API is documented in
 
 AGPL-3.0, like the template it is based on. Parts of `src/lib` and `src/ui`
 follow Bulwark's Nextcloud plugin (AGPL-3.0); the files say which.
+
+## Compress an attachment
+
+In a message being written, a JPEG, PNG or PDF of 1 MB to 25 MB has **Compress** beside its name; the smaller file takes its place (SPEC F53). Needs webmail konbi115.

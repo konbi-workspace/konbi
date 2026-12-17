@@ -1,5 +1,11 @@
 # Changelog
 
+## konbi115
+
+- A plugin can act on a heavy file (1 MB or more) of the message being written
+  (`composer-attachment-actions`) and put another content in its place
+  (`api.composer.replaceAttachment`): Drive's **Compress**.
+
 ## konbi114
 
 - The app bar can also count up (`ui.setCountdown` takes `since`): the time on the task being

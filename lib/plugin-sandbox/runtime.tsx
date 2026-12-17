@@ -829,6 +829,9 @@ function buildCoreApi(manifest: PluginManifest) {
       /** Attach a blob from jmap.uploadBlob. Needs email:blob-write. */
       attach: (composerId: string, file: { blobId: string; name: string; type?: string; size: number }) =>
         callApi('composer.attach', [composerId, file]) as Promise<boolean>,
+      /** Put an uploaded file where the attachment `attachmentId` of the message is. */
+      replaceAttachment: (composerId: string, attachmentId: string, file: { blobId: string; name: string; type?: string; size: number }) =>
+        callApi('composer.replaceAttachment', [composerId, attachmentId, file]) as Promise<boolean>,
       /**
        * Register a text checker (needs compose:check), from activate(). In
        * every composer where the user (or the admin) turned proofreading on,

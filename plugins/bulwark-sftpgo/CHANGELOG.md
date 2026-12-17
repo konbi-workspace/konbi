@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.96.0
+
+- **Compress** beside a heavy attachment (1 MB or more) of a message being written: a JPEG or PNG is redrawn at 2048 px at most, in the browser; a PDF is rewritten by the server’s Ghostscript, which keeps nothing. The smaller file takes the original’s place in the message. Needs webmail konbi115.
+
 ## 0.95.0
 
 - **A network folder that does not answer** keeps its server icon and gets a red "!" badge (tooltip "Not accessible"), in the menu and in the lists. Drive lists each network folder in turn, every minute while the page is visible; the badge goes when the folder answers again.

@@ -121,6 +121,19 @@ describe('api.composer', () => {
     expect(handle.readAttachment).toHaveBeenCalledTimes(1);
   });
 
+  it('puts a plugin file in an attachment place with blob-write only', async () => {
+    const handle = fakeHandle();
+    handle.replaceAttachment = vi.fn(async () => true);
+    const { id } = registerComposer(handle);
+    const file = { blobId: 'B2', name: 'a.jpg', type: 'image/jpeg', size: 5 };
+    await expect(call(plugin(['email:blob-read']), 'composer.replaceAttachment', id, 'attached', file)).rejects.toThrow(/lacks permission "email:blob-write"/);
+    const writer = plugin(['email:blob-write']);
+    await expect(call(writer, 'composer.replaceAttachment', id, 'attached', { ...file, size: -1 })).rejects.toThrow(/whole number/);
+    expect(handle.replaceAttachment).not.toHaveBeenCalled();
+    expect(await call(writer, 'composer.replaceAttachment', id, 'attached', file)).toBe(true);
+    expect(handle.replaceAttachment).toHaveBeenCalledWith('attached', file);
+  });
+
   it('reads the open message with compose:read only', async () => {
     const { id } = registerComposer(fakeHandle());
     expect(await call(READ, 'composer.getBody', id)).toEqual({ html: '<p>Hello</p>', text: 'Hello' });
