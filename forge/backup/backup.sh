@@ -3,9 +3,12 @@
 # Installed as /usr/local/sbin/konbi-forge-backup by prepare.sh; run as root.
 #   data/forgejo/        /opt/forgejo/data: repositories, packages, attachments, configuration, secrets
 #   data/forgejo-db/     Forgejo's database (SQLite's backup)
-#   data/deploy/         compose.yaml and Caddyfile
+#   data/deploy/         compose files and Caddyfile
+#   data/www, docs, ...  the sites Caddy serves beside the forge (konbi.cc, docs, quixote) and their helpers
+#   data/monitoring/     Beszel and Gatus (databases by SQLite's backup) and their configuration; not the logs
+#   data/system/         konbi's systemd units and commands, sshd's drop-ins
 #   STATUS               "ok <date>" or why it failed
-# Left out: logs, indexes, queues and temporary files.
+# Left out: logs, indexes, queues, temporary files and TLS certificates (asked for again).
 set -eu
 SRC=${SRC:-/opt/forgejo}
 OUT=/srv/backup
@@ -37,6 +40,21 @@ copy --exclude='/gitea/gitea.db*' --exclude=/gitea/log/ --exclude=/gitea/indexer
   --exclude=/gitea/queues/ --exclude=/gitea/tmp/ --exclude=/gitea/repo-archive/ \
   "$SRC/data/" "$D/forgejo/"
 copy "$SRC/compose.yaml" "$SRC/Caddyfile" "$D/deploy/"
+[ ! -f "$SRC/compose.override.yaml" ] || copy "$SRC/compose.override.yaml" "$D/deploy/"
+for p in /srv/www /srv/docs /srv/quixote /opt/quixote-relay /opt/konbi-watch; do
+  [ ! -d "$p" ] || copy "$p/" "$D/${p##*/}/"
+done
+M=/opt/monitoring
+if [ -d "$M" ]; then
+  copy --exclude='*.db' --exclude='*.db-shm' --exclude='*.db-wal' --exclude=/victorialogs/ --exclude=/beszel/socket/ "$M/" "$D/monitoring/"
+  for db in beszel/data/data.db beszel/data/auxiliary.db gatus/data/gatus.db; do
+    [ ! -f "$M/$db" ] || sqlite "$M/$db" "$D/monitoring/$db"
+  done
+fi
+mkdir -p "$D/system/systemd" "$D/system/bin" "$D/system/sshd_config.d"
+copy --include='konbi-*.service' --include='konbi-*.timer' --exclude='*' /etc/systemd/system/ "$D/system/systemd/"
+copy --include='konbi-*' --exclude='*' /usr/local/bin/ "$D/system/bin/"
+copy /etc/ssh/sshd_config.d/ "$D/system/sshd_config.d/"
 # A repository copied while it was written to fails here; copied again, once.
 check_repos() {
   for r in "$D"/forgejo/git/repositories/*/*.git; do

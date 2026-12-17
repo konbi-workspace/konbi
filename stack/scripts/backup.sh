@@ -21,7 +21,15 @@ SCRATCH=${SCRATCH:-/var/lib/konbi-backup-scratch}   # on the volumes' disk (hard
 STALWART_IMAGE=$(sed -n 's/^ *image: *\(stalwartlabs\/stalwart:[^ ]*\).*/\1/p' "$STACK/compose.yaml" | head -1)
 RAM=$OUT/ram
 # Small, or with secrets in them: copied to memory (not shown in place).
-SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data booking-service-state      "
+SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-state lldap-data sftpgo-home syncthing-config vaultwarden-data vault-service-state vpn-data vpn-service-state vpn-adguard-conf backup-zerobyte-data backup-service-state news-state chat-service-state memos-data booking-service-state import-service-state"
+# Volumes that are NOT in SMALL, and why (tests/test_backup_coverage.py: a new volume must be in one of the two).
+#   saved another way: immich-data sftpgo-data stalwart-data immich-db news-db chat-nats-data
+#   nothing to keep:   backup-people backup-wake chat-operator chat-search vpn-adguard-work
+#   nothing to keep:   meet-wake meet-web-config meet-web-storage meet-prosody-config meet-prosody-plugins
+#   nothing to keep:   meet-prosody-data meet-jicofo-config meet-jvb-config
+# Folders of the server's own to add to the export, if they exist: the monitoring agent, and anything an
+# administrator puts in EXTRA_DIR (data of an app since removed, for instance).
+EXTRA_DIR=${EXTRA_DIR:-/var/lib/konbi-backup-extra}
 
 mountpoint -q "$RAM" || { echo "$RAM is not a tmpfs mount: run prepare-backup.sh" >&2; exit 1; }
 exec 9>"$RAM/.lock"
@@ -62,7 +70,7 @@ fi
 # use can be torn).
 for v in $SMALL; do
   if [ ! -d "$VOL/${PROJECT}_$v/_data" ]; then
-    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|booking-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
+    case $v in syncthing-config|vaultwarden-data|vault-service-state|vpn-data|vpn-service-state|vpn-adguard-conf|backup-zerobyte-data|backup-service-state|news-state|chat-service-state|memos-data|booking-service-state|import-service-state) continue;; esac   # a server not yet updated to Sync, Vault, VPN, Backups, News or TALK has none
     fail "no volume ${PROJECT}_$v"
   fi
   extra=
@@ -75,6 +83,7 @@ for v in $SMALL; do
     vaultwarden-data) extra="--exclude=/db.sqlite3*";;          # the vaults (ciphertext), saved below; attachments and keys are copied
     backup-zerobyte-data) extra="--exclude=/data/*.db* --exclude=/restic";;   # its settings are saved below; caches are not kept
     memos-data) extra="--exclude=/memos_prod.db*";;           # the memos, saved below; attached files are copied
+    import-service-state) extra="--exclude=/scratch";;       # Gmail imports: which were done; not the mail in transit
     syncthing-config) extra="--exclude=/config/index-v2";;      # Syncthing's index: rebuilt by a rescan; its key, certificate and config.xml are what a restore needs
   esac
   # shellcheck disable=SC2086
@@ -109,6 +118,17 @@ done
 # zips (built from the repositories).
 rsync -a --delete --exclude=/plugins/ "$STACK/" "$RAM/stack/" || fail "rsync stack"
 
+# The server's own folders (see EXTRA_DIR above).
+own=
+if [ -d "$STACK/../monitoring-agent" ]; then
+  rsync -a --delete "$STACK/../monitoring-agent/" "$RAM/monitoring-agent/" || fail "rsync monitoring-agent"
+  own="$own $RAM/monitoring-agent"
+fi
+if [ -d "$EXTRA_DIR" ]; then
+  rsync -a --delete "$EXTRA_DIR/" "$RAM/extra/" || fail "rsync $EXTRA_DIR (or memory full)"
+  own="$own $RAM/extra"
+fi
+
 # Stalwart's store: <from> -> <to>. Immutable files are hard links (a link costs nothing; a file that
 # Stalwart removes stays only until the next run); what changes in place (write-ahead log, manifest) is
 # copied. The RocksDB info logs (LOG*) are not needed.
@@ -142,8 +162,8 @@ if ! check_stalwart; then
 fi
 
 # What is in memory is the backup user's to read.
-chown -R "$USER_:$USER_" "$RAM/db" "$RAM/volumes" "$RAM/stack"
-chmod -R u+rX,g+rX,o-rwx "$RAM/db" "$RAM/volumes" "$RAM/stack"
+chown -R "$USER_:$USER_" "$RAM/db" "$RAM/volumes" "$RAM/stack" $own
+chmod -R u+rX,g+rX,o-rwx "$RAM/db" "$RAM/volumes" "$RAM/stack" $own
 echo "ok $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RAM/STATUS"
 chmod 644 "$RAM/STATUS"
 echo "backup ready: memory $(du -sh "$RAM" | cut -f1); Stalwart's copy on disk: $(du -sh "$OUT/stalwart" | cut -f1) (links count once)"
