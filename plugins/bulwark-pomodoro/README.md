@@ -1,14 +1,15 @@
-# bulwark-pomodoro
+# bulwark-pomodoro: Time
 
-A focus timer in the konbi webmail, after the Pomodoro method: 25 minutes of focus, 5 of break,
-15 after every fourth focus. The durations are fixed.
+Countdowns, a stopwatch and focus in the konbi webmail, as one app on Home. The plugin keeps the
+id `pomodoro`, from when it was only that.
 
-- Inside **Calendar** (**Pomodoro** in its sidebar); on a phone, this is where it is.
-- The same timer everywhere. A notification says when a phase ends; the next one waits for Start.
-- What one works on can be typed, or taken from the event selected in Calendar. A finished focus
-  can be noted in the calendar.
+- **Timer**: 5, 15, 25 minutes or any number, with a name if one wants, up to 20 at once.
+- **Stopwatch**: laps, pause; once stopped, **Put in the calendar**.
+- **Focus**: the Pomodoro method (25 minutes of focus, 5 of break, 15 after every fourth), on a
+  task from one's tasks or on a few words. A finished focus can be noted in the calendar.
 
-The timer lives in the browser: it is not carried to other devices. Needs the webmail konbi74 or
-later.
+The next timer or focus to end counts down in the webmail's bar (konbi113), and a notification
+says when it ends. Everything lives in the browser: it is not carried to other devices, and
+nothing rings while the webmail is closed.
 
 `npm test`, `npm run package`.

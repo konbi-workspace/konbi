@@ -3,6 +3,7 @@
 // structured-cloneable data back to the iframe.
 
 import { announceNowPlaying } from './now-playing';
+import { setCountdown } from './countdown';
 import { setMiniPlayer } from './mini-player';
 import { setPhoneHeader } from './phone-header';
 import { teamPhoto } from './team-photo-host';
@@ -311,6 +312,8 @@ export const PERM_PER_METHOD: Readonly<Record<string, Permission | null>> = {
   'ui.setNowPlaying': 'ui:app-page',
   // konbi: the oscilloscope in the app bar (mini-player.ts).
   'ui.setPlayer': 'ui:app-page',
+  // konbi: a timer counting down in the app bar (countdown.ts).
+  'ui.setCountdown': 'ui:app-page',
   // konbi: one header on a phone (phone-header.ts).
   'ui.setPhoneHeader': 'ui:app-page',
   // konbi: a teammate's photo, for the kit's Avatar (ui-kit/team-photo.ts).
@@ -2269,6 +2272,7 @@ export async function dispatchApiCall(
     case 'ui.setPageBadge': setPluginPageBadge(plugin.id, args[0], args[1]); return undefined;
     case 'ui.setAccountMenu': setAccountMenu(plugin.id, checkAccountMenu(args[0])); return undefined;
     case 'ui.setPlayer': return setMiniPlayer(plugin.id, args[0]);
+    case 'ui.setCountdown': return setCountdown(plugin.id, args[0]);
     case 'ui.setPhoneHeader': return setPhoneHeader(plugin.id, args[0]);
     case 'ui.teamPhoto': return teamPhoto(args[0]);
     case 'ui.setNowPlaying': return announceNowPlaying(plugin.id, args[0]);

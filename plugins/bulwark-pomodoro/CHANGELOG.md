@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0
+
+- Time (konbi/infra#31): the Pomodoro becomes the Focus tab of an app with Timer and Stopwatch.
+  On Home, no longer in Calendar's menu.
+- Several named timers at once; the next one to end counts down in the webmail's bar (konbi113).
+- Stopwatch with laps and pause; once stopped it can go in the calendar.
+- Focus is tied to a task.
+
 ## 0.1.1
 
 - The bar at the right edge is gone (lip): the timer is inside Calendar; its notifications still come anywhere.

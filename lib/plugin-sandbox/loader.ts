@@ -38,6 +38,7 @@ import { clearPluginPages, setPluginPageOrder } from './pages';
 import { clearAccountMenu, setAccountMenuDispatcher } from './account-menu';
 import { addNowPlayingListener } from './now-playing';
 import { clearMiniPlayer } from './mini-player';
+import { clearCountdown } from './countdown';
 import { clearPhoneHeader } from './phone-header';
 import { clearSectionTitle } from './section-titles';
 import { clearSidePanel } from './side-panels';
@@ -565,6 +566,7 @@ export function unloadSandboxedPlugin(pluginId: string): void {
   clearPluginPages(pluginId);
   clearAccountMenu(pluginId);
   clearMiniPlayer(pluginId);
+  clearCountdown(pluginId);
   clearPhoneHeader(pluginId);
   clearSectionTitle(pluginId);
   clearSidePanel(pluginId);

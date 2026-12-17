@@ -39,6 +39,7 @@ import { useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } 
 import type { RegisteredPage } from "@/lib/plugin-sandbox/pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
+import { CountdownButton, useCountdown } from "@/components/layout/countdown";
 import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import { useAllInboxesUnread } from "@/hooks/use-all-inboxes-unread";
@@ -262,6 +263,7 @@ export function NavigationRail({
   const tGlobalSearch = useTranslations("global_search");
   // The phone tab bar: toasts sit above it.
   const player = useMiniPlayer();                       // konbi: what plays takes the bell's place
+  const running = useCountdown();                       // konbi: so does a timer counting down
   const glyph = useIdleGlyph();                         // konbi: the weather, on a phone's Calendar button
   const calendarPages = useCalendarPages();
   const tabBarRef = useBottomControls(orientation === "horizontal");
@@ -641,6 +643,8 @@ export function NavigationRail({
 
         </div>
 
+        {running && <CountdownButton running={running} className="min-h-[44px] shrink-0 basis-[52px]" />}
+
         {/* konbi: Home has every app and Settings: the bar keeps the room for those chosen */}
         <Link
           href="/home"
@@ -929,9 +933,10 @@ export function NavigationRail({
           </a>
         )}
 
+        {running && <CountdownButton running={running} className="w-12 py-1" />}
         {player
           ? <MiniPlayer player={player} className="w-10 h-10" />
-          : <NotificationBell placement="side" className="w-10 h-10 rounded-md" />}
+          : !running && <NotificationBell placement="side" className="w-10 h-10 rounded-md" />}
 
         {showAccessibilityButton && (
           <button

@@ -81,6 +81,7 @@ export {
   IconClipboard as Clipboard,
   IconClipboardCopy as ClipboardCopy,
   IconClock as Clock,
+  IconStopwatch as Timer,
   IconClockHour3 as Clock3,
   IconCloud as Cloud,
   IconCloudOff as CloudOff,

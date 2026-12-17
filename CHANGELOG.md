@@ -1,5 +1,10 @@
 # Changelog
 
+## konbi113
+
+- A plugin can count down in the app bar (`ui.setCountdown`): the time left takes the notification
+  bell's place (beside what plays), stands in the phone's bar, and a click opens the app.
+
 ## konbi54
 
 - A phone's bar: Feed, Chat, Memos and Settings are behind a + at its end (a menu above the bar), so the bar keeps the room for the main apps.

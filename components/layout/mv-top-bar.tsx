@@ -43,6 +43,7 @@ import { SearchBox, type ContactSearchField } from "@/components/search/search-b
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
+import { CountdownButton, useCountdown } from "@/components/layout/countdown";
 import type { ContactSuggestion } from "@/lib/search-suggestions";
 
 /** The top bar is not about any one item: plugin clicks carry no context. */
@@ -122,6 +123,7 @@ export function MvTopBar({
   const t = useTranslations("sidebar");
   const tSearch = useTranslations("advanced_search");
   const tShell = useTranslations("shell");
+  const running = useCountdown();                       // konbi: a plugin's timer
   const pathname = usePathname();
   const router = useRouter();
   const allInboxesReachable = useAllInboxesReachable();
@@ -291,6 +293,7 @@ export function MvTopBar({
       <div className="flex-1 min-w-0" />
 
       <div className="flex items-center gap-1 shrink-0">
+        {running && <CountdownButton running={running} className="w-12 h-12" />}
         <NotificationBell placement="below" className="w-12 h-12 rounded-full" />
         <button
           type="button"

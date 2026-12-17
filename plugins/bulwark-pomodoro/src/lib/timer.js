@@ -1,4 +1,6 @@
-// The Pomodoro method: 25 minutes of focus, 5 of break, a long break of 15 after every fourth
+import { event } from './clock.js';
+
+// Focus, the Pomodoro method: 25 minutes of focus, 5 of break, a long break of 15 after every fourth
 // focus. The state is one small object every frame of the plugin reads; the time left is worked
 // out from the moment the phase ends, so nothing has to count.
 export const MINUTES = { focus: 25, short: 5, long: 15 };
@@ -8,7 +10,7 @@ export const KEY = 'timer';
 const length = (phase) => MINUTES[phase] * 60_000;
 const dayOf = (now) => new Date(now).toLocaleDateString('sv-SE');           // the person's own day
 
-export const initial = (now) => ({ phase: 'focus', running: false, endsAt: null, left: length('focus'), done: 0, day: dayOf(now), label: '', last: null });
+export const initial = (now) => ({ phase: 'focus', running: false, endsAt: null, left: length('focus'), done: 0, day: dayOf(now), label: '', task: null, last: null });
 
 /** What was kept, made sound: a new day starts the count again. */
 export function read(kept, now) {
@@ -37,11 +39,14 @@ export function tick(state, now) {
   return { state: next, ended: state.phase };
 }
 
-export const clock = (ms) => {
-  const s = Math.ceil(ms / 1000);
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-};
+export { clock } from './clock.js';
+
+/** The task worked on ({ id, title, due }), or none: its title is what the calendar will say. */
+export const withTask = (state, task) => ({
+  ...state,
+  task: task ? { id: String(task.id), title: String(task.title || '').slice(0, 200), due: task.dueDate ?? task.due ?? null } : null,
+  label: task ? String(task.title || '').slice(0, 200) : '',
+});
 
 /** A finished focus as a calendar event. */
-export const asEvent = (last, fallback) => ({ title: (last.label || fallback).slice(0, 200), start: iso(last.start), end: iso(last.end) });
-const iso = (ms) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+export const asEvent = (last, fallback) => event(last.label || fallback, last.start, last.end);
