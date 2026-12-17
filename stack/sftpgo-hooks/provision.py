@@ -10,7 +10,6 @@ the signature and age, that the person may use the app (LLDAP), and answers
   tags/service    another key of that service, for the Tags panel: tags only
   photos/immich   an Immich key with the Photos plugin's permissions (immich_connect)
   account/service a key of the same service for one's own password (the Password page)
-  events/service  a key of the same service for the week's films only (the Events app)
   admin/service   a key of the Admin service on port 8005 (admin_service.py), for members of lldap_admin only
 """
 import brand
@@ -43,7 +42,6 @@ def backends():
     import admin_keys
     from hooks import is_admin_dn
     out["account/service"] = (admin_keys.issue_account, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Password page: anyone with an account
-    out["events/service"] = (admin_keys.issue_movies, lambda info: bool(info[1]), admin_keys.ORIGIN)   # Events: the week's films, anyone with an account
     out["wordsearch/service"] = (admin_keys.issue_games, lambda info: bool(info[1]), admin_keys.ORIGIN)   # word search: the daily ranking, anyone with an account
     out["admin/service"] = (admin_keys.issue, lambda info: is_admin_dn(info[0]), admin_keys.ORIGIN)   # Admin: administrators only
     return out
