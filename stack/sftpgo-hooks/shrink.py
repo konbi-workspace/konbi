@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer
 ENGINE = os.environ.get("SHRINK_URL", "http://pdf-shrink:8007").rstrip("/")
 KEY_NAME = "konbi PDF shrink"
 LIMIT = 200 * 1024 * 1024
+SENT_LIMIT = 25 * 1024 * 1024                 # a file sent with the request (Mail's "Compress")
 LEVELS = ("light", "medium", "strong")
 WAITING = 5                                   # jobs not finished, for everyone
 KEEP = 3600                                   # seconds a finished job can still be asked about
@@ -19,6 +20,7 @@ class Error(Exception):
         super().__init__(code); self.status, self.code = status, code
 
 _jobs, _lock, _queue, _worker = {}, threading.Lock(), queue.Queue(), []
+_sending = set()                              # who has a sent file being rewritten
 
 def shrinker_addresses():
     try: return {a[4][0] for a in socket.getaddrinfo(urllib.parse.urlsplit(ENGINE).hostname, None)}
@@ -63,6 +65,29 @@ def submit(uid, mail, path, level, word=None):
             _worker.append(threading.Thread(target=_work, daemon=True)); _worker[0].start()
     _queue.put(job_id)
     return job_id
+
+def once(uid, level, body, size, engine=None):
+    """A smaller PDF from one sent with the request (an attachment being written): nothing is
+    kept and nothing is saved in Drive. One at a time for a person, a few for everyone."""
+    if level not in LEVELS: raise Error(400, "bad level")
+    if not 0 < size <= SENT_LIMIT: raise Error(413, "too large")
+    with _lock:
+        if uid in _sending: raise Error(429, "one at a time")
+        if len(_sending) >= WAITING: raise Error(429, "busy")
+        _sending.add(uid)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            source, result = tmp + "/in.pdf", tmp + "/out.pdf"
+            with open(source, "wb") as f:
+                left = size
+                while left:
+                    piece = body.read(min(left, 1 << 20))
+                    if not piece: raise Error(400, "cut short")
+                    f.write(piece); left -= len(piece)
+            (engine or shrunk)(source, result, level)
+            with open(result, "rb") as f: return f.read()
+    finally:
+        with _lock: _sending.discard(uid)
 
 def status(uid, job_id):
     with _lock: job = _jobs.get(job_id)

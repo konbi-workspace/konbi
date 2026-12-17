@@ -378,6 +378,10 @@ Ghostscript reads whatever people upload, so `pdf-shrink` runs it apart: no secr
 CPU, one file at a time, on an internal network it shares with `sftpgo-hooks` only, whose ports refuse it.
 Limits: 200 MB, 4 minutes per Ghostscript pass. Jobs are forgotten if `sftpgo-hooks` restarts.
 
+Mail's **Compress** on a PDF being attached (Drive SPEC F53) sends the file itself
+(`POST /drive/shrink-file`, 25 MB, one at a time per person) and gets the smaller one back:
+nothing is saved in Drive or kept. Pictures are compressed in the browser and don't come here.
+
 ## Sync with my devices (Syncthing)
 
 Drive's **Sync** page (Drive SPEC F33) keeps folders of a person's Drive identical on their computers and
