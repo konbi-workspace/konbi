@@ -153,6 +153,14 @@ konbi's images (its container registry), each checked against its SHA-256 or dig
 server, `scripts/publish.sh` puts them there and rewrites `release.lock`, to be committed: run it
 after building, before a release. An update is the same download, then `fetch.sh` and `up.sh`.
 
+The other projects' images (Stalwart, Immich, Authelia, ...) are pinned in `upstream.lock`, and a
+copy of each is on forge (`forge.konbi.cc/konbi/upstream/...`, linux/amd64). `fetch.sh` takes them
+from there at the pinned digest, else from their publisher at the same digest: a tag republished
+upstream changes nothing on a server. After raising a version in `compose.yaml`, on the build
+server: `python3 -I scripts/mirror.py --from <server where it was tried>`, then commit
+`upstream.lock`. Until then, that image is taken by its tag, as before. The few images that
+`compose.yaml` pins by digest itself are copied too, but Docker takes them from their publisher.
+
 Or from the build server, where konbi's three images are built (the webmail `BULWARK_IMAGE`,
 `konbi-draw`, `konbi-sftpgo-hooks`; nothing is built on the server) and the plugins are packaged:
 
@@ -180,6 +188,7 @@ Immich, and installs Drive and Photos.
 | `scripts/prepare-backup.sh` and `scripts/backup.sh` | Configure a nightly, pull-based backup export; see [Backup and restore](BACKUP.md) for paths, monitoring and tested restore coverage |
 | `scripts/deploy.sh <host> [label]` | The whole update of a server: rebuilds the hooks image, takes from the server the zips of plugins not built here, keeps a rollback copy there (`~/konbi/rollback-DATE-label`, the last 3), runs `send.sh` and `up.sh`, then checks that every container runs and none is unhealthy |
 | `scripts/publish.sh` | On the build server: puts konbi's images and the plugins' zips on forge.konbi.cc and writes `release.lock` (commit it). A zip whose version is already there with other content stops it: raise the version |
+| `scripts/mirror.py` | On the build server: copies the other projects' images to forge.konbi.cc and writes `upstream.lock` (commit it) |
 | `scripts/fetch.sh` | On a server: takes from forge.konbi.cc what `release.lock` names, checks each checksum, removes zips it no longer names, and fails if `compose.yaml` names an image that was not published |
 | `scripts/send.sh <host>` | Brings the committed configuration, konbi's images and the plugins to a server over SSH; removes old webmail images there (keeps the two newest and those in use) and untagged leftovers |
 | `scripts/configure.py` | A server's first `.env`: asks for domains, brand, team and first person ([Settings and brand](#settings-and-brand)) |

@@ -43,6 +43,7 @@ See [stack/BACKUP.md](stack/BACKUP.md).
 | `install.sh` | the command above |
 | `stack/` | everything that runs on the server: Compose file, configuration, konbi's own services, scripts. Details in [stack/README.md](stack/README.md) |
 | `stack/release.lock` | the exact versions and checksums an install downloads |
+| `stack/upstream.lock` | the exact images of the other projects an install downloads, copied on the forge |
 | `monitoring/` | optional: metrics, uptime checks, logs and alerts. See [monitoring/README.md](monitoring/README.md) |
 | `dev/`, `forge/`, `proto/` | tools for konbi's own servers and experiments. Not needed to install konbi |
 
