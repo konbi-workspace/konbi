@@ -1251,3 +1251,7 @@ Every action on PDFs is in the menu of one button, icon `file-type-pdf`, label "
 
 **Rotate pages…** in the PDF menu (F48). The thumbnails of F49: touch the pages to turn, or none to turn them all; **Turn left** and **Turn right** by a quarter turn, shown at once (draw 0.9.0). **Save a copy** writes `<name> (rotated).pdf` beside the file; the original is never written over. Forms and bookmarks stay.
 
+### F51 A Tags button (konbi). 0.94.0
+
+Replaces "Tags…" in the ⋯ menu of the selection and in a file's ⋮ menu. The button lists the tags (mine, then each group's) with a box each; a tick is applied at once, and the list of files is read again when the list of tags closes. Several items: half ticked when only some carry the tag; ticking it then gives it to all. "New tag…" opens the dialog of F42, which makes tags. Shown where F42 allows tags; also in the full view. The current folder's own menu keeps "Tags…".
+

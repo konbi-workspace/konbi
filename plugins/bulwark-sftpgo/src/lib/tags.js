@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react';
 import { projectsClient } from './projects.js';
-import { joinPath } from './paths.js';
+import { joinPath, parentPath } from './paths.js';
 
 export const TAG_COLORS = [
   ['red', '#dc2626'], ['orange', '#ea580c'], ['yellow', '#ca8a04'], ['green', '#16a34a'],
@@ -62,4 +62,14 @@ export async function reportMove(api, from, to) {
 export function tagError(t, reason) {
   const key = { exists: 'labels.error.exists', 'too many': 'labels.error.many', 'bad name': 'labels.error.name', 'not taggable': 'labels.error.network', 'not found': 'labels.error.gone' }[reason];
   return t(key || 'labels.error.other');
+}
+
+/** Path → Set of the tag ids it carries, for `items` ([{path}]). */
+export async function carriedTags(service, items) {
+  const carried = new Map(items.map((i) => [i.path, new Set()]));
+  for (const folder of new Set(items.map((i) => parentPath(i.path)))) {
+    const found = (await service.tagsIn(folder))?.items || {};
+    for (const i of items) if (parentPath(i.path) === folder) carried.set(i.path, new Set(found[i.path.split('/').pop()] || []));
+  }
+  return carried;
 }

@@ -13,6 +13,7 @@ import { PANE_LIST, paneAction, previewKind } from '../lib/preview.js';
 import { editPath, openRoute, pagePath, viewPath } from '../lib/routes.js';
 import { EditorView } from './editor-view.js';
 import { useFileActions } from './file-actions.js';
+import { useTags } from '../lib/tags.js';
 import { useWidth } from './file-pane.js';
 import { ViewerView } from './viewer-view.js';
 
@@ -52,8 +53,10 @@ export function FullView({ api, client, connection, path, kind, config, narrow, 
   const [ref, width] = useWidth();
   // Without room for the pane, selecting the file would only show buttons: back to the folder.
   const back = () => openRoute(api, pagePath(width && width < PANE_LIST.both ? folder : path));
+  // Tags on the file in view (F51); a network folder's is refused by the service.
+  const tags = useTags(api, again);
   const actions = useFileActions({
-    api, client, connection,
+    api, client, connection, allTags: tags, canTag: () => tags.available,
     open: (to, isFolder) => openRoute(api, isFolder ? pagePath(to) : (paneAction({ name: baseName(to) }) === 'edit' ? editPath : viewPath)(to)),
     gone: (to) => openRoute(api, pagePath(to)),
     changed: () => { setAgain((n) => n + 1); onChanged?.(); },
