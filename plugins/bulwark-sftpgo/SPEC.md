@@ -956,6 +956,7 @@ Asked by lip: a PDF shrinker without Stirling PDF.
 - Checked by `test/shrink.test.mjs` and `infra/stack/tests/test_shrink.py`.
 
 ### F23 Network folders (0.38.0)
+**Not accessible** (0.95.0, konbi/infra#79): a network folder whose listing fails or takes more than 20 s keeps its icon and gets a "not accessible" badge, in the menu and in the lists, until it answers again. Each one shown is asked in turn, one request at a time, every minute while the page is visible.
 Asked by lip: a person should be able to add an SFTP folder of their own in Drive's settings, shown with a
 network folder's icon.
 - **Settings > Drive** (`settings-page`): the list of my network folders, and a form: name, server, port

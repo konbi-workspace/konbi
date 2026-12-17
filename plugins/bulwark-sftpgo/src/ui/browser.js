@@ -6,7 +6,9 @@ import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Breadcrumbs, Button, EmptyState, Icon, List, ListRow, Loading, SearchInput } from '@plugin-host/ui';
 import { breadcrumb, compactBreadcrumb } from '../lib/paths.js';
 import { dragProps, dropProps } from '../lib/dnd.js';
-import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
+import { useNetworkFolders } from '../lib/mounts.js';
+import { useUnreachable } from '../lib/reach.js';
+import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSyncedFolders } from '../lib/sync.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
@@ -49,7 +51,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
   const q = filter.trim().toLowerCase();
   const matching = q ? state.entries.filter((e) => e.name.toLowerCase().includes(q)) : state.entries;
   const shown = useMemo(() => sortList(matching, sort, locale), [state.entries, q, sort.key, sort.desc, locale]);
-  return { ...state, shown, filter, setFilter, reload: () => setRetry((n) => n + 1) };
+  return { ...state, client, shown, filter, setFilter, reload: () => setRetry((n) => n + 1) };
 }
 
 /** Breadcrumbs and the filter box. */
@@ -69,7 +71,6 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
 }
 
 // The kit shows our element as it is: the menu's colour, a folder's size.
-const networkIcon = () => h('span', { 'data-testid': 'network-icon', style: { display: 'inline-flex', flex: 'none', color: NETWORK_COLOR } }, h(Icon, { name: 'server', size: 'lg' }));
 const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { display: 'inline-flex', flex: 'none', color: SYNC_COLOR } }, h(Icon, { name: 'refresh', size: 'lg' }));
 
 /**
@@ -82,6 +83,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const t = api.i18n.t;
   const [over, setOver] = useDropState(null);
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
+  const offline = useUnreachable(browser.client, network);
   const synced = useSyncedFolders(api, browser.shown);               // a synced folder has its own icon (F33)
   const locale = api.i18n.getLocale?.();
   // Tags (F42): their own column where the list has columns; after the name on a phone or beside the pane.
@@ -110,7 +112,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : network.has(entry.path) ? networkIcon() : synced.has(entry.path) ? syncedIcon() : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(NetworkIcon, { size: 'lg', down: offline.has(entry.path), label: t('network.offline') }) : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [...(column ? [chips(tagsOf?.get(entry.path))] : []), entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),
