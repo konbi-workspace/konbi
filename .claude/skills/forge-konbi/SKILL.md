@@ -19,6 +19,8 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 - **Assigné** : la personne (ou `claude`) qui doit agir. Claude s'assigne les tickets qu'il crée, **après** avoir
   posé leurs dépendances : la boucle prend tout ticket assigné à `claude` qui n'attend rien.
 - **Épingler** le ticket en cours, avec l'étiquette, et le désépingler en même temps qu'on la retire.
+- **Chronomètre** de Forgejo : le lancer quand on commence un ticket, l'arrêter quand on s'arrête. Le temps
+  passé reste inscrit sur le ticket.
 - **Étiquette `en cours`** : la poser sur le ticket dès qu'on commence à travailler dessus, la retirer dès qu'on
   s'arrête (fini, bloqué, ou en attente d'une réponse). Elle montre sur quoi on travaille en ce moment.
 - En s'arrêtant, poser **`à essayer`** (installé) ou **`question`** (bloqué, attend une réponse) ; les retirer
