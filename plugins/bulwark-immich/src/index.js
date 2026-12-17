@@ -11,6 +11,7 @@ import { createImmich } from './lib/immich.js';
 import { mediaAttachments, saveAttachments } from './lib/mail.js';
 import { isMedia } from './lib/upload.js';
 import { PAGE_ID, openRoute } from './lib/routes.js';
+import { EVERY, refreshBadge } from './lib/badge.js';
 import { PhotosPage } from './ui/photos-page.js';
 import { PluginDialog } from './ui/dialog.js';
 import { withCredits } from './ui/credits.js';
@@ -32,6 +33,9 @@ export async function activate(api) {
       ...(site ? [{ id: 'links', label: t('commands.links'), icon: 'link' }] : []),
     ]);
   } catch { /* older host */ }
+  // Not awaited: the app must not wait for Immich to start.
+  void refreshBadge(api);
+  setInterval(() => void refreshBadge(api), EVERY);
 }
 
 async function client(api) {

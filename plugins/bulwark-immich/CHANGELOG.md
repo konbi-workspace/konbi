@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.0
+
+- A badge on the Photos icon: how many photos and videos arrived since Photos was last open, yours and
+  new uploads in shared albums. Opening Photos removes it.
+
 ## 1.21.0
 
 - In the photo viewer, J goes to the next photo and K to the previous one, vi style, as in Mail.
