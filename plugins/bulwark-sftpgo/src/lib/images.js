@@ -18,7 +18,8 @@ const EXT_OF = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 export const IMAGE_TOOLS = [
   { id: 'resize', suffix: 'resized', inPlace: true, defaults: { mode: 'percent', percent: '50', width: '1920', height: '1080' },
     valid: (o) => o.mode === 'percent' ? +o.percent > 0 && +o.percent <= 400 : +o.width > 0 || +o.height > 0 },
-  { id: 'rotate', suffix: 'rotated', inPlace: true, defaults: { turn: '90', flip: 'none' } },
+  { id: 'rotate', suffix: 'rotated', inPlace: true, defaults: { turn: '90' } },
+  { id: 'flip', suffix: 'flipped', inPlace: true, defaults: { flip: 'horizontal' } },
   { id: 'crop', suffix: 'cropped', inPlace: true, defaults: { top: '0', right: '0', bottom: '0', left: '0' },
     valid: (o) => ['top', 'right', 'bottom', 'left'].every((k) => +o[k] >= 0 && +o[k] < 100) && +o.left + +o.right < 100 && +o.top + +o.bottom < 100 },
   { id: 'convert', suffix: '', inPlace: false, defaults: { format: 'webp', quality: '85' } },
@@ -47,8 +48,9 @@ export function planImage(tool, options, { width: W, height: H, name }) {
     plan.width = clampInt(w, 1, MAX_SIDE); plan.height = clampInt(h, 1, MAX_SIDE);
   } else if (tool === 'rotate') {
     plan.rotate = { '90': 90, '180': 180, '270': 270 }[o.turn] || 0;
-    plan.flipX = o.flip === 'horizontal'; plan.flipY = o.flip === 'vertical';
     if (plan.rotate % 180) { plan.width = H; plan.height = W; }
+  } else if (tool === 'flip') {
+    plan.flipX = o.flip === 'horizontal'; plan.flipY = o.flip === 'vertical';
   } else if (tool === 'crop') {
     const x = Math.round(W * (+o.left || 0) / 100), y = Math.round(H * (+o.top || 0) / 100);
     const w = Math.max(1, W - x - Math.round(W * (+o.right || 0) / 100));

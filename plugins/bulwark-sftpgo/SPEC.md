@@ -570,7 +570,7 @@ and errors.
 
 Asked by lip: "build the photo editor into Drive".
 - A picture's preview (png, jpg, webp, bmp, avif; not gif, which may be animated, nor svg)
-  has "Edit photo", in the pane and full size. F16's form-based tools stay.
+  has "Retouch" in its Image menu (F54), in the pane and full size. F16's form-based tools stay.
 - Rotate left and right, mirror, crop by dragging the box or its handles (arrows move it,
   Shift + arrows resize it), brightness, contrast, saturation (double-click: back to 0), a
   smaller longest side. The preview follows; "Undo all changes" starts again.
@@ -828,10 +828,11 @@ preview (switch at the bottom, remembered), toolbar for headings, bold, lists, t
 tables, links, images, code. Save or Ctrl+S writes the Markdown back. **New > Markdown document**.
 
 ### F16 Image tools (0.19.0)
-**Image tools** on a selected picture (png, jpg, webp, gif, bmp, avif), done
+**Image tools** (in the Image menu since 0.97.0, F54) on a selected picture (png, jpg, webp, gif, bmp, avif), done
 in the browser (canvas): nothing goes to a server, and it's instant.
 - **Resize**: by percent, or to a maximum width/height keeping proportions.
-- **Rotate or flip**: 90°, 180°, 270°; mirror left–right or top–bottom.
+- **Rotate**: 90°, 180°, 270°.
+- **Flip**: mirror left–right or top–bottom.
 - **Crop**: percent to cut from each side.
 - **Convert**: PNG, JPEG (white behind transparency) or WebP, with a quality.
 - **Compress**: quality and an optional longest side; PNG becomes WebP (JPEG where the browser
@@ -1264,3 +1265,13 @@ In a message being written, a JPEG, PNG or PDF of 1 MB to 25 MB shows **Compress
 - **PDFs** need Drive and konbi's service: `POST /drive/shrink-file?level=medium` (25 MB, one at a time per person) has the same **Ghostscript** as F22 rewrite it (150 dpi). Nothing is saved in Drive or kept on the server. A digital signature isn't valid in the smaller file.
 - **Engine and licence:** Ghostscript, AGPL-3.0, Debian's package run unchanged as a program (already listed in infra `THIRD-PARTY.md`), compatible with konbi's AGPL-3.0; pictures use the browser's own encoder, no third-party code.
 - Sending while it says "Compressing…" sends the original.
+
+### F54 An Image button (konbi). 0.97.0
+
+Every action on a picture is in the menu of one button, icon `photo`, label "Image" (the icon alone on small screens): Retouch (F31; not on a GIF), Crop, Rotate, Flip, Resize, Convert, Compress, Remove metadata (F16). Each F16 entry opens the dialog on that tool.
+
+- **List:** in the selection bar when exactly one picture is ticked. Retouch opens the picture, then the editor.
+- **Open picture** (pane and full size): beside the zoom buttons, also when the picture is too large to show (without Retouch).
+- It replaces the "Image tools" and "Edit photo" buttons. Several pictures: nothing yet; konbi/infra#57 adds its actions here.
+
+**To check.** `test/image-menu.test.mjs`, `test/drive-app.test.mjs`.

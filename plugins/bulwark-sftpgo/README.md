@@ -53,6 +53,7 @@ konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
   200 MB; the file is fetched whole first.
 - **Several items:** tick rows to move, copy, zip, share, download or delete them together.
   **Sort**, **Duplicate**, **Copy to…**, **Move to…**; whole folders can be uploaded.
+- **Image menu** (0.97.0): one button on a ticked or open picture for Retouch, Crop, Rotate, Flip, Resize, Convert, Compress and Remove metadata (SPEC F54).
 - **Photo editor:** rotate, mirror, crop, brightness, contrast, saturation, resize; saved as
   a copy, the original stays.
 - **A folder's songs** are listed under the player: choose one to play it; the next one

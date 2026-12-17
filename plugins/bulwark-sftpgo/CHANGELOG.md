@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.97.0
+
+- **An Image button** with its own icon holds every action on a picture, on a ticked one and on an open one: Retouch (the photo editor), Crop, Rotate, Flip, Resize, Convert, Compress, Remove metadata. It replaces "Image tools" and "Edit photo". Rotating and mirroring are two entries now.
+
 ## 0.96.0
 
 - **Compress** beside a heavy attachment (1 MB or more) of a message being written: a JPEG or PNG is redrawn at 2048 px at most, in the browser; a PDF is rewritten by the server’s Ghostscript, which keeps nothing. The smaller file takes the original’s place in the message. Needs webmail konbi115.

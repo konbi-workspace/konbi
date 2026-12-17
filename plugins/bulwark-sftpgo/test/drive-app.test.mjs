@@ -193,7 +193,10 @@ describe('Drive', () => {
     HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
     try {
       start('c.png');
-      fireEvent.click(await screen.findByRole('button', { name: 'Edit photo' }, { timeout: 5000 }));   // the whole suite is slow here
+      fireEvent.click(await screen.findByRole('button', { name: 'img.menu' }, { timeout: 5000 }));   // the whole suite is slow here
+      await waitFor(() => expect(screen.getByRole('menuitem', { name: /img\.retouch/ })).toBeTruthy(), { timeout: 5000 });
+      expect(screen.getAllByRole('button', { name: 'img.menu' })).toHaveLength(1);
+      fireEvent.click(screen.getByRole('menuitem', { name: /img\.retouch/ }));
       await waitFor(() => expect(screen.getByTestId('photo-size').textContent).toBe('400 × 300'));
       const save = screen.getByRole('button', { name: /Save a copy/ });
       expect(save.disabled).toBe(true);
@@ -203,6 +206,34 @@ describe('Drive', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Undo all changes' }));
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
       await waitFor(() => expect(screen.queryByTestId('photo-editor')).toBe(null));
+    } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
+  });
+  it('has one Image button on a ticked picture, none with another file (F54)', async () => {
+    start('');
+    const tick = async (name) => fireEvent.click(await screen.findByRole('checkbox', { name }));
+    // The selection bar alone: in this kit a tick also opens the row, and an open picture has its own button.
+    const bar = () => within(screen.getByTestId('selected-count').closest('[role="toolbar"]'));
+    await tick('b.zip');
+    expect(bar().queryByRole('button', { name: 'img.menu' })).toBe(null);
+    await tick('b.zip');
+    await tick('c.png');
+    fireEvent.click(bar().getByRole('button', { name: 'img.menu' }));
+    expect(bar().getAllByRole('menuitem').map((i) => i.textContent)).toEqual(
+      ['retouch', 'tool.crop', 'tool.rotate', 'tool.flip', 'tool.resize', 'tool.convert', 'tool.compress', 'tool.strip'].map((k) => `img.${k}`));
+    await tick('a.txt');                                        // a picture and another file
+    expect(bar().queryByRole('button', { name: 'img.menu' })).toBe(null);
+  });
+  it('opens the photo editor from the list\'s Image button (F54)', async () => {
+    globalThis.createImageBitmap = async () => ({ width: 400, height: 300, close() {} });
+    const was = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
+    try {
+      start('');
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'c.png' }));
+      const bar = within(screen.getByTestId('selected-count').closest('[role="toolbar"]'));
+      fireEvent.click(bar.getByRole('button', { name: 'img.menu' }));
+      fireEvent.click(bar.getByRole('menuitem', { name: /img\.retouch/ }));
+      await waitFor(() => expect(screen.getByTestId('photo-size').textContent).toBe('400 × 300'), { timeout: 5000 });
     } finally { HTMLCanvasElement.prototype.getContext = was; delete globalThis.createImageBitmap; }
   });
   it('gives network folders a section of their own in the menu, out of one\'s own folders', async () => {
