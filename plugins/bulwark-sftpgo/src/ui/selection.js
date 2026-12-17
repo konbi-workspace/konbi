@@ -13,6 +13,9 @@ import { signedName } from '../lib/sign.js';
 import { copyInto, forEachEntry, freePath, moveInto } from '../lib/transfer.js';
 import { NewMenu } from './new-menu.js';
 import { PdfMenu } from './pdf-menu.js';
+import { ImageMenu } from './image-menu.js';
+import { isToolImage } from '../lib/images.js';
+import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TagsMenu } from './tags-menu.js';
 import { isPdf } from '../lib/shrink.js';
 import { openTags } from './file-actions.js';
@@ -132,7 +135,7 @@ export function useBulkActions({ api, client, connection, folder, changed, moved
 }
 
 /** `small`: icons only; `slim`: the list is beside the pane or on a phone. */
-export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false, labels = null, pdf = null }) {
+export function SelectionBar({ api, selection, actions, shown, lead = null, small = false, slim = false, labels = null, pdf = null, image = null }) {
   const t = api.i18n.t;
   const { picked } = selection;
   const busy = actions.busy;
@@ -147,6 +150,8 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
       { id: 'rotate', icon: 'rotate-clockwise', label: t('rotate.menu'), onSelect: () => pdf.rotate(picked[0]) },
     ] : []),
   ];
+  // The Image button: a ticked picture (several: konbi/infra#57).
+  const picture = picked.length === 1 && isToolImage(picked[0]) ? picked[0] : null;
   return h(Toolbar, null,
     lead,
     h(ToolbarButton, { icon: 'x', label: t('files.clearSelection'), compact: true, onClick: selection.clear }),
@@ -154,6 +159,8 @@ export function SelectionBar({ api, selection, actions, shown, lead = null, smal
     h(ToolbarSpacer, null),
     labels ? h(TagsMenu, { key: 'tags', api, all: labels.all, items: picked, changed: labels.changed, onNew: () => actions.tags(picked), compact: small, disabled: !!busy }) : null,
     pdfItems.length ? h(PdfMenu, { key: 'pdf', items: pdfItems, compact: small, busy: busy === 'merge', disabled: !!busy }) : null,
+    picture && image ? h(ImageMenu, { key: 'image', api, compact: small, busy: image.busy, disabled: !!busy || image.busy,
+      onRetouch: canEditPhoto(picture.name) ? () => image.retouch(picture) : null, onTool: (tool) => image.tool(picture, tool) }) : null,
     button('move', 'folder-symlink', 'select.move', () => void actions.move(picked)),
     slim ? null : button('copy', 'copy', 'select.copy', () => void actions.copy(picked)),
     button('delete', 'trash', 'files.delete', () => void actions.remove(picked)),

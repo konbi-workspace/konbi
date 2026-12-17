@@ -44,6 +44,7 @@ import { Divider, FilePane, useListWidth, useWidth } from './file-pane.js';
 import { keyIntent, neighbour } from '../lib/browse.js';
 import { useFileActions } from './file-actions.js';
 import { askSign } from '../lib/pdf-sign-request.js';
+import { askRetouch } from '../lib/retouch-request.js';
 import { FullView, useAhead } from './full-view.js';
 import { projectAction, projectButton, useFolderProject } from './folder-project.js';
 import { forgetSyncedPaths, reasonText, syncedFolder, useSync } from '../lib/sync.js';
@@ -508,7 +509,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   });
 
   // What can be done with the selected file: in the list's bar, or on top of the pane.
-  const fileActions = (small) => actions.buttons(file, small);
+  const fileActions = (small, retouch) => actions.buttons(file, small, false, retouch);
 
   // The box searches all of Drive (F28): its results take the list's place.
   const searching = canSearch && browser.filter.trim().length >= MIN_SEARCH;
@@ -516,7 +517,11 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const boxLabel = t(canSearch ? 'search.title' : 'browser.filter');
   let toolbar;
   if (selection.picked.length) {
-    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, labels: taggable ? { all: tags, changed: reload } : null, pdf: {
+    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, labels: taggable ? { all: tags, changed: reload } : null, image: {
+      busy: actions.busy === 'image',
+      tool: (entry, tool) => { if (!unsaved()) void actions.imageTools(entry, tool); },
+      retouch: (entry) => { if (!unsaved()) { askRetouch(entry.path); selection.clear(); select(entry); } },
+    }, pdf: {
       shrink: (entry) => { if (!unsaved()) void actions.shrink(entry); },
       extract: (entry) => { if (!unsaved()) void actions.extractPdf(entry, config?.drawUrl || ''); },
       rotate: (entry) => { if (!unsaved()) void actions.rotatePdf(entry, config?.drawUrl || ''); },
@@ -530,7 +535,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       h(ToolbarSpacer, null),
       canPreview(file) ? h(ToolbarButton, { icon: 'eye', label: t('view.open'), compact: narrow, onClick: () => view(file) }) : null,
       isEditable(file) ? h(ToolbarButton, { icon: 'file-pencil', label: t('editor.edit'), compact: narrow, onClick: () => edit(file) }) : null,
-      fileActions(narrow));
+      fileActions(narrow, (entry) => { askRetouch(entry.path); view(entry); }));
   } else if (slim && filterOpen) {
     // Phones, and beside the pane: the filter takes the whole bar while it's open.
     toolbar = h(Toolbar, null,

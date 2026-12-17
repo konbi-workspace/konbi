@@ -1,8 +1,8 @@
-// Image tools on one picture (SPEC F16): pick a tool, its options, Run. Done in the
+// One image tool on one picture (SPEC F16, chosen in the Image menu, F54): its options, Run. Done in the
 // browser (canvas); the result goes next to the original, or replaces it.
 
 import { createElement as h, useEffect, useMemo, useState } from 'react';
-import { Alert, Checkbox, DialogButtons, Field, Input, Row, Segmented, Select, Stack, Text } from '@plugin-host/ui';
+import { Alert, Checkbox, DialogButtons, Field, Input, Row, Segmented, Stack, Text } from '@plugin-host/ui';
 import { SftpgoError, errorText } from '../lib/errors.js';
 import { baseName, parentPath } from '../lib/paths.js';
 import { planUpload } from '../lib/save.js';
@@ -34,11 +34,11 @@ function ToolOptions({ t, tool, options, set }) {
             h(Field, { label: t('img.maxWidth') }, h(Input, { type: 'number', min: 1, value: options.width, onChange: (e) => set({ width: num(e.target.value) }) })),
             h(Field, { label: t('img.maxHeight') }, h(Input, { type: 'number', min: 1, value: options.height, onChange: (e) => set({ height: num(e.target.value) }) }))));
     case 'rotate':
-      return h(Stack, { gap: 3 },
-        h(Field, { label: t('img.turn') }, h(Segmented, { value: options.turn, onChange: (v) => set({ turn: v }), label: t('img.turn'),
-          options: [{ value: '0', label: t('img.none') }, { value: '90', label: t('img.angleRight') }, { value: '180', label: '180°' }, { value: '270', label: t('img.angleLeft') }] })),
-        h(Field, { label: t('img.flip') }, h(Segmented, { value: options.flip, onChange: (v) => set({ flip: v }), label: t('img.flip'),
-          options: [{ value: 'none', label: t('img.none') }, { value: 'horizontal', label: t('img.flipH') }, { value: 'vertical', label: t('img.flipV') }] })));
+      return h(Field, { label: t('img.turn') }, h(Segmented, { value: options.turn, onChange: (v) => set({ turn: v }), label: t('img.turn'),
+        options: [{ value: '90', label: t('img.angleRight') }, { value: '180', label: '180°' }, { value: '270', label: t('img.angleLeft') }] }));
+    case 'flip':
+      return h(Field, { label: t('img.flip') }, h(Segmented, { value: options.flip, onChange: (v) => set({ flip: v }), label: t('img.flip'),
+        options: [{ value: 'horizontal', label: t('img.flipH') }, { value: 'vertical', label: t('img.flipV') }] }));
     case 'crop':
       return h(Stack, { gap: 2 },
         h(Text, { tone: 'muted', size: 'sm' }, t('img.cropHint')),
@@ -58,17 +58,15 @@ function ToolOptions({ t, tool, options, set }) {
   }
 }
 
-export function ImageDialog({ api, client, onResult, report, path, name, size, tool: first = 'resize' }) {
+export function ImageDialog({ api, client, onResult, report, path, name, size, tool: toolId = 'resize' }) {
   const t = api.i18n.t;
   const entry = useMemo(() => ({ path, name: name || baseName(path), size: size ?? 0, isDir: false }), [path, name, size]);
-  const [toolId, setToolId] = useState(first);
   const tool = imageToolById(toolId) || IMAGE_TOOLS[0];
   const [options, setOptions] = useState(() => ({ ...tool.defaults }));
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [dims, setDims] = useState(null);
-  useEffect(() => { setOptions({ ...tool.defaults }); setError(null); }, [toolId]);
   // The picture's size, to show what the result will be.
   useEffect(() => {
     let live = true;
@@ -98,8 +96,6 @@ export function ImageDialog({ api, client, onResult, report, path, name, size, t
   const errText = (err) => err instanceof SftpgoError ? errorText(t, err) : err.code ? t(`img.error.${err.code}`) : String(err.message || err);
 
   return h(Stack, { gap: 4 },
-    h(Field, { label: t('img.tool') }, h(Select, { block: true, value: toolId, onChange: setToolId, disabled: busy,
-      options: IMAGE_TOOLS.map((x) => ({ value: x.id, label: t(`img.tool.${x.id}`) })) })),
     h(Text, { tone: 'muted', size: 'sm' }, t(`img.about.${tool.id}`)),
     h(ToolOptions, { t, tool, options, set: (patch) => setOptions((o) => ({ ...o, ...patch })) }),
     dims ? h(Text, { size: 'sm', 'data-testid': 'img-dims' }, plan

@@ -3,6 +3,13 @@ import { planImage, imageResultName, canReplace, isToolImage, sameFormat, IMAGE_
 import { wheel } from '../src/lib/zoom.js';
 
 const src = { width: 4000, height: 3000, name: 'photo.jpg' };
+
+describe('turning and mirroring (F54: two entries)', () => {
+  it('turns without mirroring, mirrors without turning', () => {
+    expect(planImage('rotate', { turn: '90' }, src)).toMatchObject({ rotate: 90, flipX: false, flipY: false, width: 3000, height: 4000 });
+    expect(planImage('flip', { flip: 'vertical' }, src)).toMatchObject({ rotate: 0, flipX: false, flipY: true, width: 4000, height: 3000 });
+  });
+});
 describe('image tools', () => {
   it('knows which pictures', () => {
     expect(isToolImage({ name: 'a.PNG' })).toBe(true);
@@ -15,8 +22,8 @@ describe('image tools', () => {
     expect(planImage('resize', { mode: 'box', width: '1000', height: '500' }, src)).toMatchObject({ width: 667, height: 500 });
   });
   it('rotates, crops, converts, compresses', () => {
-    expect(planImage('rotate', { turn: '90', flip: 'none' }, src)).toMatchObject({ width: 3000, height: 4000, rotate: 90 });
-    expect(planImage('rotate', { turn: '0', flip: 'horizontal' }, src)).toMatchObject({ width: 4000, flipX: true });
+    expect(planImage('rotate', { turn: '90' }, src)).toMatchObject({ width: 3000, height: 4000, rotate: 90 });
+    expect(planImage('flip', { flip: 'horizontal' }, src)).toMatchObject({ width: 4000, flipX: true });
     expect(planImage('crop', { top: '10', bottom: '10', left: '25', right: '0' }, src)).toMatchObject({ crop: { x: 1000, y: 300, w: 3000, h: 2400 }, width: 3000, height: 2400 });
     expect(planImage('convert', { format: 'png' }, src)).toMatchObject({ type: 'image/png', quality: undefined });
     expect(planImage('convert', { format: 'webp', quality: '80' }, src)).toMatchObject({ type: 'image/webp', quality: 0.8 });

@@ -20,7 +20,10 @@ import { FileInfo } from './file-info.js';
 import { useImageViewer } from './image-view.js';
 import { MediaView } from './media-view.js';
 import { PhotoRetouch } from './photo-retouch.js';
-import { photoText } from '../../shared/photo-editor/src/locales.js';
+import { ImageMenu } from './image-menu.js';
+import { useNarrow } from './use-narrow.js';
+import { isToolImage } from '../lib/images.js';
+import { onRetouchAsked, takeRetouch } from '../lib/retouch-request.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
 import { TEXT_EDIT_LIMIT, TEXT_VIEW_LIMIT, decodeText, imageType, looksBinary, mediaType, previewKind, tooBig } from '../lib/preview.js';
 import { imageKey, imageUrl, peekImageUrl } from '../lib/image-urls.js';
@@ -50,9 +53,14 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
   const dirty = kind === 'text' && text !== saved;
   const [unplayable, setUnplayable] = useState(false); // the browser can't play this file
   const media = kind === 'audio' || kind === 'video';
+  const narrow = useNarrow('(max-width: 639px)');
   const [retouching, setRetouching] = useState(false);  // the photo editor is open
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
+  const bytesOf = useRef(null);                        // whose bytes those are: a warm picture shows before its own
+  // "Retouch" asked from the list (F54): once the picture's bytes are here.
+  const [asked, setAsked] = useState(0);
+  useEffect(() => onRetouchAsked(() => setAsked((n) => n + 1)), []);
 
   useEffect(() => {
     let live = true, objectUrl = null;
@@ -78,7 +86,7 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
         } else if (kind === 'audio') {
           setSong(keepSong(imageKey(file), file, bytes)); setState({ status: 'ready' });
         } else if (kind === 'image' || media) {
-          bytesRef.current = bytes;                                        // a song's cover and the editor read from them
+          bytesRef.current = bytes; bytesOf.current = path;                // a song's cover and the editor read from them
           if (kind === 'image') setUrl(imageUrl(imageKey(file), bytes, imageType(name)));   // kept for a few pictures, not revoked here
           else { objectUrl = URL.createObjectURL(new Blob([bytes], { type: mediaType(name) })); setUrl(objectUrl); }
           setState({ status: 'ready' });
@@ -116,6 +124,9 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
 
   useEffect(() => holdUnsaved({ dirty: () => dirtyRef.current, ask: () => askToLeave(api, name) }), [path]);
   const close = onBack ?? (() => openRoute(api, pagePath(path)));
+  useEffect(() => {
+    if (kind === 'image' && state.status === 'ready' && bytesOf.current === path && takeRetouch(path)) setRetouching(true);
+  }, [path, state, asked]);
 
   // Sign (F45): the signed copy goes beside the PDF, which is never written over; then on to it.
   const sign = async (signature, spot) => {
@@ -139,9 +150,15 @@ export function ViewerView({ api, client, connection, path, entry, actions = nul
     onRotate: actions ? () => { if (!actions.unsaved()) void actions.rotatePdf(entry ?? { path, name, size }, drawUrl); } : null });
   const image = useImageViewer({ api, url: kind === 'image' ? url : null, name });
   const editing = retouching && kind === 'image' && state.status === 'ready';
-  const controls = editing ? null : pdf.controls ?? (image.controls && canEditPhoto(name)
-    ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 2 } }, image.controls,
-      h(ToolbarButton, { icon: 'adjustments-horizontal', label: photoText(api)('photo.edit'), onClick: () => setRetouching(true) }))
+  // The Image button (F54), also for a picture too large to show.
+  const retouchable = !!image.controls && canEditPhoto(name);
+  const imageMenu = kind === 'image' && actions && isToolImage({ name })
+    ? h(ImageMenu, { api, compact: narrow, busy: actions.busy === 'image', disabled: !!actions.busy,
+      onRetouch: retouchable ? () => setRetouching(true) : null,
+      onTool: (tool) => { if (!actions.unsaved()) void actions.imageTools(entry ?? { path, name, size }, tool); } })
+    : null;
+  const controls = editing ? null : pdf.controls ?? (imageMenu
+    ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 2 } }, image.controls, imageMenu)
     : image.controls);
   // The copy is saved: on to it, where the original was shown.
   const retouched = (dest) => { setRetouching(false); onChanged?.(); void openRoute(api, (head ? pagePath : viewPath)(dest)); };
