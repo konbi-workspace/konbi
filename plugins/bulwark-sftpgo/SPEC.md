@@ -1230,3 +1230,8 @@ lip, 2026-12-14, after studying Stirling-PDF again: "integre la signature a driv
 **Limits.** pdf-lib writes the whole file again: a digital signature already in the PDF isn't valid in the copy. Form fields stay fillable. The PDF must fit in what Drive reads in the browser.
 
 **To check.** `test/sign.test.mjs` (names, kept signatures, cutting to the ink, clearing paper, the spot, the stamp on the right page, refusals). Pages turned 0, 90, 180 and 270 degrees were stamped from pdf.js's own viewports and drawn with poppler: the picture fell in its frame, upright. The viewer was tried in Chromium at phone size (place, drag, size, tap, zoom, spot, unplace). In a webmail: sign a PDF on a phone and on a computer, open the copy.
+
+### F47 Merge PDFs (konbi). 0.90.0
+
+With two or more ticked items, all PDF files, the ⋯ menu of the selection bar offers **Merge PDFs**. The pages follow the order of the list on screen. The result is saved in the same folder as `<first name> (merged).pdf`, or with a number if taken; the originals are never written over. It is made in the browser (pdf-lib). Refused: more than 100 MB together, a password-protected or unreadable file (named in the message). Form fields and bookmarks are not carried over.
+

@@ -36,7 +36,8 @@
  */
 /*!
  * Contains pdf-lib (https://github.com/Hopding/pdf-lib), which stamps a signature on a PDF
- * (lib/sign.js), with pako (zlib port), @pdf-lib/standard-fonts and @pdf-lib/upng.
+ * (lib/sign.js) and merges PDFs
+ * (lib/merge.js), with pako (zlib port), @pdf-lib/standard-fonts and @pdf-lib/upng.
  *
  * pdf-lib: Copyright (c) 2019 Andrew Dillon. MIT license (the permission notice above applies
  * in the same words).

@@ -1,7 +1,7 @@
 {
   "id": "drive",
   "name": "Drive",
-  "version": "0.89.0",
+  "version": "0.90.0",
   "author": "konbi",
   "description": "Drive: your files, documents and PDFs inside Bulwark Mail, stored on the team's SFTPGo server. You connect by approving access once; the key stays on the webmail server.",
   "type": "ui-extension",
@@ -744,7 +744,13 @@
       "sign.done": "Signed: {name}",
       "sign.error.locked": "This PDF is protected by a password: it can't be signed here.",
       "sign.error.damaged": "This PDF can't be read.",
-      "sign.error.failed": "The signature couldn't be added."
+      "sign.error.failed": "The signature couldn't be added.",
+      "merge.menu": "Merge PDFs",
+      "merge.word": "merged",
+      "merge.done": "Merged: {name}",
+      "merge.tooBig": "These files are too big to merge (100 MB at most together).",
+      "merge.error.locked": "{name} is protected by a password: it can't be merged.",
+      "merge.error.damaged": "{name} can't be read."
     },
     "fr": {
       "connect.checking": "Vérification de la connexion à Drive…",
@@ -1467,7 +1473,13 @@
       "sign.done": "Signé : {name}",
       "sign.error.locked": "Ce PDF est protégé par un mot de passe : il ne peut pas être signé ici.",
       "sign.error.damaged": "Ce PDF ne peut pas être lu.",
-      "sign.error.failed": "La signature n'a pas pu être ajoutée."
+      "sign.error.failed": "La signature n'a pas pu être ajoutée.",
+      "merge.menu": "Fusionner les PDF",
+      "merge.word": "fusionné",
+      "merge.done": "Fusionnés : {name}",
+      "merge.tooBig": "Ces fichiers sont trop gros pour être fusionnés (100 Mo au plus en tout).",
+      "merge.error.locked": "{name} est protégé par un mot de passe : impossible de le fusionner.",
+      "merge.error.damaged": "{name} est illisible."
     },
     "de": {
       "connect.checking": "Drive-Verbindung wird geprüft …",
@@ -2190,7 +2202,13 @@
       "sign.done": "Unterschrieben: {name}",
       "sign.error.locked": "Dieses PDF ist durch ein Passwort geschützt und kann hier nicht unterschrieben werden.",
       "sign.error.damaged": "Dieses PDF kann nicht gelesen werden.",
-      "sign.error.failed": "Die Unterschrift konnte nicht hinzugefügt werden."
+      "sign.error.failed": "Die Unterschrift konnte nicht hinzugefügt werden.",
+      "merge.menu": "PDFs zusammenfügen",
+      "merge.word": "zusammengefügt",
+      "merge.done": "Zusammengefügt: {name}",
+      "merge.tooBig": "Diese Dateien sind zu groß zum Zusammenfügen (zusammen höchstens 100 MB).",
+      "merge.error.locked": "{name} ist mit einem Passwort geschützt und kann nicht zusammengefügt werden.",
+      "merge.error.damaged": "{name} kann nicht gelesen werden."
     }
   },
   "credentials": {
