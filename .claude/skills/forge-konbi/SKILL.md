@@ -28,9 +28,16 @@ description: Comment travailler sur la forge de konbi (forge.konbi.cc) : créer 
 6. Le ticket se ferme quand c'est installé et essayé, pas à la fusion (donc `Refs`, pas `Closes`).
 7. Cocher la case dans le ticket central.
 
+## Publier un plugin
+Après la fusion et l'essai : envoyer le zip sur la forge (paquet générique) et mettre sa version et son SHA-256
+dans `stack/release.lock` (`konbi/infra`), par une pull request. Sans cela, une installation depuis la forge
+prend encore l'ancienne version.
+
 ## Produit
 - Les outils vont **là où sont les fichiers** (Drive, Photos), pas dans le mail.
 - Pas de nouvelle app dans le menu sans accord ; jamais épinglée dans la barre par défaut.
+- Avant d'ajouter un outil, regarder ce que konbi fait déjà : pas de doublon.
+- Si un nouveau moteur en remplace un ancien, **retirer l'ancien dans la même pull request**.
 
 ## API
 `https://forge.konbi.cc/api/v1/repos/konbi/<dépôt>/...` (`issues`, `issues/N/comments`, `issues/N/dependencies`,
