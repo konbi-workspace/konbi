@@ -16,7 +16,10 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 - Gros sujet : **un ticket central** et des tickets enfants. Dans la liste du central, mettre **le nom et le numéro**
   (`- [ ] Drive : fusionner des PDF (#51)`), jamais le numéro seul. Ajouter aussi les enfants comme dépendances.
 - Chercher d'abord un ticket existant et ce que l'app fait déjà : pas de doublon.
-- **Assigné** : vide tant que personne n'a commencé ; puis la personne (ou `claude`) qui doit agir.
+- **Assigné** : la personne (ou `claude`) qui doit agir. Claude s'assigne les tickets qu'il crée, **après** avoir
+  posé leurs dépendances : la boucle prend tout ticket assigné à `claude` qui n'attend rien.
+- **Étiquette `en cours`** : la poser sur le ticket dès qu'on commence à travailler dessus, la retirer dès qu'on
+  s'arrête (fini, bloqué, ou en attente d'une réponse). Elle montre sur quoi on travaille en ce moment.
 - Créer des tickets quand on le demande, pas de sa propre initiative.
 
 ## Du ticket à la mise en ligne
