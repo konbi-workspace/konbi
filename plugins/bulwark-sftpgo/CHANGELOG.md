@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.95.0
+
+- **A network folder that does not answer** keeps its server icon and gets a red "!" badge (tooltip "Not accessible"), in the menu and in the lists. Drive lists each network folder in turn, every minute while the page is visible; the badge goes when the folder answers again.
+
 ## 0.94.0
 
 - **A Tags button:** on ticked items and on an open file, a list of the tags with a box for each, applied as you tick (half ticked when only some items carry it), and "New tag…". Tags have left the ⋯ and ⋮ menus of files.

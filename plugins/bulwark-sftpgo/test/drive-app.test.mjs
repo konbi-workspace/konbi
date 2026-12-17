@@ -210,6 +210,9 @@ describe('Drive', () => {
     const tree = await screen.findByRole('tree', { name: 'app.network' });
     const icon = tree.querySelector('[data-path="/NAS"] [data-icon="server"]').parentElement;
     expect(icon.style.color).toContain('--color-info');
+    // The fake server has no listing for it: it doesn't answer, and its icon says so (konbi/infra#79).
+    await waitFor(() => expect(tree.querySelector('[data-path="/NAS"] [data-testid="network-offline"]').getAttribute('aria-label')).toBe('network.offline'));
+    expect(tree.querySelector('[data-path="/NAS"] [data-icon="server"]')).toBeTruthy();
     await waitFor(() => expect(screen.getByRole('tree', { name: 'app.home' }).querySelector('[data-path="/NAS"]')).toBe(null));
     expect(within(screen.getByTestId('drive-list')).queryByText('NAS')).toBe(null);
   });
