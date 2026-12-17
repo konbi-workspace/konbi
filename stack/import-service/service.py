@@ -24,6 +24,10 @@ DAILY = 2_300_000_000                # Gmail cuts IMAP downloads at about 2.5 GB
 KEEP_PASSWORD = 30 * DAY
 RETRIES = (300, 900, 3600, 3 * 3600)  # after a run that copied nothing, then it needs the person
 ACTIVE = ("queued", "running", "paused", "attention")
+# What tells two messages apart, on both sides. imapsync's own two (Message-Id, Received) are absent from some
+# messages (drafts, old sent mail), which it then skips; --addheader alone would number them by folder and copy
+# those of the inbox twice, so date, sender and subject count too. --addheader is left for those with none.
+IDENTIFY = ("Message-Id", "Received", "Date", "From", "Subject")
 # Gmail's special-use folders, in copying order: a message goes to the first one that has it.
 FOLDERS = [(None, "Inbox"), ("\\Sent", "Sent"), ("\\Drafts", "Drafts"), ("\\All", "All Mail")]
 
@@ -307,6 +311,7 @@ class Imports:
              "--sslargs1", f"SSL_verify_mode={1 if self.source.verify else 0}",
              "--sslargs2", f"SSL_verify_mode={1 if self.target.verify else 0}",
              "--skipcrossduplicates", "--noreleasecheck", "--nolog", "--noid", "--nofoldersizes", "--nofoldersizesatend",
+             "--addheader", *(a for h in IDENTIFY for a in ("--useheader", h)),
              "--errorsmax", "500", "--tmpdir", work_dir, "--pidfile", os.path.join(work_dir, "pid")]
         for there, name in folders:
             a += ["--folder", there, "--f1f2", f"{there}=Import/{address}/{name}"]

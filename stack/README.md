@@ -557,6 +557,8 @@ at a time, from `imap.gmail.com` with the person's Google app password into `Imp
 
 - **Writing:** as the person, with the `import-writer` account (Stalwart permission `impersonate`):
   like the webmail's and the backup's accounts, its password opens every mailbox and stays on the server.
+- **Messages without a `Message-ID`** are copied too: told apart by `Received`, date, sender and subject.
+  One with none of these gets a `Message-ID` made by imapsync (`--addheader`).
 - **Limits:** pauses at 2.3 GB a day (Gmail cuts at about 2.5) and resumes by itself; refused or paused
   when less than 10 GB would stay free. Imported mail is mail like any other: it adds to the backups.
 - **The app password** is encrypted with `IMPORT_SECRET_KEY` in the `import-service-state` volume, and
