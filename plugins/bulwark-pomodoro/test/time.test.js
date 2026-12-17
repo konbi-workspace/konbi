@@ -1,31 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { ends } from '../src/lib/bar.js';
+import { bar } from '../src/lib/bar.js';
 import { clock } from '../src/lib/clock.js';
-import * as timers from '../src/lib/timers.js';
+import * as tracks from '../src/lib/tracks.js';
 import * as watch from '../src/lib/stopwatch.js';
 
 const MIN = 60_000;
 const t0 = Date.parse('2026-12-17T09:00:00Z');
 
-describe('countdowns', () => {
-  it('runs several, pauses, ends each once and starts again', () => {
-    let list = timers.add(timers.add([], 'Thé', 15, t0), '', 5, t0);
-    const [five, tea] = list;
-    list = timers.pause(list, tea.id, t0 + MIN);
-    const first = timers.tick(list, t0 + 6 * MIN);
-    expect(first.ended.map((t) => t.id)).toEqual([five.id]);
-    expect(timers.tick(first.timers, t0 + 7 * MIN).ended).toEqual([]);
-    expect(timers.remaining(first.timers[1], t0 + 60 * MIN)).toBe(14 * MIN);
-    list = timers.resume(first.timers, five.id, t0 + 8 * MIN);
-    expect(list[0].running).toBe(false);                      // an ended one is started again, not resumed
-    expect(timers.again(list, five.id, t0 + 8 * MIN)[0]).toMatchObject({ running: true, endsAt: t0 + 13 * MIN, endedAt: null });
-    expect(timers.remove(list, five.id)).toHaveLength(1);
+describe('time on tasks', () => {
+  it('adds up what is stopped and started again, one stopwatch per task', () => {
+    let list = tracks.open([], { task: { id: 7, title: 'Devis' } }, t0);
+    const { id } = list[0];
+    list = tracks.stop(list, id, t0 + 10 * MIN);
+    expect(tracks.stop(list, id, t0 + 30 * MIN)).toEqual(list);
+    expect(tracks.spent(list[0], t0 + 60 * MIN)).toBe(10 * MIN);
+    list = tracks.open(tracks.open(list, { name: 'Atelier' }, t0 + 20 * MIN), { task: { id: 7, title: 'Devis' } }, t0 + 60 * MIN);
+    expect(list.map((t) => t.title)).toEqual(['Devis', 'Atelier']);
+    expect(tracks.spent(list[0], t0 + 65 * MIN)).toBe(15 * MIN);
+    list = tracks.stop(list, id, t0 + 65 * MIN);
+    expect(list[0].sessions).toEqual([{ from: t0, to: t0 + 10 * MIN }, { from: t0 + 60 * MIN, to: t0 + 65 * MIN }]);
+    expect(tracks.remove(list, id)).toHaveLength(1);
   });
-  it('takes whole minutes up to a day, and no more than twenty at once', () => {
-    expect(['7', ' 90 ', '0', '1.5', 'x', '1441', null].map(timers.minutesOf)).toEqual([7, 90, null, null, null, null, null]);
+  it('keeps each unnamed one apart, and no more than thirty', () => {
     let list = [];
-    for (let i = 0; i < 25; i++) list = timers.add(list, '', 5, t0 + i);
-    expect(list).toHaveLength(timers.MAX_TIMERS);
+    for (let i = 0; i < 35; i++) list = tracks.open(list, {}, t0 + i);
+    expect(list).toHaveLength(tracks.MAX_TRACKS);
   });
   it('writes hours from an hour on', () => {
     expect([clock(222_000), clock(3_900_000), clock(999, false), clock(1)]).toEqual(['03:42', '1:05:00', '00:00', '00:01']);
@@ -53,9 +52,10 @@ describe('the stopwatch', () => {
 });
 
 describe('the bar', () => {
-  it('counts down the running timers and the focus, the next first', () => {
-    const list = timers.add(timers.add([], 'a', 25, t0), 'b', 5, t0);
-    expect(ends(timers.pause(list, list[1].id, t0), { running: true, endsAt: t0 + 10 * MIN })).toEqual([{ at: t0 + 5 * MIN, path: '' }, { at: t0 + 10 * MIN, path: 'focus' }]);
-    expect(ends([], null)).toEqual([]);
+  it('counts down the focus and counts up the running tasks, the last started first', () => {
+    let list = tracks.open(tracks.open([], { name: 'a' }, t0), { name: 'b' }, t0 + MIN);
+    expect(bar(list, { running: true, endsAt: t0 + 10 * MIN })).toEqual({ ends: [{ at: t0 + 10 * MIN, path: 'focus' }], since: [{ from: t0 + MIN, path: '' }, { from: t0, path: '' }] });
+    list = tracks.stop(list, list[0].id, t0 + 2 * MIN);
+    expect(bar(list, null)).toEqual({ ends: [], since: [{ from: t0, path: '' }] });
   });
 });

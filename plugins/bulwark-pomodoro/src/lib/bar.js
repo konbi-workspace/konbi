@@ -1,7 +1,9 @@
-// What the webmail's bar counts down (konbi, api.ui.setCountdown): every running countdown and
-// the focus. The bar shows the next one to end, by itself, even if this frame is slowed down.
-export function ends(timers, focus) {
-  const list = timers.filter((t) => t.running).map((t) => ({ at: t.endsAt, path: '' }));
-  if (focus?.running) list.push({ at: focus.endsAt, path: 'focus' });
-  return list.sort((a, b) => a.at - b.at);
+// What the webmail's bar shows (konbi, api.ui.setCountdown): the focus counting down, else the
+// time spent on a task whose stopwatch runs. The bar counts by itself, even if this frame is
+// slowed down.
+export function bar(tracks, focus) {
+  const ends = focus?.running ? [{ at: focus.endsAt, path: 'focus' }] : [];
+  // `from`: the moment a stopwatch running without a stop would have started; the last started first.
+  const since = tracks.filter((t) => t.since).sort((a, b) => b.since - a.since).map((t) => ({ from: t.since - t.total, path: '' }));
+  return { ends, since };
 }

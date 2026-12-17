@@ -1,9 +1,10 @@
 // Focus: the Pomodoro method on one task. A ring that empties, today's count.
 import { createElement as h, useState } from 'react';
-import { Button, Icon, Input, Loading } from '@plugin-host/ui';
+import { Button, Icon, Input } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { asEvent, clock, KEY, MINUTES, pause, read, remaining, reset, ROUNDS, skip, start, withTask } from '../lib/timer.js';
 import { card, row, small, useKept } from './parts.js';
+import { TaskList } from './tasks.js';
 
 const TONE = { focus: 'var(--color-destructive)', short: 'var(--color-success, #16a34a)', long: 'var(--color-info, #3b82f6)' };
 
@@ -16,18 +17,11 @@ const day = (due, locale) => {
 function Task({ state, change }) {
   const api = getApi();
   const t = api.i18n.t;
-  const [tasks, setTasks] = useState(null);                   // null: the list is closed
-  const open = async () => {
-    setTasks('loading');
-    try { setTasks(await api.tasks.list()); } catch { setTasks('failed'); }
-  };
-  const choose = (task) => { setTasks(null); void change((s) => withTask(s, task)); };
-  if (tasks !== null) {
-    return h('div', { style: { ...card, padding: 8, display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 320, overflowY: 'auto' } },
-      tasks === 'loading' ? h(Loading) : tasks === 'failed' ? h('div', { style: { ...small, padding: 8 } }, t('task.failed'))
-        : tasks.length === 0 ? h('div', { style: { ...small, padding: 8 } }, t('task.none'))
-          : tasks.map((task) => h(Button, { key: task.id, variant: 'ghost', style: { justifyContent: 'flex-start', height: 'auto', minHeight: 36, textAlign: 'start', whiteSpace: 'normal' }, onClick: () => choose(task) }, task.title || t('task.untitled'))),
-      h(Button, { variant: 'secondary', onClick: () => (state.task ? choose(null) : setTasks(null)) }, t(state.task ? 'task.without' : 'button.close')));
+  const [picking, setPicking] = useState(false);
+  const open = () => setPicking(true);
+  const choose = (task) => { setPicking(false); void change((s) => withTask(s, task)); };
+  if (picking) {
+    return h(TaskList, { choose, last: h(Button, { variant: 'secondary', onClick: () => (state.task ? choose(null) : setPicking(false)) }, t(state.task ? 'task.without' : 'button.close')) });
   }
   if (state.task) {
     const due = state.task.due ? day(state.task.due, api.i18n.locale) : '';
@@ -36,11 +30,11 @@ function Task({ state, change }) {
       h('div', { style: { flex: 1, minWidth: 0 } },
         h('div', { style: { fontWeight: 600, overflowWrap: 'anywhere' } }, state.task.title || t('task.untitled')),
         h('div', { style: small }, due ? t('task.due', { date: due }) : t('task.one'))),
-      h(Button, { variant: 'ghost', onClick: () => void open() }, t('task.change')));
+      h(Button, { variant: 'ghost', onClick: open }, t('task.change')));
   }
   return h('div', { style: { ...card, display: 'flex', flexDirection: 'column', gap: 10 } },
     h(Input, { value: state.label, 'aria-label': t('label.ask'), placeholder: t('label.ask'), onChange: (e) => { const label = e.target.value.slice(0, 200); void change((s) => ({ ...s, label })); } }),
-    h('div', null, h(Button, { variant: 'secondary', icon: 'square-check', onClick: () => void open() }, t('task.choose'))));
+    h('div', null, h(Button, { variant: 'secondary', icon: 'square-check', onClick: open }, t('task.choose'))));
 }
 
 export function Focus() {

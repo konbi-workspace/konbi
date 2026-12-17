@@ -1,5 +1,10 @@
 # Changelog
 
+## konbi114
+
+- The app bar can also count up (`ui.setCountdown` takes `since`): the time on the task being
+  timed, once no countdown is left.
+
 ## konbi113
 
 - A plugin can count down in the app bar (`ui.setCountdown`): the time left takes the notification
