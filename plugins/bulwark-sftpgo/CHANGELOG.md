@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.92.0
+
+- **Extract pages:** in the PDF button's menu, choose the pages to keep (for example 1-3, 5) and a new "(extract)" copy goes beside the PDF, which stays as it is.
+
 ## 0.91.0
 
 - **A PDF button** with its own icon holds every action on PDFs: tick PDFs (only PDFs) for Merge, or one for Sign and Reduce size; in the reader it takes the place of the Sign button. Reduce size and Merge have left the ⋯ menus.

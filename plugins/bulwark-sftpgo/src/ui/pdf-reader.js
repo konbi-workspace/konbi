@@ -25,7 +25,7 @@ function useNarrow() {
 /** {controls, bar, body}: the parts the preview puts in its toolbar, under it and below. All
  * empty until `active` (the file is a PDF and its bytes are here). `onSign(signature, spot)`
  * saves the signed copy; without it there is no Sign. */
-export function usePdfReader({ api, active, bytesRef, name, drawUrl, path = null, onSign = null, onShrink = null }) {
+export function usePdfReader({ api, active, bytesRef, name, drawUrl, path = null, onSign = null, onShrink = null, onExtract = null }) {
   const t = api.i18n.t;
   const frameRef = useRef(null);
   const [state, setState] = useState(PDF_START);
@@ -138,6 +138,7 @@ export function usePdfReader({ api, active, bytesRef, name, drawUrl, path = null
     onSign && !placing ? h(PdfMenu, { compact: narrow, items: [
       { id: 'sign', icon: 'signature', label: t('sign.button'), onSelect: () => void startSign() },
       ...(onShrink ? [{ id: 'shrink', icon: 'arrows-minimize', label: t('pdf.shrink'), onSelect: () => onShrink() }] : []),
+      ...(onExtract ? [{ id: 'pages', icon: 'file-export', label: t('pages.menu'), onSelect: () => onExtract() }] : []),
     ] }) : null) : null;
   const signBar = placing ? h('div', { 'data-testid': 'pdf-sign-bar', style: { flex: 'none' } }, h(Toolbar, null,
     h('div', { style: { flex: '1 1 auto', minWidth: 0, padding: '0 6px' } }, h(Text, { size: 'sm', tone: 'muted' }, t(narrow ? 'sign.placeShort' : 'sign.placeHint'))),

@@ -15,6 +15,8 @@ import { planUpload } from '../lib/save.js';
 import { copyInto, moveInto } from '../lib/transfer.js';
 import { chooseFolder } from './selection.js';
 import { isPdf } from '../lib/shrink.js';
+import { extractPages, openPdf, parsePages } from '../lib/pages.js';
+import { signedName } from '../lib/sign.js';
 import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { sizeChange } from './image-dialog.js';
 import { NewMenu } from './new-menu.js';
@@ -64,6 +66,26 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
     });
     if (result?.path) { api.toast.success(t('pdf.done', { name: baseName(result.path), change: sizeChange(result, api.i18n.getLocale?.()) })); await open(result.path); }
     changed();                                           // closed while it ran: the copy may be there
+  });
+  // Some pages of a PDF into a new file beside it (F49).
+  const extractPdf = (entry) => run('pages', async () => {
+    let doc;
+    try { doc = await openPdf(await client.download(entry)); } catch (err) {
+      if (!err?.reason) throw err;
+      api.toast.error(t(`pages.error.${err.reason}`)); return;
+    }
+    const count = doc.getPageCount();
+    const answer = await api.ui.prompt({
+      title: t('pages.title', { count }), confirmLabel: t('pages.go'), cancelLabel: t('common.cancel'),
+      fields: [{ name: 'pages', label: t('pages.which'), placeholder: '1-3, 5', required: true }],
+    });
+    if (!answer) return;
+    const pages = parsePages(answer.pages, count);
+    if (!pages) { api.toast.error(t('pages.bad', { count })); return; }
+    const dest = await planUpload(client, parentPath(entry.path), signedName(entry.name, t('pages.word')));
+    await client.upload(dest, await extractPages(doc, pages));
+    api.toast.success(t('pages.done', { name: baseName(dest) }));
+    await open(dest); changed();
   });
   // Zip (F12): SFTPGo builds the zip; it lands next to what was zipped.
   const compress = (entry) => run('zip', async () => {
@@ -153,5 +175,5 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
       items: menuItems(file, tight),
     }),
   ]);
-  return { busy, shared, run, unsaved, compress, shrink, share, people, tags, download, attach, buttons, menuItems };
+  return { busy, shared, run, unsaved, compress, shrink, extractPdf, share, people, tags, download, attach, buttons, menuItems };
 }

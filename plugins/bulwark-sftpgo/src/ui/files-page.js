@@ -517,6 +517,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   if (selection.picked.length) {
     toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, canTag: taggable, pdf: {
       shrink: (entry) => { if (!unsaved()) void actions.shrink(entry); },
+      extract: (entry) => { if (!unsaved()) void actions.extractPdf(entry); },
       sign: (entry) => { askSign(entry.path); selection.clear(); select(entry); },
     } });
   } else if (file && !paneFile) {
