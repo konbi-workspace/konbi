@@ -260,6 +260,22 @@ describe('plugins editing the message being written', () => {
     setActionDispatcher(null);
   });
 
+  it("puts a plugin's smaller file in an attachment's place, under the same id", async () => {
+    const { handle } = await renderComposer(BODY, { attachments: [
+      { blobId: 'B1', name: 'big.png', type: 'image/png', size: 4_000_000 },
+      { blobId: 'B9', name: 'other.txt', type: 'text/plain', size: 10 },
+    ] });
+    const before = handle.readMetadata!().attachments;
+    let done = false;
+    await act(async () => { done = await handle.replaceAttachment!(before[0].id, { blobId: 'B2', name: 'big.jpg', type: 'image/jpeg', size: 300_000 }); });
+    expect(done).toBe(true);
+    expect(handle.readMetadata!().attachments).toEqual([{ id: before[0].id, name: 'big.jpg', type: 'image/jpeg', size: 300_000 }, before[1]]);
+    expect(screen.getByText('big.jpg')).toBeTruthy();
+    expect(screen.queryByText('big.png')).toBeNull();
+    await act(async () => { done = await handle.replaceAttachment!('gone', { blobId: 'B3', name: 'x.jpg', type: 'image/jpeg', size: 1 }); });
+    expect(done).toBe(false);
+  });
+
   it('reads live subject and recipient metadata from the registered composer', async () => {
     const { handle } = await renderComposer(BODY, { cc: 'cc@example.com', bcc: 'bcc@example.com' });
     expect(handle.readMetadata?.()).toMatchObject({ subject: 'Re: Photo', to: ['Bob Builder <bob@example.com>'], cc: ['cc@example.com'], bcc: ['bcc@example.com'], attachments: [], pending: false });

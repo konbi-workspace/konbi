@@ -1256,3 +1256,11 @@ Every action on PDFs is in the menu of one button, icon `file-type-pdf`, label "
 
 Replaces "Tags…" in the ⋯ menu of the selection and in a file's ⋮ menu. The button lists the tags (mine, then each group's) with a box each; a tick is applied at once, and the list of files is read again when the list of tags closes. Several items: half ticked when only some carry the tag; ticking it then gives it to all. "New tag…" opens the dialog of F42, which makes tags. Shown where F42 allows tags; also in the full view. The current folder's own menu keeps "Tags…".
 
+### F53 Compress an attachment before sending (konbi). 0.96.0
+
+In a message being written, a JPEG, PNG or PDF of 1 MB to 25 MB shows **Compress** beside its name (webmail konbi115, slot `composer-attachment-actions`). One press; the smaller file takes its place in the message and a notice says from what size to what size. The file on the computer, in Drive or in the received message isn't touched. Removing and attaching again brings the original back. Under 10 % gained, nothing changes and the notice says so.
+
+- **Pictures** are redrawn in the browser, nothing leaving it: longest side 2048 px at most, JPEG at quality 80 (PNG stays PNG only when it has see-through parts). The camera's details (date, place) are dropped. HEIC, WebP and GIF are left alone (animation, support).
+- **PDFs** need Drive and konbi's service: `POST /drive/shrink-file?level=medium` (25 MB, one at a time per person) has the same **Ghostscript** as F22 rewrite it (150 dpi). Nothing is saved in Drive or kept on the server. A digital signature isn't valid in the smaller file.
+- **Engine and licence:** Ghostscript, AGPL-3.0, Debian's package run unchanged as a program (already listed in infra `THIRD-PARTY.md`), compatible with konbi's AGPL-3.0; pictures use the browser's own encoder, no third-party code.
+- Sending while it says "Compressing…" sends the original.

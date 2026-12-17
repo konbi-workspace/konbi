@@ -90,6 +90,17 @@ export async function projectsClient(api) {
       return res.status < 400 ? body : { error: String(body.error || `HTTP ${res.status}`) };
     },
     shrinkState: (job) => get(`/drive/shrink/${encodeURIComponent(job)}`),
+    // A PDF sent and returned smaller, nothing saved (F53): {data} or {error}.
+    async shrinkFile(data, level) {
+      const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/shrink-file?level=${level}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: data, responseType: 'arraybuffer',
+      });
+      if (!res || res.proxyError) throw new Error(res?.proxyError || 'no answer');
+      if (res.status < 400) return { data: res.body };
+      let answer = {};
+      try { answer = JSON.parse(new TextDecoder().decode(res.body)); } catch { /* not the service's answer */ }
+      return { error: String(answer.error || `HTTP ${res.status}`) };
+    },
     async moveShared(from, to) {
       const res = await api.proxy.fetch(CREDENTIAL, `${base}/drive/move`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to }), responseType: 'text',
