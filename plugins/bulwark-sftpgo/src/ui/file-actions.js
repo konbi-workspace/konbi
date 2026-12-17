@@ -18,6 +18,7 @@ import { isPdf } from '../lib/shrink.js';
 import { extractFolderName, isZip, joinRelative, readZip, zipName } from '../lib/zip.js';
 import { sizeChange } from './image-dialog.js';
 import { NewMenu } from './new-menu.js';
+import { TagsMenu } from './tags-menu.js';
 
 /** The "Tags…" dialog for one or several files and folders. */
 export function openTags(api, entries) {
@@ -30,7 +31,7 @@ export function openTags(api, entries) {
  * `open(path)` shows a file or folder that was just made or renamed; `gone(folder)` leaves
  * a deleted file; `changed()` lists again. Without a client (not connected) nothing runs.
  */
-export function useFileActions({ api, client, connection, open, gone, changed, canTag = () => false }) {
+export function useFileActions({ api, client, connection, open, gone, changed, canTag = () => false, allTags = null }) {
   // The status entry follows the player.
   const [, played] = useState(0);
   useEffect(() => music.subscribe(() => played((n) => n + 1)), []);
@@ -146,7 +147,6 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
         ...(canDownload(file) && tight ? [{ id: 'download', icon: 'download', label: t('files.download'), onSelect: () => void download(file) }] : []),
         ...(attachable(file) ? [{ id: 'attach', icon: 'paperclip', label: t('files.attachNew'), onSelect: () => void attach(file) }] : []),
         { id: 'share', icon: 'share', label: t('files.share'), onSelect: () => void share(file) },
-        ...(canTag(file) ? [{ id: 'tags', icon: 'tag', label: t('labels.menu'), onSelect: () => void tags(file) }] : []),
         { id: 'duplicate', icon: 'files', label: t('select.duplicate'), onSelect: () => void duplicate(file) },
         { id: 'copy', icon: 'copy', label: t('select.copy'), onSelect: () => void copyTo(file) },
         { id: 'move', icon: 'folder-symlink', label: t('select.move'), onSelect: () => move(file) },
@@ -160,10 +160,11 @@ export function useFileActions({ api, client, connection, open, gone, changed, c
     isToolImage(file) ? h(ToolbarButton, { key: 'image', icon: 'photo-edit', label: t('img.tools'), compact: small, busy: busy === 'image', disabled: !!busy, onClick: () => void imageTools(file) }) : null,
     isZip(file) ? h(ToolbarButton, { key: 'unzip', icon: 'archive', label: t('zip.extract'), compact: small, busy: busy === 'unzip', disabled: !!busy, onClick: () => void extract(file) }) : null,
     canDownload(file) && !tight ? h(ToolbarButton, { key: 'download', icon: 'download', label: t('files.download'), compact: true, busy: busy === 'download', disabled: !!busy, onClick: () => void download(file) }) : null,
+    allTags?.available && canTag(file) ? h(TagsMenu, { key: 'tags', api, all: allTags, items: [{ path: file.path, name: file.name }], changed, onNew: () => tags(file), compact: small, disabled: !!busy }) : null,
     h(NewMenu, {
       key: 'more',
       label: t('files.fileActions'),
-      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'tags', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
+      trigger: (m) => h(ToolbarButton, { icon: 'dots', label: t('files.fileActions'), compact: true, busy: ['zip', 'share', 'rename', 'attach', 'delete', 'copy', 'move'].includes(busy), disabled: !!busy, onClick: m.toggle }),
       items: menuItems(file, tight),
     }),
   ]);

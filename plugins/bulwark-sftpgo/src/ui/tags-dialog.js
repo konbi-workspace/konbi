@@ -4,8 +4,7 @@
 import { createElement as h, useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, DialogButtons, Field, Input, Loading, Row, SearchInput, Select, Stack, Text } from '@plugin-host/ui';
 import { projectsClient } from '../lib/projects.js';
-import { parentPath } from '../lib/paths.js';
-import { TAG_COLORS, tagError } from '../lib/tags.js';
+import { TAG_COLORS, carriedTags, tagError } from '../lib/tags.js';
 import { TagDot } from './tag-chips.js';
 
 function Swatches({ api, value, onChange }) {
@@ -33,11 +32,7 @@ export function TagsDialog({ api, onResult, items = [] }) {
 
   const load = async (s) => {
     const list = await s.tags();
-    const carried = new Map(items.map((i) => [i.path, new Set()]));
-    for (const folder of new Set(items.map((i) => parentPath(i.path)))) {
-      const found = (await s.tagsIn(folder))?.items || {};
-      for (const i of items) if (parentPath(i.path) === folder) carried.set(i.path, new Set(found[i.path.split('/').pop()] || []));
-    }
+    const carried = await carriedTags(s, items);
     setState({ tags: list.tags, groups: list.groups || [], carried });
   };
   useEffect(() => {

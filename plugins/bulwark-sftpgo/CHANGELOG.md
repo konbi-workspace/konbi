@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.94.0
+
+- **A Tags button:** on ticked items and on an open file, a list of the tags with a box for each, applied as you tick (half ticked when only some items carry it), and "New tag…". Tags have left the ⋯ and ⋮ menus of files.
+
 ## 0.93.0
 
 - **Rotate pages:** in the PDF button's menu, touch the pages to turn (or none for all), turn left or right, and a new "(rotated)" copy goes beside the PDF. Needs draw 0.9.0.

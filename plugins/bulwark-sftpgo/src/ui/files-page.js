@@ -253,6 +253,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
     changed: () => reload(),
     // Network folders (F23) carry no tags.
     canTag: (e) => tags.available && ![...networkFolders].some((p) => isInside(e.path, p)),
+    allTags: tags,
   });
   const { busy, run, unsaved, compress, share, people } = actions;
   const tagsOf = useFolderTags(api, place.resolving ? null : folder, tags, reloadKey + (appKey || 0) * 1000);
@@ -515,7 +516,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   const boxLabel = t(canSearch ? 'search.title' : 'browser.filter');
   let toolbar;
   if (selection.picked.length) {
-    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, canTag: taggable, pdf: {
+    toolbar = h(SelectionBar, { api, selection, actions: bulk, shown: visibleBrowser.shown, lead, small: slim || tight, slim, labels: taggable ? { all: tags, changed: reload } : null, pdf: {
       shrink: (entry) => { if (!unsaved()) void actions.shrink(entry); },
       extract: (entry) => { if (!unsaved()) void actions.extractPdf(entry, config?.drawUrl || ''); },
       rotate: (entry) => { if (!unsaved()) void actions.rotatePdf(entry, config?.drawUrl || ''); },
