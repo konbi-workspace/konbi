@@ -33,6 +33,11 @@ export interface PluginPage {
    * from the calendar's sidebar and fills the calendar's content area.
    */
   calendar?: boolean;
+  /**
+   * konbi: a calendar page with no entry in the calendar's sidebar: it has its tile on Home
+   * and keeps its address under /calendar. Only with `calendar`.
+   */
+  noMenu?: boolean;
   /** konbi: on the Home page only, no entry in the rail or the phone bar (a new app's default). */
   homeOnly?: boolean;
   /**
@@ -96,6 +101,10 @@ export function checkPages(value: unknown): PluginPage[] {
     if (p.calendar !== undefined) {
       if (typeof p.calendar !== 'boolean') throw new Error(`pages[${i}].calendar must be true or false`);
       if (p.calendar) out.calendar = true;
+    }
+    if (p.noMenu !== undefined) {
+      if (typeof p.noMenu !== 'boolean') throw new Error(`pages[${i}].noMenu must be true or false`);
+      if (p.noMenu && out.calendar) out.noMenu = true;
     }
     if (p.homeOnly !== undefined) {
       if (typeof p.homeOnly !== 'boolean') throw new Error(`pages[${i}].homeOnly must be true or false`);
