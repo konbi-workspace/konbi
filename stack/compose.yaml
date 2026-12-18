@@ -337,6 +337,8 @@ services:
       SIGNUP_GROUP: ${SIGNUP_GROUP:-}                         # open sign-up at /inscription: the group the new people join (empty: closed)
       SIGNUP_QUOTA_GB: ${SIGNUP_QUOTA_GB:-5}                  # their space for mail, Drive and Photos together
       SIGNUP_MAX_PER_DAY: ${SIGNUP_MAX_PER_DAY:-30}           # accounts a day
+      BULWARK_URL: http://bulwark:3000                        # admin_apps.py: turns the apps on or off through the webmail's admin API
+      BULWARK_ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}
       ADMIN_STATE_DIR: /admin-state
     volumes:
       - hooks-state:/keys:ro
