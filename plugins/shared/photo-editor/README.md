@@ -40,6 +40,7 @@ plugin. The tests run inside the plugins, whose Vitest `include` has
 
 - `src/photo.js`: the edits (pure) and the canvas work
 - `src/exif.js`: a JPEG copy keeps its camera data
+- `src/tools.js`: the work of the image tools (resize, convert, compress): Drive's, and Photos' lighter copies
 - `src/editor.js`: the editor's interface
 - `src/locales.js`: its texts
 - `src/status-bar.js`: the status bar and the left menu's space footer; `src/usage.js`, `src/size.js` its figures,

@@ -216,6 +216,18 @@ person's own and those in shared albums, each once, "99+" above 99. The upload d
 older photo added to an album later does not. Looked for at start and every 5 minutes; opening
 Photos removes it, on every device of the account. The first time, nothing counts as new.
 
+### F20 Lighter copies of the selection (1.23.0)
+konbi/infra#59: "the same reduction, from Photos".
+- With pictures selected (not in the trash): **Reduce**. A dialog asks for the longest side (2560, 0 keeps
+  it) and the quality (75), Drive's "Compress" defaults, then downloads the copies: one picture as
+  `name (compressed).jpg`, several as one zip. Nothing is uploaded or changed in Immich.
+- The work is Drive's (`shared/photo-editor/src/tools.js`), in the browser. Copies lose the camera data
+  and the location.
+- A copy that would not be smaller is the original as it is. HEIC, RAW, TIFF and originals over 25 MB
+  are made from Immich's preview (1440 px at most), and the message says so. Videos and GIFs are left out.
+- At most 200 pictures at once (the zip is made in memory).
+- Checked by `test/reduce.test.mjs`.
+
 ## 6. Configuration (admin, in Bulwark)
 
 Immich address (internal `http://immich-server:2283`, public `https://photos.<domain>`),

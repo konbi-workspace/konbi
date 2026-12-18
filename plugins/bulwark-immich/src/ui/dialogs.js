@@ -2,7 +2,7 @@
 // shared link, share an album with members, confirm, ask for a name.
 
 import { createElement as h, useEffect, useState } from 'react';
-import { Button, Checkbox, Icon, Input, Loading, Select, Text } from '@plugin-host/ui';
+import { Button, Checkbox, Field, Icon, Input, Loading, Select, Text } from '@plugin-host/ui';
 import { expiryDate, linkUrl } from '../lib/format.js';
 import { carried, setTag, tagsForPhotos } from '../lib/tags.js';
 
@@ -41,6 +41,21 @@ export function AskName({ api, title, label, initial = '', confirmLabel, onDone 
   return h(Modal, { title, onClose: () => onDone(null), testid: 'photos-name' },
     h(Input, { value: name, autoFocus: true, 'aria-label': label, placeholder: label, onChange: (e) => setName(e.target.value), onKeyDown: (e) => { if (e.key === 'Enter') ok(); } }),
     footer(h(Button, { variant: 'secondary', onClick: () => onDone(null) }, t('common.cancel')), h(Button, { onClick: ok, disabled: !name.trim() }, confirmLabel || t('common.ok'))));
+}
+
+const digits = (v) => String(v).replace(/[^\d]/g, '');
+
+/** The size and quality of lighter copies. Resolves onDone(options|null). */
+export function ReduceDialog({ api, count, defaults, onDone }) {
+  const t = api.i18n.t;
+  const [options, setOptions] = useState(() => ({ ...defaults }));
+  const set = (key) => (e) => { const v = digits(e.target.value); setOptions((o) => ({ ...o, [key]: v })); };
+  return h(Modal, { title: t('reduce.title', { count }), onClose: () => onDone(null), testid: 'photos-reduce' },
+    h(Text, { tone: 'muted', size: 'sm' }, t('reduce.about')),
+    h(Field, { label: t('reduce.maxSide'), hint: t('reduce.maxSideHint') }, h(Input, { type: 'number', min: 0, value: options.max, onChange: set('max') })),
+    h(Field, { label: t('reduce.quality'), hint: t('reduce.qualityHint') }, h(Input, { type: 'number', min: 1, max: 100, value: options.quality, onChange: set('quality') })),
+    footer(h(Button, { variant: 'secondary', onClick: () => onDone(null) }, t('common.cancel')),
+      h(Button, { onClick: () => onDone(options), 'data-testid': 'reduce-go' }, t('sel.download'))));
 }
 
 /** Pick an album for `ids`, or make a new one. Resolves onDone(albumId|null). */

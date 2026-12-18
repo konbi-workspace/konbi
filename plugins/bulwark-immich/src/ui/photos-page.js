@@ -16,7 +16,8 @@ import { uploadFiles } from '../lib/upload.js';
 import { PhoneUploadButton, UPLOAD_BUTTON_ROOM } from './phone-upload.js';
 import { ListGrid, TimelineGrid, useSelection } from './grid.js';
 import { Viewer } from './viewer.js';
-import { AlbumPicker, AskName, Confirm, LinkDialog, ShareAlbumDialog, TagPicker } from './dialogs.js';
+import { AlbumPicker, AskName, Confirm, LinkDialog, ReduceDialog, ShareAlbumDialog, TagPicker } from './dialogs.js';
+import { DEFAULTS as REDUCE_DEFAULTS, MAX_PICTURES, reducePhotos } from '../lib/reduce.js';
 import { hasTags, setTag, tagName, tagsForPhotos } from '../lib/tags.js';
 import { droppedIds, isPhotoDrag } from '../lib/drag.js';
 import { AlbumsView, LinksView, PlacesView } from './collections.js';
@@ -317,6 +318,27 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
       }
     } catch (err) { api.toast.error(err.status === 413 || /large|too_large/i.test(err.message) ? t('sel.tooLargeDownload') : err.message); }
   };
+  // Lighter copies to download (F20). The photos themselves stay as they are.
+  const [reducing, setReducing] = useState(false);
+  const reduce = async (assetIds) => {
+    if (assetIds.length > MAX_PICTURES) { api.toast.error(t('reduce.tooMany', { max: MAX_PICTURES })); return; }
+    const options = await new Promise((resolve) => setDialog({ type: 'reduce', count: assetIds.length, done: resolve }));
+    if (!options) return;
+    setReducing(true);
+    let note;
+    try { note = await api.toast.progress(t('reduce.working', { count: assetIds.length })); } catch { /* the button says it too */ }
+    try {
+      const res = await reducePhotos(immich, assetIds, options, { zipName: fileName(subject?.albumName || t('app.title'), 'zip') });
+      if (res.file) await api.ui.downloadFile(res.file);
+      const parts = [t('reduce.done', { count: res.made })];
+      if (res.preview) parts.push(t('reduce.preview', { count: res.preview }));
+      if (res.kept) parts.push(t('reduce.kept', { count: res.kept }));
+      if (res.skipped) parts.push(t('reduce.skipped', { count: res.skipped }));
+      if (res.failed) parts.push(t('reduce.failed', { count: res.failed }));
+      (res.failed || !res.made ? api.toast.error : api.toast.success)(parts.join(' · '));
+    } catch (err) { if (!onError(err)) api.toast.error(err.message); }
+    finally { setReducing(false); if (note) void api.toast.dismiss(note); }
+  };
   const [memos, setMemos] = useState(false);
   useEffect(() => { let live = true; void hasMemos(api).then((has) => { if (live) setMemos(has); }); return () => { live = false; }; }, [api]);
   // The upload takes seconds: the button and a progress note say so, then that it is done.
@@ -370,6 +392,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
           actions.tag ? h(Button, { key: 'tags', size: 'sm', variant: 'secondary', onClick: () => actions.tag(ids), 'data-testid': 'sel-tags' }, t('sel.tag')) : null,
           actions.share ? h(Button, { key: 'link', size: 'sm', variant: 'secondary', onClick: () => actions.share(ids), 'data-testid': 'sel-share' }, t('sel.share')) : null,
           h(Button, { key: 'dl', size: 'sm', variant: 'secondary', onClick: () => void download(ids) }, t('sel.download')),
+          h(Button, { key: 'small', size: 'sm', variant: 'secondary', busy: reducing, onClick: () => void reduce(ids), 'data-testid': 'sel-reduce' }, t('sel.reduce')),
           actions.memo ? h(Button, { key: 'memo', size: 'sm', variant: 'secondary', busy: memoState(ids) === 'busy', icon: memoState(ids) === 'done' ? 'check' : undefined, disabled: memoState(ids) === 'done', onClick: () => void memo(ids), 'data-testid': 'sel-memo' },
             memoState(ids) ? null : h(Icon, { name: 'edit', size: 'sm' }), t(memoState(ids) === 'busy' ? 'memo.publishing' : memoState(ids) === 'done' ? 'memo.done' : 'memo.publish')) : null,
           h(Button, { key: 'arc', size: 'sm', variant: 'secondary', onClick: () => void bulk(() => immich.update(ids, { visibility: kind === 'archive' ? 'timeline' : 'archive' }), kind === 'archive' ? 'sel.unarchived' : 'sel.archived'), 'data-testid': 'sel-archive' }, kind === 'archive' ? t('sel.unarchive') : t('sel.archive')),
@@ -422,6 +445,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     phoneUpload ? h('input', { ref: phoneFiles, type: 'file', multiple: true, accept: 'image/*,video/*', hidden: true, 'data-testid': 'photos-upload-button-input', onChange: (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) void doUpload(f); } }) : null,
     open ? h(Viewer, { api, immich, list: open.list, index: open.index, actions, onIndex: (i) => setOpen((o) => ({ ...o, index: i })), onClose: () => { setOpen(null); setReload((n) => n + 1); } }) : null,
     dialog?.type === 'tags' ? h(TagPicker, { api, ids: dialog.ids, onDone: () => { setDialog(null); if (kind === 'tag') void loadList(); } }) : null,
+    dialog?.type === 'reduce' ? h(ReduceDialog, { api, count: dialog.count, defaults: REDUCE_DEFAULTS, onDone: (v) => { setDialog(null); dialog.done(v); } }) : null,
     dialog?.type === 'album' ? h(AlbumPicker, { api, immich, ids: dialog.ids, onDone: (id) => { setDialog(null); if (id) selection.clear(); } }) : null,
     dialog?.type === 'link' ? h(LinkDialog, { api, immich, origin, ids: dialog.ids, albumId: dialog.albumId, onDone: () => setDialog(null) }) : null,
     dialog?.type === 'albumShare' ? h(ShareAlbumDialog, { api, immich, album: dialog.album, onDone: () => { setDialog(null); void loadSubject(); } }) : null,
