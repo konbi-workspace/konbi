@@ -22,6 +22,7 @@ administrator's password.
   PUT  /admin/mail/spam | /admin/mail/security; POST /admin/mail/spam/update-rules
   POST /admin/mail/queue/<id>/retry, DELETE /admin/mail/queue/<id>
   POST /admin/mail/blocked | /admin/mail/allowed {address, days?}; DELETE /admin/mail/blocked/<id> | allowed/<id>
+  GET|PUT /admin/apps[/<id>]            turn an app on or off for the team (admin_apps.py)
   GET  /admin/files/connections|space|folders|blocked   the file server (admin_files.py)
   DELETE /admin/files/connections/<id> | /admin/files/blocked/<id>; POST /admin/files/folders/<name>/test
 """
@@ -30,7 +31,7 @@ import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
-import admin_files, admin_games, admin_groups, admin_signup, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
+import admin_apps, admin_files, admin_games, admin_groups, admin_signup, admin_mail, admin_mfa, admin_quota, brand, directory, admin_store as store
 from admin_lldap import Error, Lldap
 
 KEYS = os.environ.get("ADMIN_KEYS", "/keys/admin-keys.json")
@@ -528,6 +529,11 @@ class Handler(BaseHTTPRequestHandler):
         if parts[:1] != ["admin"]: return self.send(404, {"error": "not found"})
         try:
             if m == "GET" and p == ["whoami"]: return self.send(200, {"admin": True, "uid": uid, "consoles": [c for c in CONSOLES if c["url"].startswith("https://")]})
+            if p[:1] == ["apps"]:
+                try: answer = admin_apps.route(m, p[1:], self.body)
+                except admin_apps.Error as e: return self.send(e.status, {"error": e.code})
+                if m == "PUT": store.journal_add(uid, "apps", p[1], f"app {'on' if answer['enabled'] else 'off'} for the team")
+                return self.send(200, answer)
             if p[:1] == ["files"]:
                 try: answer = admin_files.route(m, p[1:], self.body)
                 except admin_files.Error as e: return self.send(e.status, {"error": e.code})
