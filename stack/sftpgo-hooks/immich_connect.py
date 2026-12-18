@@ -20,6 +20,7 @@ PERMISSIONS = [
     "albumUser.create", "albumUser.update", "albumUser.delete",
     "sharedLink.create", "sharedLink.read", "sharedLink.update", "sharedLink.delete",
     "memory.read", "map.read",
+    "person.read", "person.update", "person.statistics",   # Personnes, search by face (Photos 1.24.0)
     "user.read", "server.about",
 ]
 

@@ -33,6 +33,9 @@ class Keys(unittest.TestCase):
         immich = Immich(); self.issue(immich)
         self.assertEqual(list(immich.keys.values()), [ic.KEY_NAME])
 
+    def test_the_key_may_read_people_for_photos_faces(self):
+        for p in ("person.read", "person.update", "person.statistics"): self.assertIn(p, ic.PERMISSIONS)
+
     def test_another_name_leaves_the_plugins_key(self):
         immich = Immich(); self.issue(immich); self.issue(immich, name="konbi example")
         self.assertEqual(sorted(immich.keys.values()), sorted([ic.KEY_NAME, "konbi example"]))
