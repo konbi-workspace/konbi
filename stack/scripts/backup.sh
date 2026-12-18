@@ -27,6 +27,7 @@ SMALL="admin-state authelia-data bulwark-data caddy-config caddy-data hooks-stat
 #   nothing to keep:   backup-people backup-wake chat-operator chat-search vpn-adguard-work
 #   nothing to keep:   meet-wake meet-web-config meet-web-storage meet-prosody-config meet-prosody-plugins
 #   nothing to keep:   meet-prosody-data meet-jicofo-config meet-jvb-config
+#   nothing to keep:   ml-wake immich-ml-cache
 # Folders of the server's own to add to the export, if they exist: the monitoring agent, and anything an
 # administrator puts in EXTRA_DIR (data of an app since removed, for instance).
 EXTRA_DIR=${EXTRA_DIR:-/var/lib/konbi-backup-extra}
