@@ -335,10 +335,11 @@ as `no-reply@` through Stalwart (`MAILER_PASSWORD`); it does not start if Stalwa
   phones and desktop apps over CalDAV at `https://stalwart.<domain>/dav/`.
 - **Immich has no access to Drive's files** (it had a read-only mount for a trial until
   2026-12-01). Drive's **Add to Photos** copies a picture through Immich's API.
-- **Photos has no search by content, no face recognition and no duplicate detection:**
-  Immich's machine learning service is not in the stack, and `compose.yaml` and
-  `scripts/setup-immich.py` switch it off in Immich (its own apps lose these too). Places,
-  albums and dates are how photos are found. A stack that ran it removes the container with
+- **Immich's machine learning runs on demand** (issue #82; it was removed 2026-12-01 to spare the
+  server): faces, search by content, text and duplicates. Immich calls `ml-gate`, which wakes
+  `immich-machine-learning` and passes the call on (see "On demand" below); `scripts/setup-immich.py`
+  points Immich at it and queues what is missing (photos that arrived while it was away). The
+  Photos plugin shows no search or People yet (Places, albums and dates are how photos are found). A stack that ran it removes the container with
   `docker compose up -d --remove-orphans`; its model volume (`<project>_immich-models`) can
   then be deleted.
 
@@ -549,6 +550,7 @@ starts them when their note is fresh and stops them once it is older than their 
 |---|---|---|
 | `meet-jicofo`, `meet-jvb` (~330 MB) | `meet-waker`, at each meeting's page and while a meeting is held | 15 min |
 | `zerobyte` (~120 MB) | `backup-service`, before each call: the Backups app, a backup (polled every 5 s while it runs) | 10 min |
+| `immich-machine-learning` (up to ~2 GB while working) | `ml-gate`, at each call of Immich | 10 min |
 
 A deploy starts them all; they stop again after their delay. `docker compose logs switch` says
 when. Zerobyte's own daily repository check does not run while it is stopped.

@@ -22,6 +22,9 @@ jobs:
       - name: Rien d'oublié dans la sauvegarde
         run: python3 stack/tests/test_backup_coverage.py -v
 
+      - name: Relais de l'IA d'Immich
+        run: python3 stack/tests/test_ml_gate.py -v
+
       - name: Images tierces figées
         run: python3 stack/tests/test_fetch_upstream.py -v
 

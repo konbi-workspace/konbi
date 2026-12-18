@@ -1,5 +1,5 @@
 """Immich for the Photos plugin (bulwark-immich): the admin account (first run), sign-in
-with Authelia, machine learning off (the stack doesn't run Immich's service for it), and the
+with Authelia, machine learning on demand (ml-gate wakes Immich's service), and the
 connect service's admin API key, limited to adminUser.*: written to .env as
 IMMICH_ADMIN_API_KEY when it is made (Immich shows a key once). Then `docker compose up -d`
 gives it to sftpgo-hooks. With PHOTOS_URL set to Immich's address inside the stack (no public
@@ -74,10 +74,17 @@ def main():
         cfg.setdefault("server", {})["externalDomain"] = url if public else ""
         # In a private directory people are not offered to each other when an album is shared.
         cfg["server"]["publicUsers"] = (env.get("DIRECTORY") or "open") == "open"
-        cfg["machineLearning"]["enabled"] = False   # the whole of it: search by content, faces, text, duplicates
+        # Faces, search by content, text, duplicates: Immich calls ml-gate, which wakes the service
+        # (it runs only when used, README "On demand").
+        cfg["machineLearning"]["enabled"] = True
+        cfg["machineLearning"]["urls"] = ["http://ml-gate:3003"]
         status, res = call(api, "PUT", "/system-config", cfg, token=token)
         if status != 200: sys.exit(f"save settings failed: {status} {res}")
-        print(f"sign-in with Authelia {'set' if public else 'off (no public address)'}, machine learning off", file=sys.stderr)
+        print(f"sign-in with Authelia {'set' if public else 'off (no public address)'}, machine learning on demand", file=sys.stderr)
+        # What arrived while machine learning was off or away: queue only what is missing.
+        for job in ("smartSearch", "faceDetection", "facialRecognition", "ocr"):
+            status, _ = call(api, "PUT", f"/jobs/{job}", {"command": "start", "force": False}, token=token)
+            print(f"job {job}: {'queued' if status in (200, 201) else f'not queued ({status})'}", file=sys.stderr)
         _, keys = call(api, "GET", "/api-keys", token=token)
         mine = [k for k in keys or [] if k.get("name") == key_name(env)]
         if mine and env.get("IMMICH_ADMIN_API_KEY"):

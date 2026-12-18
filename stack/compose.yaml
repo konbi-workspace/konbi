@@ -398,7 +398,7 @@ services:
 
   # Immich 3.4.2 (photos), versions as in its release compose (bulwark-immich SPEC): API only
   # from Bulwark; web and mobile app at photos. It has no access to Drive's storage.
-  # No machine learning: scripts/setup-immich.py switches it off.
+  # Its machine learning (faces, search by content) runs only when used: see immich-machine-learning.
   immich-server:
     logging: *logs
     pids_limit: 1024
@@ -411,13 +411,49 @@ services:
       DB_PASSWORD: ${IMMICH_DB_PASSWORD}
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: immich-redis
-      IMMICH_MACHINE_LEARNING_ENABLED: "false"
       MIMALLOC_ALLOW_THP: "0"     # no transparent huge pages for Immich's allocator: a 2 MB page counts whole once touched (decision 288)
       TZ: UTC
     volumes:
       - immich-data:/data
-    depends_on: [immich-db, immich-redis]
+    depends_on: [immich-db, immich-redis, ml-gate]
     restart: unless-stopped
+
+  # Immich's machine learning (CPU) runs only when used (wiki decision 298's way): Immich calls ml-gate,
+  # which notes the call in ml-wake and waits for this to answer; the switch starts it then and stops it
+  # 10 minutes after the last call. setup-immich.py points Immich at ml-gate and queues what is missing.
+  immich-machine-learning:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    environment:
+      MACHINE_LEARNING_WORKERS: "1"
+      MACHINE_LEARNING_MODEL_TTL: "300"     # a model not used for 5 minutes leaves memory
+      TZ: UTC
+    volumes:
+      - immich-ml-cache:/cache
+    mem_limit: 2g
+    restart: unless-stopped
+
+  ml-gate:
+    logging: *logs
+    pids_limit: 256
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/ml/gate.py"]
+    user: "65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./ml-gate/gate.py:/ml/gate.py:ro
+      - ml-wake:/wake
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:3003/ping', timeout=5)"]
+      interval: 30s
+      timeout: 10s
   immich-redis:
     logging: *logs
     mem_limit: 256m
@@ -1069,7 +1105,7 @@ services:
       timeout: 10s
 
   # The only container with Docker's socket: no network, reads only the times others noted (in
-  # meet-wake and backup-wake), and only starts or stops meet-jicofo, meet-jvb and zerobyte of this
+  # meet-wake, backup-wake and ml-wake), and only starts or stops meet-jicofo, meet-jvb, zerobyte and immich-machine-learning of this
   # project (README, "On demand"). Was meet-switch.
   switch:
     logging: *logs
@@ -1084,12 +1120,13 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     environment:
-      SWITCH: /meet/want=meet-jicofo,meet-jvb@900;/backup/want=zerobyte@600
+      SWITCH: /meet/want=meet-jicofo,meet-jvb@900;/backup/want=zerobyte@600;/ml/want=immich-machine-learning@600
     volumes:
       - ./switch/switch.py:/switch/switch.py:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - meet-wake:/meet:ro
       - backup-wake:/backup:ro
+      - ml-wake:/ml:ro
     mem_limit: 64m
 
 networks:
@@ -1109,6 +1146,7 @@ volumes:
   admin-state:
   immich-data:
   immich-db:
+  immich-ml-cache:                 # the models machine learning downloads once
   authelia-data:
   sftpgo-data:
   sftpgo-home:
@@ -1144,6 +1182,8 @@ volumes:
   meet-jicofo-config:
   meet-jvb-config:
   meet-wake:                       # only the time meetings were last wanted
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
+  ml-wake:                         # only the time machine learning was last called (ml-gate: 65534)
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
   backup-wake:                     # only the time Zerobyte was last needed (backup-service: 65534)
     driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
