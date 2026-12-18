@@ -2,8 +2,8 @@
 // zip. The work is Drive's "Compress" (shared/photo-editor/src/tools.js), in the browser; the
 // photos in Immich are never changed and nothing is uploaded.
 
-import JSZip from 'jszip';
 import { MAX_BUFFERED_BYTES } from './immich.js';
+import { storedZip } from './zip.js';
 import { processImage } from '../../shared/photo-editor/src/tools.js';
 
 /** The same as Drive's "Compress". */
@@ -78,9 +78,7 @@ export async function reducePhotos(immich, ids, options, { zipName = 'photos.zip
     const [c] = copies;
     out.file = { content: c.bytes, filename: c.name, contentType: c.type };
   } else if (copies.length) {
-    const zip = new JSZip();
-    for (const c of copies) zip.file(c.name, c.bytes);    // stored: pictures don't compress further
-    out.file = { content: await zip.generateAsync({ type: 'uint8array', compression: 'STORE' }), filename: zipName, contentType: 'application/zip' };
+    out.file = { content: storedZip(copies), filename: zipName, contentType: 'application/zip' };
   }
   return out;
 }

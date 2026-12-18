@@ -30,7 +30,7 @@ describe('lighter copies', () => {
     const res = await reducePhotos(immich, ['a', 'b', 'heic', 'big', 'small', 'film', 'no'], options, { process, zipName: 'Été.zip' });
     expect(res).toMatchObject({ made: 5, preview: 2, kept: 1, skipped: 1, failed: 1 });
     expect(res.file).toMatchObject({ filename: 'Été.zip', contentType: 'application/zip' });
-    const zip = await JSZip.loadAsync(res.file.content);
+    const zip = await JSZip.loadAsync(res.file.content, { checkCRC32: true });
     expect(Object.keys(zip.files).sort()).toEqual(['chat (compressed).jpg', 'icone.png', 'mer (compressed) 2.jpg', 'mer (compressed).jpg', 'pano (compressed).jpg']);
     // HEIC and originals too big for the proxy come from the preview.
     expect(calls).toContain('preview heic');
