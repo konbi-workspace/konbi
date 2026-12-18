@@ -339,9 +339,8 @@ as `no-reply@` through Stalwart (`MAILER_PASSWORD`); it does not start if Stalwa
   server): faces, search by content, text and duplicates. Immich calls `ml-gate`, which wakes
   `immich-machine-learning` and passes the call on (see "On demand" below); `scripts/setup-immich.py`
   points Immich at it and queues what is missing (photos that arrived while it was away). The
-  Photos plugin shows no search or People yet (Places, albums and dates are how photos are found). A stack that ran it removes the container with
-  `docker compose up -d --remove-orphans`; its model volume (`<project>_immich-models`) can
-  then be deleted.
+  Photos plugin shows no search or People yet (Places, albums and dates are how photos are found).
+  The old model volume `<project>_immich-models` of a stack that ran it before can be deleted.
 
 ### A server's own sites
 
