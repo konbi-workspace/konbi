@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.7
+
+- Chat: the same holiday snowflakes behind the conversations.
+
 ## 0.24.6
 
 - Memos: from 1 December to 6 January the dots behind the list are small snowflakes.
