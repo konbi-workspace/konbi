@@ -6,6 +6,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { Icon, Text, Spinner } from '@plugin-host/ui';
 import { MAX_BUFFERED_BYTES } from '../lib/immich.js';
+import { openRoute } from '../lib/routes.js';
 import { formatBytes } from '../lib/format.js';
 import { saveEdited } from '../lib/edited.js';
 import { PhotoEditor } from '../../shared/photo-editor/src/editor.js';
@@ -185,7 +186,8 @@ function InfoPanel({ api, immich, info, onChanged }) {
     row(t('info.date'), info.localDateTime ? new Date(info.localDateTime).toLocaleString(api.i18n.getLocale?.() || undefined, { dateStyle: 'long', timeStyle: 'short' }) : null),
     row(t('info.file'), [info.originalFileName, e.exifImageWidth && e.exifImageHeight ? `${e.exifImageWidth} × ${e.exifImageHeight}` : null, e.fileSizeInByte ? formatBytes(e.fileSizeInByte) : null].filter(Boolean).join(' · ')),
     row(t('info.camera'), [camera, e.lensModel, e.fNumber ? `ƒ/${e.fNumber}` : null, e.exposureTime ? `${e.exposureTime} s` : null, e.iso ? `ISO ${e.iso}` : null].filter(Boolean).join(' · ')),
-    row(t('info.place'), place));
+    row(t('info.place'), place),
+    info.people?.length ? row(t('info.people'), info.people.map((x, i) => [i ? ', ' : null, h('button', { key: x.id, type: 'button', onClick: () => void openRoute(api, 'person', x.id), style: { border: 0, background: 'none', padding: 0, font: 'inherit', color: 'var(--color-primary)', cursor: 'pointer' } }, x.name || t('people.unnamed'))])) : null);
 }
 
 const panelStyle = { width: 300, flex: 'none', background: 'var(--color-card)', color: 'var(--color-card-foreground, var(--color-foreground))', padding: 16, overflowY: 'auto', fontSize: 14, borderInlineStart: '1px solid var(--color-border)' };

@@ -20,7 +20,7 @@ import { AlbumPicker, AskName, Confirm, LinkDialog, ReduceDialog, ShareAlbumDial
 import { DEFAULTS as REDUCE_DEFAULTS, MAX_PICTURES, reducePhotos } from '../lib/reduce.js';
 import { hasTags, setTag, tagName, tagsForPhotos } from '../lib/tags.js';
 import { droppedIds, isPhotoDrag } from '../lib/drag.js';
-import { AlbumsView, LinksView, PlacesView } from './collections.js';
+import { AlbumsView, LinksView, PeopleView, PlacesView } from './collections.js';
 import { Header } from './header.js';
 import { Memories } from './memories.js';
 import { hasMemos, publishPhotos } from '../lib/memo.js';
@@ -71,6 +71,7 @@ const NAV = [
   { kind: 'photos', icon: 'photo', color: '--color-chart-1' },
   { kind: 'albums', icon: 'folder', color: '--color-warning' },
   { kind: 'places', icon: 'map-pin', color: '--color-chart-3' },
+  { kind: 'people', icon: 'users', color: '--color-chart-2' },
   null,
   { kind: 'favorites', icon: 'heart', color: '--color-destructive' },
   { kind: 'archive', icon: 'archive', color: '--color-info' },
@@ -79,7 +80,7 @@ const NAV = [
   null,
   { kind: 'apps', icon: 'device-mobile', color: '--color-chart-1' },
 ];
-const NAV_FOR = { album: 'albums', place: 'places' };
+const NAV_FOR = { album: 'albums', place: 'places', person: 'people' };
 
 function App({ api, origin, user, path, onExpired }) {
   const t = api.i18n.t;
@@ -147,6 +148,7 @@ function App({ api, origin, user, path, onExpired }) {
   if (ASSET_VIEWS.includes(route.kind)) view = h(AssetsView, { key: `${route.kind}/${route.id || ''}`, ...common, route });
   else if (route.kind === 'albums') view = h(AlbumsView, common);
   else if (route.kind === 'places') view = h(PlacesView, common);
+  else if (route.kind === 'people') view = h(PeopleView, common);
   else if (route.kind === 'links' && site) view = h(LinksView, common);
   else if (route.kind === 'apps' && site) view = h(AppsView, common);
   else view = h(AssetsView, { key: 'photos/', ...common, route: { kind: 'photos' } });
@@ -259,7 +261,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   const [upload, setUpload] = useState(null);       // { done, total, name }
   const [dragging, setDragging] = useState(false);
   const kind = route.kind;
-  const flat = kind === 'place' || kind === 'tag';
+  const flat = kind === 'place' || kind === 'tag' || kind === 'person' || kind === 'search';
   const opts = kind === 'album' ? { albumId: route.id } : { view: kind };
   const changed = () => { selection.clear(); setReload((n) => n + 1); if (flat) void loadList(); };
 
@@ -274,8 +276,10 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     if (!flat) return;
     setList(null);
     try {
-      const res = await immich.metadataSearch(kind === 'tag' ? { tagIds: [route.id], withExif: true } : { city: route.id, withExif: true });
+      const res = kind === 'search' ? await immich.smartSearch({ query: route.id, withExif: true })
+        : await immich.metadataSearch(kind === 'tag' ? { tagIds: [route.id], withExif: true } : kind === 'person' ? { personIds: [route.id], withExif: true } : { city: route.id, withExif: true });
       if (kind === 'tag') setSubject({ tagName: await tagName(api, route.id).catch(() => '') });
+      if (kind === 'person') setSubject({ personName: (await immich.person(route.id).catch(() => null))?.name || '' });
       const items = (res?.assets?.items || []).map(toItem);
       setList(items); setTotal(items.length);
     } catch (err) { if (!onError(err)) { api.toast.error(err.message); setList([]); } }
@@ -402,6 +406,8 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
   const title = kind === 'album' ? (subject?.albumName ?? '…')
     : kind === 'place' ? route.id
     : kind === 'tag' ? `#${subject?.tagName || '…'}`
+    : kind === 'person' ? (subject ? subject.personName || t('people.unnamed') : '…')
+    : kind === 'search' ? t('search.title', { query: route.id })
     : t(`nav.${kind}`);
   const canUpload = kind === 'photos' || (kind === 'album' && subject && subject.isOwner !== false);
   const uploadTo = useRef(null); uploadTo.current = doUpload;
@@ -423,6 +429,9 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     subject.isOwner !== false ? h(Button, { key: 'ren', size: 'sm', variant: 'ghost', onClick: async () => { const n = await askName({ title: t('album.rename'), label: t('album.name'), initial: subject.albumName }); if (n) { try { await immich.updateAlbum(subject.id, { albumName: n }); void loadSubject(); } catch (e) { api.toast.error(e.message); } } } }, t('album.rename')) : null,
     subject.isOwner !== false ? h(Button, { key: 'del', size: 'sm', variant: 'ghost', onClick: async () => { if (await ask({ title: t('album.deleteTitle', { name: subject.albumName }), text: t('album.deleteText'), danger: true, confirmLabel: t('album.delete') })) { try { await immich.deleteAlbum(subject.id); go('albums'); } catch (e) { api.toast.error(e.message); } } } }, t('album.delete')) : null,
   ] : [];
+  const personButtons = kind === 'person' && subject ? [
+    h(Button, { key: 'name', size: 'sm', variant: 'secondary', onClick: async () => { const n = await askName({ title: t('people.name'), label: t('people.nameLabel'), initial: subject.personName, confirmLabel: t('people.rename') }); if (n) { try { await immich.updatePerson(route.id, { name: n }); setSubject({ personName: n }); } catch (e) { api.toast.error(e.message); } } }, 'data-testid': 'person-rename' }, t('people.rename')),
+  ] : [];
   return h('div', {
     style: { position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 },
     onDragOver: canUpload ? (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); setDragging(true); } } : undefined,
@@ -430,7 +439,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     onDrop: canUpload ? (e) => { e.preventDefault(); setDragging(false); void doUpload(e.dataTransfer.files); } : undefined,
   },
     h(Header, { api, title, sub: total != null ? t('app.count', { count: total }) : null, narrow, openMenu },
-      ...albumButtons,
+      ...albumButtons, ...personButtons,
       trash && total ? h(Button, { size: 'sm', variant: 'secondary', onClick: async () => { if (await ask({ title: t('trash.emptyTitle'), text: t('trash.emptyText'), danger: true, confirmLabel: t('trash.empty') })) { try { await immich.emptyTrash(); api.toast.success(t('trash.emptied')); } catch (e) { api.toast.error(e.message); } changed(); } } }, t('trash.empty')) : null,
     ),
     trash ? h('div', { style: { padding: '8px 16px 0', fontSize: 13, color: 'var(--color-muted-foreground)' } }, t('trash.note')) : null,
@@ -438,7 +447,7 @@ function AssetsView({ api, immich, thumbs, origin, route, go, onError, narrow, o
     selBar,
     kind === 'photos' && !ids.length ? h(Memories, { api, immich, thumbs, onOpen: (l, i) => setOpen({ list: [...l], index: i }) }) : null,
     flat
-      ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, room, onOpen: (l, i) => setOpen({ list: l, index: i }) }))
+      ? (list === null ? h('div', { style: { padding: 16 } }, h(Loading, { label: t('app.loading') })) : h(ListGrid, { api, immich, thumbs, items: list, selection, room, emptyText: t(kind === 'search' ? 'search.none' : `empty.${kind}`), onOpen: (l, i) => setOpen({ list: l, index: i }) }))
       : h(TimelineGrid, { api, immich, thumbs, opts, selection, reload, room, onError, onLoaded: ({ total: n }) => setTotal(n), onOpen: (l, i) => setOpen({ list: [...l], index: i }), emptyText: t(`empty.${kind}`) }),
     dragging ? h('div', { style: { position: 'absolute', inset: 8, border: '2px dashed var(--color-primary)', borderRadius: 12, background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', fontWeight: 600 } }, t('upload.drop')) : null,
     phoneUpload && !open ? h(PhoneUploadButton, { testid: 'photos-upload-button', above: STATUS_HEIGHT, label: t('upload.button'), disabled: !!upload, onClick: () => phoneFiles.current?.click() }) : null,

@@ -36,7 +36,7 @@ settings (they stay in Immich, behind Authelia), duplicates, workflows.
 | Sign-in | OIDC with Authelia: auto register, auto launch, `preferred_username` as storage label, quota from a claim (§3). Password login stays on, for the plugin's connect service only (§3) |
 | Config | An `IMMICH_CONFIG_FILE` (YAML, in `infra/stack/immich/`): OAuth, storage template, external domain, scans. It locks those settings in Immich's UI: config as code like Stalwart's plans |
 | Storage | Uploads in the `immich-data` volume (Immich's own layout, storage template `{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}`). Immich has no access to Drive's storage (the trial mount for F10, which was dropped, is gone since 2026-12-01) |
-| Machine learning | **None** (removed 2026-12-01): Immich's ML service is not in the stack and `scripts/setup-immich.py` switches it off in Immich. So no smart search, faces, text recognition or duplicate detection |
+| Machine learning | **On demand** (back 2026-12-18, konbi/infra#82; was removed 2026-12-01). Search and People are back in 1.24.0. Older text: **None** (removed 2026-12-01): Immich's ML service is not in the stack and `scripts/setup-immich.py` switches it off in Immich. So no smart search, faces, text recognition or duplicate detection |
 | Backups | Immich's database dumps (admin) plus the `immich-data` volume |
 
 ## 3. Accounts and access

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.24.0
+
+Immich's machine learning is back in konbi's stack (it starts when needed and stops when idle), so:
+
+- **Search** is back in every view's header: it finds photos by what they show ("beach").
+- **People** is back: the menu row, a person's photos (with Rename), and the names in a photo's information.
+
 ## 1.23.0
 
 - Select photos, **Reduce**: download lighter copies (one file, or a zip), with the same compression as
