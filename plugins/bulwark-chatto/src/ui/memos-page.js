@@ -15,7 +15,7 @@ import { useWidth, NARROW, useSubscription } from './hooks.js';
 import { person } from '../lib/view.js';
 import { Menu as Popup } from './popover.js';
 import { Face, line, mix, muted, plainButton, tagToken } from './parts.js';
-import { MessageStyles } from './styles.js';
+import { MessageStyles, snow } from './styles.js';
 import { MemosCalendar } from './memos-calendar.js';
 import { tr } from '../lib/i18n.js';
 
@@ -383,7 +383,7 @@ export function MemosPage({ path } = {}) {
     h(ShellBar, { on: narrow, lead: 'none', title: [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · '), bar: 'header', barProps: { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } } },
       h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
       narrow ? null : h('div', { ref: searchSlot, style: { flex: '0 1 360px', minWidth: 160, fontWeight: 400, fontSize: 14 } }, searchBox)),
-    h('div', { className: 'chat-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto' } },
+    h('div', { className: 'chat-wall', 'data-testid': 'memos-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto', ...snow() } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,
         view === 'archived' ? null : h(Editor, { label: tr('New memo'), onSave: create }),

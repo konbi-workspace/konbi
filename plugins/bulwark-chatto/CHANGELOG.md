@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.6
+
+- Memos: from 1 December to 6 January the dots behind the list are small snowflakes.
+
 ## 0.24.5
 
 - Memos: the list of keys at the foot of the side menu is gone (the keys still work).
