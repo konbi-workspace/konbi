@@ -37,6 +37,8 @@ export async function adminService(api) {
     setMembers: (id, f) => call('PUT', `/admin/groups/${id}/members`, f),
     defaults: () => call('GET', '/admin/defaults'),
     setDefaults: (d) => call('PUT', '/admin/defaults', d),
+    apps: () => call('GET', '/admin/apps'),
+    setApp: (id, enabled) => call('PUT', `/admin/apps/${encodeURIComponent(id)}`, { enabled }),
     journal: () => call('GET', '/admin/journal'),
     secondFactors: () => call('GET', '/admin/second-factors'),
     resetSecondFactor: (uid) => call('POST', one(uid, '/second-factor/reset'), { confirm: uid }),

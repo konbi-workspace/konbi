@@ -8,8 +8,9 @@ import { adminService } from '../lib/service.js';
 import { PeopleView } from './people.js';
 import { DefaultsView, JournalView } from './others.js';
 import { GroupsView } from './groups.js';
+import { AppsView } from './apps.js';
 
-const VIEWS = { people: PeopleView, groups: GroupsView, defaults: withCredits(DefaultsView), journal: JournalView };
+const VIEWS = { people: PeopleView, groups: GroupsView, defaults: withCredits(DefaultsView), apps: AppsView, journal: JournalView };
 
 export function AdminPage({ api }) {
   const t = api.i18n.t;
