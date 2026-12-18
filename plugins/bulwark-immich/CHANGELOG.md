@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0
+
+- Select photos, **Reduce**: download lighter copies (one file, or a zip), with the same compression as
+  Drive’s. The photos themselves do not change.
+
 ## 1.22.0
 
 - A badge on the Photos icon: how many photos and videos arrived since Photos was last open, yours and
