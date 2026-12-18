@@ -23,7 +23,7 @@ image konbi-chat-relay:0.1.0 sha256:06331c230e346df9020b170e95a8ff428d8f53d4036a
 image konbi-chat-service:0.8.3 sha256:4fcaedc00ceb2f2faed2d1d5d0de0a5294c9c76464a2cde0395ca556b7ba217c
 image konbi-draw:0.9.0 sha256:b92b742c798e83f7799c7d35de1085db4a2ab58fbe4e4a73c948fdef0ed29c3b
 image konbi-news-service:1.4.8 sha256:cdfb1b6358eda8d809ee719a9ff38c244b1d257e0809bdb4e535927953b82161
-image konbi-sftpgo-hooks:latest sha256:daccfb29266a390116bbf17172080d1d2b42e15b89ffacdca7f3bcab11a04859
+image konbi-sftpgo-hooks:latest sha256:ec2a0674e796c533efc7c07a4448b31836c5eb442cb5c6c2a67d3e8bbf782e23
 image konbi-vault-service:1.1.0 sha256:47621bd6a37840729bf1a0ca7a5cba615897253e0e0fc36014b32b63bfaaa1ed
 image konbi-vpn-service:1.1.0 sha256:888f58d2388594a71f1fa4b427f83088652b9067b9b502a569b99f531433c85d
 image konbi-import-service:0.1.1 sha256:589d8d7bfc6bfaccb8a6bb2a190b57abc9fc1062be4b008eb7568d54745f4899
