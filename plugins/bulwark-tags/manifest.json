@@ -1,7 +1,7 @@
 {
   "id": "tags",
   "name": "Tags",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "author": "konbi",
   "description": "Tags: an app that gathers, tag by tag, what each app holds (files, mails, events, memos); and a panel to tag beside them.",
   "type": "ui-extension",
@@ -100,7 +100,9 @@
       "page.photos": "Photos",
       "panel.photos": "{count} photos",
       "page.articles": "Articles",
-      "page.feed": "Feed"
+      "page.feed": "Feed",
+      "calendar.pick": "Pick a tag to see its events.",
+      "calendar.none": "No event carries “{tag}”."
     },
     "fr": {
       "panel.title": "Étiquettes",
@@ -134,7 +136,9 @@
       "page.photos": "Photos",
       "panel.photos": "{count} photos",
       "page.articles": "Articles",
-      "page.feed": "Feed"
+      "page.feed": "Feed",
+      "calendar.pick": "Choisissez une étiquette pour voir ses événements.",
+      "calendar.none": "Aucun événement n’a l’étiquette « {tag} »."
     },
     "de": {
       "panel.title": "Schlagwörter",
@@ -168,7 +172,9 @@
       "page.photos": "Fotos",
       "panel.photos": "{count} Fotos",
       "page.articles": "Artikel",
-      "page.feed": "Feed"
+      "page.feed": "Feed",
+      "calendar.pick": "Wählen Sie ein Schlagwort, um seine Termine zu sehen.",
+      "calendar.none": "Kein Termin hat das Schlagwort „{tag}“."
     }
   }
 }

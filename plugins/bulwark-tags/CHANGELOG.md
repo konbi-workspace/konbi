@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0
+
+- Calendar: an entry "Tags" in the side menu (under Weather and Team) lists the tags; a press shows the events that carry it (konbi/infra#43).
+
 ## 0.7.1
 
 - Feed's own tags are no longer listed apart; a konbi tag still lists Feed's articles of the same name.
