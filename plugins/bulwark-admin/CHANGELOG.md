@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0
+
+- A new **Apps** tab: administrators turn an app on or off for the whole team, from the webmail. Nothing is deleted; the Users & groups and account plugins can't be turned off.
+
 ## 0.15.0
 
 - The **Services** tab in Settings is gone: its only key (TMDB) served Events, which was removed.
