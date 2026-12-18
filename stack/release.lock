@@ -2,7 +2,7 @@
 # plugin <name> <version> <sha256 of the zip>
 # image <name:tag> <digest on forge.konbi.cc/konbi>
 plugin bulwark-sftpgo 0.98.0 001f4b700001355e9fc6f0354bc6589725d35b1843a6b053339779cccaec5709
-plugin bulwark-immich 1.23.0 9b11808bfdd22bb23aac350e0691a07c56e66b85b4aeb825abd39b3efc201ef6
+plugin bulwark-immich 1.24.0 56bfa9dd6b944782b55a57d6984dedf4f23e983a738c6096295e7fbbe2a76f23
 plugin bulwark-admin 0.16.0 a061e58e7b8b014c50e0756384a94274572233efdbae7f11dc1769688c9b5ef1
 plugin bulwark-account 0.3.0 060594f976961c93edb8ad66662564f9b8720b68b17a4c75cc4fece292d6afce
 plugin bulwark-vault 1.4.2 93ff0693de59dd27882a55a9fb268781fadc1ffebc5d6a404d0afd8604d10d7d
