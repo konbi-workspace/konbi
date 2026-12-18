@@ -14,7 +14,6 @@ describe('routes', () => {
     expect(parseRoute('places/S%C3%A3o%20Paulo')).toEqual({ kind: 'place', id: 'São Paulo' });
     expect(parseRoute('nope/x')).toEqual({ kind: 'photos' });
     expect(routePath('place', 'New York')).toBe('places/New%20York');
-    for (const gone of ['people', 'people/p', 'search/beach']) expect(parseRoute(gone)).toEqual({ kind: 'photos' });
     expect(routePath('photos')).toBe('');
     for (const [k, id] of [['album', 'a1'], ['place', 'Paris'], ['links']]) expect(parseRoute(routePath(k, id))).toEqual(id ? { kind: k, id } : { kind: k });
   });
@@ -115,4 +114,15 @@ describe('memories', () => {
 
 describe('apps route', () => {
   it('has its own address', () => { expect(parseRoute('apps')).toEqual({ kind: 'apps' }); expect(routePath('apps')).toBe('apps'); });
+});
+
+describe('people and search routes', () => {
+  it('opens a person and a search', () => {
+    expect(parseRoute('people')).toEqual({ kind: 'people' });
+    expect(parseRoute('people/abc')).toEqual({ kind: 'person', id: 'abc' });
+    expect(parseRoute('search/plage%20bleue')).toEqual({ kind: 'search', id: 'plage bleue' });
+    expect(parseRoute('search')).toEqual({ kind: 'photos' });
+    expect(routePath('person', 'abc')).toBe('people/abc');
+    expect(routePath('search', 'plage bleue')).toBe('search/plage%20bleue');
+  });
 });

@@ -110,6 +110,12 @@ export function createImmich(api, base, { onWait } = {}) {
     // places, memories
     cities: () => request('/search/cities'),
     metadataSearch: (body) => request('/search/metadata', { method: 'POST', body: { size: 100, ...body } }),
+    // machine learning: smart search and faces
+    smartSearch: (body) => request('/search/smart', { method: 'POST', body: { size: 100, ...body } }),
+    people: () => request('/people?withHidden=false&size=500'),
+    person: (id) => request(`/people/${id}`),
+    personThumbnail: (id, signal) => bytes(`/people/${id}/thumbnail`, signal),
+    updatePerson: (id, changes) => request(`/people/${id}`, { method: 'PUT', body: changes }),
     memories: (forDate) => request(`/memories${query({ for: forDate })}`),
   };
 }

@@ -91,6 +91,21 @@ export function PlacesView({ api, immich, thumbs, go, onError, narrow, openMenu 
         })))));
 }
 
+export function PeopleView({ api, immich, thumbs, go, onError, narrow, openMenu }) {
+  const t = api.i18n.t;
+  const { data, fallback } = useLoad(() => immich.people(), onError, api);
+  // Named people first; faces Immich could not name yet follow.
+  const people = [...(data?.people || [])].filter((p) => !p.isHidden).sort((a, b) => (b.name ? 1 : 0) - (a.name ? 1 : 0));
+  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
+    h(Header, { api, title: t('nav.people'), sub: data ? t('people.count', { count: people.length }) : null, narrow, openMenu }),
+    fallback || (people.length === 0
+      ? h('div', { style: { padding: 48, textAlign: 'center' } }, h(Text, { tone: 'muted' }, t('people.none')))
+      : h(Cards, null, people.map((p) => h(Card, {
+          key: p.id, testid: 'person-card', onClick: () => go('person', p.id), title: p.name || t('people.unnamed'),
+          cover: h(Cover, { thumbs, cacheKey: `person:${p.id}`, load: () => immich.personThumbnail(p.id) }),
+        })))));
+}
+
 export function LinksView({ api, immich, origin, onError, narrow, openMenu }) {
   const t = api.i18n.t;
   const { data, load, fallback } = useLoad(() => immich.links(), onError, api);
