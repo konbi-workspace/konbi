@@ -8,7 +8,7 @@ does. Nothing is uninstalled: a plugin turned off keeps its code and every perso
 turning it on again brings it all back. The plugins this page lives in (admin) and the ones people
 need to sign in or reach their account (account) can't be turned off, so an administrator can't
 lock themselves out."""
-import http.cookiejar, json, os, re, urllib.request
+import http.cookiejar, json, os, re, urllib.parse, urllib.request
 
 URL = os.environ.get("BULWARK_URL", "http://bulwark:3000").rstrip("/")
 ORIGIN = os.environ.get("KONBI_WEBMAIL_URL", URL).rstrip("/")
@@ -28,7 +28,8 @@ def _webmail(method, path, body=None):
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     def go(m, p, b):
         req = urllib.request.Request(URL + p, data=None if b is None else json.dumps(b).encode(), method=m,
-                                     headers={"Origin": ORIGIN, **({"Content-Type": "application/json"} if b is not None else {})})
+                                     headers={"Origin": ORIGIN, "Host": urllib.parse.urlsplit(ORIGIN).netloc,   # the webmail checks both
+                                              **({"Content-Type": "application/json"} if b is not None else {})})
         with opener.open(req, timeout=15) as r: raw = r.read()
         return json.loads(raw) if raw else None
     try:
