@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Word search and sudoku no longer have an entry in Calendar's left menu (`noMenu`): they open from their tiles on Home, at the same `/calendar/…` addresses.
+
 ## 0.4.0
 
 - A sudoku of the day, as a second page in Calendar: the same grid for everyone, a mistake costs 30 seconds, ranking of the day and all time.

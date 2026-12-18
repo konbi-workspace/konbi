@@ -1,7 +1,7 @@
 {
   "id": "wordsearch",
   "name": "Word search",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "author": "konbi",
   "description": "A new word search and a new sudoku every day, inside Calendar.",
   "type": "ui-extension",

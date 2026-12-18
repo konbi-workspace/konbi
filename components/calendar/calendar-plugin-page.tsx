@@ -16,7 +16,6 @@ const ENTRY_COLOR: Record<string, string> = {
   sun: "text-warning/80",              // weather: amber
   users: "text-chart-2/80",            // team: green
   clock: "text-pink-500/80",           // pomodoro: pink
-  puzzle: "text-chart-5/80",           // word search: violet
   ticket: "text-teal-500/80",          // events: teal
 };
 
@@ -24,10 +23,11 @@ export const calendarPageKey = (page: Pick<RegisteredPage, "pluginId" | "id">) =
 
 export function CalendarPageEntries({ pages, openKey, onOpen }: { pages: RegisteredPage[]; openKey: string | null; onOpen: (key: string) => void }) {
   const colorful = useSettingsStore((s) => s.colorfulSidebarIcons);
-  if (pages.length === 0) return null;
+  const listed = pages.filter((page) => !page.noMenu);
+  if (listed.length === 0) return null;
   return (
     <div className="mt-3">
-      {pages.map((page) => {
+      {listed.map((page) => {
         const Icon = iconForName(page.icon) ?? Puzzle;
         const key = calendarPageKey(page);
         return (
