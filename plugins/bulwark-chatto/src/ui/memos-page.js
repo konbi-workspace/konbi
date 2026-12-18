@@ -352,8 +352,9 @@ export function MemosPage({ path } = {}) {
   const allTags = [...shown].sort((a, b) => a[0].localeCompare(b[0]));
   const pick = (id) => { setView(id); setTag(''); };
   const row = (key, icon, label, active, onClick, extra, color) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
-    style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', padding: '8px 16px', background: active ? mix('--color-muted', 100) : 'transparent', fontWeight: active ? 600 : 400 } },
-  h('span', { style: { display: 'flex', color: color ?? TINT[icon] ?? muted } }, h(Icon, { name: icon, size: 'sm' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
+    // As Drive's and Photos' menu rows.
+    style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', padding: '7px 12px 7px 14px', fontSize: 14, color: active ? 'var(--color-primary)' : 'var(--color-foreground)', background: active ? mix('--color-primary', 12) : 'transparent', fontWeight: active ? 500 : 400 } },
+  h('span', { style: { display: 'flex', justifyContent: 'center', width: 16, color: color ?? (active ? 'var(--color-primary)' : TINT[icon] ?? muted) } }, h(Icon, { name: icon, size: 'md' })), h('span', { style: { ...clip, flex: 1 } }, label), extra ? h('span', { style: { fontSize: 12, color: muted } }, extra) : null);
   const searchBox = h(SearchInput, { value: search, onChange: setSearch, placeholder: tr('Search the memos'), label: tr('Search the memos'), className: 'w-full', shortcut: '/' });
 
   const column = narrow ? null : h('nav', { 'aria-label': tr('Memos'), style: { flex: '0 0 256px', display: 'flex', flexDirection: 'column', borderInlineEnd: line, minWidth: 0, background: 'var(--color-secondary, var(--color-background))' } },
@@ -363,7 +364,7 @@ export function MemosPage({ path } = {}) {
       views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
       // Section headings are words only (lip, 2026-12-14); the tags fold, and stay folded with the account.
       allTags.length ? h('button', { type: 'button', 'data-testid': 'fold-memo-tags', 'aria-expanded': !folded, onClick: () => keepFolded(!folded),
-        style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '14px 16px 4px', fontWeight: 700, fontSize: 13, color: 'var(--color-foreground)' } },
+        style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '20px 12px 4px', fontWeight: 600, fontSize: 14, lineHeight: '20px', color: 'var(--color-foreground)' } },
         h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' }), tr('Tags')) : null,
       // No list of keys here (lip, 2026-12-15): the keys still work.
       folded ? null : allTags.map(([name, count]) => row(`#${name}`, 'tag', name, tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }, count, colorOf(name)))));

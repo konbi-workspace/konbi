@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.8
+
+- Memos: the side menu looks like Drive's and Photos' (selected entry, icons, spacing, the Tags heading).
+
 ## 0.24.7
 
 - Chat: the same holiday snowflakes behind the conversations.
