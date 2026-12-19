@@ -1,7 +1,7 @@
 {
   "id": "backup",
   "name": "Backups",
-  "version": "2.4.1",
+  "version": "2.5.0",
   "author": "konbi",
   "description": "Your data (mail, files, photos, contacts, calendars) backed up to a server of your choice, kept by Zerobyte, inside Bulwark.",
   "type": "ui-extension",
@@ -26,6 +26,8 @@
   },
   "locales": {
     "en": {
+      "tile.server": "Backup",
+      "page.serverTitle": "Server backup",
       "page.title": "Backups",
       "app.loading": "Loading…",
       "app.none": "Backups aren't available for your account.",
@@ -98,9 +100,6 @@
       "files.hint": "Files up to 25 MB can be downloaded here.",
       "page.mine": "An encrypted copy of your mail, contacts, calendars, Drive and photos, kept on a server you choose.",
       "page.server": "An encrypted copy of the whole server, everyone's data included, kept somewhere else.",
-      "scope.label": "What to back up",
-      "scope.mine": "My data",
-      "scope.server": "Whole server",
       "part.mail": "Mail",
       "part.contacts": "Contacts",
       "part.calendars": "Calendars",
@@ -119,6 +118,8 @@
       "dest.noneMine": "Choose a server of your own that accepts SFTP, or S3 storage: a NAS reachable from the Internet works."
     },
     "fr": {
+      "tile.server": "Sauvegarde",
+      "page.serverTitle": "Sauvegarde du serveur",
       "page.title": "Sauvegardes",
       "app.loading": "Chargement…",
       "app.none": "Les sauvegardes ne sont pas disponibles pour votre compte.",
@@ -191,9 +192,6 @@
       "files.hint": "Les fichiers de 25 Mo au plus se téléchargent ici.",
       "page.mine": "Une copie chiffrée de vos mails, contacts, agendas, Drive et photos, gardée sur un serveur de votre choix.",
       "page.server": "Une copie chiffrée de tout le serveur, données de tout le monde comprises, gardée ailleurs.",
-      "scope.label": "Que sauvegarder",
-      "scope.mine": "Mes données",
-      "scope.server": "Serveur entier",
       "part.mail": "Mail",
       "part.contacts": "Contacts",
       "part.calendars": "Agendas",

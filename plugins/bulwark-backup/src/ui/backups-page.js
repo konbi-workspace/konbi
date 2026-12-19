@@ -1,7 +1,8 @@
-// The Backups app: how the last one went, where they go, when, and what is in them. Everyone
-// has their own data's; administrators also the whole server's.
+// How the last backup went, where it goes, when, and what is in it: one's own data (Settings), or
+// the whole server's (Home > Administration).
 import { createElement as h, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, EmptyState, Field, Input, Loading, Page, PageHeader, Segmented, SettingRow, Switch } from '@plugin-host/ui';
+import { Alert, Button, Card, EmptyState, Field, Input, Loading, Page, PageHeader, SettingRow, Switch, ToolbarButton } from '@plugin-host/ui';
+import { ShellBar } from '../lib/shell-header.js';
 import { getApi } from '../lib/host.js';
 import { backupsClient } from '../lib/backups.js';
 import { dateTime, localTime, utcTime } from '../lib/format.js';
@@ -36,13 +37,11 @@ function Schedule({ api, schedule, onSave }) {
         saved ? h('span', { style: muted, role: 'status' }, t('when.saved')) : null)));
 }
 
-export function BackupsPage({ active = true }) {
-  const [scope, setScope] = useState('mine');
-  // One view per scope: nothing of one stays on the other's.
-  return h(ScopeView, { key: scope, scope, setScope, active });
+export function BackupsPage({ active = true, server = false }) {
+  return h(ScopeView, { scope: server ? 'server' : 'mine', active });
 }
 
-function ScopeView({ scope, setScope, active }) {
+function ScopeView({ scope, active }) {
   const api = getApi();
   const t = api.i18n.t;
   const locale = api.i18n.locale || undefined;
@@ -94,12 +93,16 @@ function ScopeView({ scope, setScope, active }) {
   const { destination, prepared } = data;
   const mine = scope === 'mine';
   const state = running ? t(`status.${data.running === 'queued' ? 'queued' : data.running === 'reading' ? 'reading' : 'running'}`) : data.lastAt ? t(`status.${data.status === 'success' ? 'ok' : data.status === 'warning' ? 'warning' : 'error'}`, { date: dateTime(data.lastAt, locale) }) : t('status.never');
-  return h(Page, null,
-    h(PageHeader, {
-      title: t('page.title'), description: t(mine ? 'page.mine' : 'page.server'), icon: 'database',
-      actions: destination ? h(Button, { icon: 'player-play', busy: running, onClick: () => void run(), 'data-testid': 'run' }, t('run.now')) : null,
-    }),
-    data.admin ? h(Segmented, { label: t('scope.label'), value: scope, onChange: setScope, options: [{ value: 'mine', label: t('scope.mine') }, { value: 'server', label: t('scope.server') }] }) : null,
+  const phone = typeof window !== 'undefined' && window.innerWidth < 760;
+  const runNow = destination ? h(Button, { icon: 'player-play', busy: running, onClick: () => void run(), 'data-testid': 'run' }, t('run.now')) : null;
+  // The server's page has the one header of an app (konbi's interface guide); Settings has its own.
+  const header = mine
+    ? h(PageHeader, { title: t('page.title'), description: t('page.mine'), icon: 'database', actions: runNow })
+    : h(ShellBar, { on: phone, title: t('tile.server'), bar: 'div', barProps: { style: { display: 'flex', alignItems: 'center', gap: 12, height: 56, flex: 'none', padding: '0 16px', boxSizing: 'border-box', borderBottom: '1px solid var(--color-border)' } },
+        actions: destination ? h(ToolbarButton, { icon: 'player-play', label: t('run.now'), busy: running, onClick: () => void run() }) : null },
+      h('h1', { style: { font: 'inherit', fontWeight: 600, fontSize: 16, margin: 0, flex: 1, minWidth: 0 } }, t('page.serverTitle')), runNow);
+  const page = h(Page, null,
+    mine ? header : h('p', { style: muted }, t('page.server')),
     error ? h(Alert, { tone: 'danger' }, error) : null,
     data.missed?.length ? h(Alert, { tone: 'warning' }, t('missed', { parts: data.missed.map((m) => t(`part.${m}`)).join(', ') })) : null,
     destination && !data.recoverySaved ? h(Alert, { tone: 'warning', action: h(Button, { size: 'sm', onClick: () => void recovery() }, t('key.download')) }, t('key.needed')) : null,
@@ -118,4 +121,5 @@ function ScopeView({ scope, setScope, active }) {
       : (editing ? null : h(EmptyState, { icon: 'database', title: t('dest.none'), description: t(mine ? 'dest.noneMine' : 'dest.noneText'), actions: h(Button, { onClick: () => setEditing(true), 'data-testid': 'add' }, t('dest.add')) })),
     data.schedule ? h(Schedule, { api, schedule: data.schedule, onSave: save }) : null,
     destination ? h(History, { api, client, snapshots: data.snapshots }) : null);
+  return mine ? page : h('div', null, header, page);
 }

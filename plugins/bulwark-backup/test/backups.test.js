@@ -17,11 +17,18 @@ const host = (answer, accounts = [account]) => ({
 });
 
 describe('the Backups app', () => {
-  it('is a panel of Settings, with no page in the app bar', async () => {
+  it('gives no Administration tile to someone who is not an administrator', async () => {
     const api = host(() => ({}));
+    api.proxy.fetch.mockImplementation(async () => ({ status: 403, body: '{"error":"administrators only"}' }));
     await activate(api);
     expect(api.ui.setPages).not.toHaveBeenCalled();
-    expect(Object.keys(slots)).toEqual(['settings-page']);
+  });
+
+  it('gives an administrator the tile for the whole server', async () => {
+    const api = host(() => ({ key: 'ssh-ed25519 AAAA' }));
+    await activate(api);
+    expect(api.ui.setPages.mock.calls[0][0].map((p) => [p.id, p.admin])).toEqual([['server', true]]);
+    expect(Object.keys(slots)).toEqual(['settings-page', 'app-page']);
   });
 
   it('keeps paths and ids in the address', async () => {

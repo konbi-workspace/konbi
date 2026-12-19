@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.0
+
+- The whole server's backup moved to Home > Administration > Backup. Settings keeps one's own data.
+
 ## 2.4.1 (2026-12-12)
 
 - The widget on the webmail's Home page is removed.
