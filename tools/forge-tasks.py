@@ -39,12 +39,21 @@ def call(method, **args):
         raise SystemExit(f"{method}: {bad or out}")
     return out
 
+def assignee(issue):
+    """The webmail shows one assignee: the ticket's first, as the task's attendee. No invitation is sent."""
+    for person in (issue.get("assignees") or [])[:1]:
+        return {"assignee": {"@type": "Participant", "name": person["login"], "calendarAddress": f"mailto:{person['login']}@konbi.cc", "roles": {"attendee": True}}}
+    return None
+
+def given(participants):
+    return sorted(p.get("name") or "" for p in (participants or {}).values() if (p.get("roles") or {}).get("attendee"))
+
 def wanted(issue):
     labels = {l["name"] for l in issue["labels"]}
     progress = "completed" if issue["state"] == "closed" else "in-process" if labels & {"en cours", "à essayer", "question"} else "needs-action"
     due = issue.get("due_date") or (issue.get("milestone") or {}).get("due_on")
     return {"title": f"#{issue['number']} {issue['title']}", "description": f"{issue['html_url']}\n\n{issue['body'][:2000]}".strip(),
-            "progress": progress, "due": due[:10] + "T00:00:00" if due else None, "showWithoutTime": True}
+            "progress": progress, "participants": assignee(issue), "due": due[:10] + "T00:00:00" if due else None, "showWithoutTime": True}
 
 # Open tickets, and those closed in the last thirty days.
 since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -66,7 +75,7 @@ elif not reader and not lists:
     print("list created but not shared:", READER, "is not visible to", ME)
 
 ids = call("CalendarEvent/query", filter={"inCalendar": cal["id"]}, limit=1000)["ids"]
-have = {t["uid"]: t for t in call("CalendarEvent/get", ids=ids, properties=["id", "uid", "title", "description", "progress", "due", "showWithoutTime"])["list"]} if ids else {}
+have = {t["uid"]: t for t in call("CalendarEvent/get", ids=ids, properties=["id", "uid", "title", "description", "progress", "due", "showWithoutTime", "participants"])["list"]} if ids else {}
 
 create, update = {}, {}
 for issue in issues:
@@ -76,7 +85,9 @@ for issue in issues:
         create[f"i{issue['number']}"] = {"@type": "Task", "uid": uid, "calendarIds": {cal["id"]: True}, **{k: v for k, v in new.items() if v is not None}}
     else:
         # The server leaves out what is at its default, and never returns showWithoutTime for a task.
-        diff = {k: v for k, v in new.items() if k != "showWithoutTime" and (old.get(k) or (None if k == "due" else "needs-action" if k == "progress" else old.get(k))) != v}
+        diff = {k: v for k, v in new.items() if k not in ("showWithoutTime", "participants") and (old.get(k) or (None if k == "due" else "needs-action" if k == "progress" else old.get(k))) != v}
+        if given(old.get("participants")) != given(new["participants"]):
+            diff["participants"] = new["participants"]
         if diff:
             update[old["id"]] = diff
 if create or update:
