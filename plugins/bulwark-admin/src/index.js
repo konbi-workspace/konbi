@@ -7,24 +7,15 @@ import { SecondFactorsPage } from './ui/second-factors.js';
 import { MailServerPage } from './ui/mail-server.js';
 import { FilesServerPage } from './ui/files-server.js';
 
-// Home's Administration section (webmail konbi106): Users & groups (in Settings until 0.13.0),
-// the second factors and the two servers' own pages, whose consoles are one link away at their foot.
+// Home's Administration section: one tile, to the users and groups (lip, 2026-12-19). The section was
+// off from 2026-12-15; the second factors' and servers' pages stay in the code, without a tile.
 export function adminPages(t) {
-  return [
-    { id: 'users', title: t('page.title'), icon: 'users', admin: true },
-    { id: 'second-factor', title: t('mfa.title'), icon: 'shield-lock', admin: true },
-    { id: 'mail-server', title: t('mail.title'), icon: 'mail-cog', admin: true },
-    { id: 'file-server', title: t('files.title'), icon: 'server-cog', admin: true },
-  ];
+  return [{ id: 'users', title: t('tile.users'), icon: 'users', admin: true }];
 }
-
-// Home > Administration is switched off for now (lip, 2026-12-15: "bancale"): the pages stay in
-// the code, but none is registered, so Home shows no such section. Users & groups is in Settings.
-const HOME_ADMINISTRATION = false;
 
 export async function activate(api) {
   setApi(api);
-  if (await checkAdmin(api) && HOME_ADMINISTRATION) {
+  if (await checkAdmin(api)) {
     try { await api.ui.setPages(adminPages(api.i18n.t)); } catch { /* a webmail older than konbi106 has no Administration */ }
   }
 }

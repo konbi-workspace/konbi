@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "author": "konbi",
   "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings; second factors and the servers' consoles in Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",
@@ -15,6 +15,7 @@
   "minAppVersion": "1.21.2",
   "locales": {
     "en": {
+      "tile.users": "Accounts",
       "page.title": "Users & groups",
       "nav.people": "Users",
       "nav.groups": "Groups",
@@ -385,6 +386,7 @@
       "err.bad key": "That doesn't look like a key."
     },
     "fr": {
+      "tile.users": "Comptes",
       "page.title": "Utilisateurs et groupes",
       "nav.people": "Utilisateurs",
       "nav.groups": "Groupes",

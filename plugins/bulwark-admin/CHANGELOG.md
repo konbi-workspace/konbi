@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0
+
+- Home > Administration is back, with one tile, **Accounts**, that opens Users & groups. The second factors and server pages have no tile.
+
 ## 0.16.0
 
 - A new **Apps** tab: administrators turn an app on or off for the whole team, from the webmail. Nothing is deleted; the Users & groups and account plugins can't be turned off.
