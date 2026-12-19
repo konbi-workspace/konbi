@@ -83,8 +83,8 @@ button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:poi
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .tile b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .tile span{color:var(--dim);font-size:12.5px}
-.atk{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
-@media(max-width:400px){.atk{grid-template-columns:1fr}}
+#attacks .atk{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+@media(max-width:400px){#attacks .atk{grid-template-columns:1fr}}
 .atk h4{margin:0 0 12px;font-size:13px;font-weight:600}
 .cols{display:flex;gap:2px;align-items:flex-end;height:120px}
 .cols div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
@@ -117,6 +117,11 @@ dialog::backdrop{background:#0008}
 .lh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
 .lh b{margin-right:auto} .lh input,.lh select,.lh button,.lh label{font-size:13px}
 .lh input,.lh select,.lh button{padding:7px 10px}
+#hist{display:flex;gap:1px;align-items:flex-end;height:72px;flex:none;padding:8px 14px 0}
+#hist button{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;flex-direction:column;justify-content:flex-end}
+#hist i{display:block;background:var(--accent)} #hist i.bad{background:var(--bad)}
+#hist button:hover{background:var(--track)} #hist.picked button:not(.on){opacity:.3}
+#hours{flex:none;display:flex;justify-content:space-between;gap:8px;padding:2px 14px 6px;font-size:12px;color:var(--dim);border-bottom:1px solid var(--line)}
 .lb{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0}
 #src{overflow:auto;border-right:1px solid var(--line);padding:8px}
 #src h3{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:14px 8px 4px;font-weight:600}
@@ -165,6 +170,7 @@ dialog::backdrop{background:#0008}
     <select id="lp"><option value="1h">1 heure</option><option value="24h" selected>24 heures</option><option value="7d">7 jours</option><option value="30d">30 jours</option></select>
     <select id="le"><option value="">tout</option><option value="err">erreurs</option><option value="atk">attaques</option></select>
     <button id="lx" type="button">Fermer</button></div>
+  <div id="hist"></div><div id="hours"></div>
   <div class="lb"><nav id="src"></nav><div id="lines"></div></div>
 </dialog>
 <script>
@@ -327,11 +333,27 @@ function pretty(raw){
   if(isAttack(raw))return [msg,'atk'];
   const probe=lvl||msg.slice(0,200);
   return [msg,/\b(error|err|fatal|panic|failed)\b/i.test(probe)?'error':/\b(warn|warning|wrn)\b/i.test(probe)?'warn':'']}
+// One bar an hour (five minutes for the last hour, a day for a month); a click keeps that bar's lines only.
+const STEPS={'1h':[300,12],'24h':[3600,24],'7d':[3600,168],'30d':[86400,30]};
+const when=(t,step)=>new Date(t).toLocaleString('fr',step>=86400?{day:'2-digit',month:'2-digit'}:{weekday:'short',hour:'2-digit',minute:'2-digit'});
+async function readHist(query){
+  const me=lg.hn=(lg.hn||0)+1,[step,count]=STEPS[$('lp').value],by=` | stats by (_time:${step}s) count() n`;
+  let all,bad;try{[all,bad]=await Promise.all([vl(query+by),vl(query+' '+ERR+by)])}catch{return}
+  if(me!=lg.hn)return;
+  const at=rows=>new Map(rows.map(r=>[Date.parse(r._time),+r.n])),a=at(all),b=at(bad),ms=step*1000,last=Math.floor(Date.now()/ms)*ms;
+  const times=Array.from({length:count},(_,i)=>last-(count-1-i)*ms),max=Math.max(1,...times.map(t=>a.get(t)||0));
+  $('hist').classList.toggle('picked',!!lg.at);
+  $('hist').innerHTML=times.map(t=>{const n=a.get(t)||0,e=b.get(t)||0,tip=`${when(t,step)} : ${n} ligne${n>1?'s':''}${e?`, ${e} erreur${e>1?'s':''}`:''}`;
+    return `<button type="button" class="${lg.at==t?'on':''}" data-at="${t}" title="${esc(tip)}" aria-label="${esc(tip)}"><i class="bad" style="height:${e?Math.max(2,e/max*100):0}%"></i><i style="height:${n?Math.max(2,(n-e)/max*100):0}%"></i></button>`}).join('');
+  $('hours').innerHTML=`<span>${when(times[0],step)}</span><span>${lg.at?`<b>${when(lg.at,step)}</b> · recliquer pour tout revoir`:`le plus haut : ${max} lignes`}</span><span>${when(last,step)}</span>`;
+}
 async function readLogs(){
   const q=$('lq').value.trim(), me=lg.n=(lg.n||0)+1;
   let query=base()+scope();
   if(q)query+=' '+JSON.stringify(q);
   if($('le').value)query+=' '+($('le').value=='atk'?ATTACKS:ERR);
+  readHist(query);
+  if(lg.at){const step=STEPS[$('lp').value][0]*1000,iso=t=>new Date(t).toISOString();query+=` _time:[${iso(lg.at)}, ${iso(lg.at+step)})`}
   let ls;
   try{ls=await vl(query+' | sort by (_time) desc | limit 500')}
   catch(e){if(me==lg.n)$('lines').textContent=e==401?'Session expirée : recharge la page.':'Impossible de lire les journaux.';return}
@@ -347,12 +369,13 @@ function pick(key){lg.sel=key;$('ltitle').textContent=lg.h+' · journaux';$('lin
   document.querySelectorAll('#src .s').forEach(b=>b.classList.toggle('on',b.dataset.src==key));readLogs()}
 document.addEventListener('click',async e=>{
   const s=e.target.closest('[data-src]');if(s)return pick(s.dataset.src);
+  const h=e.target.closest('[data-at]');if(h){lg.at=lg.at==+h.dataset.at?0:+h.dataset.at;return readLogs()}
   const b=e.target.closest('[data-c]');if(!b)return;
   $('le').value=e.target.closest('[data-err]')?'err':'';
-  lg={h:b.dataset.h,n:lg.n,sn:lg.sn,sel:'c:'+b.dataset.c};
+  $('hist').innerHTML=$('hours').innerHTML='';lg={h:b.dataset.h,n:lg.n,sn:lg.sn,hn:lg.hn,sel:'c:'+b.dataset.c};
   $('lq').value='';$('src').innerHTML='';$('logs').showModal();pick(lg.sel);readSources()});
 $('lx').onclick=()=>$('logs').close();
-$('le').onchange=readLogs;$('lp').onchange=async()=>{await readSources();readLogs()};
+$('le').onchange=readLogs;$('lp').onchange=async()=>{lg.at=0;await readSources();readLogs()};
 let lt;$('lq').oninput=()=>{clearTimeout(lt);lt=setTimeout(readLogs,400)};
 function clock(name){
   const p=places[name];if(!p?.timezone)return '';
