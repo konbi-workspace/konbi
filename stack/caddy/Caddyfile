@@ -118,8 +118,10 @@ stalwart.{$BASE_DOMAIN} {
 	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
-	import icon /admin/favicon.ico favicon.ico
-	import icon /account/favicon.ico favicon.ico
+	# Stalwart's own web pages (the console, its account page) are closed: the mail server is set up
+	# in Home > Administration (lip, 2026-12-19). Mail, calendars and contacts (/jmap, /dav) pass.
+	@console path / /admin /admin/* /account /account/*
+	respond @console 404
 	# Stalwart bans by address and reads the last one only: give it the visitor's, also when
 	# another proxy stands in front.
 	reverse_proxy stalwart:8080 {

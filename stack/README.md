@@ -7,7 +7,7 @@ accounts live. `compose.yaml` is the stack as installed on a server ([Install](#
 | URL | Service | Signs in with |
 |---|---|---|
 | https://mail.example.com | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
-| https://stalwart.example.com | Stalwart 1.3.0 (JMAP, the webmail's connection) | LLDAP password |
+| https://stalwart.example.com | Stalwart 1.3.0 (JMAP, the webmail's connection). Its web console is closed: **Home > Administration** | LLDAP password |
 | https://files.example.com | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.example.com | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.example.com | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
@@ -765,8 +765,8 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
   their next sign-in). Authelia has no API for it: admin-service reads and writes Authelia's
   SQLite database (`authelia-data` at `/authelia`, `sftpgo-hooks/admin_mfa.py`), so Authelia
   runs as the same user (`PUID`/`PGID` 65534 in `compose.yaml`). Then the servers' own consoles,
-  opened in a new tab, each with its own sign-in: **Mail server** (`stalwart.`, `STALWART_ADMIN_URL`)
-  and **File server** (SFTPGo's `/web/admin` behind Authelia, `SFTPGO_ADMIN_URL`).
+  opened in a new tab, each with its own sign-in: the **Mail server** page (Stalwart's own console is closed to the outside; an SSH tunnel to the
+  container's port 8080 reaches it in an emergency) and **File server** (SFTPGo's `/web/admin` behind Authelia, `SFTPGO_ADMIN_URL`).
   A step that fails is shown on the person and retried with "Try again".
 - **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
   them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos
