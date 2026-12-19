@@ -18,5 +18,6 @@ RUN npm run build && cp -r node_modules/@excalidraw/excalidraw/dist/prod/fonts d
  && cp node_modules/@fontsource/carlito/LICENSE dist/licenses/carlito/ \
  && node licenses.mjs
 
-FROM nginx:1.27-alpine
+FROM nginx:1.30.9-alpine
+RUN apk upgrade --no-cache
 COPY --from=build /app/dist /usr/share/nginx/html
