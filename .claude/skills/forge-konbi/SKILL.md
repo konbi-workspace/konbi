@@ -38,6 +38,18 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 6. Le ticket se ferme quand c'est installé et essayé, pas à la fusion (donc `Refs`, pas `Closes`).
 7. Cocher la case dans le ticket central.
 
+## Documentation : dans le même changement
+Un changement n'est fini que lorsque sa documentation est à jour. Avant d'ouvrir la pull request,
+passer chaque ligne ; ce qui ne change pas est dit « sans objet » dans la PR.
+
+| Si on change | Mettre à jour |
+|---|---|
+| le comportement d'une app ou d'un plugin | son `SPEC.md`, `README.md`, `CHANGELOG.md` |
+| la pile (services, adresses, ports, réglages, secours) | `stack/README.md`, `.env.example`, `scripts/test.sh` |
+| ce que voit une personne ou un administrateur | l'aide et le guide (dossier Drive « Documentation », dépôt `konbi/docs`) |
+| une décision | le wiki (`konbi/infra.wiki`, page des décisions) |
+| l'état d'un ticket | le ticket et le ticket central |
+
 ## Publier un plugin
 Après la fusion et l'essai : envoyer le zip sur la forge (paquet générique) et mettre sa version et son SHA-256
 dans `stack/release.lock` (`konbi/infra`), par une pull request. Sans cela, une installation depuis la forge
