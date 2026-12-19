@@ -34,6 +34,10 @@ import { CalendarAgendaView } from "@/components/calendar/calendar-agenda-view";
 import { TaskListView, filterTasksForList, defaultTaskList } from "@/components/calendar/task-list-view";
 import { CalendarLoadErrorNotice } from "@/components/calendar/calendar-load-error-notice";
 import { TaskToolbar } from "@/components/calendar/task-toolbar";
+import { TaskBoard } from "@/components/calendar/task-board";
+import { TaskGantt } from "@/components/calendar/task-gantt";
+import type { TaskColumn } from "@/lib/task-views";
+import { TaskViewSwitch, useTaskLayout } from "@/components/calendar/task-view-switch";
 import { TasksSidebarFilters } from "@/components/calendar/tasks-sidebar-filters";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { PluginTaskView, usePluginTaskView } from "@/components/plugins/plugin-task-view";
@@ -294,6 +298,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const setSharedCalendarColor = useSettingsStore((s) => s.setSharedCalendarColor);
   const removeSharedCalendarColor = useSettingsStore((s) => s.removeSharedCalendarColor);
   const taskStore = useTaskStore();
+  const [taskLayout, setTaskLayout] = useTaskLayout();
   const fetchTasksFn = useTaskStore(state => state.fetchTasks);
   const toggleTaskCompleteFn = useTaskStore(state => state.toggleTaskComplete);
   const { identities } = useIdentityStore();
@@ -1043,6 +1048,26 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const handleMoveTask = useCallback((task: CalendarTask, calendarId: string) => {
     if (!client) return;
     taskStore.updateTask(client, task.id, { calendarIds: { [calendarId]: true } }).catch((error: unknown) => {
+      toast.error(describeError(error, t("notifications.task_update_error")));
+    });
+  }, [client, taskStore, describeError, t]);
+
+  // konbi: a card moved to another column of the Kanban. Done, and back from done, goes
+  // through the checkbox's own path, which knows how to finish one occurrence of a series.
+  const handleMoveTaskColumn = useCallback((task: CalendarTask, column: TaskColumn) => {
+    if (!client) return;
+    if ((column === "completed") !== (task.progress === "completed") && column !== "in-process") {
+      handleToggleTaskComplete(task);
+      return;
+    }
+    taskStore.updateTask(client, task.id, { progress: column }).catch((error: unknown) => {
+      toast.error(describeError(error, t("notifications.task_update_error")));
+    });
+  }, [client, taskStore, describeError, t, handleToggleTaskComplete]);
+
+  const handleSetTaskDate = useCallback((task: CalendarTask, date: string) => {
+    if (!client) return;
+    taskStore.updateTask(client, task.id, { due: date, showWithoutTime: true }).catch((error: unknown) => {
       toast.error(describeError(error, t("notifications.task_update_error")));
     });
   }, [client, taskStore, describeError, t]);
@@ -2558,12 +2583,16 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               }}
             />
           );
+          // konbi: the other two layouts show the same tasks, of the lists left ticked.
+          const viewTasks = taskLayout === "list" ? [] : filterTasksForList(taskStore.tasks, hiddenTaskListIds, "all");
+          const openListed = (task: CalendarTask) => openEditTaskModal(taskStore.tasks.find((x) => x.id === task.id) ?? task);
           return (
             <div className="flex flex-col h-full">
+              <TaskViewSwitch value={taskLayout} onChange={setTaskLayout} isMobile={isMobile} />
               {taskStore.error === TASKS_LOAD_ERROR && (
                 <CalendarLoadErrorNotice what="tasks" onRetry={() => { if (client) void fetchTasksFn(client); }} />
               )}
-              {(!tasksSurface || isMobile) && (
+              {(!tasksSurface || isMobile) && taskLayout === "list" && (
                 <TaskToolbar
                   filter={taskStore.filter}
                   onFilterChange={taskStore.setFilter}
@@ -2576,7 +2605,11 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               {/* A plugin may draw the list itself (the calendar-task-view
                   slot), with Bulwark's list back while its frame is not
                   drawn; the toolbar above stays Bulwark's. */}
-              {pluginTaskView ? (
+              {taskLayout === "kanban" ? (
+                <TaskBoard tasks={viewTasks} calendars={displayCalendars} onSelectTask={openListed} onMove={handleMoveTaskColumn} onSetDate={handleSetTaskDate} isMobile={isMobile} />
+              ) : taskLayout === "gantt" ? (
+                <TaskGantt tasks={viewTasks} onSelectTask={openListed} onSetDate={handleSetTaskDate} isMobile={isMobile} />
+              ) : pluginTaskView ? (
                 <PluginTaskView
                   pluginId={pluginTaskView.pluginId}
                   fill={pluginTaskView.fill}

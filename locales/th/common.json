@@ -5102,7 +5102,27 @@
     "move_confirm_organizer_confirm": "ย้ายและแจ้ง",
     "move_confirm_attendee_title": "ย้าย \"{title}\" เฉพาะในปฏิทินของคุณไหม",
     "move_confirm_attendee_message": "คุณไม่ใช่ผู้จัด การประชุมยังคงเป็นเวลาเดิมสำหรับผู้จัดและผู้เข้าร่วมคนอื่น และการอัปเดตครั้งถัดไปจากผู้จัดจะเขียนทับการเปลี่ยนแปลงของคุณ",
-    "move_confirm_attendee_confirm": "ย้ายสำเนาของฉัน"
+    "move_confirm_attendee_confirm": "ย้ายสำเนาของฉัน",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "รายการงาน",

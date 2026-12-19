@@ -1247,7 +1247,14 @@
       "back": "Tagasi muutmise juurde"
     },
     "placeholder_words": {
-      "before": ["teie", "sinu", "sisesta", "sisestage", "lisa", "lisage"],
+      "before": [
+        "teie",
+        "sinu",
+        "sisesta",
+        "sisestage",
+        "lisa",
+        "lisage"
+      ],
       "after": [],
       "unfinished": []
     },
@@ -5205,7 +5212,7 @@
       "you_attendee": "Sina oled osaleja",
       "no_participants": "Osalejaid pole",
       "limit_warning": "Rohkem kui {max, plural, one {# osaleja} other {# osalejat}}, korraldaja kaasa arvatud: server võib keelduda seda sündmust salvestamast. Administraator saab piirangut tõsta.",
-      "count":"{count, plural, one {# osaleja} other {# osalejat}}",
+      "count": "{count, plural, one {# osaleja} other {# osalejat}}",
       "optional": "Valikuline",
       "optional_role": "valikuline"
     },
@@ -5694,7 +5701,27 @@
     "move_confirm_organizer_confirm": "Vii üle ja teavita",
     "move_confirm_attendee_title": "Kas viia „{title}“ üle ainult sinu kalendris?",
     "move_confirm_attendee_message": "Sina ei ole korraldaja. Korraldaja ja teiste osalejate jaoks jääb kohtumine oma ajale ning korraldaja järgmine uuendus kirjutab sinu muudatuse üle.",
-    "move_confirm_attendee_confirm": "Vii minu koopia üle"
+    "move_confirm_attendee_confirm": "Vii minu koopia üle",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Ülesannete loendid",

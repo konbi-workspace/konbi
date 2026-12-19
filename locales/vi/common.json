@@ -5706,7 +5706,27 @@
     "move_confirm_organizer_confirm": "Chuyển và thông báo",
     "move_confirm_attendee_title": "Chỉ chuyển \"{title}\" trong lịch của bạn?",
     "move_confirm_attendee_message": "Bạn không phải người tổ chức. Với người tổ chức và những người tham dự khác, cuộc họp vẫn giữ thời gian cũ, và lần cập nhật tiếp theo của người tổ chức sẽ ghi đè thay đổi của bạn.",
-    "move_confirm_attendee_confirm": "Chuyển bản của tôi"
+    "move_confirm_attendee_confirm": "Chuyển bản của tôi",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Danh sách công việc",

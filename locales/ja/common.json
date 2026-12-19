@@ -5704,7 +5704,27 @@
     "move_confirm_organizer_confirm": "移動して通知",
     "move_confirm_attendee_title": "「{title}」をあなたのカレンダーでだけ移動しますか？",
     "move_confirm_attendee_message": "あなたは主催者ではありません。主催者と他の参加者の予定は元の時間のままで、主催者が次に更新するとあなたの変更は上書きされます。",
-    "move_confirm_attendee_confirm": "自分のコピーを移動"
+    "move_confirm_attendee_confirm": "自分のコピーを移動",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "タスクリスト",

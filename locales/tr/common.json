@@ -5705,7 +5705,27 @@
     "move_confirm_organizer_confirm": "Taşı ve bildir",
     "move_confirm_attendee_title": "\"{title}\" yalnızca sizin takviminizde taşınsın mı?",
     "move_confirm_attendee_message": "Organizatör siz değilsiniz. Toplantı, organizatör ve diğer katılımcılar için kendi saatinde kalır; organizatörün bir sonraki güncellemesi değişikliğinizin üzerine yazar.",
-    "move_confirm_attendee_confirm": "Kendi kopyamı taşı"
+    "move_confirm_attendee_confirm": "Kendi kopyamı taşı",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Görev listeleri",

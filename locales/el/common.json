@@ -5706,7 +5706,27 @@
     "move_confirm_organizer_confirm": "Μετακίνηση και ειδοποίηση",
     "move_confirm_attendee_title": "Μετακίνηση του «{title}» μόνο στο ημερολόγιό σας;",
     "move_confirm_attendee_message": "Δεν είστε ο διοργανωτής. Η σύσκεψη μένει στην ώρα της για τον διοργανωτή και τους άλλους συμμετέχοντες, και η επόμενη ενημέρωση του διοργανωτή θα αντικαταστήσει την αλλαγή σας.",
-    "move_confirm_attendee_confirm": "Μετακίνηση του αντιγράφου μου"
+    "move_confirm_attendee_confirm": "Μετακίνηση του αντιγράφου μου",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Λίστες εργασιών",

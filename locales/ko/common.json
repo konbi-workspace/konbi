@@ -5702,7 +5702,27 @@
     "move_confirm_organizer_confirm": "옮기고 알리기",
     "move_confirm_attendee_title": "\"{title}\" 일정을 내 캘린더에서만 옮길까요?",
     "move_confirm_attendee_message": "주최자가 아니에요. 주최자와 다른 참석자에게는 원래 시간 그대로이고, 주최자가 다음에 변경하면 내 변경 내용은 덮어써져요.",
-    "move_confirm_attendee_confirm": "내 일정만 옮기기"
+    "move_confirm_attendee_confirm": "내 일정만 옮기기",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea."
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "할 일 목록",
