@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- Users & groups follows konbi's interface guide: a side menu, one header with the search and the main button, an address for each view, person and group, and a person or group on one page without tabs.
+
 ## 0.17.1
 
 - The page opened from Home was blank. It draws now.

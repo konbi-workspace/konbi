@@ -38,7 +38,6 @@ describe('Groups', () => {
   it('deletes only once the name is typed', async () => {
     const svc = service([group(7, 'Sales')]);
     await open(svc, 'Sales');
-    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     const button = screen.getByRole('button', { name: 'Delete group' });
     expect(button.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Type the group's name to confirm"), { target: { value: 'Sales' } });
@@ -48,15 +47,14 @@ describe('Groups', () => {
 
   it('offers a built-in group no rename, delete or address', async () => {
     await open(service([group(2, 'files', { protected: true })]), 'Files');
-    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete group' })).toBeNull();
     expect(screen.getByText('Built in')).toBeTruthy();
   });
 
   it("leaves the team's main address alone", async () => {
     const svc = service([group(3, 'crew', { protected: true, team: true, mail: 'crew@x.test' })]);
     await open(svc, 'crew');
-    expect(screen.queryByRole('tab', { name: 'Settings' })).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Addresses' }));
+    expect(screen.queryByRole('button', { name: 'Delete group' })).toBeNull();
     press('Save');
     await waitFor(() => expect(svc.changeGroup).toHaveBeenCalledWith(3, { aliases: [] }));
   });

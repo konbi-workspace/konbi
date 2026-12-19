@@ -17,7 +17,7 @@ export const Input = (props) => h('input', props);
 export const SearchInput = ({ value, onChange, label }) => h('input', { value, onChange: (e) => onChange(e.target.value), 'aria-label': label });
 export const Field = ({ label, children }) => h('label', null, label, children);
 export const Checkbox = ({ checked, label, onChange }) => h('label', null, h('input', { type: 'checkbox', checked, onChange: (e) => onChange(e.target.checked) }), label);
-export const ListRow = ({ title, subtitle, actions }) => h('div', null, h('span', null, title), h('small', null, subtitle), actions);
+export const ListRow = ({ title, subtitle, actions, onClick }) => h('div', { onClick }, h('span', null, title), h('small', null, subtitle), h('span', { onClick: (e) => e.stopPropagation() }, actions));
 export const Tabs = ({ tabs, onChange }) => h('div', null, tabs.map((x) => h('button', { key: x.id, type: 'button', role: 'tab', onClick: () => onChange(x.id) }, x.label)));
 // Home > Administration > Mail server
 export const Card = ({ title, actions, children }) => h('section', null, title ? h('h2', null, title) : null, actions, children);

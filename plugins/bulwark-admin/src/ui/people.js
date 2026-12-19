@@ -1,19 +1,22 @@
 // People: the list, and beside it the person (or the invitation), as Drive and Mail do.
 import { createElement as h, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Checkbox, Field, Icon, Input, ListRow, ProgressBar, Row, SearchInput, Stack, Tabs, Text, ToolbarButton } from '@plugin-host/ui';
+import { Alert, Badge, Button, Checkbox, Field, Icon, Input, ListRow, ProgressBar, Row, Stack, Text } from '@plugin-host/ui';
 import { errorText } from '../lib/service.js';
 import { when } from '../lib/mail.js';
-import { Header, Loaded, Note, Section, useLoad } from './parts.js';
+import { Loaded, Note, Section, useLoad } from './parts.js';
+import { Bar, DetailTitle } from './bar.js';
 
 const TONE = { active: 'success', invited: 'info', disabled: 'warning' };
 const STEPS = ['ldap', 'mail', 'drive', 'photos', 'invite'];
 const GROUPS = ['mail', 'files', 'lldap_admin'];
 
-export function PeopleView({ api, svc, narrow }) {
+export function PeopleView({ api, svc, narrow, sel: at, go }) {
   const t = api.i18n.t;
   const state = useLoad(() => svc.people(), [svc]);
   const [q, setQ] = useState('');
-  const [sel, setSel] = useState(null);            // a uid, or 'invite'
+  const [own, setOwn] = useState(null);
+  const sel = go ? at : own;                       // a uid, or 'invite': from the address when there is one
+  const setSel = go || setOwn;
   const [link, setLink] = useState(null);          // {uid, link}: shown once
   const people = state.data || [];
   const shown = useMemo(() => people.filter((p) => `${p.name} ${p.uid} ${p.outside}`.toLowerCase().includes(q.toLowerCase())), [people, q]);
@@ -30,22 +33,27 @@ export function PeopleView({ api, svc, narrow }) {
   const act = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { fail(e); return null; } };
 
   const list = h('div', { style: { width: narrow ? '100%' : 340, flex: narrow ? '1 1 auto' : '0 0 340px', borderInlineEnd: narrow ? 0 : '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', minHeight: 0 } },
-    h('div', { style: { padding: '8px 12px' } }, h(SearchInput, { value: q, onChange: setQ, placeholder: t('people.filter'), label: t('people.filter') })),
     h('div', { style: { overflowY: 'auto', flex: 1 } },
       shown.length === 0 ? h(Note, null, people.length ? t('people.noMatch') : t('people.empty')) : null,
-      shown.map((p) => h('div', { key: p.uid, style: { background: sel === p.uid ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)' : 'transparent', cursor: 'pointer' }, onClick: () => setSel(p.uid) },
-        h(ListRow, { title: p.name, subtitle: p.mail, icon: 'user', actions: h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)) })))));
+      shown.map((p) => h(ListRow, { key: p.uid, title: p.name, subtitle: p.mail, icon: h(Icon, { name: 'user' }), selected: sel === p.uid, onClick: () => setSel(p.uid),
+        actions: h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)) }))));
 
   let pane;
   if (link) pane = h(LinkView, { api, info: link, onClose: () => setLink(null) });
   else if (sel === 'invite') pane = h(Invite, { api, svc, narrow, onClose: () => setSel(null), onDone: act(async (f) => { const r = await svc.invite(f); await done(null, r); }) });
-  else if (person) pane = h(Person, { key: person.uid, api, svc, p: person, narrow, back: () => setSel(null), act, done, reload: state.reload, gone: async () => { setSel(null); await state.reload(); } });
+  else if (person) pane = h(Person, { key: person.uid, api, svc, p: person, narrow, act, done, reload: state.reload, gone: async () => { setSel(null); await state.reload(); } });
   else pane = h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, h(Text, { tone: 'muted' }, t('people.none')));
 
+  const invite = () => { setLink(null); setSel('invite'); };
+  const detail = sel || link;
+  const close = () => { setLink(null); setSel(null); };
+  const title = link ? t('link.title') : sel === 'invite' ? t('inv.title') : person?.name || t('nav.people');
+
   return h(Loaded, { api, state }, () => h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    narrow && (sel || link) ? null : h(Header, { title: t('nav.people') }, h(ToolbarButton, { icon: 'user-plus', label: t('people.invite'), onClick: () => { setLink(null); setSel('invite'); } })),
-    h('div', { style: { display: 'flex', flex: 1, minHeight: 0 } }, !narrow || !(sel || link) ? list : null,
-      !narrow || sel || link ? h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, pane) : null)));
+    narrow && detail ? h(Bar, { title, back: close })
+      : h(Bar, { title: t('nav.people'), search: { value: q, onChange: setQ, placeholder: t('people.filter'), label: t('people.filter') }, action: { icon: 'user-plus', label: t('people.invite'), onClick: invite } }),
+    h('div', { style: { display: 'flex', flex: 1, minHeight: 0 } }, !narrow || !detail ? list : null,
+      !narrow || detail ? h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' } }, pane) : null)));
 }
 
 function LinkView({ api, info, onClose }) {
@@ -55,7 +63,7 @@ function LinkView({ api, info, onClose }) {
   // The administrator's own message: the composer opens filled in, and they press Send.
   const write = () => info.message && api.compose.open({ to: [info.message.to], subject: info.message.subject, body: info.message.body });
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Header, { title: `${t('link.title')}: ${info.name}` }, h(Button, { variant: 'secondary', onClick: onClose }, t('link.close'))),
+    h(DetailTitle, { title: `${t('link.title')}: ${info.name}` }, h(Button, { variant: 'secondary', onClick: onClose }, t('link.close'))),
     h(Section, null,
       info.failed ? h(Alert, { tone: 'warning' }, t('link.failed')) : null,
       info.failed ? h('div', { style: { height: 12 } }) : null,
@@ -68,18 +76,14 @@ function LinkView({ api, info, onClose }) {
       h(Button, { variant: 'secondary', onClick: copy }, copied ? t('link.copied') : t('link.copy'))));
 }
 
-function Person({ api, svc, p, narrow, back, act, done, reload, gone }) {
+// One page to scroll: account, access, space, deletion.
+function Person({ api, svc, p, narrow, act, done, reload, gone }) {
   const t = api.i18n.t;
-  const [tab, setTab] = useState('account');
-  const header = h(Header, { title: p.name },
-    narrow ? h(ToolbarButton, { icon: 'arrow-left', label: t('nav.close'), compact: true, onClick: back }) : null,
-    h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`)));
   const common = { api, svc, p, act, done, reload, gone };
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    header,
-    h(Tabs, { label: p.name, value: tab, onChange: setTab, tabs: ['account', 'access', 'storage', 'danger'].map((id) => ({ id, label: t(`tab.${id}`) })) }),
-    h('div', { style: { overflowY: 'auto', flex: 1, paddingBottom: 24 } },
-      tab === 'account' ? h(Account, common) : tab === 'access' ? h(Access, common) : tab === 'storage' ? h(Storage, common) : h(Danger, common)));
+  const badge = h(Badge, { tone: TONE[p.state] }, t(`state.${p.state}`));
+  return h('div', { style: { overflowY: 'auto', height: '100%', paddingBottom: 24 } },
+    narrow ? h('div', { style: { padding: '12px 16px 0' } }, badge) : h(DetailTitle, { title: p.name }, badge),
+    h('div', { style: { maxWidth: 640 } }, h(Account, common), h(Access, common), h(Storage, common), h(Danger, common)));
 }
 
 const Fact = ({ label, children }) => h('div', { style: { display: 'flex', gap: 12, padding: '6px 0', fontSize: 14 } },
@@ -109,7 +113,7 @@ function Account({ api, svc, p, act, done, reload }) {
       h(Fact, { label: t('acc.created') }, p.invited),
       h(Fact, { label: t('acc.lastSignIn') }, p.last ? when(api.i18n.getLocale?.(), p.last, true) : t('acc.never'))),
     h(Section, { title: t('acc.setup') },
-      p.state === 'disabled' ? null : STEPS.map((s) => h(ListRow, { key: s, title: t(`acc.step.${s}`), icon: mark(p.steps[s]), subtitle: t(`acc.${p.steps[s]}`) })),
+      p.state === 'disabled' ? null : STEPS.map((s) => h(ListRow, { key: s, title: t(`acc.step.${s}`), icon: h(Icon, { name: mark(p.steps[s]) }), subtitle: t(`acc.${p.steps[s]}`) })),
       failed.length ? h(Row, null, h(Button, { variant: 'secondary', onClick: act(async () => { await done(p.uid, await svc.retry(p.uid)); }) }, t('acc.retry'))) : null),
     h(Section, null,
       h(Row, null,
@@ -138,7 +142,7 @@ function Access({ api, svc, p, act, reload }) {
   return h('div', null,
     h(Section, { title: t('access.groups') }, h(Text, { tone: 'muted' }, t('access.groupsHelp')), h('div', { style: { height: 8 } }), h(GroupChecks, { api, value: groups, onChange: setGroups, groups: names.length ? names : GROUPS })),
     h(Section, { title: t('access.aliases') },
-      aliases.map((a) => h(ListRow, { key: a, title: a, icon: 'mail', actions: h(Button, { variant: 'secondary', onClick: () => setAliases(aliases.filter((x) => x !== a)) }, '×') })),
+      aliases.map((a) => h(ListRow, { key: a, title: a, icon: h(Icon, { name: 'mail' }), actions: h(Button, { variant: 'secondary', onClick: () => setAliases(aliases.filter((x) => x !== a)) }, '×') })),
       h(Row, null, h(Input, { value: add, onChange: (e) => setAdd(e.target.value), placeholder: 'name' }), h(Button, { variant: 'secondary', onClick: () => { const v = add.trim(); if (v) { setAliases([...aliases, v]); setAdd(''); } } }, t('access.aliasAdd')))),
     h(Section, null, h(Button, { variant: 'primary', onClick: act(async () => { await svc.update(p.uid, { groups, aliases }); await reload(); api.toast.success(t('people.saved')); }) }, t('access.save'))));
 }
@@ -189,7 +193,7 @@ function Invite({ api, svc, narrow, onClose, onDone }) {
   const ok = form.first && form.last && uid && /^\S+@\S+\.\S+$/.test(form.outside);
   const names = (groupsState.data || []).filter((g) => !g.system).map((g) => g.name);
   return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } },
-    h(Header, { title: t('inv.title') }, h(Button, { variant: 'secondary', onClick: onClose }, t('inv.cancel'))),
+    narrow ? null : h(DetailTitle, { title: t('inv.title') }, h(Button, { variant: 'secondary', onClick: onClose }, t('inv.cancel'))),
     h('div', { style: { overflowY: 'auto', flex: 1, padding: '8px 16px 24px', maxWidth: 560 } },
       h(Stack, null,
         h(Row, null, h(Field, { label: t('inv.first') }, h(Input, { value: form.first, onChange: (e) => set({ first: e.target.value }) })), h(Field, { label: t('inv.last') }, h(Input, { value: form.last, onChange: (e) => set({ last: e.target.value }) }))),
