@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1
+
+- The page opened from Home was blank. It draws now.
+
 ## 0.17.0
 
 - Home > Administration is back, with one tile, **Accounts**, that opens Users & groups. The second factors and server pages have no tile.

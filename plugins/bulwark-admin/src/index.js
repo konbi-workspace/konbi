@@ -30,9 +30,10 @@ export const slots = {
   // Users & groups is in Settings again (0.13.1), as well as in Administration: the page there
   // has a fixed height, Settings giving its pages none of their own.
   'settings-page': { component: SettingsAdmin, shouldShow: () => isAdmin() },
-  // Each Administration page, drawn by the webmail where Home opens it.
+  // Each Administration page, drawn by the webmail where Home opens it. No isAdmin() here: a page's
+  // frame never runs activate(), so it is always false there. Only an administrator gets the tile,
+  // and the service checks again on every call.
   'app-page': { component: (props) => {
-    if (!isAdmin()) return null;
     const Page = { users: AdminPage, 'second-factor': SecondFactorsPage, 'mail-server': MailServerPage, 'file-server': FilesServerPage }[props.pageId];
     return Page ? h(Page, { ...props, api: getApi() }) : null;
   }, fill: true },
