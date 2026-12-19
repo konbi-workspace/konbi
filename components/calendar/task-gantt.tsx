@@ -51,7 +51,7 @@ export function TaskGantt({ tasks, onSelectTask, onSetDate, isMobile }: TaskGant
       <ul className="mt-1">
         {undated.map((task) => (
           <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
-            <button type="button" onClick={() => onSelectTask(task)} className="min-w-0 flex-1 truncate text-start text-sm max-md:min-h-11">{name(task)}</button>
+            <button type="button" onClick={() => onSelectTask(task)} className="min-w-0 flex-1 truncate text-start text-sm max-md:min-h-11">{[name(task), assigneeOf(task)?.name].filter(Boolean).join(" · ")}</button>
             <TaskAddDate title={name(task)} onPick={(d) => onSetDate(task, d)} />
           </li>
         ))}
@@ -74,7 +74,7 @@ export function TaskGantt({ tasks, onSelectTask, onSetDate, isMobile }: TaskGant
                     <span className={cn("w-1 flex-shrink-0 rounded-full", tone(s))} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm">{name(s.task)}</span>
-                      <span className="block text-xs text-muted-foreground">{range(s)}</span>
+                      <span className="block text-xs text-muted-foreground">{[range(s), assigneeOf(s.task)?.name].filter(Boolean).join(" · ")}</span>
                     </span>
                   </button>
                 </li>

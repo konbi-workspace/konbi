@@ -75,8 +75,11 @@ export function TaskBoard({ tasks, calendars, onSelectTask, onMove, onSetDate, i
             {TASK_COLUMNS.map((c) => <option key={c} value={c}>{t(`column_${c}`)}</option>)}
           </select>
           {who && (
-            <span title={who.name} className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-              {who.name.slice(0, 1).toUpperCase()}
+            <span className="ms-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" data-testid="task-assignee">
+              <span aria-hidden="true" className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
+                {who.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="truncate">{who.name}</span>
             </span>
           )}
         </span>
