@@ -1,7 +1,7 @@
 {
   "id": "podcasts",
   "name": "Podcasts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "konbi",
   "description": "Podcasts: follow shows from a directory or their address and listen, resuming where you stopped.",
   "type": "ui-extension",
@@ -79,7 +79,8 @@
       "player.loading": "Loading {percent} %",
       "player.failed": "This episode can't be played.",
       "player.position": "Position",
-      "player.close": "Stop"
+      "player.close": "Stop",
+      "show.gone": "This show can't be read."
     },
     "fr": {
       "page.title": "Podcasts",
@@ -137,7 +138,8 @@
       "player.loading": "Chargement {percent} %",
       "player.failed": "Cet épisode ne peut pas être lu.",
       "player.position": "Position",
-      "player.close": "Arrêter"
+      "player.close": "Arrêter",
+      "show.gone": "Cette émission ne peut pas être lue."
     }
   }
 }

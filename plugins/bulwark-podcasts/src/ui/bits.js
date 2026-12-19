@@ -24,7 +24,7 @@ export function Cover({ client, id, name = '', size = 60 }) {
   const box = { width: size, height: size, borderRadius: 8, flex: 'none' };
   if (url) return h('img', { src: url, alt: '', style: { ...box, objectFit: 'cover' } });
   const tint = TINTS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % TINTS.length];
-  const letters = name.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase();
+  const letters = name.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => [...w][0]).join('').toUpperCase();
   return h('span', { 'aria-hidden': true, style: { ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: Math.round(size * 0.28), color: 'var(--color-background)', background: `var(${tint})` } }, letters);
 }
 

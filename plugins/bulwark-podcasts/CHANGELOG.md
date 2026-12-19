@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed: wrong sound or lost position when changing episode, after a failure or with the sleep timer;
+  episodes of unknown size cut short; stale or repeated requests; leftover messages.
+
 ## 1.0.0
 
 - First version as an app of its own (podcasts were in Feed 2.0.0 to 2.1.0).

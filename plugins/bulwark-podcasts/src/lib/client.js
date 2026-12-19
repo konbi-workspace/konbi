@@ -37,12 +37,12 @@ export function podcastClient(api) {
     remove: (id) => call('DELETE', `/podcasts?${query({ id })}`),
     heard: (episode, pos, done) => call('POST', '/podcast/state', { episode, pos, done }),
     directory: (cat, q) => call('GET', `/explore?${query({ kind: 'podcast', cat, q })}`),
-    /** A piece of an episode's sound: { bytes, total, type }. */
+    /** A piece of an episode's sound: { bytes, total, type }; total is null when not told. */
     async audio(episode, from, to) {
       const res = await call('GET', `/podcast/audio?${query({ episode })}`, undefined, true, { Range: `bytes=${from}-${to}` });
       const header = (name) => Object.entries(res.headers ?? {}).find(([k]) => k.toLowerCase() === name)?.[1];
       const bytes = bytesOf(res.body);
-      return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || bytes.byteLength, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
+      return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || null, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
     },
     /** A followed show's picture, as a blob: URL, or null. */
     cover(id) {

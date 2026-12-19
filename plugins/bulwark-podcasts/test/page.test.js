@@ -85,9 +85,16 @@ describe('podcasts', () => {
   });
 
   it('says why an address is refused', async () => {
-    const { api } = fake({ 'POST /podcasts': [200, { result: 'nosound' }] });
+    const { api, calls } = fake({ 'POST /podcasts': [200, { result: 'nosound' }] });
     await show(api, { path: 'add' });
-    const input = holder.querySelector('[data-kit="Input"]');
-    expect(input).not.toBeNull();
+    const input = holder.querySelector('input[data-kit="Input"]');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, ' https://a.test/page ');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await press('add.submit');
+    expect(calls).toContainEqual(['POST', '/podcasts', { url: 'https://a.test/page' }]);
+    expect(holder.querySelector('[data-testid="notice"]').textContent).toContain('result.nosound');
+    expect(input.value.trim()).toBe('https://a.test/page');   // kept, to be corrected
   });
 });

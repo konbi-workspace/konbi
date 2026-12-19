@@ -4,7 +4,7 @@ import { Button, EmptyState, Icon, Loading, ToolbarButton } from '@plugin-host/u
 import { getApi } from '../lib/host.js';
 import { podcastClient } from '../lib/client.js';
 import { parseRoute, routePath } from '../lib/route.js';
-import { setPlayerHost } from '../lib/player.js';
+import { forget, setPlayerHost } from '../lib/player.js';
 import { ShellBar, useShellEvents } from '../lib/shell-header.js';
 import { HEADER, line, muted, plain, usePlayer } from './bits.js';
 import { Bar, Playing } from './player-bar.js';
@@ -44,7 +44,11 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
   const [menu, setMenu] = useState(false);
   const [at, setAt] = useState(path);
   useEffect(() => { setAt(path); }, [path]);
-  const { view, arg } = parseRoute(at);
+  const route = parseRoute(at);
+  // Once stopped, "Now playing" has nothing to show.
+  const view = route.view === 'playing' && !state.episode ? 'latest' : route.view;
+  const { arg } = route;
+  const where = routePath({ view, arg });
   const go = useCallback((next) => {
     const to = routePath(next);
     setMenu(false);
@@ -53,15 +57,27 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
   }, [api]);
   const [data, setData] = useState(null);
   const [show, setShow] = useState(null);
+  const [gone, setGone] = useState(null);       // the show that could not be read
   const [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState(null);   // said on the view it is about only
+  const asked = useRef(0);
+  const busy = useRef(new Set());
+  useEffect(() => { setNotice((n) => (n?.where === where ? n : null)); }, [where]);
 
   const load = useCallback(async () => {
+    const mine = ++asked.current;               // only the latest answer counts
+    const since = Date.now();
     try {
-      setData(await client.shows());
-      setShow(view === 'show' ? await client.show(arg) : null);
-      setFailed(false);
-    } catch { setFailed(true); }
+      const next = await client.shows();
+      if (mine !== asked.current) return;
+      forget(since);
+      setData(next); setFailed(false);
+    } catch { if (mine === asked.current) setFailed(true); return; }
+    if (view !== 'show') return;
+    try {
+      const next = await client.show(arg);
+      if (mine === asked.current) { setShow(next); setGone(null); }
+    } catch { if (mine === asked.current) { setShow(null); setGone(arg); } }
   }, [client, view, arg]);
   useEffect(() => { if (active) void load(); }, [active, load]);
   useEffect(() => {
@@ -70,21 +86,27 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
     return () => clearInterval(timer);
   }, [active, load]);
 
+  /** One request at a time for the same thing. */
+  const once = async (key, work) => {
+    if (busy.current.has(key)) return false;
+    busy.current.add(key);
+    try { return await work(); } finally { busy.current.delete(key); }
+  };
   /** True when the show is followed, now or already. */
-  const follow = async (url) => {
+  const follow = (url) => once(url, async () => {
     setNotice(null);
     try {
       const said = await client.add(url);
       const good = said.result === 'added' || said.result === 'known';
-      setNotice({ failed: !good, text: t(`result.${said.result}`) });
+      setNotice({ where, failed: !good, text: t(`result.${said.result}`) });
       if (good) await load();
       return good;
-    } catch { setNotice({ failed: true, text: t('app.failed') }); return false; }
-  };
-  const remove = async () => {
-    try { await client.remove(show.id); setNotice({ text: t('show.removed', { name: show.title }) }); go({ view: 'shows' }); }
-    catch { setNotice({ failed: true, text: t('app.failed') }); }
-  };
+    } catch { setNotice({ where, failed: true, text: t('app.failed') }); return false; }
+  });
+  const remove = () => once(`remove ${show.id}`, async () => {
+    try { await client.remove(show.id); setNotice({ where: 'shows', text: t('show.removed', { name: show.title }) }); go({ view: 'shows' }); }
+    catch { setNotice({ where, failed: true, text: t('app.failed') }); }
+  });
 
   const shows = data?.shows ?? [];
   const titles = Object.fromEntries(shows.map((s) => [s.id, s.title]));
@@ -102,7 +124,8 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
   else if (!data) body = h(Loading, { label: t('app.loading') });
   else if (view === 'shows') body = h(Shows, { api, client, shows, onShow: (id) => go({ view: 'show', arg: id }) });
   else if (view === 'show') {
-    body = !show ? h(Loading, { label: t('app.loading') }) : h('div', { 'data-testid': 'show' },
+    if (gone === arg) body = h(EmptyState, { icon: 'headphones', title: t('show.gone') });
+    else body = String(show?.id) !== arg ? h(Loading, { label: t('app.loading') }) : h('div', { 'data-testid': 'show' },
       h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } },
         show.link ? h(Button, { variant: 'ghost', size: 'sm', onClick: () => void api.ui.openExternalUrl(show.link) }, t('show.site')) : null,
         h(Button, { variant: 'ghost', size: 'sm', onClick: () => void remove() }, t('show.remove'))),
@@ -112,7 +135,7 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
     body = h(Episodes, { api, client, state, list, empty: view === 'started' ? none('empty.started') : none('empty.latest', true) });
   }
 
-  const title = view === 'show' ? show?.title ?? titles[Number(arg)] ?? t('view.shows') : t(`view.${view}`);
+  const title = view === 'show' ? (String(show?.id) === arg ? show.title : null) ?? titles[Number(arg)] ?? t('view.shows') : t(`view.${view}`);
   const section = (label) => h('div', { style: { padding: '12px 14px 4px', fontSize: 14, fontWeight: 600 } }, label);
   const side = h('nav', { 'aria-label': t('nav.menu'), style: { display: 'flex', flexDirection: 'column', height: '100%', borderInlineEnd: line, background: 'var(--color-secondary, var(--color-background))', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: 256, flex: '0 0 256px' }) } },
     h(ShellBar, { on: narrow, title: t('page.title'), lead: 'back', onBack: () => setMenu(false), bar: 'div', barProps: { style: HEADER } },
