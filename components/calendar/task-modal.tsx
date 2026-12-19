@@ -321,7 +321,7 @@ export function TaskModal({
     } finally {
       setSaving(false);
     }
-  }, [title, description, startDate, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, assignee, given?.email, given?.name, members, onSave, onClose, startDate, ownStart]);
+  }, [title, description, startDate, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, assignee, given?.email, given?.name, members, onSave, onClose, ownStart]);
   const saveRef = useRef(handleSave);
   useLayoutEffect(() => {
     saveRef.current = handleSave;

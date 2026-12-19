@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { columnsOf, dateGroups, dayNumber, mondayOf, spansOf, weeksOf } from "@/lib/task-views";
+import { placeOfSearch, searchOfPlace } from "@/components/calendar/task-view-switch";
 import type { CalendarTask } from "@/lib/jmap/types";
 
 const task = (id: string, more: Partial<CalendarTask> = {}) => ({ id, title: id, progress: "needs-action", start: null, due: null, ...more }) as CalendarTask;
@@ -24,5 +25,15 @@ describe("task views", () => {
     expect(long).toHaveLength(53);
     expect(long[0]).toBeLessThanOrEqual(today);
     expect(long.at(-1)!).toBeGreaterThan(today);
+  });
+});
+
+describe("a place in Tasks as its address", () => {
+  it("goes to the address and back, the plain list having none", () => {
+    expect(searchOfPlace({ layout: "list", filter: "all", who: null })).toBe("");
+    const place = { layout: "kanban", filter: "overdue", who: "lip@noreply.forge.konbi.cc" } as const;
+    expect(placeOfSearch(searchOfPlace(place), "gantt")).toEqual(place);
+    expect(placeOfSearch("", "gantt").layout).toBe("gantt");
+    expect(placeOfSearch("?view=nonsense&filter=x", null)).toEqual({ layout: "list", filter: "all", who: null });
   });
 });

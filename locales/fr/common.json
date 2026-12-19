@@ -5727,7 +5727,8 @@
       "add_date": "Donner une date",
       "add_date_to": "Donner une date à « {title} »",
       "ideas": "{count, plural, one {# idée, sans date} other {# idées, sans date}}",
-      "ideas_hint": "Sans date, ce n’est qu’une idée."
+      "ideas_hint": "Sans date, ce n’est qu’une idée.",
+      "people": "Personnes"
     }
   },
   "ux_pim_calendar": {

@@ -5121,7 +5121,8 @@
       "add_date": "Add a date",
       "add_date_to": "Add a date to “{title}”",
       "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
-      "ideas_hint": "Without a date, it is only an idea."
+      "ideas_hint": "Without a date, it is only an idea.",
+      "people": "People"
     }
   },
   "ux_pim_calendar": {

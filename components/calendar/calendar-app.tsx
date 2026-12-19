@@ -37,8 +37,8 @@ import { TaskToolbar } from "@/components/calendar/task-toolbar";
 import { TaskBoard } from "@/components/calendar/task-board";
 import { TaskGantt } from "@/components/calendar/task-gantt";
 import type { TaskColumn } from "@/lib/task-views";
-import { TaskViewSwitch, useTaskLayout } from "@/components/calendar/task-view-switch";
-import { TasksSidebarFilters } from "@/components/calendar/tasks-sidebar-filters";
+import { TaskViewSwitch, useTaskPlace, searchOfPlace } from "@/components/calendar/task-view-switch";
+import { TasksSidebarFilters, tasksOf } from "@/components/calendar/tasks-sidebar-filters";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { PluginTaskView, usePluginTaskView } from "@/components/plugins/plugin-task-view";
 import { CalendarPageEntries, CalendarPluginPage, calendarPageKey, calendarPageSegment } from "@/components/calendar/calendar-plugin-page";
@@ -298,7 +298,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const setSharedCalendarColor = useSettingsStore((s) => s.setSharedCalendarColor);
   const removeSharedCalendarColor = useSettingsStore((s) => s.removeSharedCalendarColor);
   const taskStore = useTaskStore();
-  const [taskLayout, setTaskLayout] = useTaskLayout();
+  const [taskPlace, goTasks] = useTaskPlace(tasksSurface);
+  const taskLayout = taskPlace.layout;
+  const taskWho = tasksSurface ? taskPlace.who : null;
   const fetchTasksFn = useTaskStore(state => state.fetchTasks);
   const toggleTaskCompleteFn = useTaskStore(state => state.toggleTaskComplete);
   const { identities } = useIdentityStore();
@@ -2336,7 +2338,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
     shownView.current = { viewMode, selectedDate };
     setPageSegment(null);
   }, [viewMode, selectedDate]);
-  const calendarLinkPath = appPath(tasksSurface ? "/tasks" : pageSegment ? `/calendar/${pageSegment}` : buildCalendarPath({
+  const calendarLinkPath = appPath(tasksSurface ? `/tasks${searchOfPlace(taskPlace)}` : pageSegment ? `/calendar/${pageSegment}` : buildCalendarPath({
     view: normalizedViewMode,
     date: selectedDate,
     ...(showEventModal && editEvent ? calendarEventLinkState(editEvent, activeLocalAccountId) : {}),
@@ -2350,8 +2352,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   const hiddenTaskListIds = useCalendarStore((s) => s.hiddenTaskListIds);
   // The tasks the task list shows; plugin buttons in its toolbar act on them.
   const listedTaskIds = useMemo(
-    () => filterTasksForList(taskStore.tasks, hiddenTaskListIds, taskStore.filter).map((task) => task.id),
-    [taskStore.tasks, hiddenTaskListIds, taskStore.filter],
+    () => filterTasksForList(tasksOf(taskStore.tasks, taskWho), hiddenTaskListIds, taskStore.filter).map((task) => task.id),
+    [taskStore.tasks, hiddenTaskListIds, taskStore.filter, taskWho],
   );
   const taskPluginContext = useMemo(() => ({ taskIds: listedTaskIds }), [listedTaskIds]);
 
@@ -2558,7 +2560,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
         case "tasks": {
           const taskList = (
             <TaskListView
-              tasks={taskStore.tasks}
+              tasks={tasksOf(taskStore.tasks, taskWho)}
               calendars={displayCalendars}
               filter={taskStore.filter}
               onSelectTask={openEditTaskModal}
@@ -2584,15 +2586,22 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
             />
           );
           // konbi: the other two layouts show the same tasks, of the lists left ticked.
-          const viewTasks = taskLayout === "list" ? [] : filterTasksForList(taskStore.tasks, hiddenTaskListIds, "all");
+          const viewTasks = taskLayout === "list" ? [] : filterTasksForList(tasksOf(taskStore.tasks, taskWho), hiddenTaskListIds, taskStore.filter);
           const openListed = (task: CalendarTask) => openEditTaskModal(taskStore.tasks.find((x) => x.id === task.id) ?? task);
           return (
             <div className="flex flex-col h-full">
-              <TaskViewSwitch value={taskLayout} onChange={setTaskLayout} isMobile={isMobile} />
+              {/* konbi: in the Tasks app the switch is in the page's one header. */}
+              {!tasksSurface && <div className="border-b border-border py-2"><TaskViewSwitch value={taskLayout} onChange={(layout) => goTasks({ layout })} isMobile={isMobile} /></div>}
+              {/* konbi: on a phone the filters are in the drawer: say which is on, and take it off. */}
+              {tasksSurface && isMobile && (taskWho || taskStore.filter !== "all") && (
+                <button type="button" onClick={() => goTasks({ filter: "all", who: null })} className="m-2 min-h-11 self-start rounded-full bg-primary/10 px-4 text-sm text-primary">
+                  {[taskStore.filter !== "all" ? t(`tasks.filter_${taskStore.filter}`) : null, taskWho?.split("@")[0]].filter(Boolean).join(" · ")} ✕
+                </button>
+              )}
               {taskStore.error === TASKS_LOAD_ERROR && (
                 <CalendarLoadErrorNotice what="tasks" onRetry={() => { if (client) void fetchTasksFn(client); }} />
               )}
-              {(!tasksSurface || isMobile) && taskLayout === "list" && (
+              {!tasksSurface && taskLayout === "list" && (
                 <TaskToolbar
                   filter={taskStore.filter}
                   onFilterChange={taskStore.setFilter}
@@ -2698,7 +2707,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       enableCalendarTasks={enableCalendarTasks && !tasksAppOn}
       title={tasksSurface ? appName : undefined}
       showViewSwitcher={!tasksSurface}
-      actions={tasksSurface && !isMobile ? <PluginActions surface="task-list-actions" context={taskPluginContext} /> : undefined}
+      actions={tasksSurface ? <PluginActions surface="task-list-actions" context={taskPluginContext} compact={isMobile} /> : undefined}
+      tabs={tasksSurface ? <TaskViewSwitch value={taskLayout} onChange={(layout) => goTasks({ layout })} isMobile={isMobile} /> : undefined}
       onMenuClick={isNarrow ? () => setNarrowSidebarOpen(true) : isMobile ? undefined : toggleSidebarCollapsed}
       sidebarOpen={isNarrow ? narrowSidebarOpen : !sidebarCollapsed}
       menuTogglesSidebar={!isNarrow}
@@ -2742,7 +2752,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
           tasks={taskStore.tasks}
           hiddenTaskListIds={hiddenTaskListIds}
           filter={taskStore.filter}
-          onFilterChange={(filter) => { setNarrowSidebarOpen(false); taskStore.setFilter(filter); }}
+          onFilterChange={(filter) => { setNarrowSidebarOpen(false); goTasks({ filter }); }}
+          who={taskWho}
+          onWhoChange={(who) => { setNarrowSidebarOpen(false); goTasks({ who }); }}
         />
       ) : (
       <div className="px-3">

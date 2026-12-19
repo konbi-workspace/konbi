@@ -589,7 +589,7 @@ export function CalendarSidebarPanel({
           ) : (
             <ChevronRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />
           )}
-          <span className="text-xs font-medium text-muted-foreground truncate" title={label}>{label}</span>
+          <span className="text-sm font-semibold text-foreground truncate" title={label}>{label}</span>
         </button>
         {onAdd && (
           <IconButton
