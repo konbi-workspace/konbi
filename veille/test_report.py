@@ -29,6 +29,10 @@ class Report(unittest.TestCase):
               b"<item><title>new</title><link>u</link><pubDate>Fri, 18 Dec 2026 00:00:00 +0000</pubDate></item></channel></rss>"
         self.assertEqual([t for t, _, _ in report.feed(rss, datetime(2026, 12, 12, tzinfo=timezone.utc))], ["new"])
 
+    def test_images_that_cannot_be_read_are_said(self):
+        self.assertIn("NON analysées", "\n".join(report.image_lines({"m": HOST}, lambda i: None)))
+        self.assertIn("3 critiques", "\n".join(report.image_lines({"m": HOST}, lambda i: (3, 1))))
+
     def test_running_version(self):
         self.assertEqual(report.running({"m": HOST}), {"caddy": "2.9"})
 

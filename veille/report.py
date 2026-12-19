@@ -85,6 +85,33 @@ def audit(args):
     return json.loads(r.stdout)
 
 
+def scan(image):
+    """(critical, high) that have a fix, by Grype; None if the image cannot be read from here."""
+    local = subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode == 0
+    cmd = ["docker", "run", "--rm", "-v", "grype-db:/db", "-e", "GRYPE_DB_CACHE_DIR=/db"]
+    if local: cmd += ["-v", "/var/run/docker.sock:/var/run/docker.sock"]
+    cmd += ["anchore/grype:latest", ("docker:" if local else "registry:") + image, "-o", "json", "-q"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=True)
+        found = {(m["vulnerability"]["id"], m["artifact"]["name"]): m["vulnerability"]["severity"]
+                 for m in json.loads(r.stdout)["matches"] if m["vulnerability"].get("fix", {}).get("state") == "fixed"}
+    except Exception:
+        return None
+    return sum(s == "Critical" for s in found.values()), sum(s == "High" for s in found.values())
+
+
+def image_lines(hosts, scanner=scan):
+    images = sorted({c["image"] for h in hosts.values() for c in h.get("containers", []) if c["status"] == "running"})
+    found = {i: scanner(i) for i in images}
+    worst = sorted(((c, h, i) for i, r in found.items() if r for c, h in [r] if c), reverse=True)
+    unread = [i.split("@")[0] for i, r in found.items() if r is None]
+    out = ["", "IMAGES EN SERVICE (failles qui ont un correctif)", "",
+           f"{len(images) - len(unread)} analysées, {len(worst)} avec des failles critiques."]
+    out += [f"  {c:4} critiques {h:5} hautes  {i.split('@')[0]}" for c, h, i in worst[:12]]
+    if unread: out.append(f"  NON analysées (construites sur un serveur) : {', '.join(unread)}")
+    return out
+
+
 def findings(h):
     """(to do, to watch) for one server."""
     todo, note = [], []
@@ -134,7 +161,7 @@ def running(hosts):
     return out
 
 
-def render(hosts, errors, before, news, failed, today):
+def render(hosts, errors, before, news, failed, today, images=()):
     lines, total = [], 0
     for name, h in hosts.items():
         todo, note = findings(h)
@@ -160,8 +187,9 @@ def render(hosts, errors, before, news, failed, today):
     out += [f"  {'!' if sec else ' '} {n} : {t} (en service : {versions.get(PARTS[n][1], '?')})\n      {l}"
             for n, t, l, sec in news["releases"]] or ["  Aucune."]
     if failed: out += ["", "SOURCES NON LUES : " + ", ".join(failed) + ". Leur absence ne veut pas dire « rien »."]
-    out += ["", "Limites : audit de configuration depuis l'intérieur, pas un test d'intrusion ; les failles des images",
-            "Docker elles-mêmes ne sont pas analysées."]
+    out += images
+    out += ["", "Limites : audit de configuration depuis l'intérieur, pas un test d'intrusion ; les failles",
+            "atteignables dans les images ne sont pas distinguées des autres."]
     return f"Sécurité : {total} point(s) à traiter" + (" + serveur non audité" if errors else ""), "\n".join(out) + "\n"
 
 
@@ -178,7 +206,7 @@ def main():
         before = {}
     today = datetime.now(timezone.utc)
     news, failed = watch(today - timedelta(days=7))
-    subject, text = render(hosts, errors, before, news, failed, today)
+    subject, text = render(hosts, errors, before, news, failed, today, image_lines(hosts))
     if "--print" in sys.argv: return print(subject, text, sep="\n\n")
     subprocess.run([*config["mail"], "send", subject, "--signature", "Veille de sécurité"], input=text, text=True, check=True, timeout=180)
     os.makedirs(STATE, mode=0o700, exist_ok=True)
