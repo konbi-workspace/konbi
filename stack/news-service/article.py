@@ -161,73 +161,6 @@ def words(block):
     return "".join(r["t"] for r in block.get("runs", []))
 
 
-def links_only(block):
-    runs = block.get("runs", [])
-    total = sum(len(r["t"].strip()) for r in runs)
-    return total > 0 and sum(len(r["t"].strip()) for r in runs if "href" in r) >= 0.8 * total
-
-
-# A sentence that ends: what an article is made of, and menus and banners are not.
-SENTENCE = re2.compile(r"[.!?…](\s|[»\"”)\]]|$)|[。！？]")
-
-
-def prose(block):
-    text = " ".join(words(block).split())
-    return block["type"] in ("p", "li", "quote") and len(text) >= 60 and not links_only(block) and bool(SENTENCE.search(text))
-
-
-def loose(block, head):
-    """A short line that is no sentence: a menu's word, a section's name, a banner, a button."""
-    if block["type"] not in ("p", "li", "h"): return False
-    if links_only(block): return True
-    text = " ".join(words(block).split())
-    # a longer heading before the first paragraph is the article's own
-    if head and block["type"] == "h" and len(text) >= 25: return False
-    return len(text) < 100 and not text.endswith((".", "!", "?", "…", ":", "。", "！", "？", "»", "”"))
-
-
-def edges(found):
-    """Without the loose lines before the first sentence and after the last one, whatever the
-    site. Pictures, code and quotes stay."""
-    told = [i for i, b in enumerate(found) if prose(b)]
-    if len(told) < 2: return found                    # too little to tell the article from its frame
-    first, last = told[0], told[-1]
-    head = [b for b in found[:first] if not loose(b, True)]
-    tail = found[last + 1:]
-    # a paragraph that announces a list keeps it
-    # as does an article that is mostly a list: more is said there than in its sentences
-    if not words(found[last]).rstrip().endswith(":") and length([b for b in tail if loose(b, False)]) <= length(found[first:last + 1]):
-        tail = [b for b in tail if not loose(b, False)]
-        while tail and tail[-1]["type"] in ("h", "img"): tail.pop()
-    # a label with nothing after it ("Address:"): the page fills it in by script, if at all
-    while tail and tail[-1]["type"] in ("p", "li", "h") and len(words(tail[-1]).strip()) < 40 and words(tail[-1]).rstrip().endswith(":"):
-        tail.pop()
-    return head + found[first:last + 1] + tail
-
-
-def tidy(found, title):
-    """Without what the scraper took of the site around the article."""
-    plain = lambda text: "".join(c for c in text.lower() if c.isalnum())
-    # what comes before the article's own title is the site's: a heading, or the end of a trail
-    # of links ("Home > News > the title")
-    for i in range(len(found) - 1, -1, -1):
-        if plain(words(found[i])) == plain(title) and length(found[:i]) < 2000 and length(found[i + 1:]) >= 500:
-            found = found[i + 1:]
-            break
-    # menus and "read also": several blocks in a row, or one long row, of nothing but links
-    drop, row = set(), []
-    for i, b in enumerate([*found, None]):
-        if b and (b["type"] == "img" or links_only(b)):
-            row.append(i)
-            if links_only(b) and sum("href" in r for r in b["runs"]) >= 4: drop.add(i)
-            continue
-        if sum(found[j]["type"] != "img" for j in row) >= 3: drop.update(row)
-        row = []
-    found = [b for i, b in enumerate(found) if i not in drop]
-    while found and found[-1]["type"] == "h": found.pop()
-    return edges(found)
-
-
 def expression(text):
     """A person's or the file's regular expression, or None when RE2 can't read it."""
     options = re2.Options()
@@ -236,48 +169,9 @@ def expression(text):
     except re2.error: return None
 
 
-def noise():
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "noise.txt")) as f:
-        lines = [line.strip().split(" ", 1) for line in f if line.strip() and not line.startswith("#")]
-    return {kind: [expression(text) for k, text in lines if k == kind] for kind in ("drop", "start", "end")}
-
-
-NOISE = noise()
-
-
-# A page's own source code shown as words: an "embed this article" box, mostly.
-SOURCE = re2.compile(r"^<(blockquote|iframe|script|div|a|p|span|figure)\b[^>]*>.*</\w+>|^/\*! This file is auto-generated")
-
-
-# A site's lists of choices read as one line: names stuck together ("BronCaluireEcully"), no sentences.
-GLUED = re2.compile(r"\p{Ll}\p{Lu}")
-
-
-def choices(text):
-    stuck = len(GLUED.findall(text))
-    return stuck >= 8 and len(SENTENCE.findall(text)) * 5 < stuck
-
-
-def clean(found, extra=None):
-    """Without the lines the rules name. `extra`: a person's own expression for lines to drop."""
-    line = lambda b: " ".join(words(b).split())
-    matches = lambda kind, b: 0 < len(line(b)) <= 300 and any(e.fullmatch(line(b)) for e in NOISE[kind])
-    # an end or a start is believed only when it leaves an article
-    for i, b in enumerate(found):
-        if matches("end", b) and length(found[:i]) >= 500:
-            found = found[:i]
-            while found and found[-1]["type"] in ("h", "img"): found.pop()
-            break
-    starts = [i for i, b in enumerate(found) if matches("start", b) and length(found[:i]) < 2000 and length(found[i + 1:]) >= 500]
-    if starts: found = found[starts[-1] + 1:]
-    own = expression(extra) if extra else None
-    out = []
-    for b in found:
-        text = line(b)
-        if b["type"] != "img":
-            if b["type"] != "pre" and (SOURCE.search(text) or choices(text)): continue
-            if own and len(text) <= 300 and own.fullmatch(text): continue
-            if b["type"] not in ("h", "pre") and matches("drop", b): continue
-            if out and out[-1]["type"] != "img" and line(out[-1]) == text: continue          # said twice in a row
-        out.append(b)
-    return out
+def hide(found, lines=None):
+    """Without the lines a person's own expression names, for one of their sources."""
+    own = expression(lines) if lines else None
+    if not own: return found
+    text = lambda b: " ".join(words(b).split())
+    return [b for b in found if b["type"] == "img" or len(text(b)) > 300 or not own.fullmatch(text(b))]

@@ -19,7 +19,7 @@ COPY --from=translation /mt /mt
 ENV MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 FASTEMBED_CACHE_PATH=/models
 RUN python -c "import os; from fastembed import TextEmbedding; TextEmbedding(os.environ['MODEL'])" && mkdir /state && chown 65534 /state && chmod -R a+rX /models
 ENV HF_HUB_OFFLINE=1
-COPY *.py themes.json feeds.txt catalog.txt directory.txt podcasts-directory.txt noise.txt /app/
+COPY *.py themes.json feeds.txt catalog.txt directory.txt podcasts-directory.txt /app/
 USER 65534
 EXPOSE 8000 8001
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"

@@ -707,7 +707,7 @@ services:
     pids_limit: 1024
     security_opt: ["no-new-privileges:true"]
     init: true
-    image: konbi-news-service:1.4.8
+    image: konbi-news-service:1.4.10
     restart: unless-stopped
     environment:
       MALLOC_ARENA_MAX: "2"        # its threads each kept a glibc arena: about 200 MB never given back
