@@ -30,6 +30,7 @@ export function Cover({ client, id, name = '', size = 60, listed = false }) {
 
 // The webmail's icon set has no pause nor skips: drawn here.
 const PATHS = {
+  check: 'M5 12l5 5 9-10', again: 'M5 12a7 7 0 1 0 2-5M5 4v4h4',
   play: 'M7 4v16l13-8z', pause: 'M8 5v14M16 5v14',
   back: 'M9 4L5 8l4 4M5 8h9a5 5 0 0 1 0 10h-2', forward: 'M15 4l4 4-4 4M19 8h-9a5 5 0 0 0 0 10h2',
 };

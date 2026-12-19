@@ -519,3 +519,34 @@ describe('menu', () => {
     expect(rows()).toHaveLength(1);
   });
 });
+
+describe('heard and under way', () => {
+  it('marks an episode by hand, stopping it first', async () => {
+    const { api, saves } = fake();
+    await show(api);
+    await playEp(2);
+    await press('ep.mark {"title":"Ep 2"}');
+    expect(saves().at(-1)).toEqual({ episode: 2, pos: 0, done: true });
+    expect(player.playerState().episode).toBeNull();
+  });
+
+  it('lists under "Started" what the server says, however old', async () => {
+    const { api } = fake({ 'GET /podcasts': [200, { shows: [], latest: [], started: [ep(77, { pos: 300 })] }] });
+    await show(api, { path: 'started' });
+    expect(holder.textContent).toContain('Ep 77');
+  });
+
+  it('counts an episode left in its last seconds as heard, and keeps the place when the page goes', async () => {
+    const { api, saves } = fake();
+    await show(api);
+    await playEp(2);
+    audio()._duration = 600;
+    await emit('durationchange');
+    audio().currentTime = 100;
+    await run(() => window.dispatchEvent(new Event('pagehide')));
+    expect(saves().at(-1)).toEqual({ episode: 2, pos: 100, done: false });
+    audio().currentTime = 590;
+    await run(player.toggle);
+    expect(saves().at(-1)).toEqual({ episode: 2, pos: 0, done: true });
+  });
+});

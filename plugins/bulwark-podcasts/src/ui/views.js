@@ -6,7 +6,7 @@ import { Cover, Round, line, muted, plain } from './bits.js';
 
 const forPlayer = (x) => ({ id: x.id, title: x.title, show: x.show, showTitle: x.showTitle, pos: x.pos, done: x.done, duration: x.duration });
 
-export function Episodes({ api, client, list, state, empty }) {
+export function Episodes({ api, client, list, state, empty, onMark }) {
   const t = api.i18n.t;
   const date = new Intl.DateTimeFormat(api.i18n.locale || undefined, { dateStyle: 'medium' });
   if (!list.length) return empty;
@@ -18,6 +18,7 @@ export function Episodes({ api, client, list, state, empty }) {
         h('div', { style: { fontWeight: e.done ? 400 : 600, opacity: e.done ? 0.65 : 1, overflowWrap: 'anywhere' } }, e.title),
         h('div', { style: muted }, [e.showTitle, e.at ? date.format(new Date(e.at * 1000)) : null, e.duration >= 60 ? t('ep.minutes', { count: Math.round(e.duration / 60) }) : null,
           e.done ? t('ep.heard') : e.pos ? t('ep.resume', { min: Math.max(1, Math.round(e.pos / 60)) }) : null].filter(Boolean).join(' · '))),
+      h(Round, { icon: e.done ? 'again' : 'check', label: t(e.done ? 'ep.unmark' : 'ep.mark', { title: e.title }), size: 36, onClick: () => onMark(e, !e.done) }),
       h(Round, { icon: now && state.playing ? 'pause' : 'play', label: t('ep.play', { title: e.title }), onClick: () => void player.play(forPlayer(e), list.map(forPlayer)) }));
   }));
 }

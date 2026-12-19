@@ -36,6 +36,8 @@ const set = (next) => { state = { ...state, ...next }; for (const l of listeners
 
 export function setPlayerHost(nextApi, nextClient) { api = nextApi; client = nextClient; }
 
+const leaving = () => { if (el && state.episode) save(false); };
+
 export function element() {
   if (el) return el;
   el = document.createElement('audio');
@@ -57,6 +59,8 @@ export function element() {
     if (!el.paused && Date.now() - saved > SAVE_MS) save(false);
   });
   document.body.appendChild(el);
+  // Leaving or reloading the page: the last seconds are kept too.
+  window.addEventListener('pagehide', leaving);
   return el;
 }
 
@@ -108,6 +112,7 @@ function save(done) {
   const e = state.episode;
   if (!e || !client || !url || state.loading !== null || (resume !== null && !done)) return;
   saved = Date.now();
+  if (!partial && state.length > 120 && state.length - el.currentTime < 30) done = true;   // only the credits left
   const pos = done ? 0 : Math.floor(el.currentTime || 0);
   e.pos = pos; e.done = done || e.done;
   positions.set(e.id, { pos, done: e.done, when: saved });
@@ -131,6 +136,19 @@ function drop() {
 
 /** The lists read at `since` already hold what was saved before. */
 export function forget(since) { for (const [id, p] of positions) if (p.when < since) positions.delete(id); }
+
+/** Marks an episode heard, or not heard: it starts over next time. */
+export async function mark(episode, done) {
+  if (state.episode?.id === episode.id) {             // stopped first, or its next save would undo this
+    loading += 1;
+    drop();
+    set({ ...empty, rate: state.rate });
+    beating();
+    void Promise.resolve(api?.ui?.setPlayer?.(null)).catch(() => {});
+  }
+  positions.set(episode.id, { pos: 0, done, when: Date.now() });
+  await client.heard(episode.id, 0, done);
+}
 
 /** Plays `episode` ({id, title, showTitle, pos, done}); those after it in `list` follow. */
 export async function play(episode, list = state.list) {
@@ -229,4 +247,4 @@ export function close() {
 }
 
 /** For tests: as before the first episode. */
-export function resetPlayer() { close(); el?.remove(); positions.clear(); el = null; audio?.context.close?.(); audio = null; connecting = false; api = null; client = null; state = empty; listeners.clear(); }
+export function resetPlayer() { close(); el?.remove(); window.removeEventListener('pagehide', leaving); positions.clear(); el = null; audio?.context.close?.(); audio = null; connecting = false; api = null; client = null; state = empty; listeners.clear(); }

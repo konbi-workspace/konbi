@@ -4,7 +4,7 @@ import { Button, EmptyState, Icon, Loading, ToolbarButton } from '@plugin-host/u
 import { getApi } from '../lib/host.js';
 import { podcastClient } from '../lib/client.js';
 import { parseRoute, routePath } from '../lib/route.js';
-import { forget, setPlayerHost } from '../lib/player.js';
+import { forget, mark, setPlayerHost } from '../lib/player.js';
 import { ShellBar, useShellEvents } from '../lib/shell-header.js';
 import { HEADER, line, muted, plain, usePlayer } from './bits.js';
 import { Bar, Playing } from './player-bar.js';
@@ -122,10 +122,15 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
     catch { setNotice({ where, failed: true, text: t('app.failed') }); }
   });
 
+  const onMark = (episode, done) => once(`mark ${episode.id}`, async () => {
+    try { await mark(episode, done); await load(); }
+    catch { setNotice({ where, failed: true, text: t('app.failed') }); }
+  });
+
   const shows = data?.shows ?? [];
   const titles = Object.fromEntries(shows.map((s) => [s.id, s.title]));
   const latest = data?.latest ?? [];
-  const started = latest.filter((e) => e.pos && !e.done);
+  const started = data?.started ?? latest.filter((e) => e.pos && !e.done);
   const none = (key, button) => h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 } },
     h(EmptyState, { icon: 'headphones', title: t(key) }),
     button ? h(Button, { onClick: () => go({ view: 'directory' }) }, t('open.directory')) : null);
@@ -143,10 +148,10 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
       h('div', { style: { display: 'flex', gap: 8, justifyContent: 'flex-end' } },
         show.link ? h(Button, { variant: 'ghost', size: 'sm', onClick: () => void api.ui.openExternalUrl(show.link) }, t('show.site')) : null,
         h(Button, { variant: 'ghost', size: 'sm', onClick: () => void remove() }, t('show.remove'))),
-      h(Episodes, { api, client, state, list: show.episodes.map((e) => ({ ...e, show: show.id, showTitle: show.title })), empty: h('p', { style: muted }, t('show.none')) }));
+      h(Episodes, { api, client, state, onMark, list: show.episodes.map((e) => ({ ...e, show: show.id, showTitle: show.title })), empty: h('p', { style: muted }, t('show.none')) }));
   } else {
     const list = (view === 'started' ? started : latest).map((e) => ({ ...e, showTitle: e.showTitle || titles[e.show] }));
-    body = h(Episodes, { api, client, state, list, empty: view === 'started' ? none('empty.started') : none('empty.latest', true) });
+    body = h(Episodes, { api, client, state, onMark, list, empty: view === 'started' ? none('empty.started') : none('empty.latest', true) });
   }
 
   const title = view === 'show' ? (String(show?.id) === arg ? show.title : null) ?? titles[Number(arg)] ?? t('view.shows') : t(`view.${view}`);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+
+- Episodes can be marked heard or not; "Started" lists every episode under way (news-service 1.4.15);
+  the place is kept when the page is left; the last 30 seconds count as heard.
+
 ## 1.3.0
 
 - "My shows" folds, and stays as left on every device; the menu scrolls on its own.

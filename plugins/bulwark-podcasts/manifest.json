@@ -1,7 +1,7 @@
 {
   "id": "podcasts",
   "name": "Podcasts",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "konbi",
   "description": "Podcasts: follow shows from a directory or their address and listen, resuming where you stopped.",
   "type": "ui-extension",
@@ -81,7 +81,9 @@
       "player.position": "Position",
       "player.close": "Stop",
       "show.gone": "This show can't be read.",
-      "result.moved": "Show added. It was followed in Feed: it now lives in Podcasts."
+      "result.moved": "Show added. It was followed in Feed: it now lives in Podcasts.",
+      "ep.mark": "Mark “{title}” as heard",
+      "ep.unmark": "Mark “{title}” as not heard"
     },
     "fr": {
       "page.title": "Podcasts",
@@ -141,7 +143,9 @@
       "player.position": "Position",
       "player.close": "Arrêter",
       "show.gone": "Cette émission ne peut pas être lue.",
-      "result.moved": "Émission ajoutée. Elle était suivie dans Feed : elle est maintenant dans Podcasts."
+      "result.moved": "Émission ajoutée. Elle était suivie dans Feed : elle est maintenant dans Podcasts.",
+      "ep.mark": "Marquer « {title} » comme écouté",
+      "ep.unmark": "Marquer « {title} » comme non écouté"
     }
   }
 }
