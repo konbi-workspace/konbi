@@ -180,7 +180,7 @@ def main():
     news, failed = watch(today - timedelta(days=7))
     subject, text = render(hosts, errors, before, news, failed, today)
     if "--print" in sys.argv: return print(subject, text, sep="\n\n")
-    subprocess.run([*config["mail"], "send", subject], input=text, text=True, check=True, timeout=180)
+    subprocess.run([*config["mail"], "send", subject, "--signature", "Veille de sécurité"], input=text, text=True, check=True, timeout=180)
     os.makedirs(STATE, mode=0o700, exist_ok=True)
     with open(last, "w") as f: json.dump({**before, **hosts}, f)
     with open(os.path.join(STATE, f"{today:%Y-%m-%d}.txt"), "w") as f: f.write(text)
