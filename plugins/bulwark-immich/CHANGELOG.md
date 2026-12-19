@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.25.0
+
+- Zoom in the viewer: pinch or double-tap, wheel or double-click, a button, and the + - 0 keys; drag to move.
+
 ## 1.24.0
 
 Immich's machine learning is back in konbi's stack (it starts when needed and stops when idle), so:

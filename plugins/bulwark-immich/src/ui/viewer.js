@@ -1,6 +1,6 @@
 // The viewer (SPEC F2): full screen over the app. A picture's "preview" size; a video
 // under 25 MB (the proxy's buffered limit) as a blob. Arrows and swipe for previous /
-// next; keys ←, →, Esc, F (favorite), I (info), Delete. Toolbar: favorite, info,
+// next; zoom (zoom.js); keys ←, →, Esc, + - 0, F (favorite), I (info), Delete. Toolbar: favorite, info,
 // edit (F17), add to album, share, download, archive, delete (or restore in the trash).
 
 import { createElement as h, useEffect, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { MAX_BUFFERED_BYTES } from '../lib/immich.js';
 import { openRoute } from '../lib/routes.js';
 import { formatBytes } from '../lib/format.js';
 import { saveEdited } from '../lib/edited.js';
+import { ZoomImage, zoomAt, NO_ZOOM } from './zoom.js';
 import { PhotoEditor } from '../../shared/photo-editor/src/editor.js';
 import { photoText } from '../../shared/photo-editor/src/locales.js';
 import { canEditPhoto } from '../../shared/photo-editor/src/photo.js';
@@ -31,6 +32,21 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   const [fetching, setFetching] = useState(false);
   const shownId = useRef(null); shownId.current = asset?.id;
   const touch = useRef(null);
+  const [view, setView] = useState(NO_ZOOM);
+  const [sharp, setSharp] = useState(null);   // { id, url }: the original, once looked at closely
+  const zoomed = view.scale > 1;
+  const zoomBy = (k) => setView((v) => zoomAt(v, v.scale * k, 0, 0, { w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => { setView(NO_ZOOM); }, [asset?.id]);
+  // The preview is 1440 px wide: past that, fetch the original (if a browser can draw it).
+  const wanted = view.scale > 1.5 && asset?.isImage && info?.id === asset.id && /\.(jpe?g|png|webp)$/i.test(info.originalFileName || '')
+    && (Number(info.exifInfo?.fileSizeInByte) || 0) <= MAX_BUFFERED_BYTES ? asset.id : null;
+  useEffect(() => {
+    if (!wanted || sharp?.id === wanted) return undefined;
+    let live = true;
+    immich.original(wanted).then((bytes) => { if (live) setSharp({ id: wanted, url: URL.createObjectURL(new Blob([bytes])) }); }).catch(() => {});
+    return () => { live = false; };
+  }, [wanted]);
+  useEffect(() => () => { if (sharp) URL.revokeObjectURL(sharp.url); }, [sharp]);
 
   useEffect(() => {
     if (!asset) return undefined;
@@ -101,6 +117,9 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
       // J and K go to the next and previous photo, vi style, as in Mail.
       else if ((e.key === 'ArrowLeft' || e.key === 'k') && index > 0) onIndex(index - 1);
       else if ((e.key === 'ArrowRight' || e.key === 'j') && index < list.length - 1) onIndex(index + 1);
+      else if (e.key === '+' || e.key === '=') zoomBy(1.5);
+      else if (e.key === '-') zoomBy(1 / 1.5);
+      else if (e.key === '0') setView(NO_ZOOM);
       else if (e.key === 'f' || e.key === 'F') void toggleFav();
       else if (e.key === 'i' || e.key === 'I') setPanel((p) => !p);
       else if (e.key === 'Delete' && !trash) void del();
@@ -132,7 +151,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
   return h('div', {
     role: 'dialog', 'aria-modal': 'true', 'data-testid': 'photo-viewer',
     style: { position: 'fixed', inset: 0, zIndex: 50, background: 'var(--color-background)', color: 'var(--color-foreground)', display: 'flex' },
-    onTouchStart: (e) => { touch.current = e.touches[0]?.clientX ?? null; },
+    onTouchStart: (e) => { touch.current = zoomed || e.touches.length > 1 ? null : e.touches[0]?.clientX ?? null; },
     onTouchEnd: (e) => {
       const x0 = touch.current; const x1 = e.changedTouches[0]?.clientX;
       if (x0 == null || x1 == null || Math.abs(x1 - x0) < 50) return;
@@ -142,6 +161,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
     h('div', { style: { position: 'relative', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 0 } },
       h('div', { style: { position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, justifyContent: 'flex-end', zIndex: 2, flexWrap: 'wrap' } },
         tool(fav ? t('viewer.unfavorite') : t('viewer.favorite'), icon('heart', fav ? 'var(--color-destructive)' : undefined), toggleFav, { 'data-testid': 'viewer-favorite', 'aria-pressed': fav }),
+        media?.url && !media.video ? tool(t(zoomed ? 'viewer.zoomOut' : 'viewer.zoomIn'), icon(zoomed ? 'zoom-out' : 'zoom-in'), () => (zoomed ? setView(NO_ZOOM) : zoomBy(2.5)), { 'data-testid': 'viewer-zoom' }) : null,
         tool(t('viewer.info'), icon('info-circle'), () => setPanel((p) => !p), { 'data-testid': 'viewer-info' }),
         editable ? tool(photoText(api)('photo.edit'), icon(fetching ? 'loader-2' : 'adjustments-horizontal'), () => void edit(), { 'data-testid': 'viewer-edit', disabled: fetching }) : null,
         actions?.addToAlbum && !trash ? tool(t('sel.addToAlbum'), icon('plus'), () => actions.addToAlbum([asset.id])) : null,
@@ -158,7 +178,7 @@ export function Viewer({ api, immich, list, index, onIndex, onClose, actions }) 
         : media.error ? h('div', { style: { color: 'var(--color-foreground)', padding: 24, textAlign: 'center' } }, h('div', null, media.error),
             actions?.origin ? h('button', { type: 'button', onClick: () => void api.ui.openExternalUrl(`${actions.origin}/photos/${asset.id}`), style: { ...btn, marginTop: 14, padding: '0 16px' } }, t('viewer.openInImmich')) : null)
         : media.video ? h('video', { src: media.url, controls: true, autoPlay: true, 'data-testid': 'photo-video', 'data-bytes': media.bytes, style: { maxWidth: '92%', maxHeight: '84%' } })
-        : h('img', { src: media.url, alt: info?.originalFileName || '', 'data-testid': 'photo-full', style: { maxWidth: '92%', maxHeight: '84%', objectFit: 'contain' } }),
+        : h(ZoomImage, { key: asset.id, src: sharp?.id === asset.id ? sharp.url : media.url, alt: info?.originalFileName || '', view, onView: setView }),
       asset.date ? h('div', { style: { position: 'absolute', bottom: 14, left: 0, right: 0, textAlign: 'center', color: 'var(--color-muted-foreground)', fontSize: 13 } },
         new Date(asset.date).toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' })) : null),
     panel ? h(InfoPanel, { api, immich, info, onChanged: actions?.changed }) : null);
