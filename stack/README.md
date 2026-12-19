@@ -460,6 +460,8 @@ and notes, encrypted in the browser. Reviewed by its author only (`docs/SECURITY
 | `vaultwarden` | the store (official image, pinned). Its network has no way out and holds only `vault-service`; no web page of its own, no published port; a public name only with `VAULT_APPS_URL` |
 | `vault-service` | between Bulwark's plugin proxy and Vaultwarden (`vault-service/service.py`): each person's key, a list of allowed routes, account creation with sign-up closed, and disabling who left the team |
 
+The accounts' mails (invitation, sign-up, forgotten password) carry konbi's signature, in plain text and HTML with the logo inside the message (`sftpgo-hooks/signature.py`). The sign-up link is a random code; what was typed waits in `/admin-state` for two hours. `MAIL_REPLY_TO` sets where answers go when no administrator sent the mail.
+
 - **Signing in:** the webmail's own sign-in (Authelia) is the only one: Bulwark asks `vault-service` for the
   signed-in person's key. Opening the vault then takes the **master password**, which never leaves the
   browser and can't be recovered.
