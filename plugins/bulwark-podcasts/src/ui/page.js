@@ -97,7 +97,7 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
     setNotice(null);
     try {
       const said = await client.add(url);
-      const good = said.result === 'added' || said.result === 'known';
+      const good = ['added', 'known', 'moved'].includes(said.result);
       setNotice({ where, failed: !good, text: t(`result.${said.result}`) });
       if (good) await load();
       return good;

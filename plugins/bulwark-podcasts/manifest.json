@@ -1,7 +1,7 @@
 {
   "id": "podcasts",
   "name": "Podcasts",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "konbi",
   "description": "Podcasts: follow shows from a directory or their address and listen, resuming where you stopped.",
   "type": "ui-extension",
@@ -80,7 +80,8 @@
       "player.failed": "This episode can't be played.",
       "player.position": "Position",
       "player.close": "Stop",
-      "show.gone": "This show can't be read."
+      "show.gone": "This show can't be read.",
+      "result.moved": "Show added. It was followed in Feed: it now lives in Podcasts."
     },
     "fr": {
       "page.title": "Podcasts",
@@ -139,7 +140,8 @@
       "player.failed": "Cet épisode ne peut pas être lu.",
       "player.position": "Position",
       "player.close": "Arrêter",
-      "show.gone": "Cette émission ne peut pas être lue."
+      "show.gone": "Cette émission ne peut pas être lue.",
+      "result.moved": "Émission ajoutée. Elle était suivie dans Feed : elle est maintenant dans Podcasts."
     }
   }
 }
