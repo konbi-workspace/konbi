@@ -118,8 +118,10 @@ stalwart.{$BASE_DOMAIN} {
 	import noscan
 	encode zstd gzip
 	import icon /favicon.ico favicon.ico
-	import icon /admin/favicon.ico favicon.ico
-	import icon /account/favicon.ico favicon.ico
+	# Stalwart's own web pages (the console, its account page) are closed: the mail server is set up
+	# in Home > Administration (lip, 2026-12-19). Mail, calendars and contacts (/jmap, /dav) pass.
+	@console path / /admin /admin/* /account /account/*
+	respond @console 404
 	# Stalwart bans by address and reads the last one only: give it the visitor's, also when
 	# another proxy stands in front.
 	reverse_proxy stalwart:8080 {
@@ -201,8 +203,12 @@ files.{$BASE_DOMAIN} {
 	import icon /favicon.ico favicon.ico
 	import icon /static/favicon.png favicon.png
 	# One app, one sign-in: people's files are in the webmail. SFTPGo's own web client and
-	# its password form are closed; shared links (/web/client/pubshares), the API and the
-	# admin pages stay.
+	# its password form are closed, and so are its admin pages (Home > Administration does that,
+	# lip 2026-12-19); shared links (/web/client/pubshares) and the API stay.
+	@console path /web/admin /web/admin/*
+	handle @console {
+		respond 404
+	}
 	@webclient path / /web /web/client /web/client/ /web/client/login /web/client/files /web/client/oidclogin
 	redir @webclient https://mail.{$BASE_DOMAIN}/apps/drive/files 302
 	# Bulwark's plugin proxy can only put a credential into a few headers (X-API-Key, not
@@ -212,7 +218,7 @@ files.{$BASE_DOMAIN} {
 	request_header @apikey X-SFTPGO-API-KEY {http.request.header.X-API-Key}
 	request_header @apikey -X-API-Key
 
-	@admin path /web/admin /web/admin/* /api/v2/admins* /api/v2/users* /api/v2/groups* /api/v2/folders* /api/v2/roles*
+	@admin path /api/v2/admins* /api/v2/users* /api/v2/groups* /api/v2/folders* /api/v2/roles*
 	handle @admin {
 		import authelia
 		reverse_proxy sftpgo:8080

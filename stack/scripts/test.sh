@@ -34,7 +34,7 @@ check "konbi service healthy" "$(docker inspect --format '{{.State.Health.Status
 check "files web client sends to Drive" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/client/login)" "https://mail.$D/apps/drive/files"
 check "photos start page sends to Photos" "$(curl -s -o /dev/null -w '%{redirect_url}' https://photos.$D/)" "https://mail.$D/apps/photos"
 check "webmail sign-in needs Authelia" "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Remote-User: alice' -H "Remote-Email: alice@$MAIL_DOMAIN" -d '{}' https://mail.$D/api/auth/konbi)" 401
-check "sftpgo admin behind Authelia" "$(curl -s -o /dev/null -w '%{redirect_url}' https://files.$D/web/admin/login | cut -d/ -f3)" "auth.$D"
+check "sftpgo console closed" "$(curl -s -o /dev/null -w '%{http_code}' https://files.$D/web/admin/login)" 404
 
 echo "browser tests..."
 for t in "e2e_login.py alice" "e2e_plugin.py alice" "e2e_m2.py alice" "e2e_page.py alice" "e2e_share.py alice" "e2e_request.py alice" "e2e_docs.py alice" "e2e_tree.py alice" "e2e_move.py alice" "e2e_zip.py alice" "e2e_draw.py alice" "e2e_sheet.py alice" "e2e_view.py alice" "e2e_image.py alice" "e2e_photos.py alice" "e2e_photos_app.py alice" "e2e_photos_mail.py alice" "e2e_photos_access.py bob" "e2e_photos_upload_menu.py alice"; do

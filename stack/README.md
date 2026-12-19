@@ -7,7 +7,7 @@ accounts live. `compose.yaml` is the stack as installed on a server ([Install](#
 | URL | Service | Signs in with |
 |---|---|---|
 | https://mail.example.com | Bulwark 1.22.1 + konbi patches (webmail; our image `konbi-bulwark:1.22.1-konbi38`) | **The one sign-in:** Authelia's page, LLDAP password and a second factor (see [Signing in](#signing-in)) |
-| https://stalwart.example.com | Stalwart 1.3.0 (JMAP, the webmail's connection) | LLDAP password |
+| https://stalwart.example.com | Stalwart 1.3.0 (JMAP, the webmail's connection). Its web console is closed: **Home > Administration** | LLDAP password |
 | https://files.example.com | SFTPGo 2.7.6: shared links, API, admin. Its web client sends to Drive in the webmail | — (a link's own password; admin behind Authelia) |
 | https://dav.example.com | SFTPGo WebDAV (replaces Stalwart's file storage) | LLDAP username + password |
 | https://photos.example.com | Immich 3.4.2 (photos; inside Bulwark as **Photos**, bulwark-immich): web, mobile app server, API | the root sends to Photos in the webmail; a single photo or the mobile app: Authelia, started by itself (members of `files`); admin `admin@konbi.test`, `IMMICH_ADMIN_PASSWORD` |
@@ -92,7 +92,7 @@ Photos in it.
   still sign in with the password only. On dev, `tests/e2e_login.py` signs in with the password
   only and needs a second factor for alice before it passes again. Administrators see and reset
   everyone's second factor in Home > Administration ([Users & groups](#users--groups-people-accounts-and-groups)).
-- Admin pages (`ldap.`, SFTPGo's `/web/admin`) stay behind Authelia with 2FA
+- Admin pages (`ldap.`, SFTPGo's admin API) stay behind Authelia with 2FA
   and then their own login. The webmail's plugin admin (`/admin`) and `stalwart.` keep their
   own passwords.
 - Code: the fork's `lib/konbi/sign-in.ts` and `app/api/auth/konbi/`; off unless the five
@@ -409,7 +409,7 @@ username and password (one factor, as WebDAV). SSH keys aren't set up. Port 22 s
 SFTPGo's **defender** is on, with its default scores: repeated failed sign-ins ban an address for 30 minutes, on
 SFTP, WebDAV and `files.` alike, so a device left with an old password can ban its own network. The private range
 `172.16.0.0/12` (Docker's, where the webmail connects from) is never banned: `scripts/setup-defender.py`, run by
-`up.sh`. Bans are listed and lifted in SFTPGo's `/web/admin`.
+`up.sh`. Bans are listed and lifted in Home > Administration > Files.
 
 ## Network folders
 
@@ -765,8 +765,8 @@ their groups, addresses and limits, disables, enables and deletes them, and keep
   their next sign-in). Authelia has no API for it: admin-service reads and writes Authelia's
   SQLite database (`authelia-data` at `/authelia`, `sftpgo-hooks/admin_mfa.py`), so Authelia
   runs as the same user (`PUID`/`PGID` 65534 in `compose.yaml`). Then the servers' own consoles,
-  opened in a new tab, each with its own sign-in: **Mail server** (`stalwart.`, `STALWART_ADMIN_URL`)
-  and **File server** (SFTPGo's `/web/admin` behind Authelia, `SFTPGO_ADMIN_URL`).
+  opened in a new tab, each with its own sign-in: the **Mail server** page (Stalwart's own console is closed to the outside; an SSH tunnel to the
+  container's port 8080 reaches it in an emergency) and **File server** (SFTPGo's `/web/admin` answers 404; an SSH tunnel to the container's port 8080 reaches it in an emergency).
   A step that fails is shown on the person and retried with "Try again".
 - **Disable** removes the groups (remembered) and makes the password unusable; **enable** restores
   them and makes a new link. **Delete** removes the LLDAP account and leaves mail, files and photos

@@ -36,7 +36,7 @@ endpoints:
     alerts: [{type: custom}]
   - name: Admin du serveur de mail
     group: Mail
-    url: "https://stalwart.konbi.cc/"
+    url: "https://stalwart.konbi.cc/.well-known/jmap"
     interval: 60s
     conditions:
       - "[STATUS] == any(200, 301, 302, 401)"
