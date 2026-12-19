@@ -15,8 +15,9 @@ const query = (values) => Object.entries(values).filter(([, v]) => v !== undefin
 const quoted = (text) => JSON.stringify(String(text));
 
 /** Memos' filter for a view of the list: comments are never memos of their own. */
-export function filterFor({ view = 'all', tag = '', search = '', me = '' } = {}) {
+export function filterFor({ view = 'all', tag = '', search = '', me = '', space = '' } = {}) {
   const parts = ['parent == null'];
+  if (space) parts.push(`space == ${quoted(space)}`);
   if (view === 'mine') parts.push(`creator == ${quoted(me)}`);
   if (view === 'team') parts.push(`creator != ${quoted(me)}`);
   if (view === 'todo') parts.push('has_incomplete_tasks');
@@ -42,9 +43,14 @@ export function memosApi(api) {
   }
   return {
     me: async () => (await call('GET', '/api/auth/me')).user,
-    list: ({ view, tag, search, me, pageToken } = {}) => call('GET', `/api/memos?${query({ pageSize: PAGE, pageToken, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`),
+    list: ({ view, tag, search, me, space, pageToken } = {}) => call('GET', `/api/memos?${query({ pageSize: PAGE, pageToken, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me, space }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`),
     /** Everything a view holds, in one go (up to 1000): the calendar's dots and a chosen day's memos. */
-    all: ({ view, tag, search, me } = {}) => call('GET', `/api/memos?${query({ pageSize: 1000, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`).then((r) => r.memos ?? []),
+    all: ({ view, tag, search, me, space } = {}) => call('GET', `/api/memos?${query({ pageSize: 1000, filter: filterFor({ view: view === 'archived' ? 'mine' : view, tag, search, me, space }), orderBy: 'pinned desc, create_time desc', state: view === 'archived' ? 'ARCHIVED' : undefined })}`).then((r) => r.memos ?? []),
+    /** Memos' spaces: a team of its own, whose members alone read its SPACE memos. */
+    spaces: async () => (await call('GET', '/api/spaces')).spaces ?? [],
+    invitations: async (me) => (await call('GET', `/api/${me}/spaceInvitations`)).spaceInvitations ?? [],
+    accept: (name) => call('POST', `/api/${name}:accept`, {}),
+    decline: (name) => call('POST', `/api/${name}:decline`, {}),
     comments: async (name) => ((await call('GET', `/api/memos?${query({ pageSize: 100, filter: `parent == ${quoted(name)}`, orderBy: 'create_time asc' })}`)).memos ?? []),
     create: (content, visibility = 'PRIVATE', more = {}) => call('POST', '/api/memos', { content, visibility, state: 'NORMAL', ...more }),
     /** `fields` named as Memos names them: content, visibility, pinned, state. */

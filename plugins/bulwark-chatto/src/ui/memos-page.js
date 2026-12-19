@@ -63,7 +63,7 @@ function File({ memos, file }) {
 }
 
 /** The box to write or change a memo. `onSave(content, visibility, files)` resolves when kept. */
-function Editor({ initial = '', visibility: first = 'PRIVATE', label, onSave, onCancel, attachments = true, focus = false }) {
+function Editor({ initial = '', visibility: first = 'PRIVATE', space, label, onSave, onCancel, attachments = true, focus = false }) {
   const [text, setText] = useState(initial);
   const [visibility, setVisibility] = useState(first);
   const [files, setFiles] = useState([]);
@@ -92,7 +92,7 @@ function Editor({ initial = '', visibility: first = 'PRIVATE', label, onSave, on
       attachments ? h('input', { ref: chooser, type: 'file', multiple: true, hidden: true, onChange: (e) => { setFiles([...files, ...e.target.files]); e.target.value = ''; } }) : null,
       attachments ? h(ToolbarButton, { icon: 'paperclip', label: tr('Attach a file'), compact: true, onClick: () => chooser.current?.click() }) : null,
       h(ToolbarButton, { icon: 'checkbox', label: tr('Add a task'), compact: true, onClick: task }),
-      h('span', { style: { display: 'inline-flex', gap: 2, marginInlineStart: 6 } }, choice('PRIVATE', 'lock', tr('Private')), choice('PROTECTED', 'users', tr('Team'))),
+      h('span', { style: { display: 'inline-flex', gap: 2, marginInlineStart: 6 } }, choice('PRIVATE', 'lock', tr('Private')), space ? choice('SPACE', 'users', space) : choice('PROTECTED', 'users', tr('Team'))),
       h('span', { style: { flex: 1 } }),
       onCancel ? h(Button, { size: 'sm', variant: 'ghost', onClick: onCancel }, tr('Cancel')) : null,
       h(Button, { size: 'sm', icon: 'check', busy, disabled: off, onClick: save }, tr('Save'))));
@@ -106,7 +106,7 @@ function Comments({ memos, memo, who, onCount }) {
   const send = (e) => {
     e.preventDefault();
     if (!text.trim()) return;
-    memos.create(text.trim(), memo.visibility, { parent: memo.name }).then(() => { setText(''); return read(); }).catch(failed(tr('The memo couldn’t be saved.')));
+    memos.create(text.trim(), memo.visibility, { parent: memo.name, ...(memo.space ? { space: memo.space } : {}) }).then(() => { setText(''); return read(); }).catch(failed(tr('The memo couldn’t be saved.')));
   };
   return h('div', { style: { borderTop: line, marginTop: 10, paddingTop: 8 } },
     list === null ? h(Loading, { label: tr('Loading') }) : list.map((c) => h('div', { key: c.name, style: { display: 'flex', gap: 8, padding: '4px 0' } },
@@ -119,7 +119,7 @@ function Comments({ memos, memo, who, onCount }) {
       h(ToolbarButton, { icon: 'send', label: tr('Send'), compact: true, onClick: send })));
 }
 
-function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare, colorOf }) {
+function Memo({ memos, memo, mine, who, space, onChange, onGone, onTag, onShare, colorOf }) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(null);
@@ -136,7 +136,7 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare, colorO
     if (sure) memos.remove(memo.name).then(() => onGone(memo.name)).catch(failed(tr('The memo couldn’t be deleted.')));
   };
   if (editing) {
-    return h(Editor, { initial: memo.content, visibility: memo.visibility, label: tr('Edit'), attachments: false, focus: true, onCancel: () => setEditing(false),
+    return h(Editor, { initial: memo.content, visibility: memo.visibility, space: memo.space ? space : undefined, label: tr('Edit'), attachments: false, focus: true, onCancel: () => setEditing(false),
       onSave: (content, visibility) => memos.update(memo.name, { content, visibility }).then((next) => { setEditing(false); onChange(next); }) });
   }
   const answers = count ?? memo.commentCount ?? 0;
@@ -146,7 +146,7 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare, colorO
   // Everything that can be done to the memo; its author also says who sees it.
   const items = [
     onShare ? { icon: 'send', label: tr('Send to a conversation'), onClick: () => onShare(memo, menu) } : null,
-    mine ? { icon: secret ? 'users' : 'lock', label: secret ? tr('Show to the team') : tr('Make private'), onClick: () => change({ visibility: secret ? 'PROTECTED' : 'PRIVATE' }) } : null,
+    mine ? { icon: secret ? 'users' : 'lock', label: !secret ? tr('Make private') : memo.space ? tr('Show to the space') : tr('Show to the team'), onClick: () => change({ visibility: !secret ? 'PRIVATE' : memo.space ? 'SPACE' : 'PROTECTED' }) } : null,
     mine && !archived ? { icon: memo.pinned ? 'pinned-off' : 'pin', label: memo.pinned ? tr('Unpin') : tr('Pin'), onClick: () => change({ pinned: !memo.pinned }) } : null,
     mine && !archived ? { icon: 'pencil', label: tr('Edit'), onClick: () => setEditing(true) } : null,
     mine ? { icon: archived ? 'archive-off' : 'archive', label: archived ? tr('Restore') : tr('Archive'), onClick: () => save({ state: archived ? 'NORMAL' : 'ARCHIVED' }) } : null,
@@ -171,9 +171,10 @@ function Memo({ memos, memo, mine, who, onChange, onGone, onTag, onShare, colorO
       h(Face, { person: author, size: 'sm' }),
       h('span', { style: { ...clip, fontWeight: 600 } }, author.name),
       h('span', { style: { fontSize: 12, color: muted, flex: 'none' } }, when(memo.createTime)),
+      space ? h('span', { 'data-testid': 'memo-space', style: { ...clip, fontSize: 12, color: muted, border: line, borderRadius: 10, padding: '0 8px' } }, space) : null,
       h('span', { style: { flex: 1 } }),
       memo.pinned ? h('span', { title: tr('Pinned.'), style: { display: 'flex', color: 'var(--color-primary)' } }, h(Icon, { name: 'pinned', size: 'sm' })) : null,
-      h('span', { title: secret ? tr('Private') : tr('Team'), style: { display: 'flex', color: muted } }, h(Icon, { name: secret ? 'lock' : 'users', size: 'sm' })),
+      h('span', { title: secret ? tr('Private') : memo.space ? space : tr('Team'), style: { display: 'flex', color: muted } }, h(Icon, { name: secret ? 'lock' : 'users', size: 'sm' })),
       items.length ? h(ToolbarButton, { icon: 'dots', label: tr('Actions'), compact: true, onClick: (e) => setMenu(menu ? null : e.currentTarget) }) : null,
       menu ? h(Popup, { anchor: menu, label: tr('Actions'), onClose: () => setMenu(null), items }) : null),
     h(Text, { content: memo.content, onToggle: mine && !archived ? (n) => change({ content: toggleTask(memo.content, n) }) : undefined }),
@@ -209,6 +210,9 @@ export function MemosPage({ path } = {}) {
     void Promise.resolve(getApi().storage?.set(TAGS_FOLDED, v, { sync: true })).catch(() => {});
   };
   const [view, setView] = useState('all');
+  const [space, setSpace] = useState('');                  // "spaces/x": only its memos, and new ones go there
+  const [spaces, setSpaces] = useState([]);
+  const [invites, setInvites] = useState([]);
   const [tag, setTag] = useState('');
   const linked = /^\/*tag\/(.+)$/.exec(path ?? '')?.[1];             // konbi: the Tags panel points here
   useEffect(() => { if (linked) { setView('all'); setTag(linked); } }, [linked]);
@@ -295,7 +299,7 @@ export function MemosPage({ path } = {}) {
     if (!me) return;
     const mine = ++turn.current;
     if (!pageToken) setList(null);
-    memos.list({ view, tag, search, me: me.name, pageToken }).then(async (page) => {
+    memos.list({ view, tag, search, space, me: me.name, pageToken }).then(async (page) => {
       const found = page.memos ?? [];
       await Promise.all(found.map((m) => who.load(m.creator)));
       if (mine !== turn.current) return;
@@ -303,19 +307,30 @@ export function MemosPage({ path } = {}) {
       setMore(page.nextPageToken ?? '');
       redraw((n) => n + 1);
     }).catch(() => { if (mine === turn.current) setList(false); });
-  }, [me, view, tag, search]);
+  }, [me, view, tag, search, space]);
   const readAll = useCallback(() => {
     if (!me) return;
     const mine = ++everything.current;
-    memos.all({ view, tag, search, me: me.name }).then(async (found) => {
+    memos.all({ view, tag, search, space, me: me.name }).then(async (found) => {
       await Promise.all([...new Set(found.map((m) => m.creator))].map((name) => who.load(name).catch(() => {})));
       if (mine === everything.current) { setAll(found); redraw((n) => n + 1); }
     }).catch(() => { if (mine === everything.current) setAll([]); });
-  }, [me, view, tag, search]);
+  }, [me, view, tag, search, space]);
   useEffect(() => { const timer = setTimeout(() => readAll(), search ? 300 : 0); return () => clearTimeout(timer); }, [readAll]);
   // Words are looked for once the typing pauses.
   useEffect(() => { const timer = setTimeout(() => read(), search ? 300 : 0); return () => clearTimeout(timer); }, [read]);
   useEffect(() => { readTags(); }, [readTags]);
+  // A Memos without spaces (or unreachable) just shows none.
+  const readSpaces = useCallback(() => {
+    if (!me) return;
+    memos.spaces().then(setSpaces).catch(() => {});
+    memos.invitations(me.name).then(setInvites).catch(() => {});
+  }, [me]);
+  useEffect(() => { readSpaces(); }, [readSpaces]);
+  const answer = (invite, yes) => (yes ? memos.accept(invite.name) : memos.decline(invite.name))
+    .then(() => { setInvites((l) => l.filter((i) => i.name !== invite.name)); readSpaces(); read(); readAll(); })
+    .catch(failed(tr('The invitation couldn’t be answered.')));
+  const titleOf = (name) => (name ? spaces.find((s) => s.name === name)?.title ?? name.split('/')[1] : undefined);
 
   const changed = (next) => { setList((l) => l && l.map((m) => (m.name === next.name ? next : m))); setAll((l) => l && l.map((m) => (m.name === next.name ? next : m))); readTags(); };
   const gone = (name) => {
@@ -327,7 +342,7 @@ export function MemosPage({ path } = {}) {
     setList((l) => l && l.filter((m) => m.name !== name)); setAll((l) => l && l.filter((m) => m.name !== name)); readTags();
   };
   const create = async (content, visibility, files) => {
-    const made = await memos.create(content, visibility);
+    const made = await memos.create(content, visibility, space ? { space } : {});
     for (const file of files) await memos.attach(made.name, file).catch(failed(tr('{0} couldn’t be attached.', file.name)));
     setView('all'); setTag(''); setSearch(''); setDay(null);
     read(); readAll(); readTags();
@@ -350,7 +365,9 @@ export function MemosPage({ path } = {}) {
   for (const [name, count] of tags) shown.set(name, count);
   if (tag && !shown.has(tag)) shown.set(tag, null);
   const allTags = [...shown].sort((a, b) => a[0].localeCompare(b[0]));
-  const pick = (id) => { setView(id); setTag(''); };
+  const pick = (id) => { setView(id); setTag(''); setSpace(''); };
+  const enter = (name) => { setView('all'); setTag(''); setDay(null); setSpace(name); };
+  const heading = tag ? `#${tag}` : titleOf(space) ?? (views.find(([id]) => id === view) ?? views[0])[2];
   const row = (key, icon, label, active, onClick, extra, color) => h('button', { key, type: 'button', onClick, 'aria-current': active ? 'page' : undefined,
     // As Drive's and Photos' menu rows.
     style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 10, width: '100%', boxSizing: 'border-box', padding: '7px 12px 7px 14px', fontSize: 14, color: active ? 'var(--color-primary)' : 'var(--color-foreground)', background: active ? mix('--color-primary', 12) : 'transparent', fontWeight: active ? 500 : 400 } },
@@ -361,7 +378,9 @@ export function MemosPage({ path } = {}) {
     h('div', { style: { display: 'flex', alignItems: 'center', height: 56, boxSizing: 'border-box', flex: 'none', padding: '0 16px', borderBottom: line } }, h('h2', { style: { margin: 0, fontSize: 21, fontWeight: 700 } }, tr('Memos'))),
     h('div', { style: { flex: 1, overflowY: 'auto' } },
       calendar,
-      views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag, () => pick(id))),
+      views.map(([id, icon, label]) => row(id, icon, label, view === id && !tag && !space, () => pick(id))),
+      spaces.length ? h('div', { style: { padding: '14px 16px 4px', fontWeight: 700, fontSize: 13 } }, tr('Spaces')) : null,
+      spaces.map((s) => row(s.name, 'users', s.title, space === s.name, () => enter(s.name))),
       // Section headings are words only (lip, 2026-12-14); the tags fold, and stay folded with the account.
       allTags.length ? h('button', { type: 'button', 'data-testid': 'fold-memo-tags', 'aria-expanded': !folded, onClick: () => keepFolded(!folded),
         style: { ...plainButton, display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '20px 12px 4px', fontWeight: 600, fontSize: 14, lineHeight: '20px', color: 'var(--color-foreground)' } },
@@ -373,7 +392,8 @@ export function MemosPage({ path } = {}) {
   const chip = (id, label, active, onClick, more) => h('button', { key: id, type: 'button', 'aria-pressed': active, onClick, style: { ...plainButton, padding: '4px 10px', borderRadius: 16, fontSize: 13, border: `1px solid ${active ? 'transparent' : 'var(--color-border)'}`, background: active ? mix('--color-success', 22) : 'transparent', ...more } }, label);
   const short = { all: tr('All'), mine: tr('Mine'), team: tr('Team'), todo: tr('To do'), archived: tr('Archived') };
   const chips = narrow ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, searchBox,
-    h('div', { 'data-testid': 'memo-views', style: { display: 'flex', gap: 4 } }, views.map(([id]) => chip(id, short[id], view === id && !tag, () => pick(id), { flex: '1 1 auto', minWidth: 0, padding: '4px 4px', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }))),
+    h('div', { 'data-testid': 'memo-views', style: { display: 'flex', gap: 4 } }, views.map(([id]) => chip(id, short[id], view === id && !tag && !space, () => pick(id), { flex: '1 1 auto', minWidth: 0, padding: '4px 4px', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }))),
+    spaces.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, spaces.map((s) => chip(s.name, s.title, space === s.name, () => (space === s.name ? pick('all') : enter(s.name))))) : null,
     allTags.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, allTags.map(([name]) => chip(`#${name}`, [h('span', { key: 'h', style: { display: 'inline-flex', verticalAlign: '-2px', marginInlineEnd: 4, color: colorOf(name) } }, h(Icon, { name: 'tag', size: 'xs' })), name], tag === name, () => { setView('all'); setTag(tag === name ? '' : name); }))) : null) : null;
 
   return h('div', { 'data-testid': 'memos', style: { display: 'flex', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)', fontSize: 14 } },
@@ -381,17 +401,22 @@ export function MemosPage({ path } = {}) {
     h('style', null, CSS),
     column,
     h('div', { ref: rightColumn, tabIndex: -1, 'data-testid': 'memos-right', style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', outline: 'none' } },
-    h(ShellBar, { on: narrow, lead: 'none', title: [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · '), bar: 'header', barProps: { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } } },
-      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [tag ? `#${tag}` : (views.find(([id]) => id === view) ?? views[0])[2], day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
+    h(ShellBar, { on: narrow, lead: 'none', title: [heading, day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · '), bar: 'header', barProps: { 'data-testid': 'memos-header', style: { display: 'flex', alignItems: 'center', gap: 8, height: 56, flex: 'none', boxSizing: 'border-box', padding: '0 14px', borderBottom: line, fontWeight: 600, fontSize: 15 } } },
+      h('h1', { style: { ...clip, margin: 0, fontSize: 15, fontWeight: 600, flex: 1 } }, [heading, day ? new Intl.DateTimeFormat(getApi().i18n?.locale || undefined, { dateStyle: 'long' }).format(day) : null].filter(Boolean).join(' · ')),
       narrow ? null : h('div', { ref: searchSlot, style: { flex: '0 1 360px', minWidth: 160, fontWeight: 400, fontSize: 14 } }, searchBox)),
     h('div', { className: 'chat-wall', 'data-testid': 'memos-wall', style: { flex: 1, minHeight: 0, overflowY: 'auto', ...snow() } },
       h('div', { style: { maxWidth: 680, margin: '0 auto', padding: narrow ? 8 : '16px 16px 40px', display: 'flex', flexDirection: 'column', gap: 12 } },
         chips,
-        view === 'archived' ? null : h(Editor, { label: tr('New memo'), onSave: create }),
+        invites.map((i) => h('div', { key: i.name, 'data-testid': 'space-invitation', style: { ...card, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '10px 14px' } },
+          h(Icon, { name: 'users', size: 'sm' }),
+          h('span', { style: { flex: 1, minWidth: 160 } }, tr('You are invited to the space “{0}”.', i.space?.title ?? i.name.split('/')[1])),
+          h(Button, { size: 'sm', variant: 'ghost', onClick: () => answer(i, false) }, tr('Decline')),
+          h(Button, { size: 'sm', icon: 'check', onClick: () => answer(i, true) }, tr('Accept')))),
+        view === 'archived' ? null : h(Editor, { key: space, label: tr('New memo'), space: titleOf(space), visibility: space ? 'SPACE' : 'PRIVATE', onSave: create }),
         visible === null ? h(Loading, { label: tr('Loading') })
           : visible === false ? h(EmptyState, { icon: 'alert-triangle', title: tr('The memos couldn’t be read.'), actions: h(Button, { icon: 'refresh', onClick: () => read() }, tr('Retry')) })
             : !visible.length ? h(EmptyState, { icon: 'notes', title: search || tag || day || view !== 'all' ? tr('Nothing here.') : tr('No memos yet'), compact: true })
-              : visible.map((m) => h(Memo, { key: m.name, memos, memo: m, mine: m.creator === me?.name, who, colorOf, onChange: changed, onGone: gone, onTag: (t) => { setView('all'); setTag(t); }, onShare: server && services ? (memo, anchor) => setShare({ memo, anchor }) : undefined })),
+              : visible.map((m) => h(Memo, { key: m.name, memos, memo: m, mine: m.creator === me?.name, who, colorOf, space: titleOf(m.space), onChange: changed, onGone: gone, onTag: (t) => { setView('all'); setTag(t); }, onShare: server && services ? (memo, anchor) => setShare({ memo, anchor }) : undefined })),
         list && more && !day ? h(Button, { variant: 'outline', onClick: () => read(more) }, tr('Show more')) : null))),
     share ? h(Popup, { anchor: share.anchor, label: tr('Send to a conversation'), onClose: () => setShare(null), items: rooms() }) : null);
 }
