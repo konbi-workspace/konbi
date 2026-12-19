@@ -325,7 +325,6 @@ services:
       KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
       AUTHELIA_URL: http://authelia:9091                      # signs a person in once they chose their password (admin_service.py)
       AUTHELIA_HOST: auth.${BASE_DOMAIN}
-      SFTPGO_ADMIN_URL: https://files.${BASE_DOMAIN}/web/admin
       AUTHELIA_DB: /authelia/db.sqlite3                       # second factors (admin_mfa.py)
       MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
