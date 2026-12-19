@@ -503,3 +503,19 @@ describe('player: listening before the whole episode has come', () => {
     expect(audio().paused).toBe(false);
   });
 });
+
+describe('menu', () => {
+  it('folds "My shows" and keeps it folded on the account', async () => {
+    const { api } = fake();
+    const kept = {};
+    api.storage = { get: async (k) => kept[k], set: vi.fn(async (k, v) => { kept[k] = v; }) };
+    await show(api);
+    const rows = () => [...holder.querySelectorAll('nav button')].filter((b) => b.textContent.startsWith('Other'));
+    expect(rows()).toHaveLength(1);
+    await press('menu.shows');
+    expect(rows()).toHaveLength(0);
+    expect(api.storage.set).toHaveBeenCalledWith('showsFolded', true, { sync: true });
+    await press('menu.shows');
+    expect(rows()).toHaveLength(1);
+  });
+});

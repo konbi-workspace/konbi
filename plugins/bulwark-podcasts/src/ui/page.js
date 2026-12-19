@@ -10,6 +10,10 @@ import { HEADER, line, muted, plain, usePlayer } from './bits.js';
 import { Bar, Playing } from './player-bar.js';
 import { AddAddress, Directory, Episodes, Shows } from './views.js';
 
+// Folded or not, kept with the account so a reload or another device finds it as left.
+const SHOWS_FOLDED = 'showsFolded';
+let foldedShows = false;
+
 const tint = (token) => `color-mix(in srgb, var(${token}) 80%, transparent)`;
 
 function useNarrow() {
@@ -42,6 +46,16 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
   const state = usePlayer();
   const narrow = useNarrow();
   const [menu, setMenu] = useState(false);
+  const [folded, setFolded] = useState(() => foldedShows);
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(api.storage?.get(SHOWS_FOLDED)).then((v) => { if (live && typeof v === 'boolean') { foldedShows = v; setFolded(v); } }, () => {});
+    return () => { live = false; };
+  }, [api]);
+  const fold = () => {
+    foldedShows = !folded; setFolded(!folded);
+    void Promise.resolve(api.storage?.set(SHOWS_FOLDED, !folded, { sync: true })).catch(() => {});
+  };
   const [at, setAt] = useState(path);
   useEffect(() => { setAt(path); }, [path]);
   const route = parseRoute(at);
@@ -137,19 +151,22 @@ export function PodcastsPage({ active = true, path = '', headerPress, menuTick }
 
   const title = view === 'show' ? (String(show?.id) === arg ? show.title : null) ?? titles[Number(arg)] ?? t('view.shows') : t(`view.${view}`);
   const section = (label) => h('div', { style: { padding: '12px 14px 4px', fontSize: 14, fontWeight: 600 } }, label);
-  const side = h('nav', { 'aria-label': t('nav.menu'), style: { display: 'flex', flexDirection: 'column', height: '100%', borderInlineEnd: line, background: 'var(--color-secondary, var(--color-background))', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: 256, flex: '0 0 256px' }) } },
+  const side = h('nav', { 'aria-label': t('nav.menu'), style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, borderInlineEnd: line, background: 'var(--color-secondary, var(--color-background))', ...(narrow ? { position: 'fixed', inset: 0, zIndex: 20, width: '100%' } : { width: 256, flex: '0 0 256px' }) } },
     h(ShellBar, { on: narrow, title: t('page.title'), lead: 'back', onBack: () => setMenu(false), bar: 'div', barProps: { style: HEADER } },
       narrow ? h(ToolbarButton, { icon: 'x', label: t('common.close'), compact: true, onClick: () => setMenu(false) }) : null,
       h('span', { style: { flex: 1 } }, t('page.title'))),
-    h('div', { style: { flex: 1, overflowY: 'auto', padding: '4px 0' } },
+    h('div', { 'data-testid': 'menu-scroll', style: { flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '4px 0' } },
       section(t('menu.listen')),
       h(Row, { icon: 'headphones', color: tint('--color-chart-1'), label: t('view.latest'), count: latest.length, active: view === 'latest', onClick: () => go({ view: 'latest' }) }),
       h(Row, { icon: 'clock', color: tint('--color-chart-3'), label: t('view.started'), count: started.length, active: view === 'started', onClick: () => go({ view: 'started' }) }),
       section(t('menu.find')),
       h(Row, { icon: 'compass', color: tint('--color-chart-2'), label: t('view.directory'), active: view === 'directory', onClick: () => go({ view: 'directory' }) }),
       h(Row, { icon: 'plus', color: tint('--color-chart-5'), label: t('view.add'), active: view === 'add', onClick: () => go({ view: 'add' }) }),
-      section(t('menu.shows')),
-      shows.map((s) => h(Row, { key: s.id, icon: 'rss', color: tint('--color-chart-4'), label: s.title, count: s.unplayed, active: view === 'show' && arg === String(s.id), onClick: () => go({ view: 'show', arg: s.id }) }))));
+      h('button', { type: 'button', 'data-testid': 'fold-shows', 'aria-expanded': !folded, onClick: fold,
+        style: { ...plain, display: 'flex', alignItems: 'center', gap: 6, width: '100%', minHeight: 36, padding: '8px 14px 4px', fontSize: 14, fontWeight: 600 } },
+        h('span', { style: { display: 'inline-flex', color: 'var(--color-muted-foreground)' } }, h(Icon, { name: folded ? 'chevron-right' : 'chevron-down', size: 'xs' })),
+        t('menu.shows')),
+      folded ? null : shows.map((s) => h(Row, { key: s.id, icon: 'rss', color: tint('--color-chart-4'), label: s.title, count: s.unplayed, active: view === 'show' && arg === String(s.id), onClick: () => go({ view: 'show', arg: s.id }) }))));
   const add = h(ToolbarButton, { icon: 'plus', label: t('view.add'), compact: true, onClick: () => go({ view: 'add' }) });
 
   return h('div', { style: { display: 'flex', flex: 1, height: '100%', minHeight: 0, color: 'var(--color-foreground)', background: 'var(--color-background)' } },

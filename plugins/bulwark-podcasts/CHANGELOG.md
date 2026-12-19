@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- "My shows" folds, and stays as left on every device; the menu scrolls on its own.
+
 ## 1.2.1
 
 - A show already followed in Feed is moved to Podcasts (news-service 1.4.14), instead of "can't be read".
