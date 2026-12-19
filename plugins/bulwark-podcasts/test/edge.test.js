@@ -463,3 +463,11 @@ describe('player: the small equalizer of the app bar', () => {
     } finally { delete window.AudioContext; }
   });
 });
+
+describe('directory pictures', () => {
+  it('asks the picture of a listed show that has one, from the server', async () => {
+    const { api, sent } = fake({ 'GET /explore': [200, { categories: [{ name: 'Tech', count: 2 }], items: [{ id: 'abc', url: 'u1', name: 'With', pic: true }, { id: 'def', url: 'u2', name: 'Without' }], more: [] }] });
+    await show(api, { path: 'directory' });
+    expect(sent('GET', '/explore/cover')).toHaveLength(1);
+  });
+});

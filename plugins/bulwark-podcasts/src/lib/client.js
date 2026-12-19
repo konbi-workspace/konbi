@@ -44,14 +44,15 @@ export function podcastClient(api) {
       const bytes = bytesOf(res.body);
       return { bytes, total: Number(/\/(\d+)$/.exec(String(header('content-range') ?? ''))?.[1]) || null, type: String(header('content-type') ?? 'audio/mpeg').split(';')[0] };
     },
-    /** A followed show's picture, as a blob: URL, or null. */
-    cover(id) {
-      if (!covers.has(id)) {
-        covers.set(id, call('GET', `/podcast/cover?${query({ id })}`, undefined, true)
+    /** A followed show's picture, or one of the directory's, as a blob: URL, or null. */
+    cover(id, listed = false) {
+      const path = `${listed ? '/explore' : '/podcast'}/cover?${query({ id })}`;
+      if (!covers.has(path)) {
+        covers.set(path, call('GET', path, undefined, true)
           .then((res) => URL.createObjectURL(new Blob([bytesOf(res.body)], { type: 'image/jpeg' })))
-          .catch(() => { covers.delete(id); return null; }));
+          .catch(() => { covers.delete(path); return null; }));
       }
-      return covers.get(id);
+      return covers.get(path);
     },
   };
 }

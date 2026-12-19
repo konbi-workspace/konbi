@@ -14,13 +14,13 @@ export function usePlayer() {
 }
 
 /** A show's picture; its initials while there is none. */
-export function Cover({ client, id, name = '', size = 60 }) {
+export function Cover({ client, id, name = '', size = 60, listed = false }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
     let live = true;
-    if (id) void client.cover(id).then((u) => { if (live) setUrl(u); });
+    if (id) void client.cover(id, listed).then((u) => { if (live) setUrl(u); });
     return () => { live = false; };
-  }, [client, id]);
+  }, [client, id, listed]);
   const box = { width: size, height: size, borderRadius: 8, flex: 'none' };
   if (url) return h('img', { src: url, alt: '', style: { ...box, objectFit: 'cover' } });
   const tint = TINTS[[...name].reduce((n, c) => n + c.codePointAt(0), 0) % TINTS.length];

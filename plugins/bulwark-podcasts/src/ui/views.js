@@ -47,7 +47,7 @@ export function Directory({ api, client, cat, onCat, onFollow }) {
   }, [client, shownCat, q]);
   const follow = async (item) => { if (await onFollow(item.url)) setFollowed((s) => new Set(s).add(item.url)); };
   const card = (item) => h('div', { key: item.id, 'data-testid': 'directory-item', style: { display: 'flex', gap: 12, alignItems: 'center', padding: 12, border: line, borderRadius: 10 } },
-    h(Cover, { client, name: item.name, size: 56 }),
+    h(Cover, { client, id: item.pic ? item.id : undefined, listed: true, name: item.name, size: 56 }),
     h('div', { style: { flex: 1, minWidth: 0 } },
       h('div', { style: { fontWeight: 600 } }, item.name),
       h('div', { style: { ...muted, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' } }, item.about || item.author)),

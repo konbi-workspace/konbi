@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- The directory shows the shows' pictures (news-service 1.4.12).
+
 ## 1.0.2
 
 - The app bar's small equalizer follows the episode; a press on it pauses.
