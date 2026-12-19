@@ -14,7 +14,8 @@ export function Credits({ api }) {
   const code = String(api.i18n.getLocale?.() ?? api.i18n.locale ?? 'en').slice(0, 2);
   const lang = WORDS[code] ? code : 'en';
   const words = WORDS[lang];
-  return h('div', { 'data-testid': 'credits' },
+  // The same margins as the sections above it.
+  return h('div', { 'data-testid': 'credits', style: { padding: '0 16px 24px', maxWidth: 560, boxSizing: 'border-box' } },
     h(Section, { title: words.title, description: words.intro },
       CREDITS.map(([name, licence, url, role]) => h(SettingRow, {
         key: name, label: name, description: `${role[lang === 'fr' ? 1 : lang === 'de' ? 2 : 0]} · ${licence}`,

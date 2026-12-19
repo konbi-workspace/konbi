@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.1
+
+- The credits have the page's margins.
+
 ## 0.20.0
 
 - A second tile in Home > Administration, **Mail server**, its page following the interface guide. The link to Stalwart's own console is gone.
