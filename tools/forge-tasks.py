@@ -6,7 +6,13 @@ account's). Tickets are public, so no forge token is used. The work runs in a co
 stack, which reaches Stalwart. A ticket owns the task's title, text, progress and due date; the
 start date is left as it is.
 
-  */10 * * * * python3 -I ~/.konbi-claude/forge-tasks.py >> ~/.konbi-claude/forge-tasks.log 2>&1
+On mail.konbi.cc (set up by hand):
+- forge-tasks.service runs this file; forge-tasks.path starts it when ~/.konbi-claude/forge-hook/trigger
+  changes, forge-tasks.timer once a day in case a call was missed;
+- the container forge-hook (tools/forge-hook.py, on the stack's network, its /data is that folder, which
+  holds the webhook's secret) touches the trigger on a signed call;
+- extra/penpot.caddy sends https://penpot.<domain>/hooks/forge-tasks to it; konbi/infra's webhook calls that.
+The list is shared with lip once, by CalDAV ACL (/dav/pal/lip@noreply.forge.konbi.cc/, read).
 """
 import base64, json, os, subprocess, sys
 
