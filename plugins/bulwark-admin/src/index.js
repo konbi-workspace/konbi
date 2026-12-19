@@ -7,10 +7,13 @@ import { SecondFactorsPage } from './ui/second-factors.js';
 import { MailServerPage } from './ui/mail-server.js';
 import { FilesServerPage } from './ui/files-server.js';
 
-// Home's Administration section: one tile, to the users and groups (lip, 2026-12-19). The section was
-// off from 2026-12-15; the second factors' and servers' pages stay in the code, without a tile.
+// Home's Administration section (lip, 2026-12-19): the users and groups, and the mail server. The
+// section was off from 2026-12-15; the second factors' and file server's pages have no tile.
 export function adminPages(t) {
-  return [{ id: 'users', title: t('tile.users'), icon: 'users', admin: true }];
+  return [
+    { id: 'users', title: t('tile.users'), icon: 'users', admin: true },
+    { id: 'mail-server', title: t('tile.mail'), icon: 'mail-cog', admin: true },
+  ];
 }
 
 export async function activate(api) {

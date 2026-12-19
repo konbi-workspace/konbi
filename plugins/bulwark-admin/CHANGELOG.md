@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0
+
+- A second tile in Home > Administration, **Mail server**, its page following the interface guide. The link to Stalwart's own console is gone.
+
 ## 0.19.0
 
 - The page in Settings is gone: Users & groups is opened from Home > Administration > Accounts.
