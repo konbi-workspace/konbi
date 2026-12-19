@@ -63,3 +63,5 @@ The machines' addresses, country and provider shown in the page come from `/opt/
 environment, secrets included. It is published on `127.0.0.1` only. After any change: `ss -ltn | grep 2375` must show `127.0.0.1`.
 
 Versions are pinned in both `compose.yaml` files; upgrade by changing the tag, after reading the release notes.
+
+A server's own dashboards join the bar through `view/extra.json` (`[[id,title,icon,url]]`, a path on the same host), kept on that server and not in this repository.
