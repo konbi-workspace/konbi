@@ -16,11 +16,4 @@ const CSS = `.chat-body p{margin:0!important}.chat-body.is-edited>p:last-of-type
 .chat-body img{max-width:100%}.chat-body .hljs-keyword,.chat-body .hljs-selector-class{color:var(--color-primary)}
 .chat-body .hljs-number,.chat-body .hljs-string{color:var(--color-success)}.chat-body .hljs-comment{color:var(--color-muted-foreground)}`;
 
-// For the holidays (1 December to 6 January) small flakes take the place of the wall's dots. Their
-// grey is translucent so that it reads on a light and on a dark theme.
-const flake = (x, y, r) => `M${x - r} ${y}h${2 * r}M${x - r / 2} ${y - r * 0.87}l${r} ${r * 1.74}M${x + r / 2} ${y - r * 0.87}l${-r} ${r * 1.74}`;
-const tile = `<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><path d='${flake(13, 14, 4)}${flake(49, 33, 3)}${flake(25, 57, 2.5)}' fill='none' stroke='#8b95a7' stroke-opacity='.4' stroke-linecap='round'/></svg>`;
-export const holidays = (date = new Date()) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
-export const snow = (date) => (holidays(date) ? { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(tile)}")`, backgroundSize: '72px 72px' } : null);
-
 export const MessageStyles = () => h('style', null, CSS);
