@@ -312,3 +312,5 @@ open a place, play a video.
 6. ~~Big uploads~~: over 100 MB through the phone app or Immich web in v1 (default taken).
 7. ~~Mobile app sign-in~~: `app.immich:///oauth-callback` is on Authelia's client (done).
 8. **Name:** "Photos" in the app bar?
+
+**Zoom** (1.25.0, lip, 2026-12-19): in the viewer a picture can be enlarged up to 6 times (pinch, double-tap, wheel, button, + - 0) and dragged; while it is, a swipe moves it and does not change picture. Past 1.5 times the original is fetched (JPEG, PNG, WebP up to the proxy's limit).
