@@ -471,3 +471,35 @@ describe('directory pictures', () => {
     expect(sent('GET', '/explore/cover')).toHaveLength(1);
   });
 });
+
+describe('player: listening before the whole episode has come', () => {
+  const two = (rest) => { let n = 0; return () => (n++ ? rest.promise : piece(10, { 'content-range': 'bytes 0-9/20' })); };
+  const last = () => piece(10, { 'content-range': 'bytes 10-19/20' });
+
+  it('starts with the first piece, then goes on where it stood with the whole', async () => {
+    const rest = defer();
+    const { api } = fake({}, two(rest));
+    await show(api);
+    await playEp(2);
+    expect(audio().paused).toBe(false);
+    const start = audio().src;
+    audio().currentTime = 40;
+    await run(() => rest.resolve(last()));
+    await emit('loadedmetadata');
+    expect(audio().src).not.toBe(start);
+    expect(audio().currentTime).toBe(40);
+    expect(audio().paused).toBe(false);
+  });
+
+  it('the end of the first piece is not the end of the episode', async () => {
+    const rest = defer();
+    const { api, saves } = fake({}, two(rest));
+    await show(api);
+    await playEp(2);
+    await end();
+    expect(saves().filter((s) => s.done)).toEqual([]);
+    expect(player.playerState().episode.id).toBe(2);
+    await run(() => rest.resolve(last()));
+    expect(audio().paused).toBe(false);
+  });
+});

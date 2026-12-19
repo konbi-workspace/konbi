@@ -11,4 +11,4 @@
    Now playing). The position is kept on the server; the next episode of the list follows.
 5. **Privacy.** Feeds, pictures and sound come through the server: the browser asks no other site.
 6. **Not in this version.** Offline listening, kept (starred) episodes, a larger directory (Podcast
-   Index), OPML for podcasts. An episode is fetched whole (8 MB pieces) before it plays.
+   Index), OPML for podcasts. An episode plays from its first megabyte, then whole; a resumed one waits for the whole.

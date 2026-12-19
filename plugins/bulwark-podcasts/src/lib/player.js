@@ -1,7 +1,8 @@
 // One <audio> element for as long as the plugin's frame lives, so an episode goes on while the
 // page changes. The webmail's proxy has no stream: the episode is fetched in pieces and played
-// once whole. Where it stopped is told to the server every few seconds.
+// from its first piece, then whole once all has come. Where it stopped is told to the server every few seconds.
 export const PIECE = 8 * 1024 * 1024;
+export const FIRST = 1024 * 1024;      // about a minute of sound: listening starts with it
 export const RATES = [1, 1.2, 1.5, 1.8, 0.8];
 export const SLEEPS = [0, 15, 30, 60];                 // minutes; 0: off
 const SAVE_MS = 10_000;
@@ -21,6 +22,8 @@ let loading = 0;
 let saved = 0;
 let sleeper = null;
 let resume = null;        // where to start once the browser knows the sound; nothing is saved until then
+let partial = false;      // the source is only the start of the episode
+let waiting = false;      // that start was heard to its end before the rest came
 let quiet = false;        // the sleep timer rang while an episode was loading: don't start it
 const positions = new Map();   // episode id → { pos, done, when }: newer than the lists on screen
 const empty = { episode: null, list: [], loading: null, failed: false, playing: false, at: 0, length: 0, rate: 1, sleep: 0 };
@@ -43,7 +46,11 @@ export function element() {
   el.addEventListener('pause', () => { set({ playing: false }); beating(); tell(); if (state.episode && !el.ended) save(false); });
   el.addEventListener('ended', onEnded);
   el.addEventListener('loadedmetadata', () => { if (resume !== null) { el.currentTime = resume; resume = null; } });
-  el.addEventListener('error', () => { if (url) { drop(); set({ failed: true, playing: false }); } });
+  el.addEventListener('error', () => {
+    if (!url) return;
+    if (partial) { drop(); set({ loading: 0, playing: false }); return; }   // this sound needs to be whole
+    drop(); set({ failed: true, playing: false });
+  });
   el.addEventListener('durationchange', () => set({ length: Number.isFinite(el.duration) ? el.duration : 0 }));
   el.addEventListener('timeupdate', () => {
     if (Math.floor(el.currentTime) !== Math.floor(state.at)) set({ at: el.currentTime });
@@ -108,6 +115,7 @@ function save(done) {
 }
 
 function onEnded() {
+  if (partial) { waiting = true; return; }
   const i = state.list.findIndex((e) => e.id === state.episode?.id);
   save(true);
   const next = state.list[i + 1];
@@ -116,7 +124,7 @@ function onEnded() {
 
 /** Forgets the source, so that nothing of it can be heard or saved under another episode. */
 function drop() {
-  resume = null;
+  resume = null; partial = false; waiting = false;
   if (el) { el.pause(); el.removeAttribute('src'); }
   if (url) { URL.revokeObjectURL(url); url = null; }
 }
@@ -135,32 +143,52 @@ export async function play(episode, list = state.list) {
   const known = positions.get(episode.id);
   if (known) episode = { ...episode, pos: known.pos, done: known.done };
   set({ episode, list, loading: 0, failed: false, playing: false, at: episode.done ? 0 : episode.pos || 0, length: episode.duration || 0 });
+  const start = episode.pos && !episode.done ? episode.pos : null;
   try {
     const chunks = [];
-    let from = 0, total = Infinity, type = 'audio/mpeg';
+    let from = 0, total = null, type = 'audio/mpeg';
     while (total === null || from < total) {
+      const size = from ? PIECE : FIRST;
       let got;
-      try { got = await client.audio(episode.id, from, from + PIECE - 1); }
+      try { got = await client.audio(episode.id, from, from + size - 1); }
       catch (error) { if (total === null && from && error.status === 416) break; throw error; }
       if (mine !== loading) return;                    // another episode was chosen meanwhile
       if (!got.bytes.byteLength) throw new Error('empty');
       total = got.total; type = got.type;
       chunks.push(got.bytes); from += got.bytes.byteLength;
-      if (total === null && got.bytes.byteLength < PIECE) break;   // no size told: a short piece is the last
-      set({ loading: total ? Math.round((from / total) * 100) : 0 });
+      if (total === null ? got.bytes.byteLength < size : from >= total) break;   // no size told: a short piece is the last
+      // Listening starts with the first piece; not when resuming, which may be further on.
+      if (chunks.length === 1 && start === null) { load(chunks, type, null); partial = true; set({ loading: null }); begin(); }
+      else if (!url) set({ loading: total ? Math.round((from / total) * 100) : 0 });
     }
-    if (mine !== loading) return;
-    url = URL.createObjectURL(new Blob(chunks, { type }));
-    el.src = url;
-    el.playbackRate = state.rate;
-    el.defaultPlaybackRate = state.rate;
-    resume = episode.pos && !episode.done ? episode.pos : null;
-    set({ loading: null });
-    if (!quiet) el.play()?.catch?.(() => {});                      // a browser may refuse: the button is there
-    tell();
+    if (partial) {                                     // the whole takes the place of the start, where it stands
+      const on = !el.paused || waiting;
+      const here = resume ?? el.currentTime;
+      drop();
+      load(chunks, type, here || null);
+      if (on) el.play()?.catch?.(() => {});
+    } else {
+      load(chunks, type, start);
+      set({ loading: null });
+      begin();
+    }
   } catch {
     if (mine === loading) set({ loading: null, failed: true });
   }
+}
+
+function load(chunks, type, at) {
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(new Blob(chunks, { type }));
+  el.src = url;
+  el.playbackRate = state.rate;
+  el.defaultPlaybackRate = state.rate;
+  resume = at;
+}
+
+function begin() {
+  if (!quiet) el.play()?.catch?.(() => {});            // a browser may refuse: the button is there
+  tell();
 }
 
 export function toggle() {

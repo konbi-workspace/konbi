@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Listening starts with the first megabyte; the rest comes meanwhile (not when resuming).
+
 ## 1.1.0
 
 - The directory shows the shows' pictures (news-service 1.4.12).
