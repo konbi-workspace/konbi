@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0
+
+- A tile for the **File server** (SFTPGo), its page following the interface guide. The link to SFTPGo's own console is gone.
+
 ## 0.20.1
 
 - The credits have the page's margins.

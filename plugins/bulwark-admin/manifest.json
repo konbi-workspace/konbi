@@ -1,7 +1,7 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "author": "konbi",
   "description": "Users & groups: invite people, manage their accounts and the groups they share, from Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",
@@ -16,6 +16,7 @@
     "en": {
       "nav.settings": "Settings",
       "tile.mail": "Mail server",
+      "tile.files": "Files",
       "tile.users": "Accounts",
       "page.title": "Users & groups",
       "nav.people": "Users",
@@ -389,6 +390,7 @@
     "fr": {
       "nav.settings": "Réglages",
       "tile.mail": "Courrier",
+      "tile.files": "Fichiers",
       "tile.users": "Comptes",
       "page.title": "Utilisateurs et groupes",
       "nav.people": "Utilisateurs",

@@ -8,7 +8,7 @@ const api = { i18n: { t, getLocale: () => 'en' } };
 
 describe('Administration', () => {
   it('lists the second factors, then the two servers\' own pages: no console link', () => {
-    expect(adminPages(t).map((p) => [p.id, p.admin, p.link])).toEqual([['users', true, undefined], ['mail-server', true, undefined]]);
+    expect(adminPages(t).map((p) => [p.id, p.admin, p.link])).toEqual([['users', true, undefined], ['mail-server', true, undefined], ['file-server', true, undefined]]);
   });
   it('says what each person has', () => {
     expect(factorLine(api, { app: null, keys: 0 })).toBe('mfa.none');
