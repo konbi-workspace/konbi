@@ -80,9 +80,9 @@ class Admin(unittest.TestCase):
             with self.assertRaises(Error): self.a.set_avatar("alice", {"avatar": bad})
         self.a.set_avatar("alice", {"avatar": jpeg}); self.a.set_avatar("root1", {"avatar": jpeg})
         with mock.patch.object(svc.directory, "PRIVATE", False):
-            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "root1@konbi.test"})
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "root1@konbi.test", "no-reply@konbi.test", "claude@konbi.test"})
         with mock.patch.object(svc.directory, "PRIVATE", True):
-            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test"})
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "no-reply@konbi.test", "claude@konbi.test"})
         self.a.set_avatar("alice", {"avatar": None})
         self.assertEqual(self.a.my_avatar("alice"), {"avatar": None})
 
@@ -159,7 +159,7 @@ class Admin(unittest.TestCase):
 class Forgot(Admin):
     def setUp(self):
         super().setUp(); self.sent = []
-        self.a.mailer = lambda to, subject, body: self.sent.append((to, subject, body))
+        self.a.mailer = lambda to, subject, body, lang=None: self.sent.append((to, subject, body))
         self.ldap.users["alice"]["outside"] = "alice@example.org"
 
     def test_a_link_goes_to_the_outside_address(self):
@@ -183,7 +183,7 @@ class Forgot(Admin):
 class MailedInvitations(unittest.TestCase):
     def setUp(self):
         Admin.setUp(self); self.sent = []; self.broken = False
-        def mail(to, subject, body, reply_to=None):
+        def mail(to, subject, body, reply_to=None, lang=None):
             if self.broken: raise OSError("mail server away")
             self.sent.append((to, body, reply_to))
         self.a.mail = mail
@@ -218,7 +218,7 @@ class Languages(unittest.TestCase):
 
     def test_the_invitation_in_the_administrator_s_language(self):
         Admin.setUp(self); sent = []
-        self.a.mail = lambda to, subject, body, reply_to=None: sent.append((subject, body))
+        self.a.mail = lambda to, subject, body, reply_to=None, lang=None: sent.append((subject, body))
         self.a.invite("root1", {**self.f, "lang": "fr"})
         self.assertEqual(sent[0][0], "Votre compte konbi"); self.assertTrue(sent[0][1].startswith("Bonjour Marie,")); self.assertIn("/invite/", sent[0][1])
 
