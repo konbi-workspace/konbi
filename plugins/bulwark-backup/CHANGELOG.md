@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.5.1
+
+- The credits have the page's width and margins.
+
 ## 2.5.0
 
 - The whole server's backup moved to Home > Administration > Backup. Settings keeps one's own data.
