@@ -62,7 +62,7 @@ nowhere else.
 
 **Since 0.17.0 (lip, 2026-12-19)** the section has one tile, **Accounts** (users and groups). The
 second factors and the server pages below keep their code but have no tile (the section was off
-from 2026-12-15). Users & groups also stays in Settings.
+from 2026-12-15). Its page in Settings is gone since 0.19.0.
 
 - **Users & groups** (0.13.0, 2026-12-15, lip: "put the user and group module in the admin section
   of home"): first in the section; it left Settings. The credits sit at the foot of Defaults.

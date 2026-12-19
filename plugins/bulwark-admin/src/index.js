@@ -20,16 +20,7 @@ export async function activate(api) {
   }
 }
 
-// The administrators' page in Settings has a fixed height: Settings gives its pages none of their own.
-function SettingsAdmin(props) {
-  return h('div', { style: { height: 680, display: 'flex', flexDirection: 'column', overflowY: 'auto' } },
-    h(AdminPage, { ...props, api: getApi() }));
-}
-
 export const slots = {
-  // Users & groups is in Settings again (0.13.1), as well as in Administration: the page there
-  // has a fixed height, Settings giving its pages none of their own.
-  'settings-page': { component: SettingsAdmin, shouldShow: () => isAdmin() },
   // Each Administration page, drawn by the webmail where Home opens it. No isAdmin() here: a page's
   // frame never runs activate(), so it is always false there. Only an administrator gets the tile,
   // and the service checks again on every call.
