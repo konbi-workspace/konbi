@@ -64,4 +64,26 @@ describe('one bar', () => {
     expect(container.querySelector('[data-rail-home] [data-idle-glyph]')).toBeNull();
     act(() => setIdleGlyph('weather', null));
   });
+
+  it('shows an app opened from Home: above the bell on a computer, on the Home button of a phone', () => {
+    path = '/apps/admin/users';
+    const open = () => act(() => pages.setPluginPages('admin', 'Users', [{ id: 'users', title: 'Accounts', icon: 'users', admin: true }]));
+    const computer = render(<NavigationRail collapsed />);
+    open();
+    expect(computer.container.querySelector('[data-rail-open-app]')?.getAttribute('aria-label')).toBe('Accounts');
+    computer.unmount();
+    const phone = render(<NavigationRail orientation="horizontal" />);
+    const home = phone.container.querySelector('[data-rail-home]') as HTMLElement;
+    expect(home.textContent).toBe('Accounts');
+    expect(home.getAttribute('href')).toBe('/home');
+    path = '/';
+  });
+
+  it('adds nothing for an app the bar already has', () => {
+    path = '/apps/news';
+    const { container } = render(<NavigationRail collapsed />);
+    add('news', 'news');
+    expect(container.querySelector('[data-rail-open-app]')).toBeNull();
+    path = '/';
+  });
 });

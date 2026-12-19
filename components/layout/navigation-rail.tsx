@@ -35,7 +35,7 @@ import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
 import { interceptLeave } from "@/lib/leave-guard";
 import { Avatar } from "@/components/ui/avatar";
 import { toUnicodeEmail } from "@/lib/idn";
-import { useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
+import { useAdminPages, useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import type { RegisteredPage } from "@/lib/plugin-sandbox/pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
@@ -331,6 +331,9 @@ export function NavigationRail({
   const bottomPages = allPluginPages.filter((p) => workspaceOf(p) === 'secu' && shownHere(pageKey(p)));
   // A phone's bar has no bottom of its own: everything scrolls together there.
   const pluginPages = orientation === "horizontal" ? allPluginPages : allPluginPages.filter((p) => workspaceOf(p) !== 'secu' && shownHere(pageKey(p)));
+  // konbi: the plugin page on screen, from Home's apps and Administration alike.
+  const everyPage = [...usePluginPages(), ...useAdminPages()];
+  const openPage = activeAppId || onNavigate ? undefined : everyPage.find((page) => isPluginPageActive(pathname, page));
   // konbi: an app may be on Home only.
   const visibleSidebarApps = resolvedSidebarApps.filter((app) => !app.homeOnly);
   // Every signed-in account's inbox, as the favicon and the tab title count
@@ -441,6 +444,19 @@ export function NavigationRail({
       }
     };
 
+  // konbi: the app on screen when the bar has no entry for it (opened from Home): the computer's
+  // rail shows its icon above the notifications, a phone's Home button wears it.
+  const openApp = (items: NavItem[], pagesInBar: RegisteredPage[]) => {
+    if (activeAppId || onNavigate) return null;
+    if (openPage) {
+      if (pagesInBar.some((page) => pageKey(page) === pageKey(openPage))) return null;
+      return { title: openPage.title, Icon: iconForName(openPage.icon) ?? Puzzle, href: pluginPageHref(openPage) };
+    }
+    const item = navItems.find((i) => i.id !== "mail" && !i.hidden && !items.includes(i) && getIsActive(i.href, i.id));
+    if (item) return { title: t(item.labelKey), Icon: item.icon, href: item.href };
+    return isSettingsActive ? { title: t("settings"), Icon: Settings, href: "/settings" } : null;
+  };
+
   if (orientation === "horizontal") {
     // Settings stays outside the part that scrolls: plugin pages and apps fill
     // the bar, and the last entry must not end up off screen with nothing to
@@ -461,6 +477,7 @@ export function NavigationRail({
       + visibleSidebarApps.filter((app) => app.showOnMobile).length
       + (isStalwartAdmin || adminActive ? 1 : 0);
     const itemWidth = tabBarItemWidth(tabBarWidth, scrollingCount);
+    const open = openApp(barItems, barPages);
     return (
       <nav
         ref={tabBarRef}
@@ -657,12 +674,13 @@ export function NavigationRail({
             elsewhere ? "text-primary" : "text-muted-foreground hover:text-foreground"
           )}
           aria-current={pathname.startsWith("/home") ? "page" : undefined}
+          aria-label={open ? `${open.title}, ${t("home")}` : undefined}
         >
           <div className="relative">
-            <LayoutGrid className="w-5 h-5" />
+            {open ? <open.Icon className="w-5 h-5" data-rail-open-app="" /> : <LayoutGrid className="w-5 h-5" />}
             {elsewhere && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />}
           </div>
-          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{t("home")}</span>
+          <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{open ? open.title : t("home")}</span>
         </Link>
       </nav>
     );
@@ -933,6 +951,15 @@ export function NavigationRail({
           </a>
         )}
 
+        {(() => {
+          const open = openApp(visibleItems, [...pluginPages, ...bottomPages]);
+          return open && (
+            <Link href={open.href as never} data-rail-open-app="" title={open.title} aria-label={open.title} aria-current="page"
+              className="flex items-center justify-center w-10 h-10 rounded-md bg-primary/10 text-primary">
+              <open.Icon className="w-[18px] h-[18px]" />
+            </Link>
+          );
+        })()}
         {running && <CountdownButton running={running} className="w-12 py-1" />}
         {player
           ? <MiniPlayer player={player} className="w-10 h-10" />
