@@ -5701,7 +5701,28 @@
     "move_confirm_organizer_confirm": "Flyt og giv besked",
     "move_confirm_attendee_title": "Flyt \"{title}\" kun i din kalender?",
     "move_confirm_attendee_message": "Du er ikke arrangør. Mødet beholder sit tidspunkt for arrangøren og de andre deltagere, og arrangørens næste opdatering overskriver din ændring.",
-    "move_confirm_attendee_confirm": "Flyt min kopi"
+    "move_confirm_attendee_confirm": "Flyt min kopi",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea.",
+      "people": "People"
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Opgavelister",

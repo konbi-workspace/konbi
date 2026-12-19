@@ -849,6 +849,7 @@ const CALENDAR_TASK_PROPERTIES = [
   'relatedTo',
   'links',
   'percentComplete',  // Task-only per RFC 8984 §5.2.4 - used in detection heuristic
+  'participants',     // konbi: whom a task is given to (lib/task-assignee.ts)
 ] as const;
 
 const TASK_PROGRESS_NORMALIZATION = new Map<string, CalendarTask['progress']>([

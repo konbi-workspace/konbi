@@ -5698,7 +5698,28 @@
     "move_confirm_organizer_confirm": "انتقال و اطلاع‌رسانی",
     "move_confirm_attendee_title": "«{title}» فقط در تقویم شما منتقل شود؟",
     "move_confirm_attendee_message": "شما برگزارکننده نیستید. جلسه برای برگزارکننده و دیگر شرکت‌کنندگان در زمان خودش می‌ماند و به‌روزرسانی بعدی برگزارکننده تغییر شما را بازنویسی می‌کند.",
-    "move_confirm_attendee_confirm": "انتقال نسخه من"
+    "move_confirm_attendee_confirm": "انتقال نسخه من",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea.",
+      "people": "People"
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "فهرست‌های وظایف",

@@ -5710,7 +5710,28 @@
     "move_confirm_organizer_confirm": "Mover y avisar",
     "move_confirm_attendee_title": "¿Mover «{title}» solo en tu calendario?",
     "move_confirm_attendee_message": "No eres el organizador. La reunión mantiene su hora para el organizador y los demás participantes, y la próxima actualización del organizador sobrescribirá tu cambio.",
-    "move_confirm_attendee_confirm": "Mover mi copia"
+    "move_confirm_attendee_confirm": "Mover mi copia",
+    "task_views": {
+      "list": "List",
+      "kanban": "Kanban",
+      "gantt": "Gantt",
+      "dates": "Dates",
+      "column_needs-action": "To do",
+      "column_in-process": "In progress",
+      "column_completed": "Done",
+      "move": "Move “{title}”",
+      "start_date": "Start date",
+      "today": "Today",
+      "group_overdue": "Overdue",
+      "group_week": "This week",
+      "group_later": "Later",
+      "label": "View",
+      "add_date": "Add a date",
+      "add_date_to": "Add a date to “{title}”",
+      "ideas": "{count, plural, one {# idea, without a date} other {# ideas, without a date}}",
+      "ideas_hint": "Without a date, it is only an idea.",
+      "people": "People"
+    }
   },
   "ux_pim_calendar": {
     "task_lists": "Listas de tareas",

@@ -70,6 +70,8 @@ interface CalendarToolbarProps {
   showViewSwitcher?: boolean;
   /** More buttons before the ⋮ (desktop and tablet). */
   actions?: ReactNode;
+  /** konbi: an app's own views, in this one header: beside the title, in its place on a phone. */
+  tabs?: ReactNode;
 }
 
 // Shortcut keys handled by the calendar app (see its keydown handler).
@@ -114,6 +116,7 @@ export function CalendarToolbar({
   title,
   showViewSwitcher = true,
   actions,
+  tabs,
 }: CalendarToolbarProps) {
   const shownName = useCollectionNames();
   const t = useTranslations("calendar");
@@ -303,7 +306,7 @@ export function CalendarToolbar({
                       </span>
                       <ChevronDown className="w-3 h-3 shrink-0" />
                     </Button>
-                  ) : (
+                  ) : tabs ?? (
                     <span className="truncate ps-1.5 text-sm font-semibold select-none" title={getDateLabel()}>
                       {getDateLabel()}
                     </span>
@@ -321,6 +324,7 @@ export function CalendarToolbar({
                     <Search />
                   </IconButton>
                 )}
+                {tabs && actions}
                 {/* The shell's phone ⋮ (notifications, palette, account) with the calendar's own entries on top. */}
                 <PhoneHeaderActions below="md" menuItems={phoneMenuItems} />
                 {/* Opened from the ⋮, under the end of the row. */}
@@ -456,6 +460,8 @@ export function CalendarToolbar({
       <h1 className="ms-2 text-base font-semibold truncate select-none" title={getDateLabel()}>
         {getDateLabel()}
       </h1>
+
+      {tabs}
 
       <div className="flex-1" />
 

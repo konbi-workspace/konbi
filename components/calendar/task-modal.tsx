@@ -88,6 +88,7 @@ export function TaskModal({
   defaults,
 }: TaskModalProps) {
   const t = useTranslations("calendar");
+  const tViews = useTranslations("calendar.task_views");
   const tUx = useTranslations("ux_pim_calendar");
   const tP2 = useTranslations("ux_p2_pim_cal");
   const tCommon = useTranslations("common");
@@ -126,6 +127,8 @@ export function TaskModal({
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [dueDate, setDueDate] = useState(task?.due ? format(parseISO(task.due), "yyyy-MM-dd") : defaults?.due ?? "");
+  const ownStart = task?.start && task.start.slice(0, 10) !== task.due?.slice(0, 10) ? format(parseISO(task.start), "yyyy-MM-dd") : "";
+  const [startDate, setStartDate] = useState(ownStart);
   const [dueTime, setDueTime] = useState(task?.due && !task.showWithoutTime ? format(parseISO(task.due), "HH:mm") : "");
   const [showTime, setShowTime] = useState(task?.due ? !task.showWithoutTime : false);
   const [priority, setPriority] = useState<PriorityLevel>(priorityToLevel(task?.priority ?? 0));
@@ -190,7 +193,7 @@ export function TaskModal({
   const [saving, setSaving] = useState(false);
 
   // A form with changes asks before X, Cancel or Escape drop them (R5).
-  const formState = JSON.stringify({ assignee, title, description, dueDate, dueTime, showTime, priority, progress, calendarId, alertOption, recurrence, customRule });
+  const formState = JSON.stringify({ assignee, title, description, startDate, dueDate, dueTime, showTime, priority, progress, calendarId, alertOption, recurrence, customRule });
   const [initialForm] = useState(formState);
   const isDirty = formState !== initialForm;
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -249,6 +252,9 @@ export function TaskModal({
       }
       // A task being edited keeps the relatedTo it has, also other apps' links.
       if (newParent) data.relatedTo = subtaskRelatedTo(newParent);
+
+      // konbi: the start date, for the Gantt. Written only when the person changed it.
+      if (startDate !== ownStart) data.start = startDate || null;
 
       // A series repeats from its due date, or from its start when it has
       // none; without either there is nothing to repeat from.
@@ -315,7 +321,7 @@ export function TaskModal({
     } finally {
       setSaving(false);
     }
-  }, [title, description, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, assignee, given?.email, given?.name, members, onSave, onClose]);
+  }, [title, description, startDate, dueDate, dueTime, showTime, priority, progress, calendarId, recurrence, customRule, recurrenceTouched, alertOption, alertTouched, isEdit, task, newParent, assignee, given?.email, given?.name, members, onSave, onClose, ownStart]);
   const saveRef = useRef(handleSave);
   useLayoutEffect(() => {
     saveRef.current = handleSave;
@@ -393,6 +399,22 @@ export function TaskModal({
             {t("tasks.add_subtask")}
           </Button>
         )}
+
+        {/* konbi: Start date */}
+        <div className="space-y-2">
+          <label htmlFor={`${id}-start`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+            <CalendarDays className="h-3.5 w-3.5" />
+            {tViews("start_date")}
+          </label>
+          <input
+            id={`${id}-start`}
+            type="date"
+            value={startDate}
+            max={dueDate || undefined}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+          />
+        </div>
 
         {/* Due Date */}
         <div className="space-y-2">
