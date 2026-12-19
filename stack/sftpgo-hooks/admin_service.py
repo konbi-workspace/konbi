@@ -294,7 +294,7 @@ class Admin(admin_groups.Groups):
         administrator); {} where the service sends no mail."""
         if not (self.mail and p["outside"]): return {}
         sender = self.ldap.person(who) or {}
-        try: self.mail(p["outside"], *self.invitation(p, link, sender.get("name", ""), lang), reply_to=sender.get("mail") or None)
+        try: self.mail(p["outside"], *self.invitation(p, link, sender.get("name", ""), lang), reply_to=sender.get("mail") or None, lang=lang)
         except Exception as e:
             store.journal_add(who, "failure", p["uid"], f"invitation mail failed: {str(e)[:120]}")
             return {"mailFailed": True}
@@ -439,6 +439,9 @@ class Admin(admin_groups.Groups):
             if p["uid"] in pictures and (seen is None or p["uid"] in seen):
                 for address in [p["mail"], *[a if "@" in a else f"{a}@{DOMAIN}" for a in p.get("aliases") or []]]:
                     if address: out[address.lower()] = pictures[p["uid"]]
+        import base64, signature                                   # the senders nobody is: konbi's logo
+        for local in ("no-reply", "claude"):
+            out.setdefault(f"{local}@{DOMAIN}".lower(), base64.b64encode(signature.LOGO).decode())
         return {"avatars": out}
 
     RESET_HOURS = 1
@@ -459,7 +462,7 @@ class Admin(admin_groups.Groups):
         if not p["outside"] or store.meta(p["uid"]).get("state") == "disabled": return False
         link = f"{WEBMAIL}/invite/{store.make_invite(p['uid'], self.RESET_HOURS / 24)}"
         store.journal_add(p["uid"], "account", p["uid"], "asked for a new password (link sent to the outside address)")
-        self.mailer(p["outside"], text(lang, "reset.subject"), text(lang, "reset.body", first=p["name"].split()[0], mail=p["mail"], hours=self.RESET_HOURS, link=link))
+        self.mailer(p["outside"], text(lang, "reset.subject"), text(lang, "reset.body", first=p["name"].split()[0], mail=p["mail"], hours=self.RESET_HOURS, link=link), lang=lang)
         return True
 
     def set_password(self, token, password):
@@ -785,14 +788,19 @@ def make_mailer():
     """Sends the invitation through Stalwart as the mailer account; None until it is set up."""
     user, pw = os.environ.get("MAILER_USER"), os.environ.get("MAILER_PASSWORD")
     if not (user and pw): return None
-    def send(to, subject, text, reply_to=None):
+    def send(to, subject, text, reply_to=None, lang=None):
         import smtplib, ssl
         from email.message import EmailMessage
-        from email.utils import formataddr, formatdate, make_msgid
+        from email.utils import formataddr, format_datetime, make_msgid
+        from datetime import datetime, timezone
+        import signature
         m = EmailMessage(); m["From"] = formataddr((brand.NAME, user)); m["To"] = to; m["Subject"] = subject
-        m["Date"] = formatdate(localtime=False); m["Message-ID"] = make_msgid(domain=user.rsplit("@", 1)[-1])
+        m["Date"] = format_datetime(datetime.now(timezone.utc)); m["Message-ID"] = make_msgid(domain=user.rsplit("@", 1)[-1])
+        reply_to = reply_to or os.environ.get("MAIL_REPLY_TO")
         if reply_to: m["Reply-To"] = reply_to
-        m.set_content(text)
+        plain, page = signature.signed(text, lang, WEBMAIL)
+        m.set_content(plain); m.add_alternative(page, subtype="html")
+        m.get_payload()[1].add_related(signature.LOGO, "image", "png", cid=f"<{signature.CID}>", disposition="inline", filename="konbi.png")
         ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE   # inside the stack: Stalwart's own certificate
         with smtplib.SMTP_SSL(os.environ.get("STALWART_HOST", "stalwart"), 465, context=ctx, timeout=30) as s:
             s.login(user, pw); s.send_message(m)

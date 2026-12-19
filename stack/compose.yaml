@@ -327,6 +327,7 @@ services:
       AUTHELIA_HOST: auth.${BASE_DOMAIN}
       AUTHELIA_DB: /authelia/db.sqlite3                       # second factors (admin_mfa.py)
       MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}                       # where answers to the accounts' mails go (empty: none)
       MAILER_PASSWORD: ${MAILER_PASSWORD}
       ADMIN_KEYS: /keys/admin-keys.json
       DIRECTORY_SYNC_PASSWORD: ${DIRECTORY_SYNC_PASSWORD}     # directory.py: the address books

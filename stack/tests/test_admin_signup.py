@@ -50,6 +50,17 @@ class Request(Base):
         for i in range(3): self.ask(ip=None or f"2.2.2.{i}")
         with self.assertRaises(Error): self.ask(ip="2.2.2.9")
 
+class Mail(Base):
+    def test_a_short_link_that_says_nothing_about_the_person(self):
+        self.ask()
+        self.assertRegex(self.token(), r"^[A-Za-z0-9_-]{24}$")
+    def test_signed_with_a_button(self):
+        import signature
+        self.ask()
+        plain, page = signature.signed(self.sent[-1][2], "fr", "https://mail.konbi.test")
+        self.assertIn("-- \n", plain); self.assertIn("Comptes", plain)
+        self.assertIn('href="https://mail.konbi.test/inscription/confirm/', page); self.assertIn("cid:fuji@konbi", page)
+
 class Confirm(Base):
     def test_makes_the_account_in_the_group_with_its_space(self):
         self.ask(); link = self.s.confirm(self.token())

@@ -1,0 +1,8 @@
+[Unit]
+Description=konbi: weekly security watch and audit, mailed
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -c "import sys,os; d=os.path.expanduser('~/.local/share/konbi-veille'); sys.path.insert(0,d); import report; report.main()"
+TimeoutStartSec=3h
