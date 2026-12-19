@@ -1,12 +1,11 @@
 {
   "id": "admin",
   "name": "Users & groups",
-  "version": "0.16.0",
+  "version": "0.21.0",
   "author": "konbi",
-  "description": "Users & groups: invite people, manage their accounts and the groups they share, in Settings; second factors and the servers' consoles in Home's Administration section. For the server's administrators only.",
+  "description": "Users & groups: invite people, manage their accounts and the groups they share, from Home's Administration section. For the server's administrators only.",
   "type": "ui-extension",
   "permissions": [
-    "ui:settings-section",
     "http:proxy",
     "compose:open",
     "ui:app-page"
@@ -15,6 +14,10 @@
   "minAppVersion": "1.21.2",
   "locales": {
     "en": {
+      "nav.settings": "Settings",
+      "tile.mail": "Mail server",
+      "tile.files": "Files",
+      "tile.users": "Accounts",
       "page.title": "Users & groups",
       "nav.people": "Users",
       "nav.groups": "Groups",
@@ -385,6 +388,10 @@
       "err.bad key": "That doesn't look like a key."
     },
     "fr": {
+      "nav.settings": "Réglages",
+      "tile.mail": "Courrier",
+      "tile.files": "Fichiers",
+      "tile.users": "Comptes",
       "page.title": "Utilisateurs et groupes",
       "nav.people": "Utilisateurs",
       "nav.groups": "Groupes",

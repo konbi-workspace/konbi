@@ -1,6 +1,6 @@
 // What this app stands on: the free software behind it, with its licence and source.
 import { createElement as h } from 'react';
-import { Button, Section, SettingRow } from '@plugin-host/ui';
+import { Button, Card, Page as Frame, SettingRow } from '@plugin-host/ui';
 import { getApi } from '../lib/host.js';
 import { CREDITS } from '../lib/credits.js';
 
@@ -15,7 +15,8 @@ export function Credits({ api }) {
   const lang = WORDS[code] ? code : 'en';
   const words = WORDS[lang];
   return h('div', { 'data-testid': 'credits' },
-    h(Section, { title: words.title, description: words.intro },
+    h(Card, { title: words.title },
+      h('p', { style: { margin: '0 0 8px', fontSize: 13, color: 'var(--color-muted-foreground)' } }, words.intro),
       CREDITS.map(([name, licence, url, role]) => h(SettingRow, {
         key: name, label: name, description: `${role[lang === 'fr' ? 1 : lang === 'de' ? 2 : 0]} · ${licence}`,
       }, url ? h(Button, { variant: 'ghost', size: 'sm', icon: 'external-link', onClick: () => void api.ui.openExternalUrl(url) }, words.source) : null))));
@@ -23,7 +24,7 @@ export function Credits({ api }) {
 
 /** A settings page with the credits under what it already shows. */
 export const withCredits = (Page) => function PageWithCredits(props) {
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 24 } },
+  return h('div', null,   // a plain block: in a flex column the frame shrank to its words
     Page ? h(Page, props) : null,
-    h(Credits, { api: getApi() }));
+    h(Frame, null, h(Credits, { api: getApi() })));
 };

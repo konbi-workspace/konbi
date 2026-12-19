@@ -60,6 +60,13 @@ stalwart aussi et de sftpgo". For administrators only, the plugin gives the webm
 `admin: true` (webmail konbi106): Home lists them in an **Administration** section under the apps,
 nowhere else.
 
+**Since 0.17.0 (lip, 2026-12-19)** the section has one tile, **Accounts** (users and groups). The
+second factors' page keeps its code but has no tile (the section was off
+from 2026-12-15). Its page in Settings is gone since 0.19.0.
+**Since 0.21.0** there are also tiles for the **Mail server** (0.20.0, no link to Stalwart's console)
+and the **File server** (no link to SFTPGo's); both consoles are closed by the stack. Only the second
+factors' page has no tile. The server's backup is a fourth tile, given by `bulwark-backup`.
+
 - **Users & groups** (0.13.0, 2026-12-15, lip: "put the user and group module in the admin section
   of home"): first in the section; it left Settings. The credits sit at the foot of Defaults.
   The invitation link is shown every time one is made (invite, send a new link), also when it

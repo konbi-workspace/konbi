@@ -1,32 +1,43 @@
-// Home > Administration > Users & groups (was in Settings until 0.13.0): tabs (People, Groups,
-// Defaults, Journal) and the view. The credits sit at the foot of Defaults.
+// Users & groups: the side menu (konbi's interface guide) and the view. Opened from Home, each view
+// and each person or group has its own address (/apps/admin/users/...), so Back works; in Settings,
+// which gives no address, the place is kept here.
 import { createElement as h, useEffect, useState } from 'react';
-import { Alert, Loading, Tabs } from '@plugin-host/ui';
+import { Alert, Loading } from '@plugin-host/ui';
 import { withCredits } from './credits.js';
-import { Header } from './parts.js';
 import { adminService } from '../lib/service.js';
+import { Shell, useNarrow } from './shell.js';
 import { PeopleView } from './people.js';
 import { DefaultsView, JournalView } from './others.js';
 import { GroupsView } from './groups.js';
 import { AppsView } from './apps.js';
 
 const VIEWS = { people: PeopleView, groups: GroupsView, defaults: withCredits(DefaultsView), apps: AppsView, journal: JournalView };
+const MENU = [
+  { items: [['people', 'user', 1], ['groups', 'users', 2]] },
+  { title: 'nav.settings', items: [['defaults', 'settings', 3], ['apps', 'layout-grid', 4], ['journal', 'clipboard-list', 5]] },
+];
 
-export function AdminPage({ api }) {
+/** `people/ada` -> {view: 'people', sel: 'ada'}; '' -> the people. */
+export function place(path) {
+  const [first = '', sel = null] = String(path || '').split('/');
+  return { view: VIEWS[first] ? first : 'people', sel };
+}
+
+export function AdminPage({ api, path, menuTick, headerPress }) {
   const t = api.i18n.t;
   const [svc, setSvc] = useState(undefined);
-  const [view, setView] = useState('people');
-  const [narrow, setNarrow] = useState(false);
+  const [local, setLocal] = useState('');
   useEffect(() => { adminService(api).then(setSvc, () => setSvc(null)); }, []);
-  useEffect(() => {
-    const f = () => setNarrow(window.innerWidth < 760);
-    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
-  }, []);
+  const narrow = useNarrow();
+  const { view, sel } = place(path === undefined ? local : path);
+  const go = (to) => { if (path === undefined) setLocal(to); else void api.ui.openPage('users', to); };
+  const open = (id) => go(id === 'people' ? '' : id);
   if (svc === undefined) return h(Loading, { label: t('loading') });
   if (!svc) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'warning' }, t('unavailable')));
   const View = VIEWS[view];
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
-    h(Header, { title: t('page.title') }),
-    h(Tabs, { label: t('page.title'), value: view, onChange: setView, tabs: Object.keys(VIEWS).map((id) => ({ id, label: t(`nav.${id}`) })) }),
-    h('div', { style: { flex: 1, minHeight: 0, overflowY: view === 'defaults' ? 'auto' : 'hidden' } }, h(View, { key: view, api, svc, narrow })));
+  const groups = MENU.map((g) => ({ title: g.title ? t(g.title) : null, items: g.items.map(([id, icon, chart]) => ({ id, icon, chart, label: t(`nav.${id}`) })) }));
+  // The list views draw their own header, with search and button.
+  const own = view === 'people' || view === 'groups';
+  return h(Shell, { t, name: t('tile.users'), groups, value: view, open, menuTick, headerPress, scroll: view === 'defaults', title: own ? null : t(`nav.${view}`) },
+    h(View, { key: view, api, svc, narrow, sel, go: (to) => go(to === null ? (view === 'people' ? '' : view) : `${view}/${to}`) }));
 }

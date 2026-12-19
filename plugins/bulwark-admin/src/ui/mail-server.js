@@ -1,9 +1,8 @@
 // Home > Administration > Mail server: the settings of the mail server a small team needs,
 // in the webmail's look (admin_mail.py in the stack talks to Stalwart). No Enterprise option.
 import { createElement as h, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Input, ListRow, Segmented, Select, SettingRow, Switch, Table, Text } from '@plugin-host/ui';
+import { Badge, Button, Card, EmptyState, Input, ListRow, Segmented, Select, SettingRow, Switch, Table, Text, Icon } from '@plugin-host/ui';
 import { errorText } from '../lib/service.js';
-import { adminConsoles } from '../lib/admin.js';
 import { BAN_COUNTS, BAN_DAYS, REJECT_SCORE, STRICTNESS, reportVerdict, soon, statusKey, strictnessOf, when } from '../lib/mail.js';
 import { Loaded, useLoad } from './parts.js';
 import { ServerPage } from './server-page.js';
@@ -38,7 +37,6 @@ function Overview({ api, svc, go }) {
   const t = api.i18n.t; const loc = api.i18n.getLocale?.();
   const state = useLoad(() => svc.mail(), [svc]);
   const [zone, setZone] = useState(null);
-  const console_ = adminConsoles().find((c) => c.id === 'stalwart');
   return h(Loaded, { api, state }, (o) => h('div', { style: wrap },
     h(Text, { tone: 'muted' }, t('mail.overview.host', { host: o.hostname || '?' })),
     h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12 } },
@@ -57,10 +55,9 @@ function Overview({ api, svc, go }) {
         h('pre', { style: { margin: '8px 0 0', padding: 12, borderRadius: 8, background: 'var(--color-muted)', fontSize: 12, overflowX: 'auto', whiteSpace: 'pre' } }, d.zone)) : null)),
     h(Card, { title: t('mail.certs.title') },
       o.certificates.length ? o.certificates.map((c, i) => h(ListRow, { key: i, title: c.names.join(', '), subtitle: `${c.issuer}`,
-        icon: 'lock', actions: h(Badge, { tone: soon(c.expires) ? 'warning' : 'neutral' }, t('mail.certs.until', { date: when(loc, c.expires) })) }))
+        icon: h(Icon, { name: 'lock' }), actions: h(Badge, { tone: soon(c.expires) ? 'warning' : 'neutral' }, t('mail.certs.until', { date: when(loc, c.expires) })) }))
         : h(Text, { tone: 'muted' }, t('mail.certs.none'))),
-    o.counts.queue ? h('div', null, h(Button, { variant: 'secondary', onClick: () => go('queue') }, t('mail.overview.seeQueue'))) : null,
-    console_ ? h(Text, { tone: 'muted' }, t('mail.overview.console'), ' ', h('a', { href: console_.url, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--color-primary)' } }, t('mail.overview.consoleLink'))) : null));
+    o.counts.queue ? h('div', null, h(Button, { variant: 'secondary', onClick: () => go('queue') }, t('mail.overview.seeQueue'))) : null));
 }
 
 function Queue({ api, svc }) {
@@ -82,7 +79,7 @@ function Queue({ api, svc }) {
           : h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' } },
             h(Button, { variant: 'secondary', size: 'sm', disabled: busy, onClick: () => act(() => svc.retryMail(m.id), t('mail.queue.retried')) }, t('mail.queue.retry')),
             h(Button, { variant: 'secondary', size: 'sm', disabled: busy, onClick: () => setAsking(m.id) }, t('mail.queue.cancel')));
-        return h(ListRow, { key: m.id, title: to || m.from, subtitle: asking === m.id ? t('mail.queue.cancelWhat') : [t('mail.queue.from', { from: m.from || '—' }), lines, next].filter(Boolean).join(' · '), icon: 'mail', actions });
+        return h(ListRow, { key: m.id, title: to || m.from, subtitle: asking === m.id ? t('mail.queue.cancelWhat') : [t('mail.queue.from', { from: m.from || '—' }), lines, next].filter(Boolean).join(' · '), icon: h(Icon, { name: 'mail' }), actions });
       }))));
 }
 
@@ -115,7 +112,7 @@ function AddressList({ api, title, intro, items, empty, onRemove, onAdd, withDay
   const add = async () => { if (text.trim() && await onAdd(text.trim(), Number(days))) setText(''); };
   return h(Card, { title },
     intro ? h(Text, { tone: 'muted' }, intro) : null,
-    items.length ? h('div', { role: 'list' }, items.map((b) => h(ListRow, { key: b.id, title: b.address, icon: 'ban',
+    items.length ? h('div', { role: 'list' }, items.map((b) => h(ListRow, { key: b.id, title: b.address, icon: h(Icon, { name: 'ban' }),
       subtitle: b.reason ? [t(`mail.block.${b.reason}`), when(loc, b.since), b.until ? t('mail.block.until', { date: when(loc, b.until) }) : t('mail.block.forever')].join(' · ') : undefined,
       actions: h(Button, { variant: 'secondary', size: 'sm', disabled: busy, onClick: () => onRemove(b.id) }, t('mail.block.remove')) })))
       : h(Text, { tone: 'muted' }, empty),
@@ -167,7 +164,7 @@ function Reports({ api, svc }) {
 
 export const VIEWS = { overview: Overview, queue: Queue, spam: Spam, security: Security, reports: Reports };
 
-export function MailServerPage({ api }) {
+export function MailServerPage({ api, pageId, path, menuTick, headerPress }) {
   const t = api.i18n.t;
-  return h(ServerPage, { api, title: t('mail.title'), sections: SECTIONS.map((id) => ({ id, label: t(`mail.section.${id}`), icon: ICONS[id] })), views: VIEWS });
+  return h(ServerPage, { api, pageId, path, menuTick, headerPress, title: t('mail.title'), sections: SECTIONS.map((id) => ({ id, label: t(`mail.section.${id}`), icon: ICONS[id] })), views: VIEWS });
 }

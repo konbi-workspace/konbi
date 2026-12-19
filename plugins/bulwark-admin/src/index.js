@@ -7,41 +7,28 @@ import { SecondFactorsPage } from './ui/second-factors.js';
 import { MailServerPage } from './ui/mail-server.js';
 import { FilesServerPage } from './ui/files-server.js';
 
-// Home's Administration section (webmail konbi106): Users & groups (in Settings until 0.13.0),
-// the second factors and the two servers' own pages, whose consoles are one link away at their foot.
+// Home's Administration section (lip, 2026-12-19): the users and groups, the mail and file servers. The
+// section was off from 2026-12-15; the second factors' page has no tile.
 export function adminPages(t) {
   return [
-    { id: 'users', title: t('page.title'), icon: 'users', admin: true },
-    { id: 'second-factor', title: t('mfa.title'), icon: 'shield-lock', admin: true },
-    { id: 'mail-server', title: t('mail.title'), icon: 'mail-cog', admin: true },
-    { id: 'file-server', title: t('files.title'), icon: 'server-cog', admin: true },
+    { id: 'users', title: t('tile.users'), icon: 'users', admin: true },
+    { id: 'mail-server', title: t('tile.mail'), icon: 'mail-cog', admin: true },
+    { id: 'file-server', title: t('tile.files'), icon: 'server-cog', admin: true },
   ];
 }
 
-// Home > Administration is switched off for now (lip, 2026-12-15: "bancale"): the pages stay in
-// the code, but none is registered, so Home shows no such section. Users & groups is in Settings.
-const HOME_ADMINISTRATION = false;
-
 export async function activate(api) {
   setApi(api);
-  if (await checkAdmin(api) && HOME_ADMINISTRATION) {
+  if (await checkAdmin(api)) {
     try { await api.ui.setPages(adminPages(api.i18n.t)); } catch { /* a webmail older than konbi106 has no Administration */ }
   }
 }
 
-// The administrators' page in Settings has a fixed height: Settings gives its pages none of their own.
-function SettingsAdmin(props) {
-  return h('div', { style: { height: 680, display: 'flex', flexDirection: 'column', overflowY: 'auto' } },
-    h(AdminPage, { ...props, api: getApi() }));
-}
-
 export const slots = {
-  // Users & groups is in Settings again (0.13.1), as well as in Administration: the page there
-  // has a fixed height, Settings giving its pages none of their own.
-  'settings-page': { component: SettingsAdmin, shouldShow: () => isAdmin() },
-  // Each Administration page, drawn by the webmail where Home opens it.
+  // Each Administration page, drawn by the webmail where Home opens it. No isAdmin() here: a page's
+  // frame never runs activate(), so it is always false there. Only an administrator gets the tile,
+  // and the service checks again on every call.
   'app-page': { component: (props) => {
-    if (!isAdmin()) return null;
     const Page = { users: AdminPage, 'second-factor': SecondFactorsPage, 'mail-server': MailServerPage, 'file-server': FilesServerPage }[props.pageId];
     return Page ? h(Page, { ...props, api: getApi() }) : null;
   }, fill: true },

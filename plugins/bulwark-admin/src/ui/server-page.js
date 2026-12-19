@@ -1,35 +1,25 @@
-// A server's page in Home > Administration (mail, files): its sections in a side menu, or tabs on
-// a phone, and the section's view.
+// A server's page in Home > Administration (mail, files): its sections in the side menu, one
+// header, and an address for each section (/apps/admin/<page>/<section>).
 import { createElement as h, useEffect, useState } from 'react';
-import { Alert, Loading, Tabs } from '@plugin-host/ui';
+import { Alert, Loading } from '@plugin-host/ui';
 import { adminService } from '../lib/service.js';
-import { Header } from './parts.js';
-
-function Nav({ label, sections, value, onChange }) {
-  return h('nav', { 'aria-label': label, style: { width: 220, flex: 'none', padding: 8, borderInlineEnd: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box' } },
-    sections.map((s) => h('button', { key: s.id, type: 'button', 'aria-current': value === s.id ? 'page' : undefined, onClick: () => onChange(s.id),
-      style: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, padding: '0 12px', border: 0, borderRadius: 10, cursor: 'pointer', font: 'inherit', fontSize: 14, textAlign: 'start',
-        background: value === s.id ? 'var(--color-sidebar-accent, var(--color-accent))' : 'transparent', color: value === s.id ? 'var(--color-sidebar-accent-foreground, var(--color-accent-foreground))' : 'inherit', fontWeight: value === s.id ? 500 : 400 } },
-    s.label)));
-}
+import { Shell, useNarrow } from './shell.js';
 
 /** sections: [{id, label, icon}]; views: {id: Component({api, svc, go})}. */
-export function ServerPage({ api, title, sections, views }) {
+export function ServerPage({ api, title, sections, views, pageId, path, menuTick, headerPress }) {
   const t = api.i18n.t;
   const [svc, setSvc] = useState(undefined);
-  const [view, setView] = useState(sections[0].id);
-  const [narrow, setNarrow] = useState(false);
+  const [local, setLocal] = useState('');
+  const narrow = useNarrow();
   useEffect(() => { adminService(api).then(setSvc, () => setSvc(null)); }, []);
-  useEffect(() => {
-    const f = () => setNarrow(window.innerWidth < 760);
-    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
-  }, []);
   if (svc === undefined) return h(Loading, { label: t('loading') });
   if (!svc) return h('div', { style: { padding: 16 } }, h(Alert, { tone: 'warning' }, t('unavailable')));
+  const asked = path === undefined ? local : path;
+  const view = views[asked] ? asked : sections[0].id;
+  const go = (id) => { if (path === undefined) setLocal(id); else void api.ui.openPage(pageId, id === sections[0].id ? '' : id); };
   const View = views[view];
-  const body = h('div', { style: { flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto' } }, h(View, { key: view, api, svc, go: setView }));
-  return h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--color-background)', color: 'var(--color-foreground)' } },
-    h(Header, { title }),
-    narrow ? h(Tabs, { label: title, value: view, onChange: setView, tabs: sections }) : null,
-    h('div', { style: { flex: 1, minHeight: 0, display: 'flex' } }, narrow ? null : h(Nav, { label: title, sections, value: view, onChange: setView }), body));
+  return h(Shell, { t, name: title, value: view, open: go, scroll: true, menuTick, headerPress,
+    title: sections.find((s) => s.id === view).label,
+    groups: [{ items: sections.map((s, i) => ({ ...s, chart: (i % 5) + 1 })) }] },
+  h(View, { key: view, api, svc, go, narrow }));
 }

@@ -1,6 +1,6 @@
 // Defaults and Journal.
 import { createElement as h, useState } from 'react';
-import { Badge, Button, EmptyState, Field, Input, ListRow, SearchInput, Segmented, Stack } from '@plugin-host/ui';
+import { Badge, Button, EmptyState, Field, Icon, Input, ListRow, SearchInput, Segmented, Stack } from '@plugin-host/ui';
 import { errorText } from '../lib/service.js';
 import { GroupChecks } from './people.js';
 import { Loaded, Note, Section, useLoad } from './parts.js';
@@ -42,7 +42,7 @@ export function JournalView({ api, svc }) {
         shown.length === 0 ? h(EmptyState, { icon: 'clock', title: t('journal.empty'), description: t('journal.emptyHint'), compact: true })
           : days.map((day) => h('div', { key: day },
             h('div', { style: { padding: '14px 16px 4px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.03em', color: 'var(--color-muted-foreground)' } }, day),
-            shown.filter((e) => e.at.startsWith(day)).map((e, i) => h(ListRow, { key: i, icon: KIND_ICON[e.kind] || 'clock',
+            shown.filter((e) => e.at.startsWith(day)).map((e, i) => h(ListRow, { key: i, icon: h(Icon, { name: KIND_ICON[e.kind] || 'clock' }),
               title: h('span', null, h('strong', { style: { fontWeight: 600 } }, e.target), ' ', e.text),
               subtitle: `${e.at.slice(11)} · ${e.who}`,
               actions: h(Badge, { tone: KIND_TONE[e.kind] || 'neutral' }, t(`journal.kind.${e.kind}`) !== `journal.kind.${e.kind}` ? t(`journal.kind.${e.kind}`) : e.kind) }))))),

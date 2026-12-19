@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.21.0
+
+- A tile for the **File server** (SFTPGo), its page following the interface guide. The link to SFTPGo's own console is gone.
+
+## 0.20.1
+
+- The credits have the page's margins.
+
+## 0.20.0
+
+- A second tile in Home > Administration, **Mail server**, its page following the interface guide. The link to Stalwart's own console is gone.
+
+## 0.19.0
+
+- The page in Settings is gone: Users & groups is opened from Home > Administration > Accounts.
+
+## 0.18.0
+
+- Users & groups follows konbi's interface guide: a side menu, one header with the search and the main button, an address for each view, person and group, and a person or group on one page without tabs.
+
+## 0.17.1
+
+- The page opened from Home was blank. It draws now.
+
+## 0.17.0
+
+- Home > Administration is back, with one tile, **Accounts**, that opens Users & groups. The second factors and server pages have no tile.
+
 ## 0.16.0
 
 - A new **Apps** tab: administrators turn an app on or off for the whole team, from the webmail. Nothing is deleted; the Users & groups and account plugins can't be turned off.
