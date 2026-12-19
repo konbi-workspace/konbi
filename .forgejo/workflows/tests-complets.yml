@@ -6,9 +6,15 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
+    inputs:
+      plugins_only:
+        description: "Plugins seulement (rapide), sans la suite du webmail"
+        type: boolean
+        default: false
 
 jobs:
   webmail:
+    if: ${{ !inputs.plugins_only }}
     runs-on: docker
     strategy:
       fail-fast: false
@@ -18,7 +24,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci
       - name: Tests unitaires
-        run: npx vitest run --pool=forks --maxWorkers=2 --testTimeout=15000 --shard=${{ matrix.part }}/4
+        run: |
+          npx vitest run --pool=forks --maxWorkers=2 --testTimeout=15000 --shard=${{ matrix.part }}/4 \
+            --reporter=default --reporter=junit --outputFile.junit=junit/webmail-${{ matrix.part }}.xml
+      - name: Résultats pour le rapport
+        if: always()
+        run: |
+          [ ! -d junit ] || sed -i 's|<testsuite name="|<testsuite name="webmail/|g; s|classname="|classname="webmail/|g' junit/*.xml
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: junit-webmail-${{ matrix.part }}
+          path: junit/
 
   plugins:
     runs-on: docker
@@ -27,11 +44,46 @@ jobs:
       - name: Tests et zip de chaque plugin
         run: |
           failed=""
+          out="$PWD/junit"; mkdir -p "$out"
           for dir in plugins/bulwark-*; do
             name=$(basename "$dir")
             echo "::group::$name"
-            (cd "$dir" && npm ci --no-audit --no-fund && npm test && npm run package) || failed="$failed $name"
+            (cd "$dir" && npm ci --no-audit --no-fund && npm test -- --reporter=default --reporter=junit --outputFile.junit="$out/$name.xml" && npm run package) || failed="$failed $name"
+            [ ! -f "$out/$name.xml" ] || sed -i "s|<testsuite name=\"|<testsuite name=\"$name/|g; s|classname=\"|classname=\"$name/|g" "$out/$name.xml"
             echo "::endgroup::"
           done
           [ -z "$failed" ] || { echo "En échec :$failed"; exit 1; }
           echo "Tous les plugins passent."
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: junit-plugins
+          path: junit/
+
+  # Le rapport Allure de la nuit, avec son historique : https://monitor.konbi.cc/tests/ (mot de passe).
+  rapport:
+    needs: [webmail, plugins]
+    if: always()
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v3
+        with:
+          path: resultats
+      - name: Rapport Allure, envoyé sur la forge
+        env:
+          KEY: ${{ secrets.TESTS_SSH_KEY }}
+        run: |
+          command -v rsync >/dev/null && command -v ssh >/dev/null || { apt-get update -qq && apt-get install -y -qq rsync openssh-client >/dev/null; }
+          umask 077; printf '%s\n' "$KEY" > /tmp/cle
+          echo '192.0.2.20 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGw52++gmib+9ZwEWml/kpuVk1FcUsNYwRgAXcJxFkaf' > /tmp/hotes
+          export RSYNC_RSH="ssh -i /tmp/cle -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/hotes"
+          rsync -t testsreport@192.0.2.20:history.jsonl . || echo "Premier rapport : pas encore d'historique."
+          # Allure ne lit pas les sous-dossiers (un par envoi). Sans résultat, on garde le dernier rapport.
+          mkdir plat; find resultats -name '*.xml' -exec cp {} plat/ \;
+          ls plat/*.xml >/dev/null
+          npx -y allure@3.34.1 generate plat --config .forgejo/allurerc.mjs
+          if grep -q '"total":0' rapport/summary.json; then echo "Rapport vide : rien n'est envoyé."; exit 1; fi
+          rsync -rt --delete --chmod=D755,F644 rapport/ testsreport@192.0.2.20:report/
+          rsync -t --chmod=F644 history.jsonl testsreport@192.0.2.20:
+          rm -f /tmp/cle
