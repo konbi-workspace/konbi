@@ -439,6 +439,9 @@ class Admin(admin_groups.Groups):
             if p["uid"] in pictures and (seen is None or p["uid"] in seen):
                 for address in [p["mail"], *[a if "@" in a else f"{a}@{DOMAIN}" for a in p.get("aliases") or []]]:
                     if address: out[address.lower()] = pictures[p["uid"]]
+        import base64, signature                                   # the senders nobody is: konbi's logo
+        for local in ("no-reply", "claude"):
+            out.setdefault(f"{local}@{DOMAIN}".lower(), base64.b64encode(signature.LOGO).decode())
         return {"avatars": out}
 
     RESET_HOURS = 1

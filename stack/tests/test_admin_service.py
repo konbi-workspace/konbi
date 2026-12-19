@@ -80,9 +80,9 @@ class Admin(unittest.TestCase):
             with self.assertRaises(Error): self.a.set_avatar("alice", {"avatar": bad})
         self.a.set_avatar("alice", {"avatar": jpeg}); self.a.set_avatar("root1", {"avatar": jpeg})
         with mock.patch.object(svc.directory, "PRIVATE", False):
-            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "root1@konbi.test"})
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "root1@konbi.test", "no-reply@konbi.test", "claude@konbi.test"})
         with mock.patch.object(svc.directory, "PRIVATE", True):
-            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test"})
+            self.assertEqual(set(self.a.avatars("alice")["avatars"]), {"alice@konbi.test", "no-reply@konbi.test", "claude@konbi.test"})
         self.a.set_avatar("alice", {"avatar": None})
         self.assertEqual(self.a.my_avatar("alice"), {"avatar": None})
 
