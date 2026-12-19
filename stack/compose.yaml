@@ -177,7 +177,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: konbi-draw:0.9.0
+    image: konbi-draw:0.9.1
     restart: unless-stopped
 
   authelia:
@@ -554,7 +554,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: wgportal/wg-portal:v2.3.1
+    image: konbi-wg-portal:2.3.1-k1             # vpn/Dockerfile
     restart: unless-stopped
     entrypoint: [sh, /firewall.sh]
     environment:
@@ -760,7 +760,7 @@ services:
     logging: *logs
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
-    image: rssbridge/rss-bridge@sha256:36ccdcff16ca43cf1eb61e8fa277b820c03468070ee5a7c2c5010646a32124dd
+    image: rssbridge/rss-bridge@sha256:be490ddf7b76b8068b892461252409d61d2e06e0f2351fbed080d0a900a79382
     restart: unless-stopped
     environment:
       RSSBRIDGE_error_output: http
