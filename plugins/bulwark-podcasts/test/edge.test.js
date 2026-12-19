@@ -440,3 +440,26 @@ describe('views', () => {
     expect(button('player.sleep')).toBeTruthy();
   });
 });
+
+describe('player: the small equalizer of the app bar', () => {
+  it('follows the sound while it plays, and a press on it pauses', async () => {
+    window.AudioContext = class {
+      state = 'running'; destination = {};
+      resume() { return Promise.resolve(); }
+      close() {}
+      createMediaElementSource() { return { connect() {} }; }
+      createAnalyser() { return { frequencyBinCount: 64, connect() {}, getByteFrequencyData: (bins) => bins.fill(255) }; }
+    };
+    vi.useFakeTimers();
+    try {
+      const { api } = fake();
+      await show(api);
+      await playEp(2);
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+      expect(api.ui.setPlayer.mock.calls.at(-1)[0].wave).toEqual([1, 1, 1, 1, 1]);
+      api.ui.setPlayer.mockResolvedValueOnce('pause');
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(audio().paused).toBe(true);
+    } finally { delete window.AudioContext; }
+  });
+});

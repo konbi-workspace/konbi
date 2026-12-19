@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- The app bar's small equalizer follows the episode; a press on it pauses.
+
 ## 1.0.1
 
 - Fixed: wrong sound or lost position when changing episode, after a failure or with the sleep timer;

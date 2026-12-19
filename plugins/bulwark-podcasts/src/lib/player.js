@@ -5,6 +5,13 @@ export const PIECE = 8 * 1024 * 1024;
 export const RATES = [1, 1.2, 1.5, 1.8, 0.8];
 export const SLEEPS = [0, 15, 30, 60];                 // minutes; 0: off
 const SAVE_MS = 10_000;
+const BANDS = [[1, 3], [3, 7], [7, 13], [13, 22], [22, 36]];   // as Drive's player
+const WAVE_MS = 100;
+const BEAT_MS = 2000;                                          // paused: the bar is told it is still there
+let audio = null;          // { context, analyser }, once the browser lets an audio graph run
+let connecting = false;
+let beat = null;
+let beatMs = 0;
 
 let el = null;
 let api = null;
@@ -32,8 +39,8 @@ export function element() {
   el.preload = 'metadata';
   el.style.display = 'none';
   el.setAttribute('data-testid', 'podcasts-audio');
-  el.addEventListener('play', () => { set({ playing: true }); tell(); });
-  el.addEventListener('pause', () => { set({ playing: false }); tell(); if (state.episode && !el.ended) save(false); });
+  el.addEventListener('play', () => { set({ playing: true }); connect(); beating(); tell(); });
+  el.addEventListener('pause', () => { set({ playing: false }); beating(); tell(); if (state.episode && !el.ended) save(false); });
   el.addEventListener('ended', onEnded);
   el.addEventListener('loadedmetadata', () => { if (resume !== null) { el.currentTime = resume; resume = null; } });
   el.addEventListener('error', () => { if (url) { drop(); set({ failed: true, playing: false }); } });
@@ -46,11 +53,48 @@ export function element() {
   return el;
 }
 
-/** The webmail's app bar says what is playing. */
+function wave() {
+  if (!audio || !el || el.paused) return [];
+  const bins = new Uint8Array(audio.analyser.frequencyBinCount);
+  audio.analyser.getByteFrequencyData(bins);
+  return BANDS.map(([from, to]) => Math.round((Math.max(0, ...bins.slice(from, to)) / 255) * 100) / 100);
+}
+
+/** The webmail's app bar says what is playing, and draws its small equalizer. */
 function tell() {
   const e = state.episode;
-  if (!e) return;
-  void Promise.resolve(api?.ui?.setPlayer?.({ page: 'podcasts', path: 'playing', title: `${e.title} — ${e.showTitle ?? ''}`.replace(/ — $/, ''), playing: state.playing, wave: [] })).catch(() => {});
+  if (!e || !api?.ui?.setPlayer) return;
+  // The answer is 'pause' after a press on the app bar's bars.
+  void Promise.resolve(api.ui.setPlayer({ page: 'podcasts', path: 'playing', title: `${e.title} — ${e.showTitle ?? ''}`.replace(/ — $/, ''), playing: state.playing, wave: wave() }))
+    .then((asked) => { if (asked === 'pause') el?.pause(); }).catch(() => {});
+}
+
+function beating() {
+  const ms = !state.episode ? 0 : state.playing && audio ? WAVE_MS : BEAT_MS;
+  if (ms === beatMs) return;
+  clearInterval(beat);
+  beatMs = ms;
+  beat = ms ? setInterval(tell, ms) : null;
+}
+
+/** The sound goes through an audio graph, for the bars, only once the browser lets it run: a
+ *  suspended graph would make the episode silent. */
+function connect() {
+  if (audio) { void audio.context.resume?.()?.catch?.(() => {}); return; }
+  const Context = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
+  if (!Context || connecting || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  connecting = true;
+  const context = new Context();
+  void Promise.resolve(context.resume()).then(() => {
+    connecting = false;
+    if (context.state !== 'running') { context.close?.(); return; }
+    const source = context.createMediaElementSource(element());
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 128; analyser.smoothingTimeConstant = 0.75;
+    source.connect(analyser); analyser.connect(context.destination);
+    audio = { context, analyser };
+    beating();
+  }, () => { connecting = false; });
 }
 
 function save(done) {
@@ -151,9 +195,10 @@ export function close() {
   clearTimeout(sleeper);
   if (state.episode && el && !el.paused) save(false);
   drop();
-  void Promise.resolve(api?.ui?.setPlayer?.(null)).catch(() => {});
   set({ ...empty, rate: state.rate });
+  beating();
+  void Promise.resolve(api?.ui?.setPlayer?.(null)).catch(() => {});
 }
 
 /** For tests: as before the first episode. */
-export function resetPlayer() { close(); el?.remove(); positions.clear(); el = null; api = null; client = null; state = empty; listeners.clear(); }
+export function resetPlayer() { close(); el?.remove(); positions.clear(); el = null; audio?.context.close?.(); audio = null; connecting = false; api = null; client = null; state = empty; listeners.clear(); }
