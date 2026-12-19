@@ -583,5 +583,6 @@ async function load(){
   drawTodo(todos(idx.map(x=>x[0]),checks,bans));
   $('time').textContent='mis à jour à '+new Date().toLocaleTimeString('fr');
 }
-load();setInterval(()=>{if(!document.hidden&&$('login').hidden)load()},30000);
+load().then(()=>{if(location.hash=='#journaux')document.querySelector('.syslog')?.click()});
+setInterval(()=>{if(!document.hidden&&$('login').hidden)load()},30000);
 </script>

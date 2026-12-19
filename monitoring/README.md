@@ -36,6 +36,16 @@ Why a relay: the forge's host blocks SMTP ports 25 and 465, as it does for `konb
    (`/api/beszel/getkey`) and a permanent token (`/api/beszel/universal-token?enable=1&permanent=1`), fill `.env`, `docker compose up -d`.
 4. In Beszel's user settings, the webhook `generic://alert-mail:8000/beszel?template=json&disabletls=yes`.
 
+## One bar for the dashboards, and the tests report
+`monitor.konbi.cc/console` (`view/console.html`): the view, Gatus, Beszel, the logs and the tests in
+frames, with a bar like the webmail's. For it, Caddy sends `X-Frame-Options SAMEORIGIN` on
+`monitor.` and `Content-Security-Policy frame-ancestors 'self' https://monitor.konbi.cc` on `status.`.
+
+`monitor.konbi.cc/tests/`: the Allure report of konbi/konbi's nightly tests (job `rapport`). Caddy:
+`basic_auth` (user `tests`; the password is not in git), files in `/srv/tests-report/report`, mounted
+read-only in the caddy service. The CI writes there as the user `testsreport`, whose only key runs
+`rrsync /srv/tests-report` (private half: the repository secret `TESTS_SSH_KEY`).
+
 ## Agents on mail and dev
 Copy `agent/` to the machine (`~/konbi/monitoring-agent`), add `.env` (`BESZEL_KEY`, `BESZEL_TOKEN`), `docker compose up -d`.
 The agent calls out to the hub; it opens no port, and reads containers through a read-only Docker proxy.
