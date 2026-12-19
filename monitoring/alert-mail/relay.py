@@ -3,7 +3,7 @@
 mail through the mail server's JMAP API (HTTPS), because the forge's host blocks SMTP ports 25/465.
 No port is published: only the compose network reaches it. Settings (.env): SMTP_HOST (the mail
 server), SMTP_USER, SMTP_PASSWORD (a mailbox that may send), MAIL_TO."""
-import base64, json, os, sys, urllib.request
+import base64, html, json, os, sys, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 HOST, USER, PASS, TO = (os.environ[k] for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_TO"))
@@ -14,7 +14,19 @@ def call(url, data=None):
                                  headers={"Authorization": AUTH, "Content-Type": "application/json"})
     return json.loads(urllib.request.urlopen(req, timeout=30).read())
 
+def signed(text, why):
+    """(text, HTML) with konbi's signature « ligne et marque » (Penpot, signatures de service)."""
+    plain = f"{text.rstrip()}\n\n-- \nkonbi · {why}\nMessage automatique · mail.konbi.cc\n"
+    page = ('<div style="font:14px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#4c4f69">'
+            f'<div style="white-space:pre-wrap">{html.escape(text.rstrip())}</div>'
+            '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:20px;width:100%;max-width:520px;border-top:1px solid #ccd0da">'
+            '<tr><td style="width:40px;padding-top:12px;vertical-align:top"><div style="width:28px;height:28px;line-height:28px;border-radius:7px;background:#8839ef;color:#ffffff;font-weight:700;font-size:17px;text-align:center">k</div></td>'
+            f'<td style="padding-top:10px;font-size:13px;line-height:1.5"><b>konbi · {html.escape(why)}</b><br>'
+            '<span style="color:#7c7f93;font-size:12px">Message automatique · <a href="https://mail.konbi.cc" style="color:#7c7f93">mail.konbi.cc</a></span></td></tr></table></div>')
+    return plain, page
+
 def send(subject, body):
+    plain, page = signed(body, "Supervision")
     sess = call(f"https://{HOST}/.well-known/jmap")
     acc = sess["primaryAccounts"]["urn:ietf:params:jmap:mail"]
     use = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:submission"]
@@ -25,7 +37,8 @@ def send(subject, body):
     r = call(sess["apiUrl"], {"using": use, "methodCalls": [
         ["Email/set", {"accountId": acc, "create": {"d": {"mailboxIds": {drafts: True}, "keywords": {"$draft": True},
             "from": [{"email": USER}], "to": [{"email": TO}], "subject": subject,
-            "bodyValues": {"b": {"value": body}}, "textBody": [{"partId": "b", "type": "text/plain"}]}}}, "e"],
+            "bodyValues": {"b": {"value": plain}, "h": {"value": page}},
+            "textBody": [{"partId": "b", "type": "text/plain"}], "htmlBody": [{"partId": "h", "type": "text/html"}]}}}, "e"],
         ["EmailSubmission/set", {"accountId": acc, "create": {"s": {"identityId": ident, "emailId": "#d"}},
                                  "onSuccessDestroyEmail": ["#s"]}, "s"]]})
     if "s" not in (r["methodResponses"][1][1].get("created") or {}):
