@@ -288,8 +288,8 @@ class Provisioning(unittest.TestCase):
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.shutdown)
 
-    def ask(self, user, secret=SECRET, credential="service", ts=None):
-        body = json.dumps({"ts": ts or time.time(), "pluginId": "news", "credentialId": credential, "username": user}).encode()
+    def ask(self, user, secret=SECRET, credential="service", ts=None, plugin="news"):
+        body = json.dumps({"ts": ts or time.time(), "pluginId": plugin, "credentialId": credential, "username": user}).encode()
         req = urllib.request.Request(f"http://127.0.0.1:{self.server.server_port}/provision", data=body,
                                      headers={"X-Provision-Signature": hmac.new(secret, body, hashlib.sha256).hexdigest()})
         try:
@@ -301,6 +301,11 @@ class Provisioning(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(self.news.person_of(said["secret"]), "ana")
         self.assertIsNone(self.news.person_of("kn_other"))
+
+    def test_podcasts_has_a_key_of_its_own(self):
+        feed, casts = self.ask("ana")[1]["secret"], self.ask("ana", plugin="podcasts")[1]["secret"]
+        self.assertEqual(self.news.person_of(casts), "ana")
+        self.assertEqual(self.news.person_of(feed), "ana")      # neither cancels the other
 
     def test_others_are_refused(self):
         self.assertEqual(self.ask("zed@example.test")[0], 403)

@@ -25,6 +25,9 @@ class Fake:
     def __call__(self, method, path, body=None, raw_answer=False):
         self.calls.append((method, path, body))
         if (method, path) == ("GET", "/v1/feeds"): return self.feeds
+        if method == "PUT" and path.startswith("/v1/feeds/"):
+            next(f for f in self.feeds if str(f["id"]) == path.rsplit("/", 1)[1])["category"] = {"id": 3, "title": reader.PODCASTS}
+            return {}
         if method == "POST" and path == "/v1/feeds":
             self.feeds.append({"id": 1, "title": "Ma radio", "feed_url": body["feed_url"], "site_url": "", "category": {"id": 3, "title": reader.PODCASTS}})
             return {"feed_id": 1}
@@ -65,6 +68,24 @@ class Shows(unittest.TestCase):
 
     def tearDown(self):
         sources.public, sources.fetch = self.public, self.fetch
+
+    def test_an_episode_under_way_is_listed_until_it_is_heard(self):
+        self.casts.add("https://radio.test/feed")
+        self.reader.miniflux.feeds[0]["id"] = 1
+        self.assertTrue(self.casts.progress("7", 90, False))
+        self.assertEqual([(e["id"], e["pos"], e["show"]) for e in self.casts.shows()["started"]], [(7, 90, 1)])
+        self.casts.progress("7", 0, True)
+        self.assertEqual(self.casts.shows()["started"], [])
+
+    def test_a_show_already_followed_in_feed_is_moved(self):
+        self.reader.miniflux.feeds.append({"id": 5, "title": "Cyber", "feed_url": "https://radio.test/feed", "site_url": "", "category": {"id": 9, "title": "News"}})
+        orig = sources.public, sources.fetch
+        sources.public, sources.fetch = lambda url: True, lambda url, most: (FEED, url)
+        try: said = self.casts.add("https://radio.test/feed")
+        finally: sources.public, sources.fetch = orig
+        self.assertEqual(said, {"result": "moved", "id": 5})
+        self.assertEqual([f["id"] for f in self.casts.mine()], [5])
+        self.assertFalse([c for c in self.reader.miniflux.calls if c[0] == "POST"])
 
     def test_a_show_is_followed_in_the_podcast_category_once(self):
         self.assertEqual(self.casts.add("https://radio.test/feed")["result"], "added")
@@ -160,6 +181,23 @@ class Sound(unittest.TestCase):
         self.assertEqual(self.get(self.serve(False), "bytes=300-309"), (206, f"bytes 300-309/{len(DATA)}", DATA[300:310]))
         self.assertEqual(self.get(self.serve(False), f"bytes={len(DATA) - 5}-"), (206, f"bytes {len(DATA) - 5}-{len(DATA) - 1}/{len(DATA)}", DATA[-5:]))
 
+
+
+class DirectoryPictures(unittest.TestCase):
+    def test_a_show_of_the_directory_has_its_picture_kept_small(self):
+        ex = explore.Explorer(tempfile.mkdtemp())
+        key = next(iter(ex.pictured))
+        ex.pictured = {key: ex.pictured[key]}
+        self.assertIsNone(ex.cover(key))
+        orig, explore.pictures.shrink = explore.pictures.shrink, lambda *a: b"jpeg"
+        try: ex.fetch_covers()
+        finally: explore.pictures.shrink = orig
+        self.assertEqual(ex.cover(key), b"jpeg")
+        self.assertIsNone(ex.cover("../etc"))
+
+    def test_the_picture_address_stays_on_the_server(self):
+        items = explore.Explorer(tempfile.mkdtemp()).view(kind="podcast", cat="Radio Nova")["items"]
+        self.assertTrue(items and all(i["pic"] and "image" not in i for i in items))
 
 if __name__ == "__main__":
     unittest.main()
