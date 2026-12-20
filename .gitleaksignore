@@ -4,7 +4,7 @@
 3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:1
 3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:3
 # Historique de la webmail : faux secrets (données de tests de Bulwark et de konbi, un nom de clé d'interface), vérifiés le 2026-12-19
-20777cbdf8c3259b9db802eb6c9db3fb5689f49e:lib/__tests__/konbi-sign-in.test.ts:generic-api-key:61
+b7d81ed1363c6eeebe3e84d3ffec475cb44fe686:lib/__tests__/konbi-sign-in.test.ts:generic-api-key:61
 7b6cd683dd4e16af49f736aec0ffee393b0e9bf5:lib/__tests__/link-gate.test.ts:generic-api-key:50
 562fb1222515ba337029f472f4a02d311ddeb8f3:lib/__tests__/plugin-print-theme.test.ts:generic-api-key:81
 6ffa0a3715e663cbe324c73cfcdc038c1aa28cc4:lib/__tests__/push-auth-context.test.ts:generic-api-key:31
