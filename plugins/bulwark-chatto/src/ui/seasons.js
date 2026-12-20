@@ -1,5 +1,6 @@
 // Through the year, a small motif takes the place of the wall's dots on a few days: flakes,
-// cherry petals, eggs… Colours are mid tones, translucent, so they read on light and dark.
+// cherry petals, eggs… All in one mid grey, translucent, so they stay quiet and read on light and dark.
+const GREY = '#8b95a7';
 const at = (x, y, s, body, turn = 0) => `<g transform='translate(${x} ${y}) rotate(${turn}) scale(${s})'>${body}</g>`;
 const stroke = (colour, d, width = 1) => `<path d='${d}' fill='none' stroke='${colour}' stroke-width='${width}' stroke-linecap='round' stroke-linejoin='round'/>`;
 const fill = (colour, d) => `<path d='${d}' fill='${colour}'/>`;
@@ -22,7 +23,8 @@ const bat = fill('#7a6c94', 'M0-2L1-4L2-2C4-4 7-4 8-1C6-1 5 0 4 2C3 0 1 1 0 3C-1
 
 // Three places in a 72 px tile.
 const PLACES = [[14, 15, 1, 0], [50, 34, 0.8, 25], [25, 57, 0.65, -30]];
-const tile = (motifs) => `<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' opacity='.5'>${PLACES.map(([x, y, s, turn], i) => at(x, y, s, motifs[i % motifs.length], turn)).join('')}</svg>`;
+const grey = (svg) => svg.replace(/#(?!ffffff)[0-9a-f]{6}/g, GREY);
+const tile = (motifs) => grey(`<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72' opacity='.5'>${PLACES.map(([x, y, s, turn], i) => at(x, y, s, motifs[i % motifs.length], turn)).join('')}</svg>`);
 
 /** Easter Sunday of a year (Gregorian, the anonymous algorithm). */
 export function easter(year) {
