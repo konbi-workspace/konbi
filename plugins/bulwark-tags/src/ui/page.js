@@ -71,7 +71,7 @@ export function TagsPage({ path = '', active = true, headerPress, menuTick } = {
   const [tags, setTags] = useState(null);
   const [found, setFound] = useState(null);
   const [name, setName] = useState('');
-  const [color, setColor] = useState('#2563eb');
+  const [color, setColor] = useState('#89b4fa');
   const [editing, setEditing] = useState(false);
   const pushed = useRef(false);                     // the tag was opened from the list: Back returns to it
 

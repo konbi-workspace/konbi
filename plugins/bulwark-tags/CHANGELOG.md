@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- **Tag colours are those of konbi's illustrations**, with pink added. Existing tags keep their colour.
+
 ## 0.8.0
 
 - Calendar: an entry "Tags" in the side menu (under Weather and Team) lists the tags; a press shows the events that carry it (konbi/infra#43).

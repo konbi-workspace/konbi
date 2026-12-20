@@ -64,7 +64,7 @@ describe('the tags dialog', () => {
     fireEvent.change(await screen.findByPlaceholderText('Name'), { target: { value: 'Urgent' } });
     await act(async () => { fireEvent.click(screen.getByText('Create')); });
     await waitFor(() => expect(calls).toContain('POST /drive/tags/apply {"paths":["/a.txt"],"add":["cccccccccccc"]}'));
-    expect(calls).toContain('POST /drive/tags {"name":"Urgent","color":"#2563eb"}');
+    expect(calls).toContain('POST /drive/tags {"name":"Urgent","color":"#89b4fa"}');
   });
 });
 
@@ -74,7 +74,7 @@ describe('a new tag from the menu', () => {
     render(React.createElement(TagEditDialog, { api, onResult: () => {}, groups: ['team'] }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Urgent' } });
     await act(async () => { fireEvent.click(screen.getByText('Create')); });
-    await waitFor(() => expect(calls).toContain('POST /drive/tags {"name":"Urgent","color":"#2563eb"}'));
+    await waitFor(() => expect(calls).toContain('POST /drive/tags {"name":"Urgent","color":"#89b4fa"}'));
   });
 });
 

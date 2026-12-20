@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.99.0
+
+- **Tag colours are those of konbi's illustrations**, with pink added. Existing tags keep their colour.
+
 ## 0.98.0
 
 - **Crop, Rotate and Flip show the result before saving:** they open the photo editor on that tool. Drag the frame with the mouse or a finger, turn, mirror, then **Save a copy**. The old forms (percentages, choice of angle) and their "replace the original" box are gone.
