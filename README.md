@@ -1,28 +1,41 @@
+<p align="center">
+<img src="docs/images/konbi-shop.svg" alt="A konbi corner shop open at night: neon sign, striped awning, stocked windows and a mail vending machine" width="100%">
+</p>
+
 # konbi
 
-**Mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.**
+**Your digital corner shop, open day and night: mail, calendar, contacts, Drive, Photos, chat and more, behind one sign-in, on your own server.**
 
 [konbi.cc](https://konbi.cc) · [Documentation](https://docs.konbi.cc) · [Releases](https://forge.konbi.cc/konbi/konbi/releases) · [Tickets](https://forge.konbi.cc/konbi/konbi/issues)
 
-<p align="center">
-<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/mail-message.png"><img src="webmail/screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
-<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/calendar-month.png"><img src="webmail/screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
-<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/drive-folder.png"><img src="webmail/screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
-</p>
+konbi is in beta (1.0 release candidate). It is built on [Stalwart](https://stalw.art/), [Bulwark Webmail](https://github.com/bulwarkmail/webmail), LLDAP, Authelia, SFTPGo and Immich, among others ([full list](THIRD-PARTY.md)). Everything is used from one webmail, in one browser tab. It is installed on a server that you own or rent, in your name: nobody else hosts your data.
 
-konbi is in beta. It is built on [Stalwart](https://stalw.art/), [Bulwark Webmail](https://github.com/bulwarkmail/webmail), LLDAP, Authelia, SFTPGo and Immich, among others ([full list](THIRD-PARTY.md)). Everything is used from one webmail, in one browser tab.
+## Install in one command
 
-## Install
-
-You need a Debian 13 server with at least 4 GB of RAM that can send mail on port 25, a user with `sudo` (not root) and a domain whose DNS you control.
+On the server, with your own account (not `root`):
 
 ```sh
 curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 ```
 
-The script prepares the server (it asks you once to sign out, sign back in and run it again), asks for your domain and settings, downloads and checks the images and plugins, writes the DNS records or shows you the ones to create, and starts konbi. It never builds anything on your server.
+1. **It prepares** the server, once (it asks you once to sign out, sign back in and run it again).
+2. **It asks** for your domain and settings, once.
+3. **It stocks the shelves**: it downloads the images and plugins from forge.konbi.cc and checks each one by its checksum. It never builds anything on your server.
+4. **It opens**: it writes the DNS records, or shows you the ones to create, and starts konbi.
 
-**To update,** run the same command: settings and secrets are kept. **To back up,** see [stack/BACKUP.md](stack/BACKUP.md). Step by step: **<https://docs.konbi.cc/installation/>**
+It stops where you have something to do (sign back in after Docker is installed, create the DNS records): run the same command again.
+
+**To update,** run the same command: your settings and secrets are never replaced. **To back up,** see [stack/BACKUP.md](stack/BACKUP.md). Step by step: **<https://docs.konbi.cc/installation/>**
+
+### What you need
+
+| | |
+|---|---|
+| **System** | a fresh Debian 13, a user with `sudo`, SSH |
+| **Memory** | 4 GB for the core, 8 GB for everything |
+| **Disk** | your data, plus about 10 GB |
+| **Address** | a fixed IPv4, reverse DNS you can set, port 25 open outbound |
+| **Domain** | a domain whose DNS you control. konbi can publish the records itself at around thirty providers (Cloudflare, OVH, Gandi, Hetzner…) with a token from that provider |
 
 ## This repository
 
