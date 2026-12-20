@@ -1,0 +1,35 @@
+# Hermes Agent beside konbi
+
+[Hermes Agent](https://hermes-agent.nousresearch.com/) 1.0.6 (image pinned by digest), model Claude
+through an Anthropic API key. A Compose project of its own, not part of the stack: own network, no
+published port, no Docker socket, no konbi volume. Limits: 2 GB, 2 CPUs.
+
+It has its own konbi account, `hermes@` (groups `mail` and `files`, not the team), and is talked to
+by mail: write to `hermes@<domain>`, it answers. Only the person named by `ADMIN_USER` is obeyed.
+What it reads, mail included, is sent to Anthropic.
+
+## Install (on the server, the stack running)
+
+    mkdir -p ~/konbi/hermes      # then copy this folder's files there
+    python3 -I ~/konbi/hermes/setup.py       # account, data/.env, mail filter; safe to run again
+    cd ~/konbi/hermes && docker compose up -d
+    ./set-key.sh                             # asks for the API key; type it in a real terminal
+
+Set a spend limit on the key in the Anthropic console.
+
+## Who may give it orders
+
+Stalwart adds no `Authentication-Results` to mail between its own accounts, which Hermes' sender
+check relies on, so that check is off (`EMAIL_TRUST_FROM_HEADER`). In its place, a Sieve script
+(`setup.py`) keeps a message in the inbox only if the envelope and the From line are the owner's and
+it did not come in without a sign-in; the rest goes to Junk, which Hermes does not read. **Never
+remove that script while the setting is on**: any konbi account can put another's address in From.
+
+It sends the owner a short mail each time it starts.
+
+## Files, state, removal
+
+`data/` (settings, `.env` with the passwords and the key, memory, skills) is not in the backups.
+Model and approvals: `data/config.yaml`, seeded from `config.yaml` once. Logs: `data/logs/`.
+Update: change the digest in `compose.yaml`, `docker compose up -d`.
+Remove: `docker compose down`, delete `~/konbi/hermes`, delete the account `hermes` in Users & groups.

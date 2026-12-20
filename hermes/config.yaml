@@ -1,0 +1,7 @@
+model:
+  provider: anthropic
+  default: claude-sonnet-5-5
+approvals:
+  mode: smart
+auth:
+  adopt_external_logins: false
