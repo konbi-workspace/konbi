@@ -11,14 +11,10 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 
   | Ce qui change | Dépôt |
   |---|---|
-  | la pile et son installation | `konbi/infra` |
-  | la webmail et ses plugins | `konbi/konbi` |
-  | docs.konbi.cc (aide, installation) | `konbi/docs` |
-  | konbi.cc (accueil, bêta) | `konbi/site` |
-  | la supervision | `konbi/monitoring` |
-  | les outils de maquettes | `konbi/konbi-design` |
-  | notre installation (serveurs, Hermes, scripts, plan) | `konbi/maison` |
-- Les plugins sont dans `konbi/konbi`, un dossier chacun (`plugins/bulwark-*`).
+  | la pile, son installation, la webmail et les plugins | `konbi/konbi` (`stack/`, `webmail/`, `plugins/`) |
+  | konbi.cc et docs.konbi.cc | `konbi/website` |
+  | notre installation, la supervision, les maquettes | `konbi/workshop` |
+- Les plugins ont chacun leur dossier (`plugins/bulwark-*`).
 
 ## Tickets
 - Un ticket = une chose visible = une pull request, essayable en 2 minutes.
@@ -42,7 +38,7 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 1. Une branche par ticket, à partir de `origin/main`. Son nom porte le numéro du ticket :
    `feat/87-menu-image`.
 2. Tests et paquet du plugin touché.
-3. Pull request : quoi et pourquoi, `Refs konbi/infra#12`, ce qui a été essayé **et ce qui ne l'a pas été**.
+3. Pull request : quoi et pourquoi, `Refs konbi/konbi#12`, ce qui a été essayé **et ce qui ne l'a pas été**.
 4. Attendre la CI et dire son résultat tel quel.
 5. **La fusion dans `main` revient au responsable du projet.** Claude ne fusionne pas et ne pousse pas sur `main`.
 6. Le ticket se ferme quand c'est installé et essayé, pas à la fusion (donc `Refs`, pas `Closes`).
@@ -62,7 +58,7 @@ passer chaque ligne ; ce qui ne change pas est dit « sans objet » dans la PR.
 
 ## Publier un plugin
 Après la fusion et l'essai : envoyer le zip sur la forge (paquet générique) et mettre sa version et son SHA-256
-dans `stack/release.lock` (`konbi/infra`), par une pull request. Sans cela, une installation depuis la forge
+dans `stack/release.lock` (`konbi/konbi`), par une pull request. Sans cela, une installation depuis la forge
 prend encore l'ancienne version.
 
 ## Produit
