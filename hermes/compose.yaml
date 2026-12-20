@@ -1,0 +1,35 @@
+# Hermes Agent (Nous Research) beside konbi, a project of its own: its own network, no published
+# port, no Docker socket, no konbi volume. It reaches konbi as any client does, with its own account.
+name: hermes
+
+services:
+  hermes:
+    image: nousresearch/hermes-agent@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f   # 1.0.6
+    command: gateway run
+    environment: {HERMES_UID: "1000", HERMES_GID: "1000"}   # data/ stays the server user's
+    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    shm_size: 512m
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: journald
+      options: {tag: "{{.Name}}"}
+    volumes:
+      - ./data:/opt/data
+
+  # Chat, Photos and Mémos have no public address for programs: this relay, the only member of both
+  # networks, gives Hermes those three services of the stack and nothing else of it.
+  chatto-gate:
+    image: caddy:2.11.9
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
+    restart: unless-stopped
+    mem_limit: 128m
+    security_opt: ["no-new-privileges:true"]
+    networks: [default, konbi]
+
+networks:
+  konbi:
+    name: konbi_default
+    external: true
