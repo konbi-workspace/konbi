@@ -1,63 +1,56 @@
-# konbi: install and run
+# konbi
 
-Un seul dépôt : `stack/` (le serveur), `webmail/` (le fork de Bulwark), `plugins/` (les apps de la webmail).
+**Mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.**
 
-konbi is a self-hosted workspace: mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.
-
-This repository is what you need to **install and run** it. The code of the webmail and its plugins is in [konbi/konbi](https://forge.konbi.cc/konbi/konbi).
+[konbi.cc](https://konbi.cc) · [Documentation](https://docs.konbi.cc) · [Releases](https://forge.konbi.cc/konbi/konbi/releases) · [Tickets](https://forge.konbi.cc/konbi/konbi/issues)
 
 <p align="center">
-<a href="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/mail-message.png"><img src="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
-<a href="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/calendar-month.png"><img src="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
-<a href="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/drive-folder.png"><img src="https://forge.konbi.cc/konbi/konbi/raw/branch/main/screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
+<a href="webmail/screenshots/konbi/mail-message.png"><img src="webmail/screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
+<a href="webmail/screenshots/konbi/calendar-month.png"><img src="webmail/screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
+<a href="webmail/screenshots/konbi/drive-folder.png"><img src="webmail/screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
 </p>
+
+konbi is in beta. It is built on [Stalwart](https://stalw.art/), [Bulwark Webmail](https://github.com/bulwarkmail/webmail), LLDAP, Authelia, SFTPGo and Immich, among others ([full list](THIRD-PARTY.md)). Everything is used from one webmail, in one browser tab.
 
 ## Install
 
-You need a Debian 13 server, a user with `sudo` (not root) and a domain name.
+You need a Debian 13 server with at least 4 GB of RAM that can send mail on port 25, a user with `sudo` (not root) and a domain whose DNS you control.
 
 ```sh
 curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 ```
 
-The script:
+The script prepares the server (it asks you once to sign out, sign back in and run it again), asks for your domain and settings, downloads and checks the images and plugins, writes the DNS records or shows you the ones to create, and starts konbi. It never builds anything on your server.
 
-1. prepares the server (Docker, firewall tools, swap), then asks you to sign out, sign back in and run it again
-2. asks you a few questions (domain, settings)
-3. downloads the images and plugins, and checks them
-4. writes the DNS records, or shows you the ones to create
-5. starts konbi
+**To update,** run the same command: settings and secrets are kept. **To back up,** see [stack/BACKUP.md](stack/BACKUP.md). Step by step: **<https://docs.konbi.cc/installation/>**
 
-It never builds anything on your server. Full guide: **https://docs.konbi.cc/installation/**
-
-## Update
-
-Run the same command. Your settings and secrets are kept.
-
-## Back up
-
-See [stack/BACKUP.md](stack/BACKUP.md).
-
-## What is in this repository
+## This repository
 
 | Path | Contents |
 |---|---|
+| [`stack/`](stack/) | the server: Compose file, configuration, konbi's own services, scripts ([README](stack/README.md)) |
+| [`webmail/`](webmail/) | the webmail, konbi's fork of Bulwark ([README](webmail/README.md)) |
+| [`plugins/`](plugins/) | the apps of the webmail (Drive, Photos, Chat, Feed, Vault…), one folder each |
 | `install.sh` | the command above |
-| `stack/` | everything that runs on the server: Compose file, configuration, konbi's own services, scripts. Details in [stack/README.md](stack/README.md) |
-| `stack/release.lock` | the exact versions and checksums an install downloads |
-| `stack/upstream.lock` | the exact images of the other projects an install downloads, copied on the forge |
+| `stack/release.lock`, `stack/upstream.lock` | the exact versions and checksums an install downloads |
 
-konbi is built on Stalwart, Bulwark Webmail, LLDAP, Authelia, SFTPGo and Immich, among others. The full list is in [THIRD-PARTY.md](THIRD-PARTY.md).
+## Develop
+
+```sh
+git clone https://forge.konbi.cc/konbi/konbi.git
+cd konbi/webmail && npm install
+cp .env.dev.example .env.local   # built-in mock mail server
+npm run dev
+```
+
+A plugin is developed in its own folder: `cd plugins/bulwark-sftpgo && npm install && npm test && npm run package`. Every change goes through a pull request, with green tests.
+
+To bring in a new version of Bulwark: `git merge -X subtree=webmail upstream/main`.
 
 ## Publish a release
 
-For maintainers, from a build machine:
+For maintainers, from a build machine: build the images and each plugin's zip, run `stack/scripts/publish.sh` (it uploads them and rewrites `release.lock`), commit and push `release.lock`, then run `stack/scripts/release.sh`.
 
-1. Build the images, and each plugin's zip (`npm run package` in `konbi/konbi`, folder `plugins/<name>/`).
-2. Run `stack/scripts/publish.sh`: it uploads them to the forge's packages and rewrites `release.lock`.
-3. Commit and push `release.lock`. Servers get the new versions the next time they run the install command.
-4. Run `stack/scripts/release.sh` to create the release page on `konbi/konbi`.
+## Source and licence
 
-## Licence
-
-Copyright (C) 2026 konbi.cc. [GNU AGPL, version 3 only](LICENSE), without any warranty. The software konbi deploys keeps its own licences: [THIRD-PARTY.md](THIRD-PARTY.md).
+This repository is the source of what konbi runs. Copyright (C) 2026 konbi.cc. [GNU AGPL, version 3 only](LICENSE), without any warranty. The software konbi deploys keeps its own licences: [THIRD-PARTY.md](THIRD-PARTY.md).

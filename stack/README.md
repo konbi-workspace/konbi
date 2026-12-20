@@ -103,7 +103,7 @@ Photos in it.
 On the server:
 
 ```sh
-cd ~/konbi/infra/stack
+cd ~/konbi/konbi/stack
 ./scripts/up.sh        # first run or re-converge: accounts, mail config, all services, plugins
 ./scripts/test.sh      # end-to-end checks (SMTP, JMAP, WebDAV, browser sign-in)
 docker compose logs -f <service>
@@ -141,7 +141,7 @@ Failures that are allowed to pass (a state file that is not valid JSON, Syncthin
 
 ```sh
 mkdir -p ~/konbi && cd ~/konbi
-curl -fsSL https://forge.konbi.cc/konbi/infra/archive/main.tar.gz | tar -xz --strip-components=1 infra/stack
+curl -fsSL https://forge.konbi.cc/konbi/konbi/archive/main.tar.gz | tar -xz --strip-components=1 konbi/stack
 cd stack && sudo sh scripts/prepare-server.sh <your address>   # once; then sign in again (docker group)
 python3 -I scripts/configure.py && ./scripts/fetch.sh && ./scripts/up.sh
 ```
@@ -235,7 +235,7 @@ project, volumes, images, `KONBI_*` variables, and the webmail's sign-in app pas
 
 ### Bulwark plugin (bulwark-sftpgo)
 
-1. Build it: `cd ~/konbi/konbi-bulwark/plugins/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
+1. Build it: `cd ~/konbi/konbi/plugins/bulwark-sftpgo && npm run package` (or in `node:24` with Docker).
 2. Install it: `python3 -I scripts/install-plugins.py`.
 3. Nothing to connect: Bulwark gets each person's Drive key from `sftpgo-hooks/provision.py`
    the first time they open Drive (members of `files` only). The plugin's "sign in" connect is off here (`signIn`): konbi runs no
@@ -471,7 +471,7 @@ The accounts' mails (invitation, sign-up, forgotten password) carry konbi's sign
 - **A forgotten master password:** delete that vault, for good, so the person can start again:
   `docker compose exec -T vault-service python3 - <address> < scripts/delete-vault.py`.
 - **Upgrading Vaultwarden:** read its release notes, change the pinned tag, and run
-  `sh scripts/interop/run.sh` in konbi-bulwark/plugins/bulwark-vault against the new image first.
+  `sh scripts/interop/run.sh` in ../plugins/bulwark-vault against the new image first.
 - **Bitwarden apps and extensions:** off by default. With `VAULT_APPS_URL=https://vault.<domain>` in `.env` (and its
   DNS record), Caddy serves Vaultwarden's app routes there (no admin page, no sign-up) and Vault's settings show
   what to type in the app. Anyone on the Internet can then try to sign in: the master password is the only

@@ -6,7 +6,7 @@ French or German. It sits on the **NEWS** side of
 konbi's webmail (konbi-bulwark).
 
 **Status: 1.7.0, being tried on dev.** The server part (`news-service`,
-Miniflux, RSS-Bridge) is in konbi/infra, `stack/news-service`.
+Miniflux, RSS-Bridge) is in `stack/news-service`.
 
 | Command | Does |
 |---|---|
