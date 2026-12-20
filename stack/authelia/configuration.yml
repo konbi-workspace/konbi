@@ -1,0 +1,118 @@
+# Authelia for konbi. Rendered by Authelia's template filter
+# (X_AUTHELIA_CONFIG_FILTERS=template); secrets come from AUTHELIA_* env vars and /secrets.
+theme: dark   # under konbi's own look (signin/, README "The sign-in page")
+server:
+  address: tcp://:9091
+log:
+  level: info
+
+authentication_backend:
+  password_change:
+    disable: false
+  password_reset:
+    disable: false
+    custom_url: https://mail.{{ env "BASE_DOMAIN" }}/forgot   # admin-service sends the link (the sign-in page's "Reset password")
+  ldap:
+    implementation: lldap
+    address: ldap://lldap:3890
+    base_dn: {{ env "LDAP_BASE_DN" }}
+    user: uid=authelia,ou=people,{{ env "LDAP_BASE_DN" }}
+    # password: AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD
+
+# Second factor switched off for everyone (decision of 2026-12-15, for now): every rule is one_factor.
+# To bring it back, change one_factor to two_factor below (decision 300).
+access_control:
+  default_policy: deny
+  rules:
+    - domain: auth.{{ env "BASE_DOMAIN" }}
+      policy: bypass
+    - domain: mail.{{ env "BASE_DOMAIN" }}
+      policy: one_factor   # asked by the webmail's login page: who holds this session? Password and a second factor
+    - domain: ldap.{{ env "BASE_DOMAIN" }}
+      subject: group:lldap_admin
+      policy: one_factor
+    - domain: files.{{ env "BASE_DOMAIN" }}
+      resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
+      subject: group:lldap_admin
+      policy: one_factor
+    - domain: files.{{ env "BASE_DOMAIN" }}
+      policy: bypass       # web client signs in with OIDC; WebDAV/shares use SFTPGo's own checks
+    - domain: photos.{{ env "BASE_DOMAIN" }}
+      policy: bypass       # Immich signs people in itself (OIDC with Authelia, M0)
+
+session:
+  # A working day, as long as the webmail's own session; "Remember me" keeps it a month.
+  expiration: 12h
+  inactivity: 12h
+  remember_me: 1M
+  cookies:
+    - domain: {{ env "BASE_DOMAIN" }}
+      authelia_url: https://auth.{{ env "BASE_DOMAIN" }}
+      default_redirection_url: https://mail.{{ env "BASE_DOMAIN" }}
+  # secret: AUTHELIA_SESSION_SECRET
+
+regulation:
+  max_retries: 5
+  find_time: 2m
+  ban_time: 10m
+
+storage:
+  local:
+    path: /config/db.sqlite3
+  # encryption_key: AUTHELIA_STORAGE_ENCRYPTION_KEY
+
+notifier:
+  # One-time codes (adding a second factor, resetting it) go to the person's address in LLDAP,
+  # sent as no-reply@ through Stalwart like the stack's other mail.
+  smtp:
+    address: submissions://stalwart:465
+    username: no-reply@{{ env "MAIL_DOMAIN" }}
+    # password: AUTHELIA_NOTIFIER_SMTP_PASSWORD (MAILER_PASSWORD)
+    sender: '{{ env "BRAND_NAME" }} <no-reply@{{ env "MAIL_DOMAIN" }}>'
+    identifier: mail.{{ env "BASE_DOMAIN" }}
+    subject: '{title}'
+    tls:
+      skip_verify: true   # inside the stack: Stalwart's own certificate
+
+totp:
+  issuer: '{{ env "BRAND_NAME" }}'   # the name authenticator apps show
+
+webauthn:
+  display_name: '{{ env "BRAND_NAME" }}'   # security keys and passkeys as second factor
+
+identity_providers:
+  oidc:
+    # hmac_secret: AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET
+    authorization_policies:
+      files-only:            # Photos: only members of `files` (bulwark-immich #12)
+        default_policy: deny
+        rules:
+          - policy: one_factor
+            subject: 'group:files'
+    claims_policies:
+      id-token-profile:      # SFTPGo and Photos read who it is from the ID token
+        id_token: [preferred_username, email, name, groups]
+    jwks:
+      - key: {{ secret "/secrets/oidc-jwks.pem" | mindent 10 "|" | msquote }}
+    clients:
+      - client_id: sftpgo
+        client_name: SFTPGo
+        client_secret: {{ secret "/secrets/sftpgo-oidc-secret.hash" }}
+        authorization_policy: one_factor
+        claims_policy: id-token-profile
+        redirect_uris:
+          - https://files.{{ env "BASE_DOMAIN" }}/web/oidc/redirect
+        scopes: [openid, profile, email, groups]
+        token_endpoint_auth_method: client_secret_basic
+      - client_id: immich
+        client_name: Photos
+        client_secret: {{ secret "/secrets/immich-oidc-secret.hash" }}
+        authorization_policy: files-only
+        consent_mode: implicit   # our own app: signing in once is enough, no "allow?" page
+        claims_policy: id-token-profile
+        redirect_uris:
+          - https://photos.{{ env "BASE_DOMAIN" }}/auth/login
+          - https://photos.{{ env "BASE_DOMAIN" }}/user-settings
+          - app.immich:///oauth-callback
+        scopes: [openid, profile, email]
+        token_endpoint_auth_method: client_secret_post

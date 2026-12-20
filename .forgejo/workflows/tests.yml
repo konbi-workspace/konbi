@@ -1,57 +1,50 @@
-# Sur chaque pull request vers main (ouverture, puis chaque push dessus) : le rapide seulement.
-# Un push sur une branche sans PR ne lance rien. Le complet tourne la nuit (tests-complets.yml).
-# (.github/workflows/ est celui de Bulwark amont : forge l'ignore dès que .forgejo/workflows/ existe.)
+# À chaque push, forge demande au runner de lancer ces tests. Vert : tout passe. Rouge : ouvrir le job, lire le log.
 name: Tests
 
-on:
-  pull_request:
-    branches: [main]
-
-concurrency:
-  group: tests-${{ github.ref }}
-  cancel-in-progress: true
+on: push                              # QUAND ?
 
 jobs:
-  webmail:
-    runs-on: docker
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: npm ci
-      - name: Lint
-        run: npm run lint
-      # Sans les fichiers de test (tsconfig.build.json) : 1 minute et 2,5 Go. Avec, tsc dépasse la mémoire du runner.
-      - name: Types
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: |
-          npx next typegen
-          npx tsc --noEmit -p tsconfig.build.json --incremental false
-      - name: Tests touchés par la branche
-        # Pas `--changed` : vitest relance tout dès qu'un package.json ou un vitest.config change,
-        # même celui d'un plugin. On ne lui donne que les fichiers du webmail.
-        run: |
-          git diff -z --name-only --diff-filter=d origin/main...HEAD -- . ':!plugins' ':!.forgejo' > /tmp/fichiers
-          if [ ! -s /tmp/fichiers ]; then echo "Aucun fichier du webmail touché."; exit 0; fi
-          xargs -0 -a /tmp/fichiers npx vitest related --run --passWithNoTests --pool=forks --maxWorkers=4 --testTimeout=15000
+  tests:
+    runs-on: docker                   # OÙ ?
+    steps:                            # QUOI ? de haut en bas, ça s'arrête à la première erreur
+      - name: Récupérer le code
+        uses: actions/checkout@v4
 
-  # Seulement les plugins que la branche touche : leurs tests, puis leur zip.
-  plugins:
+      - name: MX et DMARC
+        run: python3 stack/tests/test_dns_mail.py -v
+
+      - name: Reverse DNS
+        run: python3 stack/tests/test_dns_reverse.py -v
+
+      - name: Comptes de service
+        run: python3 stack/tests/test_service_accounts.py -v
+
+      - name: Rien d'oublié dans la sauvegarde
+        run: python3 stack/tests/test_backup_coverage.py -v
+
+      - name: Relais de l'IA d'Immich
+        run: python3 stack/tests/test_ml_gate.py -v
+
+      - name: Images tierces figées
+        run: python3 stack/tests/test_fetch_upstream.py -v
+
+      - name: Plugins retirés désinstallés
+        run: python3 stack/tests/test_removed_plugins.py -v
+
+  # Un deuxième job, en parallèle du premier : aucun mot de passe ni jeton ne doit entrer dans ce repo public.
+  secrets:
     runs-on: docker
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le code et tout son historique
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Tests et zip des plugins touchés
+
+      - name: Installer gitleaks (version et empreinte fixées)
         run: |
-          failed=""
-          for name in $(git diff --name-only origin/main...HEAD -- 'plugins/bulwark-*' | cut -d/ -f2 | sort -u); do
-            dir="plugins/$name"
-            [ -f "$dir/package.json" ] || continue
-            echo "::group::$name"
-            (cd "$dir" && npm ci --no-audit --no-fund && npm test && npm run package) || failed="$failed $name"
-            echo "::endgroup::"
-          done
-          [ -z "$failed" ] || { echo "En échec :$failed"; exit 1; }
-          echo "Les plugins touchés passent."
+          curl -fsSL -o /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /usr/local/bin gitleaks
+
+      - name: Chercher des secrets
+        run: gitleaks git . --redact --verbose --no-banner

@@ -1,0 +1,1188 @@
+# konbi: the stack as installed on a server. Official images, pinned. See README.md.
+# konbi's own images (webmail, draw, sftpgo-hooks, vault-service, vpn-service, backup-service, news-service) are built elsewhere and loaded or pulled.
+name: konbi
+
+x-hosts: &caddy-aliases
+  aliases:
+    - mail.${BASE_DOMAIN}
+    - stalwart.${BASE_DOMAIN}
+    - auth.${BASE_DOMAIN}
+    - ldap.${BASE_DOMAIN}
+    - files.${BASE_DOMAIN}
+    - dav.${BASE_DOMAIN}
+    - photos.${BASE_DOMAIN}
+
+# Every container's log goes to the host's journal (journald), which keeps it across the container's
+# recreation (every deploy) and bounds it by size and age (scripts/prepare-server.sh: 1 GB, 90 days).
+# `docker logs <name>` and `docker compose logs` read it as before; so does `journalctl CONTAINER_NAME=<name>`.
+x-logs: &logs
+  driver: journald
+  options: {tag: "{{.Name}}"}
+
+services:
+  caddy:
+    logging: *logs
+    mem_limit: 512m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "8443:8443"]      # 8443: meetings, until they have a name of their own
+    environment:
+      MEET_SITE: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # also the redirect of old /rdv/ links
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      BRAND_NAME: ${BRAND_NAME:-konbi}
+      PHOTOS_SITE: ${PHOTOS_SITE:-photos.${BASE_DOMAIN}}   # .env.example: no public address for Photos
+      VAULT_SITE: ${VAULT_APPS_URL:-http://vault.invalid}   # .env.example: Vaultwarden for the Bitwarden apps
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./signin:/etc/caddy/signin:ro     # the sign-in page's look (README, "The sign-in page")
+      - ./extra:/etc/caddy/extra:ro     # a server's own sites (README, "A server's own sites")
+      - ${ICONS_DIR:-./icons}:/etc/caddy/icons:ro   # the brand's icon, served in place of each app's
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default: *caddy-aliases     # containers reach every public hostname through Caddy
+      vault: {}                   # to Vaultwarden, for the Bitwarden apps
+
+  lldap:
+    logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: lldap/lldap:v0.6.4
+    networks: [default, vpn]
+    restart: unless-stopped
+    environment:
+      LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LLDAP_JWT_SECRET: ${LLDAP_JWT_SECRET}
+      LLDAP_KEY_SEED: ${LLDAP_KEY_SEED}
+      LLDAP_LDAP_USER_PASS: ${LLDAP_ADMIN_PASSWORD}
+      LLDAP_HTTP_URL: https://ldap.${BASE_DOMAIN}
+      TZ: Etc/UTC
+    ports:
+      - "127.0.0.1:17170:17170"   # host-only: scripts/seed-lldap.py (the public ldap. UI is behind Authelia)
+    volumes:
+      - lldap-data:/data
+
+  stalwart:
+    logging: *logs
+    mem_limit: 3g
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    image: stalwartlabs/stalwart:v1.3.0
+    restart: unless-stopped
+    environment:
+      LLDAP_STALWART_BIND_PASSWORD: ${LLDAP_STALWART_BIND_PASSWORD}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}   # empty: DNS records are set by hand
+      DNS_TOKEN: ${DNS_TOKEN:-}                         # the other DNS providers' secrets, read by the DNS object
+      DNS_SECRET: ${DNS_SECRET:-}                       # scripts/dns-server.py makes (README, "DNS records")
+      DNS_CONSUMER_KEY: ${DNS_CONSUMER_KEY:-}
+    ports:
+      - "0.0.0.0:25:25"   # mail from other servers; IPv4 only, so that the sender's address is seen
+      - "993:993"   # IMAPS (certificate: README, "Known limits")
+      - "465:465"   # SMTP submission over TLS
+    volumes:
+      - ./stalwart/config.json:/etc/stalwart/config.json:ro
+      - stalwart-data:/var/lib/stalwart
+    depends_on: [lldap]
+
+  bulwark:
+    logging: *logs
+    mem_limit: 1g
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    # Deploy a prebuilt image published by konbi/konbi Forgejo Actions.
+    # Production sets this to a fully qualified image with an immutable tag or digest.
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi116}
+    pull_policy: missing
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      APP_NAME: "${BRAND_NAME:-konbi}"
+      PWA_BACKGROUND_COLOR: "${BRAND_COLOR:-#0f172a}"   # the installed app's launch screen: the dark icon's ground
+      JMAP_SERVER_URL: https://stalwart.${BASE_DOMAIN}
+      # One sign-in: Authelia (README, "Signing in"). The login page checks the Authelia
+      # session and opens that person's mailbox with the webmail@ account (Stalwart
+      # permission `impersonate`, scripts/setup-stalwart.sh). That password can open every
+      # mailbox: it stays on the server.
+      KONBI_AUTHELIA_URL: http://authelia:9091
+      KONBI_AUTHELIA_PUBLIC_URL: https://auth.${BASE_DOMAIN}
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      KONBI_SIGN_IN_MASTER_USER: webmail@${MAIL_DOMAIN}
+      KONBI_SIGN_IN_MASTER_PASSWORD: ${WEBMAIL_SIGN_IN_PASSWORD:?run scripts/gen-secrets.sh}
+      SESSION_SECRET: ${BULWARK_SESSION_SECRET}
+      SETTINGS_SYNC_ENABLED: "true"   # Settings follow the account between browsers and devices (menus folded, theme…), kept in bulwark-data
+      # What the webmail may call for plugins, and which keys it asks for them. files.* and
+      # photos.* resolve to Caddy inside the network (private addresses), so they are listed;
+      # sftpgo-hooks:8004 moves Drive's shared folders.
+      PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005,http://import-service:8000
+      # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
+      PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"import/service":{"url":"http://import-service:8001/provision","secretEnv":"IMPORT_PROVISION_SECRET"}}'
+      VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
+      VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
+      BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
+      NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}          # signs requests for news keys only
+      IMPORT_PROVISION_SECRET: ${IMPORT_PROVISION_SECRET}      # signs requests for mail import keys only
+      BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}    # signs requests for appointment keys only
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}      # our fork: TALK's meetings open in the webmail, from this address only
+      PLUGIN_PROXY_RATE_LIMIT: "1500"   # our fork: a photo grid needs more than 300 a minute
+      ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}      # admin dashboard at /admin (plugins)
+      STALWART_ADMIN_ACCESS: "off"
+      MANAGED_ACCOUNTS: "true"          # our fork: accounts are LLDAP's: no passwords, 2FA, addresses or extra accounts in Settings
+      # AGPL: About links to the source of the webmail as modified; a changed webmail names its own
+      SOURCE_CODE_URL: ${WEBMAIL_SOURCE_URL:-https://forge.konbi.cc/konbi/konbi}
+    volumes:
+      - bulwark-data:/app/data
+    depends_on: [stalwart, authelia]
+
+  # EdenText: the browser word processor (.docx/.odt) the SFTPGo plugin embeds.
+  # Static files only: documents never reach this server (embed mode).
+  edentext:
+    logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: ghcr.io/stffnb/edentext:v0.17.0
+    restart: unless-stopped
+    volumes:
+      # Storage shim for the sandboxed embed (edentext/konbi-storage-shim.js).
+      - ./edentext/konbi-storage-shim.js:/usr/share/nginx/html/konbi-storage-shim.js:ro
+      - ./edentext/40-konbi-storage-shim.sh:/docker-entrypoint.d/40-konbi-storage-shim.sh:ro
+
+  # konbi draw: Excalidraw 0.18 built from npm (draw/), embedded by Drive for .excalidraw files.
+  draw:
+    logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: konbi-draw:0.9.1
+    restart: unless-stopped
+
+  authelia:
+    logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    environment:
+      X_AUTHELIA_CONFIG_FILTERS: template
+      BASE_DOMAIN: ${BASE_DOMAIN}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD: ${LLDAP_AUTHELIA_BIND_PASSWORD}
+      AUTHELIA_SESSION_SECRET: ${AUTHELIA_SESSION_SECRET}
+      AUTHELIA_STORAGE_ENCRYPTION_KEY: ${AUTHELIA_STORAGE_ENCRYPTION_KEY}
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET: ${AUTHELIA_JWT_SECRET}
+      AUTHELIA_IDENTITY_PROVIDERS_OIDC_HMAC_SECRET: ${AUTHELIA_OIDC_HMAC_SECRET}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"                     # the name in authenticator apps and on its mails
+      AUTHELIA_NOTIFIER_SMTP_PASSWORD: ${MAILER_PASSWORD}     # second-factor codes go out as no-reply@, through Stalwart
+      PUID: 65534                                             # as admin-service, which resets second factors in its database
+      PGID: 65534
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./secrets:/secrets:ro
+      - authelia-data:/config
+    depends_on: [lldap]
+
+  sftpgo-hooks:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}
+      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      TEAM_NAME: ${TEAM_NAME:-konbi}
+      FILES_GROUP: files
+      DRIVE_NETWORK_HOSTS: ${DRIVE_NETWORK_HOSTS:-}         # mounts.py: private "host:port" people may still add
+      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}       # connect.py: users, folders, plugin API keys
+      PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
+      IMMICH_URL: http://immich-server:2283                  # immich_connect.py: Photos accounts and keys
+      IMMICH_PUBLIC_ORIGIN: ${PHOTOS_URL:-https://photos.${BASE_DOMAIN}}
+      IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}          # adminUser.* only (scripts/setup-immich.py)
+      PROVISION_SECRET: ${PROVISION_SECRET}                  # provision.py (port 8003): automatic keys for Bulwark
+      IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}   # group_albums.py: owner of the group albums
+      STATE_DIR: /state                                      # Drive's keys and where shared folders sit
+      SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}                # devsync.py: Drive's "Sync" page
+      DIRECTORY: ${DIRECTORY:-open}                          # shares.py: who may be picked to share with
+      SYNC_ADDRESS: tcp://mail.${BASE_DOMAIN}:22000          # what a device connects to (discovery is off)
+    volumes:
+      - hooks-state:/state
+      - admin-state:/admin-state:ro                          # limits.json: each person's Drive limit (Admin)
+      - sftpgo-data:/srv/sftpgo:ro                           # places.py: looks at the folder a shared one moves into
+    depends_on: [lldap]
+    networks: [default, shrink, sync]
+    healthcheck:                                             # sign-in hooks, key provisioning, Drive's shared folders
+      test: ["CMD", "python", "-c", "import socket,urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8000, 8003, 8004)]"]
+      interval: 30s
+      timeout: 20s
+    mem_limit: 512m                                          # peaked under 100 MB on dev
+
+  # Drive's "Sync" page (Drive SPEC F33): Syncthing keeps folders of Drive identical on people's
+  # devices. Its web page and API are on a network of their own with sftpgo-hooks, which alone
+  # speaks to it (devsync.py); only port 22000 is open, for the devices. Discovery, relays and NAT
+  # are off (set by devsync.py); old versions of replaced files stay 30 days. It writes in SFTPGo's
+  # files as SFTPGo's own user (SFTPGO_UID, 1000 in the official image).
+  syncthing:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: syncthing/syncthing:2.2.0
+    restart: unless-stopped
+    hostname: konbi-sync
+    environment:
+      PUID: ${SFTPGO_UID:-1000}
+      PGID: ${SFTPGO_UID:-1000}
+      STGUIADDRESS: 0.0.0.0:8384
+      STGUIAPIKEY: ${SYNCTHING_API_KEY}
+      STNODEFAULTFOLDER: "1"
+      STNOUPGRADE: "1"
+    ports:
+      - "0.0.0.0:22000:22000/tcp"
+      - "0.0.0.0:22000:22000/udp"
+    volumes:
+      - syncthing-config:/var/syncthing
+      - sftpgo-data:/srv/sftpgo
+    networks: [sync]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 3 http://127.0.0.1:8384/rest/noauth/health | grep -q OK"]
+      interval: 30s
+      timeout: 10s
+
+  # Drive's "Reduce size" for PDFs (README, "Shrinking PDFs"): Ghostscript reads files people
+  # hand it, so it runs apart, with no secrets and a network of its own that leads nowhere.
+  pdf-shrink:
+    logging: *logs
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/app/shrink_engine.py"]
+    networks: [shrink]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    cpus: 1.0
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8007/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+
+  # The Admin app's service (bulwark-admin, wiki decision on Admin): people and their accounts.
+  # The only container with the LLDAP administrator's password. Its keys come from
+  # sftpgo-hooks (hooks-state, read-only here); mail.<domain>/invite/ reaches port 8006.
+  admin-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-sftpgo-hooks
+    command: ["python", "-u", "/app/admin_service.py"]
+    restart: unless-stopped
+    environment:
+      LLDAP_ADMIN_PASSWORD: ${LLDAP_ADMIN_PASSWORD}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      TEAM_NAME: ${TEAM_NAME:-konbi}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=sftpgo,ou=people,${LDAP_BASE_DN}      # the steps reuse sftpgo-hooks' lookups
+      LDAP_BIND_PASSWORD: ${LLDAP_SFTPGO_BIND_PASSWORD}
+      FILES_GROUP: files
+      SFTPGO_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}
+      PUBLIC_ORIGIN: https://files.${BASE_DOMAIN}
+      IMMICH_URL: http://immich-server:2283
+      IMMICH_PUBLIC_ORIGIN: ${PHOTOS_URL:-https://photos.${BASE_DOMAIN}}
+      IMMICH_ADMIN_API_KEY: ${IMMICH_ADMIN_API_KEY}
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      IMMICH_SERVICE_EMAIL: group-albums@${MAIL_DOMAIN}       # a renamed or deleted group's album
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}
+      AUTHELIA_URL: http://authelia:9091                      # signs a person in once they chose their password (admin_service.py)
+      AUTHELIA_HOST: auth.${BASE_DOMAIN}
+      AUTHELIA_DB: /authelia/db.sqlite3                       # second factors (admin_mfa.py)
+      MAILER_USER: no-reply@${MAIL_DOMAIN}                    # sends password-reset mail through Stalwart
+      MAIL_REPLY_TO: ${MAIL_REPLY_TO:-}                       # where answers to the accounts' mails go (empty: none)
+      MAILER_PASSWORD: ${MAILER_PASSWORD}
+      ADMIN_KEYS: /keys/admin-keys.json
+      DIRECTORY_SYNC_PASSWORD: ${DIRECTORY_SYNC_PASSWORD}     # directory.py: the address books
+      MAIL_ADMIN_PASSWORD: ${MAIL_ADMIN_PASSWORD}             # admin_mail.py: the mail server's settings
+      DIRECTORY: ${DIRECTORY:-open}                           # open or private (README, "Directory")
+      SIGNUP_GROUP: ${SIGNUP_GROUP:-}                         # open sign-up at /inscription: the group the new people join (empty: closed)
+      SIGNUP_QUOTA_GB: ${SIGNUP_QUOTA_GB:-5}                  # their space for mail, Drive and Photos together
+      SIGNUP_MAX_PER_DAY: ${SIGNUP_MAX_PER_DAY:-30}           # accounts a day
+      BULWARK_URL: http://bulwark:3000                        # admin_apps.py: turns the apps on or off through the webmail's admin API
+      BULWARK_ADMIN_PASSWORD: ${BULWARK_ADMIN_PASSWORD}
+      ADMIN_STATE_DIR: /admin-state
+    volumes:
+      - hooks-state:/keys:ro
+      - admin-state:/admin-state
+      - sftpgo-data:/srv/sftpgo:ro
+      - authelia-data:/authelia                               # Authelia's database: second factors (admin_mfa.py)
+    depends_on: [lldap, sftpgo-hooks]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen(f'http://127.0.0.1:{p}/healthz', timeout=5) for p in (8005, 8006)]"]
+      interval: 30s
+      timeout: 20s
+    mem_limit: 256m
+
+  sftpgo:
+    logging: *logs
+    mem_limit: 768m
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, sftpgo, ping]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: drakkan/sftpgo:v2.7.6
+    restart: unless-stopped
+    environment:
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: ${SFTPGO_ADMIN_PASSWORD}
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_HOOK: http://sftpgo-hooks:8000/auth
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_SCOPE: "1"     # passwords only
+      SFTPGO_DATA_PROVIDER__PRE_LOGIN_HOOK: http://sftpgo-hooks:8000/prelogin
+      SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+      SFTPGO_HTTPD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
+      SFTPGO_HTTPD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CONFIG_URL: https://auth.${BASE_DOMAIN}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_ID: sftpgo
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__CLIENT_SECRET: ${SFTPGO_OIDC_CLIENT_SECRET}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__REDIRECT_BASE_URL: https://files.${BASE_DOMAIN}
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__USERNAME_FIELD: preferred_username
+      SFTPGO_HTTPD__BINDINGS__0__OIDC__SCOPES: openid,profile,email,groups
+      SFTPGO_WEBDAVD__BINDINGS__0__PORT: "10080"
+      SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED: 172.16.0.0/12
+      SFTPGO_WEBDAVD__BINDINGS__0__CLIENT_IP_PROXY_HEADER: X-Forwarded-For
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "2222"
+      # Repeated failed sign-ins ban an address (SFTP, WebDAV, files.). The stack's own network
+      # is never banned: scripts/setup-defender.py.
+      SFTPGO_COMMON__DEFENDER__ENABLED: "true"
+    # IPv4 only: over IPv6 every client would appear as Docker's own address.
+    ports: ["0.0.0.0:2222:2222"]
+    volumes:
+      - sftpgo-data:/srv/sftpgo
+      - sftpgo-home:/var/lib/sftpgo
+    depends_on: [sftpgo-hooks, authelia]
+
+  # Immich 3.4.2 (photos), versions as in its release compose (bulwark-immich SPEC): API only
+  # from Bulwark; web and mobile app at photos. It has no access to Drive's storage.
+  # Its machine learning (faces, search by content) runs only when used: see immich-machine-learning.
+  immich-server:
+    logging: *logs
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    mem_limit: 2g                                            # about 580 MB at rest (no machine learning, no huge pages), 1.8 GB while making thumbnails: at 1280m it swapped
+    environment:
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: immich
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+      MIMALLOC_ALLOW_THP: "0"     # no transparent huge pages for Immich's allocator: a 2 MB page counts whole once touched (decision 288)
+      TZ: UTC
+    volumes:
+      - immich-data:/data
+    depends_on: [immich-db, immich-redis, ml-gate]
+    restart: unless-stopped
+
+  # Immich's machine learning (CPU) runs only when used (wiki decision 298's way): Immich calls ml-gate,
+  # which notes the call in ml-wake and waits for this to answer; the switch starts it then and stops it
+  # 10 minutes after the last call. setup-immich.py points Immich at ml-gate and queues what is missing.
+  immich-machine-learning:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    environment:
+      MACHINE_LEARNING_WORKERS: "1"
+      MACHINE_LEARNING_MODEL_TTL: "300"     # a model not used for 5 minutes leaves memory
+      TZ: UTC
+    volumes:
+      - immich-ml-cache:/cache
+    mem_limit: 2g
+    restart: unless-stopped
+
+  ml-gate:
+    logging: *logs
+    pids_limit: 256
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/ml/gate.py"]
+    user: "65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./ml-gate/gate.py:/ml/gate.py:ro
+      - ml-wake:/wake
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:3003/ping', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+  immich-redis:
+    logging: *logs
+    mem_limit: 256m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD-SHELL, valkey-cli ping | grep -q PONG]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    restart: unless-stopped
+  immich-db:
+    logging: *logs
+    mem_limit: 1536m
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_USER: immich
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - immich-db:/var/lib/postgresql/data
+    shm_size: 128mb
+    restart: unless-stopped
+
+  # SECU's Vault (README, "Vault"): Vaultwarden stores what the Vault app has already encrypted in
+  # the browser. Its network is its own, with no way out, shared with vault-service only; no
+  # published port, no public name, no web page of its own.
+  vaultwarden:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    image: vaultwarden/server:${VAULTWARDEN_TRY:-1.37.5}   # change with scripts/upgrade-vaultwarden.sh
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${VAULT_APPS_URL:-http://vaultwarden}   # the public address, where there is one (Bitwarden apps)
+      ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN_HASH}         # Argon2 hash (scripts/vault-admin-hash.sh)
+      SIGNUPS_ALLOWED: "false"                       # vault-service creates the accounts
+      INVITATIONS_ALLOWED: "false"                   # never set SIGNUPS_DOMAINS_WHITELIST: it reopens sign-up
+      ORG_CREATION_USERS: ${VAULT_OWNER:-${ADMIN_USER}@${MAIL_DOMAIN}}   # who may create the shared vault
+      WEB_VAULT_ENABLED: "false"
+      ENABLE_WEBSOCKET: "false"
+      PUSH_ENABLED: "false"
+      SENDS_ALLOWED: "false"
+      EMERGENCY_ACCESS_ALLOWED: "false"
+      DISABLE_ICON_DOWNLOAD: "true"
+      PASSWORD_HINTS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      IP_HEADER: X-Real-IP                           # one address per person, set by vault-service
+      IP_HEADER_TRUSTED_PROXIES: local
+      # Only vault-service reaches the admin page; its scripts (deleting a vault) sign in anew each time.
+      ADMIN_RATELIMIT_SECONDS: "10"
+      ADMIN_RATELIMIT_MAX_BURST: "60"
+      LOG_LEVEL: warn
+    volumes:
+      - vaultwarden-data:/data
+    networks: [vault]
+    mem_limit: 256m
+
+  vault-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-vault-service:1.1.0
+    restart: unless-stopped
+    environment:
+      VAULT_OWNER: ${VAULT_OWNER:-${ADMIN_USER}@${MAIL_DOMAIN}}
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-vault,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_VAULT_PASSWORD}
+      VAULT_MEMBER_GROUP: ${TEAM_NAME:-konbi}                   # who has a vault: the team
+      VAULT_ADMIN_TOKEN: ${VAULT_ADMIN_TOKEN}
+      VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}         # its own, not the other services'
+      VAULT_APPS_URL: ${VAULT_APPS_URL:-}                       # shown in Vault's settings
+    volumes:
+      - vault-service-state:/state
+    networks: [default, vault]
+    depends_on: [lldap, vaultwarden]
+    mem_limit: 256m
+
+  # SECU's VPN (README, "VPN"): WireGuard, kept by WG Portal. Only UDP 51820 is open; WG Portal has
+  # no public page. Its network holds the directory and vpn-service, nothing else, and its rules
+  # (vpn/firewall.sh) keep VPN devices off that and every other private network.
+  wg-portal:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8888/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: konbi-wg-portal:2.3.1-k1             # vpn/Dockerfile
+    restart: unless-stopped
+    entrypoint: [sh, /firewall.sh]
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LLDAP_VPN_PASSWORD: ${LLDAP_VPN_PASSWORD}
+      VPN_GROUP: ${TEAM_NAME:-konbi}                            # who may use the VPN: the team
+      VPN_ADMIN_PASSWORD: ${VPN_ADMIN_PASSWORD}
+      VPN_API_TOKEN: ${VPN_API_TOKEN}
+      VPN_DB_PASSPHRASE: ${VPN_DB_PASSPHRASE}
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+      net.ipv4.conf.all.src_valid_mark: 1
+      net.ipv6.conf.all.disable_ipv6: 0
+      net.ipv6.conf.all.forwarding: 1
+    ports:
+      - "${VPN_PORT:-51820}:51820/udp"
+    volumes:
+      - vpn-data:/app/data
+      - ./vpn/config.yaml:/app/config/config.yaml:ro
+      - ./vpn/firewall.sh:/firewall.sh:ro
+    networks: [vpn]
+    depends_on: [lldap]
+    mem_limit: 256m
+
+  # The VPN's names and ad blocking (AdGuard Home), on wg-portal's network so that it sees which
+  # device asks. No public page: vpn-service sets it up and drives it. No log of queries.
+  adguard:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: adguard/adguardhome:v1.0.2
+    restart: unless-stopped
+    network_mode: "service:wg-portal"
+    volumes:
+      - vpn-adguard-conf:/opt/adguardhome/conf
+      - vpn-adguard-work:/opt/adguardhome/work
+    depends_on: [wg-portal]
+    mem_limit: 384m
+
+  vpn-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-vpn-service:1.1.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-vpn,ou=people,${LDAP_BASE_DN}     # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_VPN_PASSWORD}
+      VPN_GROUP: ${TEAM_NAME:-konbi}
+      VPN_API_TOKEN: ${VPN_API_TOKEN}
+      VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}
+      VPN_ADBLOCK_PASSWORD: ${VPN_ADBLOCK_PASSWORD}             # AdGuard Home's, set by this service
+      VPN_DNS: ${VPN_DNS:-172.17.0.1}                           # the resolver behind AdGuard Home
+      VPN_ENDPOINT: ${VPN_ENDPOINT:-mail.${BASE_DOMAIN}:${VPN_PORT:-51820}}   # what devices connect to
+    volumes:
+      - vpn-service-state:/state
+    networks: [default, vpn]
+    depends_on: [lldap, wg-portal]
+    mem_limit: 128m
+
+  # SECU's backups (README, "Backups"): Zerobyte keeps them (Restic, encrypted) to destinations
+  # elsewhere: each person's own, and the whole server's. It has no public page: backup-service sets it up and drives it, for administrators.
+  # It runs only when used (wiki decision 298): backup-service notes each use in backup-wake, and
+  # the switch starts it then and stops it 10 minutes after the last.
+  # What it reads is read only: the nightly export (BACKUP.md), the Drive and Photos files, and
+  # what backup-service writes of each person's mail. Its network holds backup-service and nothing else of the stack.
+  zerobyte:
+    logging: *logs
+    image: ghcr.io/nicotsx/zerobyte:v0.45.0
+    restart: unless-stopped
+    environment:
+      APP_SECRET: ${BACKUP_APP_SECRET}                          # encrypts its settings: never change it
+      BASE_URL: http://zerobyte:4096
+    volumes:
+      - backup-zerobyte-data:/var/lib/zerobyte
+      - ${BACKUP_EXPORT:-/srv/backup}/ram:/export/ram:ro        # databases, small volumes, settings
+      - ${BACKUP_EXPORT:-/srv/backup}/stalwart:/export/stalwart:ro   # mail
+      - immich-data:/export/files/immich-data:ro
+      - sftpgo-data:/export/files/sftpgo-data:ro
+      - backup-people:/export/people:ro                         # each person's mail, contacts, calendars
+    networks: [backups]
+    mem_limit: 768m
+
+  backup-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-backup-service:1.4.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-backups,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_BACKUP_PASSWORD}
+      BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}
+      BACKUP_ZEROBYTE_PASSWORD: ${BACKUP_ZEROBYTE_PASSWORD}      # its one account, made by this service
+      BACKUP_MEMBER_GROUP: mail                                   # who has a backup of their own: every mail account
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BACKUP_MAIL_PASSWORD: ${BACKUP_MAIL_PASSWORD}               # reads mail as each person (backup-reader)
+      IMMICH_BACKUP_API_KEY: ${IMMICH_BACKUP_API_KEY:-}           # lists accounts only (setup-immich.py)
+      BACKUP_PRIVATE_HOSTS: ${BACKUP_PRIVATE_HOSTS:-}             # servers on private networks anyone may use
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+      MAILER_USER: no-reply@${MAIL_DOMAIN}                        # the mail after each backup, through Stalwart
+      MAILER_PASSWORD: ${MAILER_PASSWORD}
+      CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}                   # chat-service asks for Chat's signal (chatsignal.py)
+    volumes:
+      - backup-service-state:/state
+      - backup-people:/people
+      - backup-wake:/wake                                         # touched before each use of Zerobyte
+      - ${BACKUP_EXPORT:-/srv/backup}/ram:/export-status:ro      # only STATUS is readable to it
+    networks: [default, backups]
+    depends_on: [lldap]                                           # zerobyte: started when needed
+    mem_limit: 128m
+
+  # Mail import (README, "Mail import"): copies a person's Gmail into their mailbox, with imapsync.
+  import-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-import-service:0.1.1
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-import,ou=people,${LDAP_BASE_DN}    # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_IMPORT_PASSWORD}
+      IMPORT_PROVISION_SECRET: ${IMPORT_PROVISION_SECRET}
+      IMPORT_SECRET_KEY: ${IMPORT_SECRET_KEY}                     # encrypts the app passwords of running imports
+      IMPORT_MAIL_PASSWORD: ${IMPORT_MAIL_PASSWORD}               # writes mail as each person (import-writer)
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BRAND_NAME: "${BRAND_NAME:-konbi}"
+    volumes: [import-service-state:/state]
+    depends_on: [lldap, stalwart]
+    mem_limit: 1g                                                 # imapsync holds a mailbox's headers while it runs
+
+  # NEWS (README, "News"): news-service sorts each person's feeds with a small model of its own;
+  # Miniflux collects them and RSS-Bridge makes feeds for sites without one. The two reach the
+  # Internet on a network of their own, from which nothing of the stack but news-service is seen.
+  news-service:
+    logging: *logs
+    pids_limit: 1024
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-news-service:1.4.10
+    restart: unless-stopped
+    environment:
+      MALLOC_ARENA_MAX: "2"        # its threads each kept a glibc arena: about 200 MB never given back
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-news,ou=people,${LDAP_BASE_DN}      # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_NEWS_PASSWORD}
+      NEWS_MEMBER_GROUP: mail                                     # who has news: every mail account
+      NEWS_PROVISION_SECRET: ${NEWS_PROVISION_SECRET}
+      NEWS_MINIFLUX_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
+    volumes: [news-state:/state]
+    networks: [default, news]
+    depends_on: [lldap, news-miniflux, news-rss-bridge]
+    mem_limit: 2g                                                 # sorting: its own process, about 700 MB while it runs; two translation models: 300 MB
+    cpus: 2
+
+  news-miniflux:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, /usr/bin/miniflux, -healthcheck, auto]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: miniflux/miniflux:2.3.6
+    restart: unless-stopped
+    depends_on: { news-db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://miniflux:${NEWS_DB_PASSWORD}@news-db/miniflux?sslmode=disable
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: news
+      ADMIN_PASSWORD: ${NEWS_MINIFLUX_PASSWORD}
+      POLLING_FREQUENCY: "30"
+      CLEANUP_ARCHIVE_UNREAD_DAYS: "14"         # news are kept two weeks, no longer
+      CLEANUP_ARCHIVE_READ_DAYS: "14"
+      FETCHER_ALLOW_PRIVATE_NETWORKS: "1"       # RSS-Bridge's feeds; its networks hold nothing else
+      HTTP_CLIENT_TIMEOUT: "90"                 # RSS-Bridge opens a site's articles one by one
+    networks: [news, news-db]
+    mem_limit: 256m
+
+  news-rss-bridge:
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 80) ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: rssbridge/rss-bridge@sha256:be490ddf7b76b8068b892461252409d61d2e06e0f2351fbed080d0a900a79382
+    restart: unless-stopped
+    environment:
+      RSSBRIDGE_error_output: http
+    networks: [news]
+    mem_limit: 256m
+
+  news-db:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 60s
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: miniflux
+      POSTGRES_PASSWORD: ${NEWS_DB_PASSWORD}
+      POSTGRES_DB: miniflux
+    volumes: [news-db:/var/lib/postgresql/data]
+    networks: [news-db]
+    healthcheck: { test: [CMD, pg_isready, -U, miniflux], interval: 5s, retries: 30 }
+    mem_limit: 256m
+
+  # TALK (README, "TALK"): team chat is Chatto, its people from LLDAP through chat-service; the
+  # webmail's plugin reaches it through Bulwark's proxy and chat-relay. Calls are Jitsi's.
+  # Chat (bulwark-chatto SPEC): Chatto and what it needs. People and groups come from LLDAP
+  # through chat-service; the plugin reaches Chatto through Bulwark's proxy and chat-relay.
+  chat-nats:
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4222"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: nats:2.14.10-alpine
+    restart: unless-stopped
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    environment:
+      CHAT_NATS_TOKEN: ${CHAT_NATS_TOKEN}
+    volumes:
+      - ./chat/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - chat-nats-data:/data
+    mem_limit: 512m
+
+  # The operator socket is root over Chatto's accounts: its directory must belong to the
+  # user Chatto runs as and be closed to everyone else. 65534 is also chat-service's user.
+  chat-init:
+    logging: *logs
+    mem_limit: 128m
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: ghcr.io/chattocorp/chatto:0.6.1
+    entrypoint: ["sh", "-c", "chown 65534:65534 /run/chat-op && chmod 700 /run/chat-op && chown 65534:65534 /var/chat-search && chmod 700 /var/chat-search"]
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+
+  chatto:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    image: ghcr.io/chattocorp/chatto:0.6.1
+    restart: unless-stopped
+    environment:
+      PUID: "65534"
+      PGID: "65534"
+      CHATTO_WEBSERVER_URL: https://chat.${BASE_DOMAIN}
+      CHATTO_WEBSERVER_PORT: "4000"
+      CHATTO_WEBSERVER_COOKIE_SIGNING_SECRET: ${CHAT_COOKIE_SIGNING_SECRET}
+      CHATTO_WEBSERVER_COOKIE_ENCRYPTION_SECRET: ${CHAT_COOKIE_ENCRYPTION_SECRET}
+      CHATTO_CORE_SECRET_KEY: ${CHAT_SECRET_KEY}
+      CHATTO_CORE_ASSETS_SIGNING_SECRET: ${CHAT_ASSETS_SECRET}
+      CHATTO_CORE_SKIP_SETUP_WIZARD: "true"
+      CHATTO_AUTH_DIRECT_REGISTRATION: "false"
+      CHATTO_AUTH_DIRECT_LOGIN: "true"          # for chat-service only; Caddy refuses it from outside
+      # Browser push, with Chat's own key. The subject is a contact the push services can see.
+      CHATTO_VIDEO_ENABLED: "true"                           # videos may be sent, and are made playable
+      CHATTO_ASSET_PROCESSING_ENABLED: "true"
+      CHATTO_ASSET_PROCESSING_MAX_CONCURRENT_JOBS: "1"
+      CHATTO_CORE_ASSETS_MAX_UPLOAD_SIZE: "25MiB"            # the most Bulwark's plugin proxy passes back in one piece
+      CHATTO_PUSH_ENABLED: "true"
+      CHATTO_PUSH_VAPID_PUBLIC_KEY: ${CHAT_VAPID_PUBLIC_KEY}
+      CHATTO_PUSH_VAPID_PRIVATE_KEY: ${CHAT_VAPID_PRIVATE_KEY}
+      CHATTO_PUSH_VAPID_SUBJECT: ${CHAT_VAPID_SUBJECT:-mailto:admin@example.com}
+      # Message search (bulwark-chatto SPEC 4). The index holds message text in the clear:
+      # it is rebuilt from the messages when empty, and is not backed up.
+      CHATTO_SEARCH_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_ENABLED: "true"
+      CHATTO_SEARCH_PROVIDER_DIRECTORY: /var/chat-search
+      CHATTO_SEARCH_PROVIDER_LANGUAGES: ${CHAT_SEARCH_LANGUAGES:-en,fr,de}
+      CHATTO_NATS_EMBEDDED_ENABLED: "false"
+      CHATTO_NATS_CLIENT_URL: nats://chat-nats:4222
+      CHATTO_NATS_CLIENT_AUTH_METHOD: token
+      CHATTO_NATS_CLIENT_TOKEN: ${CHAT_NATS_TOKEN}
+      CHATTO_OPERATOR_API_ENABLED: "true"
+      CHATTO_OPERATOR_API_SOCKET_PATH: /run/chat-op/operator.sock
+    volumes:
+      - chat-operator:/run/chat-op
+      - chat-search:/var/chat-search
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4000/healthz"]
+      interval: 10s
+      retries: 12
+    depends_on:
+      chat-nats: {condition: service_started}
+      chat-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+
+  # Chat's accounts, tokens and live-update tickets (chat-service/). Holds only Chat's
+  # secrets; its state (account passwords) is in the chat backup.
+  chat-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-chat-service:0.8.3
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-chat,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_CHAT_BIND_PASSWORD}
+      CHAT_GROUP: ${TEAM_NAME:-konbi}                           # who has Chat: the team
+      CHAT_GROUP_ROOMS: "groupe de beta testeur=retours"       # a closed room for an LLDAP group: its members only (accounts.py)
+      PROVISION_SECRET: ${PROVISION_SECRET}                    # Bulwark signs its requests for keys
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}             # new messages on closed devices (signals.py)
+      MEMOS_ADMIN_PASSWORD: ${MEMOS_ADMIN_PASSWORD}           # the service's account in Memos
+      CHAT_SYNC_SECONDS: ${CHAT_SYNC_SECONDS:-300}               # LLDAP is read this often
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}                 # meetings: their address and the key of their tokens
+      MEET_JWT_SECRET: ${MEET_JWT_SECRET}
+      CHAT_PUBLIC_URL: https://chat.${BASE_DOMAIN}   # as CHATTO_WEBSERVER_URL
+    volumes:
+      - chat-service-state:/state
+      - chat-operator:/run/chat-op
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/healthz', timeout=5)"]
+      interval: 30s
+    depends_on:
+      lldap: {condition: service_started}
+      chatto: {condition: service_healthy}
+      memos: {condition: service_started}
+    mem_limit: 256m
+
+  # Appointments (booking-service/, the bulwark-booking plugin; README, "Appointments"): the public
+  # pages under the meeting address (MEET_URL, meet.<domain>)/rdv/, and each person's busy times through booking@ (`impersonate`).
+  booking-service:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-booking-service:1.0.0
+    restart: unless-stopped
+    environment:
+      LDAP_BASE_DN: ${LDAP_BASE_DN}
+      LDAP_BIND_DN: uid=konbi-booking,ou=people,${LDAP_BASE_DN}   # read-only
+      LDAP_BIND_PASSWORD: ${LLDAP_BOOKING_PASSWORD}
+      BOOKING_GROUP: mail                                        # who takes appointments: every mail account
+      BOOKING_PROVISION_SECRET: ${BOOKING_PROVISION_SECRET}
+      BOOKING_MAIL_PASSWORD: ${BOOKING_MAIL_PASSWORD}             # acts on calendars as each person
+      BOOKING_PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}/rdv
+      MAIL_DOMAIN: ${MAIL_DOMAIN}
+      BRAND_NAME: ${BRAND_NAME:-konbi}
+      MAILER_USER: no-reply@${MAIL_DOMAIN}
+      MAILER_PASSWORD: ${MAILER_PASSWORD}
+      MEET_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      MEET_JWT_SECRET: ${MEET_JWT_SECRET}
+    volumes:
+      - booking-service-state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8005/healthz', timeout=5)"]
+      interval: 30s
+    depends_on: [lldap, stalwart]
+    mem_limit: 128m
+
+  # Live updates: /chat-relay on the mail host (chat-relay/relay.py).
+  chat-relay:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    image: konbi-chat-relay:0.1.0
+    restart: unless-stopped
+    environment:
+      CHAT_RELAY_SECRET: ${CHAT_RELAY_SECRET}
+      CHAT_SERVICE_URL: http://chat-service:8005
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/healthz', timeout=5)"]
+      interval: 30s
+    depends_on: [chatto, chat-service]
+    mem_limit: 256m
+
+  # TALK's memos (README, "TALK"): no public address, the webmail's Memos page is the way in.
+  memos:
+    logging: *logs
+    pids_limit: 512
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:5230/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    image: neosmemo/memos:26.11.3
+    restart: unless-stopped
+    volumes:
+      - memos-data:/var/opt/memos
+    mem_limit: 256m
+
+  # TALK's meetings (README, "TALK"): Jitsi. Members get a token from chat-service; a guest has
+  # only the link and waits for a member. Media goes over UDP 10000, the rest through Caddy.
+  meet-web:
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *logs
+    image: ghcr.io/jitsi/web:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      DISABLE_HTTPS: "1"
+      ENABLE_HTTP_REDIRECT: "0"
+      DISABLE_DEEP_LINKING: "1"
+      ENABLE_P2P: "0"                # everything through our bridge, no outside STUN for browsers
+      ENABLE_WELCOME_PAGE: "0"
+      ENABLE_CLOSE_PAGE: "1"
+      XMPP_BOSH_URL_BASE: http://xmpp.meet.jitsi:5280
+    volumes:
+      - meet-web-config:/config
+      - ./meet/custom-interface_config.js:/config/custom-interface_config.js:ro
+      - meet-web-storage:/storage
+    depends_on: [meet-prosody]
+    mem_limit: 256m
+
+  meet-prosody:
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5280"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging: *logs
+    image: ghcr.io/jitsi/prosody:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      PUBLIC_URL: ${MEET_URL:-https://mail.${BASE_DOMAIN}:8443}
+      JWT_APP_ID: konbi
+      JWT_APP_SECRET: ${MEET_JWT_SECRET}
+      JWT_ACCEPTED_ISSUERS: konbi
+      JWT_ACCEPTED_AUDIENCES: konbi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+    volumes:
+      - meet-prosody-config:/config
+      - meet-prosody-plugins:/prosody-plugins-custom
+      - meet-prosody-data:/var/lib/prosody
+    networks:
+      default:
+        aliases: [xmpp.meet.jitsi]
+    mem_limit: 256m
+
+  meet-jicofo:
+    logging: *logs
+    image: ghcr.io/jitsi/jicofo:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      ENABLE_AUTH: "1"
+      ENABLE_GUESTS: "1"
+      AUTH_TYPE: jwt
+      XMPP_SERVER: xmpp.meet.jitsi
+      JICOFO_AUTH_PASSWORD: ${MEET_JICOFO_PASSWORD}
+      JICOFO_MAX_MEMORY: 384m
+      JICOFO_ENABLE_REST: "1"        # /stats on 8888, inside the stack only: meet-waker reads it
+    volumes:
+      - meet-jicofo-config:/config
+    depends_on: [meet-prosody]
+    mem_limit: 640m
+
+  meet-jvb:
+    logging: *logs
+    image: ghcr.io/jitsi/jvb:stable-11509-2
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /run:size=32M,mode=1750,exec
+      - /tmp:size=16M,mode=1777
+    environment:
+      XMPP_SERVER: xmpp.meet.jitsi
+      JVB_AUTH_PASSWORD: ${MEET_JVB_PASSWORD}
+      JVB_ADVERTISE_IPS: ${MEET_PUBLIC_IP:-}
+      JVB_DISABLE_STUN: ${MEET_PUBLIC_IP:+true}      # known address: ask no outside server for it
+      VIDEOBRIDGE_MAX_MEMORY: 768m
+    volumes:
+      - meet-jvb-config:/config
+    ports: ["10000:10000/udp"]
+    depends_on: [meet-prosody]
+    mem_limit: 1g
+
+  # meet-jicofo and meet-jvb run only while meetings are held (wiki decision 291): Caddy asks
+  # meet-waker before a meeting's page, which notes the visit (or a meeting under way) in the
+  # volume meet-wake; the switch starts the two parts then, and stops them 15 minutes after.
+  meet-waker:
+    logging: *logs
+    pids_limit: 512
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/meet/waker.py"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./meet/waker.py:/meet/waker.py:ro
+      - meet-wake:/wake
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8010/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+
+  # The only container with Docker's socket: no network, reads only the times others noted (in
+  # meet-wake, backup-wake and ml-wake), and only starts or stops meet-jicofo, meet-jvb, zerobyte and immich-machine-learning of this
+  # project (README, "On demand"). Was meet-switch.
+  switch:
+    logging: *logs
+    pids_limit: 512
+    init: true
+    image: konbi-sftpgo-hooks
+    restart: unless-stopped
+    command: ["python", "-u", "/switch/switch.py"]
+    user: "0"
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SWITCH: /meet/want=meet-jicofo,meet-jvb@900;/backup/want=zerobyte@600;/ml/want=immich-machine-learning@600
+    volumes:
+      - ./switch/switch.py:/switch/switch.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - meet-wake:/meet:ro
+      - backup-wake:/backup:ro
+      - ml-wake:/ml:ro
+    mem_limit: 64m
+
+networks:
+  news:                            # news-service, news-miniflux and news-rss-bridge
+  news-db:
+    internal: true
+  backups:                         # zerobyte and backup-service; out to the destination
+  vpn:                             # wg-portal, vpn-service and lldap
+  vault:
+    internal: true
+  shrink:
+    internal: true                 # sftpgo-hooks and pdf-shrink only: no way out of the shrinker
+  sync:                            # sftpgo-hooks and syncthing only: Syncthing's API is on no other network
+
+volumes:
+  hooks-state:
+  admin-state:
+  immich-data:
+  immich-db:
+  immich-ml-cache:                 # the models machine learning downloads once
+  authelia-data:
+  sftpgo-data:
+  sftpgo-home:
+  syncthing-config:
+  bulwark-data:
+  caddy-data:
+  caddy-config:
+  lldap-data:
+  stalwart-data:
+  vaultwarden-data:
+  vault-service-state:
+  vpn-data:
+  vpn-service-state:
+  vpn-adguard-conf:      # not "adguard-conf": the mail server still has one from an earlier try
+  vpn-adguard-work:
+  backup-zerobyte-data:  # not "zerobyte-data": the mail server still has one from an earlier try
+  backup-service-state:
+  backup-people:
+  import-service-state:
+  news-db:
+  news-state:
+  chat-nats-data:
+  chat-operator:
+  chat-service-state:
+  chat-search:
+  memos-data:
+  booking-service-state:
+  meet-web-config:
+  meet-web-storage:
+  meet-prosody-config:
+  meet-prosody-plugins:
+  meet-prosody-data:
+  meet-jicofo-config:
+  meet-jvb-config:
+  meet-wake:                       # only the time meetings were last wanted
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
+  ml-wake:                         # only the time machine learning was last called (ml-gate: 65534)
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}
+  backup-wake:                     # only the time Zerobyte was last needed (backup-service: 65534)
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=64k,uid=65534,mode=0755"}

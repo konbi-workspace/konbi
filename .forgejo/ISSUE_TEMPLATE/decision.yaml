@@ -1,0 +1,20 @@
+name: Decision
+about: A question someone has to decide before work can continue
+title: "Decide: "
+labels: ["kind/decision", "status/needs-decision"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options and recommendation
+      description: Each option with its cost; mark the recommended one.
+  - type: input
+    id: ref
+    attributes:
+      label: Spec reference

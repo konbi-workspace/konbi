@@ -1,0 +1,3 @@
+{"@type":"upsert","object":"DnsServer","matchOn":["@type","description"],"value":{"${DNS_SERVER_KEY}":${DNS_SERVER_OBJECT}}}
+{"@type":"upsert","object":"AcmeProvider","matchOn":["description"],"value":{"acme-le":{"description":"Let's Encrypt","directory":"https://acme-v02.api.letsencrypt.org/directory","contact":{"postmaster@${MAIL_DOMAIN}":true},"challengeType":"Dns01"}}}
+{"@type":"upsert","object":"Domain","matchOn":["name"],"value":{"dom-main":{"name":"${MAIL_DOMAIN}","dnsManagement":{"@type":"Automatic","dnsServerId":"#${DNS_SERVER_KEY}","publishRecords":{"dkim":true,"spf":true,"tlsRpt":true}},"certificateManagement":{"@type":"Automatic","acmeProviderId":"#acme-le","subjectAlternativeNames":{"stalwart.${BASE_DOMAIN}":true,"mail.${BASE_DOMAIN}":true}}}}}

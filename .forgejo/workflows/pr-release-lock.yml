@@ -1,0 +1,26 @@
+# Le même travail que la dernière étape de « Publier konbi-dns », mais à la main :
+# Actions > Proposer konbi-dns aux serveurs > Run workflow. Utile pour une version déjà publiée, ou si l'étape a raté.
+name: Proposer konbi-dns aux serveurs
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version déjà publiée, par exemple 0.2.1"
+        required: true
+        type: string
+
+jobs:
+  pull-request:
+    runs-on: publish
+    steps:
+      - name: Ouvrir la pull request release.lock
+        env:
+          PR_TOKEN: ${{ secrets.PR_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          apk add --no-cache git curl jq >/dev/null
+          rm -rf /tmp/main
+          git clone -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" /tmp/main
+          cd /tmp/main
+          .forgejo/scripts/pr-release-lock.sh "$VERSION"

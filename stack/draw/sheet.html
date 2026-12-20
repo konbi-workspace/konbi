@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- A workbook is untrusted input to third-party code: this page may load its own files
+       and nothing else, and can't send anything anywhere. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spreadsheet</title>
+</head>
+<body>
+  <div id="sheet"></div>
+  <script type="module" src="/src/sheet.js"></script>
+</body>
+</html>

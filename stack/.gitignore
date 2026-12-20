@@ -1,0 +1,9 @@
+.env
+secrets/
+.cloudflare.env
+backups/
+plugins/
+extra/
+*.before-restore
+__pycache__/
+brand/

@@ -1,0 +1,295 @@
+# The directory everyone starts with. "# Category", "## Sub-category", then "address | name".
+# A category named like one of News' (themes.json) is the same one in the Directory.
+
+# Actualités
+## Presse nationale
+lemonde.fr | Le Monde
+lefigaro.fr | Le Figaro
+liberation.fr | Libération
+leparisien.fr | Le Parisien
+la-croix.com | La Croix
+## Radio et télévision
+franceinfo.fr | franceinfo
+radiofrance.fr | Radio France
+france24.com | France 24
+arte.tv | Arte
+rfi.fr | RFI
+## International
+courrierinternational.com | Courrier international
+bbc.com/afrique | BBC Afrique
+euronews.com | Euronews
+monde-diplomatique.fr | Le Monde diplomatique
+## Vérification des faits
+factuel.afp.com | AFP Factuel
+conspiracywatch.info | Conspiracy Watch
+hoaxbuster.com | Hoaxbuster
+
+# Tech et numérique
+## Actualité
+next.ink | Next
+numerama.com | Numerama
+clubic.com | Clubic
+frandroid.com | Frandroid
+lesnumeriques.com | Les Numériques
+## Matériel
+tomshardware.fr | Tom's Hardware
+cowcotland.com | Cowcotland
+minimachines.net | Minimachines
+framboise314.fr | Framboise 314
+## Développement
+developpez.com | Developpez
+developer.mozilla.org/fr | MDN Web Docs
+grafikart.fr | Grafikart
+alsacreations.com | Alsacréations
+stackoverflow.com | Stack Overflow
+## Apple et mobile
+macg.co | MacGeneration
+igen.fr | iGeneration
+phonandroid.com | PhonAndroid
+
+# Logiciel libre
+## Communautés
+linuxfr.org | LinuxFr
+framasoft.org | Framasoft
+april.org | April
+aful.org | AFUL
+## Distributions
+debian.org | Debian
+fedoraproject.org | Fedora
+ubuntu-fr.org | Ubuntu-fr
+archlinux.fr | Arch Linux France
+linuxmint.com | Linux Mint
+## Logiciels et services
+alternativeto.net | AlternativeTo
+f-droid.org | F-Droid
+degooglisons-internet.org | Dégooglisons Internet
+chatons.org | CHATONS
+## Bureautique et création
+fr.libreoffice.org | LibreOffice
+gimp.org | GIMP
+inkscape.org/fr | Inkscape
+blender.org | Blender
+
+# Auto-hébergement
+## Guides
+wiki-tech.io | Wiki-Tech
+it-connect.fr | IT-Connect
+mariushosting.com | Marius Hosting
+awesome-selfhosted.net | Awesome-Selfhosted
+## Plateformes
+yunohost.org | YunoHost
+casaos.io | CasaOS
+proxmox.com | Proxmox
+docker.com | Docker
+## Veille
+selfh.st | selfh.st
+korben.info | Korben
+
+# Sécurité informatique
+## Alertes
+cert.cyber.gouv.fr | CERT-FR
+cyber.gouv.fr | ANSSI
+cybermalveillance.gouv.fr | Cybermalveillance
+## Actualité
+zataz.com | Zataz
+undernews.fr | UnderNews
+cyberveille.ch | Cyberveille
+## Outils
+haveibeenpwned.com | Have I Been Pwned
+keepassxc.org | KeePassXC
+bitwarden.com | Bitwarden
+
+# Vie privée et souveraineté
+## Défense des droits
+laquadrature.net | La Quadrature du Net
+cnil.fr | CNIL
+noyb.eu | noyb
+## Guides et outils
+privacyguides.org | Privacy Guides
+ssd.eff.org | Surveillance Self-Defense
+torproject.org | Tor
+signal.org | Signal
+
+# IA locale
+## Outils
+ollama.com | Ollama
+huggingface.co | Hugging Face
+github.com/ggml-org/llama.cpp | llama.cpp
+openwebui.com | Open WebUI
+## Actualité
+actuia.com | ActuIA
+intelligence-artificielle.com | Intelligence-artificielle.com
+
+# Jeux vidéo
+## Actualité
+gamekult.com | Gamekult
+jeuxvideo.com | Jeuxvideo.com
+actugaming.net | ActuGaming
+gameblog.fr | Gameblog
+## PC et indépendants
+factornews.com | Factornews
+indiemag.fr | IndieMag
+nofrag.com | NoFrag
+## Consoles
+nintendo-town.fr | Nintendo Town
+xboxygen.com | Xboxygen
+playstationblog.com | PlayStation Blog
+## Rétrogaming
+mo5.com | MO5
+gamekyo.com | Gamekyo
+abandonware-france.org | Abandonware France
+## Jeux de société
+trictrac.net | Tric Trac
+boardgamegeek.com | BoardGameGeek
+ludovox.fr | Ludovox
+
+# Culture
+## Cinéma et séries
+allocine.fr | AlloCiné
+senscritique.com | SensCritique
+premiere.fr | Première
+ecranlarge.com | Écran Large
+## Musique
+lesinrocks.com | Les Inrockuptibles
+francemusique.fr | France Musique
+tsugi.fr | Tsugi
+## Livres et BD
+babelio.com | Babelio
+actualitte.com | ActuaLitté
+actuabd.com | ActuaBD
+gutenberg.org | Projet Gutenberg
+## Musées et patrimoine
+louvre.fr | Louvre
+musee-orsay.fr | Musée d'Orsay
+gallica.bnf.fr | Gallica
+culture.gouv.fr | Ministère de la Culture
+
+# Sciences
+## Actualité
+futura-sciences.com | Futura
+sciencesetavenir.fr | Sciences et Avenir
+lejournal.cnrs.fr | CNRS Le journal
+theconversation.com/fr | The Conversation
+## Espace
+cieletespace.fr | Ciel et Espace
+cnes.fr | CNES
+esa.int | ESA
+stellarium.org | Stellarium
+## Nature et environnement
+reporterre.net | Reporterre
+mnhn.fr | Muséum d'histoire naturelle
+lpo.fr | LPO
+tela-botanica.org | Tela Botanica
+
+# Voyage
+## Guides
+routard.com | Le Routard
+petitfute.com | Petit Futé
+lonelyplanet.fr | Lonely Planet
+## Transports
+sncf-connect.com | SNCF Connect
+seat61.com | Seat 61
+flightradar24.com | Flightradar24
+## Préparer son départ
+diplomatie.gouv.fr | Conseils aux voyageurs
+service-public.gouv.fr | Service-public
+openstreetmap.org | OpenStreetMap
+
+# Japon
+## Voyage
+kanpai.fr | Kanpai
+japan-experience.com/fr | Japan Experience
+japan.travel/fr | Office du tourisme japonais
+## Culture et actualité
+japanization.org | Mr Japanization
+journaldujapon.com | Journal du Japon
+nippon.com/fr | Nippon.com
+manga-news.com | Manga News
+
+# Paris
+## Actualité et sorties
+actu.fr/ile-de-france/paris_75056 | actu Paris
+sortiraparis.com | Sortir à Paris
+timeout.fr/paris | Time Out Paris
+paris.fr | Ville de Paris
+## Pratique
+ratp.fr | RATP
+parismusees.paris.fr | Paris Musées
+
+# Lyon
+## Actualité
+lyonmag.com | Lyon Mag
+lyoncapitale.fr | Lyon Capitale
+rue89lyon.fr | Rue89 Lyon
+## Sorties
+petit-bulletin.fr | Le Petit Bulletin
+lyondemain.fr | Lyon Demain
+## Pratique
+lyon.fr | Ville de Lyon
+grandlyon.com | Grand Lyon
+tcl.fr | TCL
+
+# Vie pratique
+## Démarches
+service-public.gouv.fr | Service-public
+impots.gouv.fr | Impôts
+ameli.fr | Ameli
+## Consommation
+quechoisir.org | UFC-Que Choisir
+60millions-mag.com | 60 Millions de consommateurs
+fr.openfoodfacts.org | Open Food Facts
+## Cuisine
+marmiton.org | Marmiton
+750g.com | 750g
+cuisineaz.com | CuisineAZ
+## Maison et jardin
+rustica.fr | Rustica
+systemed.fr | Système D
+18h39.fr | 18h39
+
+# Santé
+## Information
+santepubliquefrance.fr | Santé publique France
+inserm.fr | Inserm
+vidal.fr | VIDAL
+doctissimo.fr | Doctissimo
+## Sport et bien-être
+mangerbouger.fr | Manger Bouger
+passeportsante.net | PasseportSanté
+
+# Économie et travail
+## Actualité
+lesechos.fr | Les Échos
+latribune.fr | La Tribune
+alternatives-economiques.fr | Alternatives Économiques
+## Emploi
+francetravail.fr | France Travail
+apec.fr | APEC
+## Argent
+lafinancepourtous.com | La finance pour tous
+moneyvox.fr | MoneyVox
+
+# Savoirs
+## Encyclopédies et dictionnaires
+fr.wikipedia.org | Wikipédia
+cnrtl.fr | CNRTL
+larousse.fr | Larousse
+fr.wiktionary.org | Wiktionnaire
+## Apprendre
+openclassrooms.com | OpenClassrooms
+fun-mooc.fr | FUN MOOC
+fr.khanacademy.org | Khan Academy
+## Archives
+archive.org | Internet Archive
+legifrance.gouv.fr | Légifrance
+insee.fr | INSEE
+
+# Sports
+## Actualité
+lequipe.fr | L'Équipe
+eurosport.fr | Eurosport
+sofoot.com | So Foot
+## Plein air
+visorando.com | Visorando
+camptocamp.org | Camptocamp
+francevelotourisme.com | France Vélo Tourisme

@@ -1,0 +1,16 @@
+[package]
+name = "konbi-dns"
+version = "0.2.1"
+edition = "2021"
+description = "Writes the A records a konbi stack needs, at the DNS provider the mail server already uses"
+license = "AGPL-3.0-or-later"
+
+[dependencies]
+dns-update = "=0.6.6"
+tokio = { version = "1", features = ["rt", "macros"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

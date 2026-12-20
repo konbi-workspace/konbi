@@ -1,0 +1,98 @@
+// The podcasts of the directory: "feed | title | author | about | language" under "# Category" and "## Sub-category".
+// Resolved once, when the file was made (iTunes search by name, then each feed's own description); the server never asks iTunes.
+
+# Actualité et débats
+## Actualité quotidienne
+https://feeds.simplecast.com/yoHq5VxL | Le choix de la rédaction | RMC | Chaque matin, retrouvez sur RMC "Le choix de la rédaction". Enquête, infos, chiffres, témoignages... Les reporters de RMC décryptent en longueur les… | fr
+https://feeds.acast.com/public/shows/68db9d2509b1c365e44318ca | L'Heure du Monde | Le Monde | Tous les matins du lundi au vendredi, Thomas Baumgartner, Sophie Larmoyer et Claire Leys reçoivent un journaliste de la rédaction du "Monde" pour… | fr
+https://feeds.audiomeans.fr/feed/0afb7817-604b-45ab-9c11-3258190f051c.xml | Le club de la presse | Europe 1 | Un nouveau rendez-vous dans la matinale d'Europe 1 : autour de Dimitri Pavlenko, des éditorialistes débattent d'un sujet d'actualité. Hébergé par… | fr
+## Analyse et enquêtes
+https://apis.rfi.fr/products/get_product/rfi_getpodcast_by_nid?token_application=975d23b8-7a07-11e8-9f62-005056a90194&program.entrepriseId=WB1740749-RFI-FR-20190401 | Les dessous de l'infox | RFI | Repérer le faux dans l’info, ça n’est pas toujours facile. Sur Radio France internationale, on vous aide à y voir plus clair. En compagnie de tous… | fr
+https://audioblog.arteradio.com/blog/186156/rss | Au Poste | Au Poste | ? #AuPoste Libertés publiques, politique, cinéma, Histoire, littérature & contre-filatures. auposte.fr invite chercheur·es, écrivain·es, philosophes,… | fr
+
+# Histoire et culture
+## Histoire
+https://feeds.audiomeans.fr/feed/7c44ef0d-1d1c-4230-9da1-b2e4f839108c.xml | Au Cœur de l'Histoire | Europe 1 | Découvrez l’Histoire de France et du monde dans cette nouvelle saison du podcast Au Cœur de l’Histoire ! Embarquez pour un voyage dans le temps… | fr
+https://feed.ausha.co/bW3QdTGNxK38 | Passé Simple | Julia Urbajtel | Ils ont 80, 90, parfois 100 ans. Leurs mots ont la patine du temps et le goût des jours heureux. Dans Passé Simple, ces voix se livrent avec… | fr
+## Culture et idées
+https://feeds.acast.com/public/shows/0c03ec85-83da-4e8e-be20-c69d3a737205 | Le BookClub | Madmoizelle | Le replay de l'émission twitch de | fr
+https://feeds.audiomeans.fr/feed/d9cd7538-7491-4873-b0c4-90ccba60ccf6.xml | Les Couilles sur la table | Binge Audio | Parce qu’on ne naît pas homme, on le | fr
+https://feeds.audiomeans.fr/feed/f02d124c-01fa-4ddc-a6fe-9363f52c58bc.xml | Transfert | Slate.fr Podcasts | Vous avez toujours rêvé de connaître les péripéties secrètes du couple de vos bruyants voisins, ce qui a transformé la personnalité de votre cousin,… | fr
+
+# Sciences
+## Sciences et savoirs
+https://feeds.acast.com/public/shows/660673f553b2df00165bc856 | Choses à Savoir SANTE | Choses à Savoir | Développez facilement votre culture dans le domaine de la santé avec un podcast par jour | fr
+https://feeds.acast.com/public/shows/607aec11b1d7373173d66907 | Podcast Science | Podcast Science | Que servir la science soit votre joie | fr
+https://feed.ausha.co/bYXW9i8nnqv3 | À l'écoute de la science | POUR LA SCIENCE | "A l'écoute de la science" est le podcast du média Pour La Science (https://www.pourlascience.fr/) (magazine mensuel, site, app, hors-séries… | fr
+
+# Tech et numérique
+## Actualité tech
+https://feeds.acast.com/public/shows/43160adc-fadd-4764-b93f-aa1ca93f22bf | Underscore_ | Micode | IA, Hacking, Robotique — Des conversations de terrain avec ceux qui construisent. | fr
+https://feeds.acast.com/public/shows/le-rdv-tech | Le rendez-vous Tech - RDV Tech | NotPatrick | L'actu tech résumée chaque semaine dans un podcast compréhensible, intéressant et fun | fr
+https://feeds.acast.com/public/shows/668e600550adcd2e7192f369 | UNLOCK TALK | Frandroid | Explorez l'avenir, maîtrisez le | fr
+## Logiciel libre et développement
+https://rss.libsyn.com/shows/21419/destinations/24859.xml | Les Cast Codeurs Podcast | Emmanuel Bernard, Guillaume, Antonio, Arnaud, Kati | Les Cast Codeurs : le podcast en français de, par et pour les développeurs. Prenez connaissance des dernières nouvelles de la sphère Java et du… | fr
+https://www.libreavous.org/?page=podcasts | Libre à vous ! Les clés du logiciel libre | April et Radio Cause Commune | LibreOffice, OpenOffice, Firefox, VLC, GIMP, GNU, Linux, Wikipédia, OpenStreetMap, Debian, Wordpress, etc. Des logiciels ou services que vous avez… | fr
+https://podcast.projets-libres.org/@projetslibres/feed.xml | Podcast Projets Libres | LinuxFr.org | Le podcast de LinuxFr.org, pour découvrir le logiciel libre, l’open data et les communs | fr
+## Sécurité
+https://www.nolimitsecu.fr/feed/podcast/ | NoLimitSecu | NoLimitSecu | Le podcast Francophone hebdomadaire dédié à la | fr
+https://www.comptoirsecu.fr/feed/podcast.xml | Le Comptoir Sécu - Podcasts | L'équipe du Comptoir Sécu | Le Comptoir Sécu est un podcast traitant de la cybersécurité à travers des dossiers thématiques et des revues de l'actualité | fr
+https://anchor.fm/s/592f7c28/podcast/rss | Sécurité Informatique Absolue | Stéphane Gagné | À l'ère du web 3.0, la sécurité informatique passe par la virtualisation et les réseaux sociaux décentralisés et chiffrés de bout en | fr
+
+# Économie et travail
+## Économie
+https://feeds.simplecast.com/NBt25pxR | Les experts | BFM Business | Du lundi au vendredi de 9h à 10h, Nicolas Doze donne la parole aux Experts de l'éco. L'analyse des professionnels , la pertinence des spécialistes...… | fr
+https://api.octopus.saooti.com/rss/playlist/500.rss | C dans l'air | France Télévisions | Caroline Roux, du lundi au jeudi et Aurélie Casse les vendredis et samedis rendent compte en direct, en compagnie d’experts, de ce qui fait… | fr
+https://feeds.acast.com/public/shows/660667e653b2df00165976ed | Choses à Savoir ÉCONOMIE | Choses à Savoir | Développez vos connaissances en économie | fr
+https://feeds.audiomeans.fr/feed/647b907b-5a2f-4a11-94cb-591d604cb1b9.xml | La Martingale | Orso Media | Ici c'est La Martingale, le média du COMMENT investir et gérer ses finances. Notre devise est simple : Prenez le contrôle de votre argent ! Le jeudi,… | fr
+## Entreprise et carrière
+https://feeds.audiomeans.fr/feed/b4a5ee3a-9230-4f9f-988d-2ae156a2d5a9.xml | Génération Do It Yourself | Matthieu Stefani | Collision Productions – Nous sommes la moyenne des personnes que nous fréquentons : GDIY est le podcast qui décortique le succès des personnes qui ont fait le grand saut.… | fr
+
+# Récits et fictions
+## Faits divers
+https://feeds.audiomeans.fr/feed/7773697e-dd5d-4650-808b-158712520883.xml | Hondelatte Raconte | Europe 1 | Hondelatte Raconte - Christophe | fr
+https://feeds.audiomeans.fr/feed/06b9a762-f79d-4148-8f6e-69719b92cbae.xml | CRIMES • Histoires Vraies | Minuit | Découvre une nouvelle affaire en trois épisodes du mercredi au vendredi et en intégrale le dimanche à 9h. Chaque année, des milliers de crimes sont… | fr
+https://feeds.audiomeans.fr/feed/de5ba943-e720-4988-a518-40404f231ff3.xml | L'Heure Du Crime | RTL | Du lundi au vendredi, de 14h à 15h, Jean-Alphonse Richard explore dans "L'Heure du Crime" les affaires les plus marquantes de notre époque : du… | fr
+https://feeds.audiomeans.fr/feed/952e66b4-2931-46e6-8a82-93b44338ab70.xml | Mortel | Nouvelles Écoutes | C’est le coup de fil que l’on redoute. “Papa est à l’hôpital, il ne va pas bien du tout”. L’appel qui pétrifie car il nous rapproche d’une de nos… | fr
+## Fictions
+https://www.arteradio.com/xml_sound_emission?emissionname=%22Un%20podcast%20%C3%A0%20soi%22&partner=applepodcast | Un podcast à soi | ARTE Radio | Chaque mois, Charlotte Bienaimé explore les questions de féminisme, de genre, de sexualité et d'égalité entre les femmes et les hommes. Chaque… | fr
+
+# Humour et divertissement
+## Humour
+https://feeds.audiomeans.fr/feed/f421f90d-cee9-47c4-9105-bca8e46fe952.xml | La Poudre | Lauren Bastide | Au micro de Lauren Bastide, écrivaines, artistes, chercheuses et militantes se racontent et prennent le pouls des luttes féministes et antiracistes… | fr
+https://feeds.acast.com/public/shows/5ffe3facad3e633276e9ea57 | FloodCast | FloodCast | Floodcast, c'est le podcast présenté par Florent Bernard et Adrien Ménielle dans lequel ils invitent des artistes pour discuter de pleins de choses.… | fr
+https://feeds.audiomeans.fr/feed/d7c6111b-04c1-46bc-b74c-d941a90d37fb.xml | Les Grosses Têtes | RTL | Tous les jours de 15h30 à 18h, plongez dans l'univers hilarant et décalé des "Grosses Têtes", l'émission culte animée par Laurent Ruquier. Entre… | fr
+
+# Sport
+## Sport
+https://feeds.simplecast.com/VVMraBM_ | L'After Foot | RMC | L’After Foot, c'est l'émission qui dit tout haut ce que le monde du foot pense tout bas ! Pour démarrer la soirée, Nicolas Jamain est aux commandes… | fr
+https://feeds.simplecast.com/Z04e1HPg | Rothen s'enflamme | RMC | « Rothen s’enflamme », le rendez-vous qui vous plonge dans un vestiaire de foot. Tous les soirs, des anciens joueurs professionnels analysent et… | fr
+https://feeds.simplecast.com/eIshaXiw | Le Vestiaire | RMC | "Le Vestiaire" est de retour! Trois ou quatre joueurs, une voix off et des vraies discussions de footballeurs, vous vous souvenez de cette émission… | fr
+https://api.octopus.saooti.com/rss/emission/6678.rss?slug=itunes.apple.com | KICK-OFF RUGBY | Midi Olympique / Rugbyrama | Les derniers podcasts de l'émission KICK-OFF | fr
+
+# Vie pratique
+## Vie pratique
+https://lesonunique.com/rss/podcasts/sous-la-couette-316 | Sous la couette | SUN | Le Son Unique – Sous la couette : l'intime, sous toutes les coutures avec Louise Bret Deux dimanches par mois, à | fr
+https://feeds.acast.com/public/shows/67a36d3381e6fa80bb5b57b4 | Beau Voyage | Marie Faure Ambroise | Le podcast voyage qui raconte les aventures extraordinaires d'aventuriers | fr
+
+# English
+## Technology
+https://cdn.atp.fm/rss/public?wtvryzdm | Accidental Tech Podcast | Marco Arment, Casey Liss, John Siracusa | Three nerds discussing tech, Apple, programming, and loosely related | en
+https://podcast.darknetdiaries.com | Darknet Diaries | Jack Rhysider | True stories from the dark side of the | en
+https://rss.pdrl.fm/f84ea4/feeds.twit.tv/sn.xml | Security Now (Audio) | TWiT | Steve Gibson explains cybersecurity threats, hacks, vulnerabilities, and | en
+https://feeds.soundcloud.com/users/soundcloud:users:788734570/sounds.rss | SYNTAX | SYNTAX |  | en
+https://feeds.jupiterbroadcasting.com/lup | LINUX Unplugged | Jupiter Broadcasting | Weekly Linux talk show with no script, no limits, surprise guests and tons of | en
+https://latenightlinux.com/feed/mp3 | Late Night Linux | The Late Night Linux Family | Late Night Linux is a podcast that takes a look at what’s happening with Linux and the wider tech industry. Every week, Joe, Félim, Graham and Will… | en
+https://hackerpublicradio.org/hpr_rss.php | Hacker Public Radio | Hacker Public Radio | A daily show hosted the community on topics that are of interest to hackers and | en
+https://risky.biz/feeds/risky-business/ | Risky Business | Risky Business Media | Risky Business is a weekly information security podcast featuring news and in-depth interviews with industry luminaries. Launched in February 2007,… | en
+https://lexfridman.com/feed/podcast/ | Lex Fridman Podcast | Lex Fridman | Conversations that explore technology, history, philosophy, physics, mathematics, biology, chemistry, engineering, AI, robotics, programming, music,… | en
+## News and ideas
+https://feeds.simplecast.com/Sl5CSM3S | The Daily | The New York Times | This is what the news should sound like. The biggest stories of our time, told by the best journalists in the world. Hosted by Michael Barbaro,… | en
+https://feeds.simplecast.com/EmVW7VGp | Radiolab | WNYC Studios | Radiolab is on a curiosity bender. We ask deep questions and use investigative journalism to get the answers. A given episode might whirl you through… | en
+https://feeds.simplecast.com/BqbsxVfO | 99% Invisible | Roman Mars | Design is everywhere in our lives, perhaps most importantly in the places where we've just stopped noticing. 99% Invisible is a weekly exploration of… | en
+https://feeds.simplecast.com/Y8lFbOT4 | Freakonomics Radio | Freakonomics Radio + Stitcher | Freakonomics co-author Stephen J. Dubner uncovers the hidden side of everything. Why is it safer to fly in an airplane than drive a car? How do we… | en
+https://feeds.npr.org/510289/podcast.xml | Planet Money | NPR | Wanna see a trick? Give us any topic and we can tie it back to the economy. At Planet Money , we explore the forces that shape our lives and bring… | en
+https://feeds.feedburner.com/dancarlin/history?format=xml | Dan Carlin's Hardcore History | Dan Carlin | This isn't academic history (and Carlin isn't a historian) but the podcast's unique blend of high drama, masterful narration and Twilight Zone-style… | en
+https://rss.libsyn.com/shows/47475/destinations/159998.xml | Revolutions | Mike Duncan | Season 12 premiered October 20, 2024 – a nonfictional account of The Martian Revolution of 2247. Mike Duncan is taking everything he's learned from… | en
+https://feeds.megaphone.fm/sciencevs | Science Vs | Spotify Studios | The show that pits facts against everything else, hosted by Wendy Zukerman, from Spotify | en
+https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/e5f91208-cc7e-4726-a312-ae280140ad11/d64f756d-6d5e-4fae-b24f-ae280140ad36/podcast.rss | Behind the Bastards | Cool Zone Media and iHeartPodcasts | Everything you don't know about History's greatest | en
