@@ -37,11 +37,25 @@ print(made["token"])
 
 # Drive can't share a whole home: one folder of Hermes', shared with the owner, read and write.
 SHARE = """
-import shares, places, hooks, os
-path = "/Hermes"
-os.makedirs(hooks.HOME_ROOT + "/hermes" + path, exist_ok=True)
-print(shares.share("hermes", path, [{"type": "user", "id": "%s", "right": "rw"}]))
+import shares
+print(shares.share("hermes", "/partage", [{"type": "user", "id": "%s", "right": "rw"}]))
 """
+
+def group(env):
+    """With DIRECTORY=private people only find those of their groups: a group of the two, without an
+    address, lets the owner share with Hermes from the apps (and gives both a `hermes` folder)."""
+    seed = __import__("seed-lldap")
+    token = seed.http("/auth/simple/login", {"username": "admin", "password": env["LLDAP_ADMIN_PASSWORD"]})["token"]
+    def gql(query, **v):
+        r = seed.http("/api/graphql", {"query": query, "variables": v}, token)
+        if r.get("errors"): raise RuntimeError(json.dumps(r["errors"]))
+        return r["data"]
+    found = {g["displayName"]: g["id"] for g in gql("{ groups { id displayName } }")["groups"]}
+    gid = found.get("hermes") or gql('mutation { createGroup(name: "hermes") { id } }')["createGroup"]["id"]
+    for uid in ("hermes", env["ADMIN_USER"]):
+        mine = gql("query($i: String!) { user(userId: $i) { groups { displayName } } }", i=uid)["user"]["groups"]
+        if "hermes" not in {g["displayName"] for g in mine}:
+            gql("mutation($u: String!, $g: Int!) { addUserToGroup(userId: $u, groupId: $g) { ok } }", u=uid, g=gid)
 
 def inside(service, code, stdin=None, workdir=()):
     out = subprocess.run(["docker", "compose", "exec", "-T", *workdir, service, "python", "-c", code],
@@ -71,14 +85,21 @@ def main():
     with open(DOTENV, "w") as f:
         f.writelines(f"{k}={v}\n" for k, v in have.items())
 
-    inside("sftpgo-hooks", SHARE % env["ADMIN_USER"], workdir=("-w", "/app"))
-    print(f"Drive: /Hermes shared with {env['ADMIN_USER']}")
-
     for source, target in (("konbi/konbi.py", "konbi/konbi.py"), ("konbi/SKILL.md", "skills/productivity/konbi/SKILL.md")):
         target = os.path.join(HERE, "data", target)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy(os.path.join(HERE, source), target)
     print("konbi tool and skill in place")
+
+    # made as Hermes, through Drive's API: the services that share see the homes read-only
+    subprocess.run(["docker", "compose", "exec", "-T", "-u", "hermes", "hermes", "/opt/hermes/.venv/bin/python", "-c",
+                    "import sys; sys.path.insert(0, '/opt/data/konbi'); import konbi\n"
+                    "if not any(f['name'] == 'partage' for f in konbi.drive('dirs', {'path': '/'})):\n"
+                    "    konbi.drive('dirs', {'path': '/partage'}, b'', method='POST')"], cwd=HERE, check=True)
+    group(env)
+    inside("sftpgo-hooks", SHARE % env["ADMIN_USER"], workdir=("-w", "/app"))
+    print(f"Drive: /partage shared with {env['ADMIN_USER']}")
+
 
 if __name__ == "__main__":
     main()
