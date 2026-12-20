@@ -6,9 +6,19 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
 # Travailler sur la forge de konbi
 
 ## Où
-- **Tickets et wiki : `konbi/infra`**, même quand le code est ailleurs.
-- **Code de la webmail et des plugins : `konbi/konbi`** (`plugins/bulwark-*`).
-- Depuis `konbi/konbi`, on renvoie au ticket avec `konbi/infra#12`.
+- **Ticket et pull request dans le dépôt qui change**, jamais dans un autre. Un travail qui touche deux
+  dépôts a un ticket et une PR dans chacun, liés entre eux.
+
+  | Ce qui change | Dépôt |
+  |---|---|
+  | la pile et son installation | `konbi/infra` |
+  | la webmail et ses plugins | `konbi/konbi` |
+  | docs.konbi.cc (aide, installation) | `konbi/docs` |
+  | konbi.cc (accueil, bêta) | `konbi/site` |
+  | la supervision | `konbi/monitoring` |
+  | les outils de maquettes | `konbi/konbi-design` |
+  | notre installation (serveurs, Hermes, scripts, plan) | `konbi/maison` |
+- Les plugins sont dans `konbi/konbi`, un dossier chacun (`plugins/bulwark-*`).
 
 ## Tickets
 - Un ticket = une chose visible = une pull request, essayable en 2 minutes.
@@ -47,7 +57,7 @@ passer chaque ligne ; ce qui ne change pas est dit « sans objet » dans la PR.
 | le comportement d'une app ou d'un plugin | son `SPEC.md`, `README.md`, `CHANGELOG.md` |
 | la pile (services, adresses, ports, réglages, secours) | `stack/README.md`, `.env.example`, `scripts/test.sh` |
 | ce que voit une personne ou un administrateur | l'aide et le guide (dossier Drive « Documentation », dépôt `konbi/docs`) |
-| une décision | le wiki (`konbi/infra.wiki`, page des décisions) |
+| une décision | le ticket ou la PR du dépôt concerné |
 | l'état d'un ticket | le ticket et le ticket central |
 
 ## Publier un plugin
