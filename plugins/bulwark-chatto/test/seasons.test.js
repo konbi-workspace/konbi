@@ -16,4 +16,13 @@ describe('seasons', () => {
     expect(season(new Date(2027, 4, 4)).backgroundImage).toContain('data:image/svg+xml');
     expect(season(new Date(2027, 7, 10))).toBeNull();
   });
+
+  it('draws every motif in grey (and white)', () => {
+    for (let day = 0; day < 366; day += 1) {
+      const wall = season(new Date(2028, 0, 1 + day));
+      if (!wall) continue;
+      const colours = decodeURIComponent(wall.backgroundImage).match(/#[0-9a-f]{6}/g);
+      expect(colours.filter((c) => c !== '#8b95a7' && c !== '#ffffff')).toEqual([]);
+    }
+  });
 });

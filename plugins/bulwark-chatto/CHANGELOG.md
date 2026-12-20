@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.1
+
+- Chat and Memos: the seasonal backgrounds are grey, without colours.
+
 ## 0.24.8
 
 - Memos: the side menu looks like Drive's and Photos' (selected entry, icons, spacing, the Tags heading).
