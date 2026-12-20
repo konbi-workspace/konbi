@@ -19,11 +19,11 @@ services:
     volumes:
       - ./data:/opt/data
 
-  # Chat (Chatto) has no public sign-in for programs: this relay, the only member of both networks,
-  # gives Hermes that one service of the stack and nothing else of it.
+  # Chat, Photos and Mémos have no public address for programs: this relay, the only member of both
+  # networks, gives Hermes those three services of the stack and nothing else of it.
   chatto-gate:
     image: caddy:2.11.9
-    command: caddy reverse-proxy --from :4000 --to chatto:4000
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
     restart: unless-stopped
     mem_limit: 128m
     security_opt: ["no-new-privileges:true"]

@@ -41,6 +41,14 @@ the changes before updating it. It was written for Chatto 0.4's live protocol: `
 instead (run it again after an update). `chatto-gate` relays to Chat only. Hermes obeys the owner's account
 ID and watches their direct message, not the team rooms.
 
+## Calendar, contacts, Drive, Photos, Mémos
+
+    docker compose up -d && python3 -I connect.py
+
+Hermes' own account everywhere, with a tool (`konbi/konbi.py`) and a skill that reads and adds but has
+no delete command. The tool is not the limit: the Drive key is a full user key of that account. It sees
+what is shared with `hermes` from the apps, and nothing else.
+
 ## Files, state, removal
 
 `data/` (settings, `.env` with the passwords and the key, memory, skills) is not in the backups.
