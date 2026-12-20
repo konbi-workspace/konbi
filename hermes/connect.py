@@ -35,6 +35,14 @@ made = memos.api("POST", "/api/users/hermes/personalAccessTokens", {"description
 print(made["token"])
 """
 
+# Drive can't share a whole home: one folder of Hermes', shared with the owner, read and write.
+SHARE = """
+import shares, places, hooks, os
+path = "/Hermes"
+os.makedirs(hooks.HOME_ROOT + "/hermes" + path, exist_ok=True)
+print(shares.share("hermes", path, [{"type": "user", "id": "%s", "right": "rw"}]))
+"""
+
 def inside(service, code, stdin=None, workdir=()):
     out = subprocess.run(["docker", "compose", "exec", "-T", *workdir, service, "python", "-c", code],
                          cwd=STACK, input=stdin, text=True, check=True, stdout=subprocess.PIPE).stdout
@@ -62,6 +70,9 @@ def main():
                  "KONBI_PHOTOS_URL": "http://chatto-gate:2283", "KONBI_MEMOS_URL": "http://chatto-gate:5230"})
     with open(DOTENV, "w") as f:
         f.writelines(f"{k}={v}\n" for k, v in have.items())
+
+    inside("sftpgo-hooks", SHARE % env["ADMIN_USER"], workdir=("-w", "/app"))
+    print(f"Drive: /Hermes shared with {env['ADMIN_USER']}")
 
     for source, target in (("konbi/konbi.py", "konbi/konbi.py"), ("konbi/SKILL.md", "skills/productivity/konbi/SKILL.md")):
         target = os.path.join(HERE, "data", target)

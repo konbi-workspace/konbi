@@ -47,7 +47,8 @@ ID and watches their direct message, not the team rooms.
 
 Hermes' own account everywhere, with a tool (`konbi/konbi.py`) and a skill that reads and adds but has
 no delete command. The tool is not the limit: the Drive key is a full user key of that account. It sees
-what is shared with `hermes` from the apps, and nothing else.
+what is shared with `hermes` from the apps, and nothing else. `/Hermes` in its Drive is shared with the
+owner, read and write.
 
 ## Files, state, removal
 
