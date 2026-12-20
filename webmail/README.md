@@ -1,8 +1,8 @@
 # konbi webmail
 
-**konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts, files, photos and chat behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is deployed from [`konbi/infra`](https://forge.konbi.cc/konbi/infra).
+**konbi webmail** is the web client of the [konbi](https://konbi.cc) stack: mail, calendar, contacts, files, photos and chat behind one sign-in, in one browser tab, on a server you control. It talks to [Stalwart Mail Server](https://stalw.art/) over JMAP and is built to run beside the rest of the konbi stack (Stalwart, LLDAP, Authelia, SFTPGo, Immich and the editors), which is in [`stack/`](../stack/) of this repository.
 
-This repository is konbi's **main** one: the webmail itself and, in [`plugins/`](plugins/), the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
+This folder is the webmail itself; next to it, in [`plugins/`](../plugins/), are the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
 <p align="center">
 <a href="screenshots/konbi/mail-message.png"><img src="screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
@@ -115,28 +115,28 @@ All of the following comes from the code base we forked and is part of what konb
 
 ## Plugins: Drive, Photos and the rest
 
-The webmail has a plugin system, and konbi uses it for everything that is not mail. The plugins are in this repository, one folder each under [`plugins/`](plugins/), each with its manifest, its sources, its tests and its own `LICENSE` (AGPL-3.0-only). Each ships as a zip that is installed through the admin API.
+The webmail has a plugin system, and konbi uses it for everything that is not mail. The plugins are in this repository, one folder each under [`plugins/`](../plugins/), each with its manifest, its sources, its tests and its own `LICENSE` (AGPL-3.0-only). Each ships as a zip that is installed through the admin API.
 
 | App | Folder | What it adds |
 | --- | --- | --- |
-| Drive | [`plugins/bulwark-sftpgo`](plugins/bulwark-sftpgo) | Files and folders on SFTPGo, network folders, sync, previews, editors, a light audio and video player, dropping files on the page |
-| Photos | [`plugins/bulwark-immich`](plugins/bulwark-immich) | Photos and albums on Immich |
-| Photo editor | [`plugins/shared/photo-editor`](plugins/shared/photo-editor) | Turn, mirror, crop and adjust a picture, or make it smaller, in the browser, from Drive and from Photos; the original is never changed |
-| Chat, Meetings, Memos | [`plugins/bulwark-chatto`](plugins/bulwark-chatto) | Rooms and messages on Chatto, video meetings on Jitsi, short notes on Memos |
-| Feed | [`plugins/bulwark-news`](plugins/bulwark-news) | News and podcasts on Miniflux, sorted and translated on your server |
-| Vault | [`plugins/bulwark-vault`](plugins/bulwark-vault) | Passwords on Vaultwarden, encrypted in the browser |
-| VPN | [`plugins/bulwark-vpn`](plugins/bulwark-vpn) | Each person's WireGuard devices, with ad blocking |
-| Backups | [`plugins/bulwark-backup`](plugins/bulwark-backup) | The nightly export and the backups of the server (Zerobyte) |
-| Users and groups | [`plugins/bulwark-admin`](plugins/bulwark-admin) | People, groups, accounts and the servers' consoles, for administrators |
-| Import | [`plugins/bulwark-import`](plugins/bulwark-import) | Copies the mail a person has at Gmail into their mailbox, from Settings |
-| Account | [`plugins/bulwark-account`](plugins/bulwark-account) | Each person's picture and password |
-| Appointments | [`plugins/bulwark-booking`](plugins/bulwark-booking) | A public booking page, with a video meeting if wanted |
-| Tags | [`plugins/bulwark-tags`](plugins/bulwark-tags) | One list of tags across files, mail, events and memos |
-| Weather | [`plugins/bulwark-weather`](plugins/bulwark-weather) | A city's forecast on Home and on the calendar's days |
-| Word search | [`plugins/bulwark-motsmeles`](plugins/bulwark-motsmeles) | A daily word search in Calendar |
-| Time | [`plugins/bulwark-pomodoro`](plugins/bulwark-pomodoro) | Timers, stopwatch and focus (Pomodoro) |
+| Drive | [`plugins/bulwark-sftpgo`](../plugins/bulwark-sftpgo) | Files and folders on SFTPGo, network folders, sync, previews, editors, a light audio and video player, dropping files on the page |
+| Photos | [`plugins/bulwark-immich`](../plugins/bulwark-immich) | Photos and albums on Immich |
+| Photo editor | [`plugins/shared/photo-editor`](../plugins/shared/photo-editor) | Turn, mirror, crop and adjust a picture, or make it smaller, in the browser, from Drive and from Photos; the original is never changed |
+| Chat, Meetings, Memos | [`plugins/bulwark-chatto`](../plugins/bulwark-chatto) | Rooms and messages on Chatto, video meetings on Jitsi, short notes on Memos |
+| Feed | [`plugins/bulwark-news`](../plugins/bulwark-news) | News and podcasts on Miniflux, sorted and translated on your server |
+| Vault | [`plugins/bulwark-vault`](../plugins/bulwark-vault) | Passwords on Vaultwarden, encrypted in the browser |
+| VPN | [`plugins/bulwark-vpn`](../plugins/bulwark-vpn) | Each person's WireGuard devices, with ad blocking |
+| Backups | [`plugins/bulwark-backup`](../plugins/bulwark-backup) | The nightly export and the backups of the server (Zerobyte) |
+| Users and groups | [`plugins/bulwark-admin`](../plugins/bulwark-admin) | People, groups, accounts and the servers' consoles, for administrators |
+| Import | [`plugins/bulwark-import`](../plugins/bulwark-import) | Copies the mail a person has at Gmail into their mailbox, from Settings |
+| Account | [`plugins/bulwark-account`](../plugins/bulwark-account) | Each person's picture and password |
+| Appointments | [`plugins/bulwark-booking`](../plugins/bulwark-booking) | A public booking page, with a video meeting if wanted |
+| Tags | [`plugins/bulwark-tags`](../plugins/bulwark-tags) | One list of tags across files, mail, events and memos |
+| Weather | [`plugins/bulwark-weather`](../plugins/bulwark-weather) | A city's forecast on Home and on the calendar's days |
+| Word search | [`plugins/bulwark-motsmeles`](../plugins/bulwark-motsmeles) | A daily word search in Calendar |
+| Time | [`plugins/bulwark-pomodoro`](../plugins/bulwark-pomodoro) | Timers, stopwatch and focus (Pomodoro) |
 
-The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`), and the old repositories are gone. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
+The folder names still start with `bulwark-` because that is the name of the plugin system they plug into. They were separate repositories until December 2026: their history is kept here (`git log -- plugins/bulwark-sftpgo`, from the root), and the old repositories are gone. The stack's `scripts/install-plugins.py` installs them from the zips these folders build.
 
 The plugin system itself is documented upstream under "Extensions"; those pages describe the API konbi's plugins use. Where konbi differs (for example the keys handed out by the server, or the additions listed above), the code and this file are the reference.
 
@@ -147,16 +147,16 @@ The supported way to run konbi is the whole stack: Stalwart, LLDAP, Authelia, Ca
 You need a server with **at least 4 GB of RAM**, running Debian 13, that can send mail out on port 25, and a domain whose DNS you control. Then, on the server, as your own user with `sudo` (not root):
 
 ```bash
-curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
+curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 ```
 
-The same command updates a server already installed. The guide, step by step, is at **<https://docs.konbi.cc/installation/>**; the stack itself is in [`konbi/infra`](https://forge.konbi.cc/konbi/infra). Each version is announced in the [releases](https://forge.konbi.cc/konbi/konbi/releases).
+The same command updates a server already installed. The guide, step by step, is at **<https://docs.konbi.cc/installation/>**; the stack itself is in [`stack/`](../stack/). Each version is announced in the [releases](https://forge.konbi.cc/konbi/konbi/releases).
 
 To run the webmail on its own against an existing Stalwart server, build and start it with Docker:
 
 ```bash
 git clone https://forge.konbi.cc/konbi/konbi.git
-cd konbi
+cd konbi/webmail
 docker build -t konbi-bulwark:local .
 docker run -d -p 3000:3000 konbi-bulwark:local
 ```
@@ -208,7 +208,7 @@ If you run a modified copy, set `SOURCE_CODE_URL` to wherever *your* source is. 
 
 ```bash
 git clone https://forge.konbi.cc/konbi/konbi.git
-cd konbi
+cd konbi/webmail
 npm install
 cp .env.dev.example .env.local   # built-in mock JMAP server, no mail server needed
 npm run dev
@@ -247,7 +247,7 @@ Versions look like `1.22.2-konbi112`: the upstream version the code was last bas
 ## Documentation
 
 - Installing, using and updating konbi: **<https://docs.konbi.cc>**.
-- The konbi stack, its services, setup and backups: [`konbi/infra`](https://forge.konbi.cc/konbi/infra), in `stack/README.md` and `stack/BACKUP.md`.
+- The konbi stack, its services, setup and backups: [`stack/README.md`](../stack/README.md) and [`stack/BACKUP.md`](../stack/BACKUP.md).
 - The upstream project's documentation at [bulwarkmail.org/docs](https://bulwarkmail.org/docs) still describes most of the webmail's behaviour (mail, calendar, contacts, settings, themes, plugins). It is not ours, it may drift from what konbi does, and where it disagrees with this file or the code, the code wins.
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change.
 - [ACCESSIBILITY.md](ACCESSIBILITY.md) describes the accessibility settings.

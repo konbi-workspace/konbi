@@ -25,7 +25,7 @@ Drive has no personal preferences (SPEC F1). Its one page in the webmail's Setti
 The key goes in the `X-API-Key` header, because Bulwark only lets a plugin
 credential use a few header names. SFTPGo expects `X-SFTPGO-API-KEY`, so the
 reverse proxy in front of SFTPGo renames it (see `stack/caddy/Caddyfile` in
-konbi/infra). This step goes away once Bulwark accepts the SFTPGo header.
+this repository's `stack/`). This step goes away once Bulwark accepts the SFTPGo header.
 
 ## Using it
 
@@ -92,7 +92,7 @@ The photo editor is a git submodule: after cloning or pulling, `git submodule up
 
 Upload `bulwark-sftpgo.zip` under **Admin → Plugins** in Bulwark, with plugins
 turned on in the admin policy. In the konbi dev stack, `scripts/install-plugins.py`
-in konbi/infra does both and sets the SFTPGo server.
+in this repository's `stack/` does both and sets the SFTPGo server.
 
 ## Layout
 
