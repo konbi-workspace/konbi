@@ -24,8 +24,6 @@ MAX_TAGS, MAX_SOURCES = 40, 150
 PODCASTS = "Podcasts"     # the Miniflux category of a person's podcasts: kept out of the news
 WHOLE = 800              # characters from which an article is taken as whole, not an excerpt
 SAMPLE = 6               # articles of a source looked at to tell whether it can be read here
-FRAME = 2                # a line also found in this many other articles of its site is the site's
-SEEN = 8                 # articles of a site whose lines are remembered
 MAX_DONE = 20000         # articles remembered as read
 MAX_TRANSLATED = 30000   # characters of an article that are translated: the answer must come in time
 # What of a source's settings in Miniflux a person may change, with the longest value taken.
@@ -44,7 +42,7 @@ class Shared:
     """What is the same for everyone: facts about articles, computed once."""
     def __init__(self, folder):
         self.paid = Store(os.path.join(folder, "paid.json"), (("paid", {}),))
-        self.whole = Store(os.path.join(folder, "whole.json"), (("whole", {}), ("lines", {})))
+        self.whole = Store(os.path.join(folder, "whole.json"), (("whole", {}),))
         self.places = Store(os.path.join(folder, "places.json"), (("places", {}),))
         self.vectors, self.title_vectors, self.links = {}, {}, {}      # by article address
         self.translator = translation.Translator(translation.Models(os.environ.get("MT_DIR", "/mt")))
@@ -63,23 +61,6 @@ class Shared:
                 while len(d["paid"]) > 30000: d["paid"].pop(next(iter(d["paid"])))
             self.paid.update(change)
         return len(found)
-
-    def seen(self, url, blocks):
-        """Remember an article's lines, by site."""
-        host, found = host_of(url), sorted({line_key(b) for b in blocks if framing(b)})
-        def change(d):
-            site = d["lines"].setdefault(host, {})
-            site.pop(url, None); site[url] = found
-            while len(site) > SEEN: site.pop(next(iter(site)))
-        self.whole.update(change)
-
-    def unframe(self, url, blocks):
-        """Without the lines that other articles of the same site have too."""
-        others = [set(v) for u, v in self.whole.data["lines"].get(host_of(url), {}).items() if u != url]
-        return [b for b in blocks if not (framing(b) and sum(line_key(b) in o for o in others) >= FRAME)]
-
-    def knows(self, url):
-        return url in self.whole.data["whole"] and url in self.whole.data["lines"].get(host_of(url), {})
 
     def place(self, word):
         """sources.place, asked once; None also when it can't be asked now."""
@@ -552,7 +533,7 @@ class Reader:
         on = np.array([[sims[k][i] >= ON_THEME or named(wished[n]["words"], items[k][0].lower()) for i, n in enumerate(names)]
                        for k in range(len(items))])
         if sources.paid_share([i[3] for i in items if i[3]][:6])[0] >= sources.PAID: return None
-        if excerpts([self.page_whole(i[3], i[0]) for i in items[:3] if i[3].startswith("http")]): return None
+        if excerpts([self.page_whole(i[3]) for i in items[:3] if i[3].startswith("http")]): return None
         # how much of a blog found for a place speaks of it, under one of its names
         there = sum(named([n.lower() for n in about], f"{t} {d}".lower()) for t, d, _, _ in items) / len(items) if about else None
         theme = names[int(np.argmax(on.sum(axis=0) + 0.01 * sims.mean(axis=0)))]
@@ -563,8 +544,8 @@ class Reader:
         return {"feed": feed, "own": part, "there": there, "lang": language_of(f"{t}. {d}" for t, d, _, _ in items), "share": float(on.any(axis=1).mean()),
                 "theme": theme, "titles": [t for t, _, _, _ in items[:3]]}
 
-    def page_whole(self, url, title):
-        try: return article.length(article.clean(article.tidy(page_blocks(url), title))) >= WHOLE
+    def page_whole(self, url):
+        try: return article.length(page_blocks(url)) >= WHOLE
         except Exception: return False
 
     def followed_hosts(self):
@@ -791,43 +772,39 @@ class Reader:
             blocks[i] = {**blocks[i], "runs": [{**runs[0], "t": text} if len(runs) == 1 else {"t": text}]}
         return {**said, "title": title, "blocks": blocks, "from": source, "original": False}
 
-    def text(self, url, entry, title, own_lines=None):
-        """An article's blocks, from its page or from what its feed gave, the longer of the two.
-        `entry`: its number in Miniflux, None for a source without a feed."""
-        found = []
-        strip = lambda blocks: article.clean(article.tidy(blocks, title), own_lines)
+    def text(self, url, entry):
+        """An article's blocks: what its feed gave, or what Miniflux's scraper reads on its page when
+        that is longer. `entry`: its number in Miniflux, None for a source without a feed."""
+        found, ruled = [], False
         if entry:
             # What the feed itself gave comes first and is one quick call: when it is a whole article, the
             # page is not fetched (that is what made opening slow).
-            own = []
-            try: own = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}")["content"], url))
+            try:
+                said = self.miniflux("GET", f"/v1/entries/{entry}")
+                found = article.blocks(said["content"], url)
+                # rules written for the source are for its pages: they are read even if the feed is whole
+                ruled = any((said.get("feed") or {}).get(k) for k in ("scraper_rules", "rewrite_rules"))
             except Exception: pass
-            if article.length(own) >= WHOLE: return own
             # Miniflux may reach private addresses (for RSS-Bridge): only a public page is asked for.
-            if sources.public(url):
-                try: found = strip(declared_blocks(url))          # what the site says is the article
-                except Exception as e: print("not read", type(e).__name__, flush=True)
-            if article.length(found) < 200 and sources.public(url):
-                try: found = strip(article.blocks(self.miniflux("GET", f"/v1/entries/{entry}/fetch-content?update_content=false")["content"], url))
+            if (ruled or article.length(found) < WHOLE) and sources.public(url):
+                try:
+                    read = article.blocks(self.miniflux("GET", f"/v1/entries/{entry}/fetch-content?update_content=false")["content"], url)
+                    if (ruled and read) or article.length(read) > article.length(found): found = read
                 except Exception as e: print("not scraped", type(e).__name__, flush=True)
-            if article.length(own) > article.length(found): found = own
         else:                                    # a source without a feed: Miniflux has no such article
-            try: found = strip(page_blocks(url))
+            try: found = page_blocks(url)
             except Exception as e: print("not read", type(e).__name__, flush=True)
         return found
 
     def readable(self, articles):
         """For each of (address, Miniflux number, title): whether it can be read whole here. Kept."""
         def one(a):
-            url, entry, title = a
-            if self.shared.knows(url): return None
-            blocks = self.text(url, entry, title)
-            self.shared.seen(url, blocks)
-            return blocks
+            url, entry, _ = a
+            if url in self.shared.whole.data["whole"]: return None
+            return self.text(url, entry)
         with ThreadPoolExecutor(3) as pool: read = list(pool.map(one, articles))
-        # only then judged: what the articles have in common is not their text
         for (url, _, _), blocks in zip(articles, read):
-            if blocks is not None: self.shared.keep_whole(url, article.length(self.shared.unframe(url, blocks)) >= WHOLE)
+            if blocks is not None: self.shared.keep_whole(url, article.length(blocks) >= WHOLE)
         return [self.shared.whole.data["whole"].get(url, False) for url, _, _ in articles]
 
     def newest(self, feed):
@@ -835,15 +812,11 @@ class Reader:
         return [(e["url"], e["id"], e["title"]) for e in entries]
 
     def read(self, url):
-        """One article of one's news, whole: from its page (Miniflux's scraper), else what the
-        feed gave. None for an address that is not in the news."""
+        """One article of one's news, whole: what its feed gave, or its page read by Miniflux. None for an address that is not in the news."""
         with self.lock: a = next((a for a in self.articles if a["url"] == url), None)
         if not a: return None
         if url in self.opened: return self.opened[url]
-        found = self.text(url, a["id"], a["title"], self.s["drop"].get(str(a.get("feed_id"))))
-        self.shared.seen(url, found)
-        own = self.shared.unframe(url, found)
-        if article.length(own) >= 200: found = own          # not when next to nothing would be left
+        found = article.hide(self.text(url, a["id"]), self.s["drop"].get(str(a.get("feed_id"))))
         if not found and a["lead"]: found = [{"type": "p", "runs": [{"t": a["lead"]}]}]
         whole = article.length(found) >= WHOLE
         found = [{"type": "img", "id": pictures.later(b["src"])} if b["type"] == "img" else b for b in found]
@@ -911,23 +884,6 @@ def mixed(offers, most):
     return out[:most]
 
 
-def framing(block):
-    """Whether a block may be a site's own line: code and headings stay. A picture is one too: the
-    same one in other articles of the site is an advert or a banner (Numerama's Carrefour logo)."""
-    return block["type"] in ("p", "li", "quote", "caption", "img")
-
-
-def picture_path(src):
-    """A picture's address without its query and its size suffix (-1024x666), the same for every copy."""
-    path = urllib.parse.urlsplit(str(src or "")).path.lower()
-    return re.sub(r"-\d+x\d+(?=\.\w+$)", "", path)
-
-
-def line_key(block):
-    text = "img " + picture_path(block.get("src")) if block["type"] == "img" else " ".join(article.words(block).split()).lower()
-    return hashlib.sha1(text.encode()).hexdigest()[:12]
-
-
 def excerpts(whole):
     """Whether most of these articles (True: read whole) are only excerpts."""
     return bool(whole) and sum(whole) < len(whole) / 2
@@ -936,12 +892,6 @@ def excerpts(whole):
 def page_blocks(url):
     page, final = sources.text_of(url)
     return article.blocks(article.declared(page) or page, final, whole_page=True)
-
-
-def declared_blocks(url):
-    """The article body a page declares, or nothing."""
-    page, final = sources.text_of(url)
-    return article.blocks(article.declared(page), final, whole_page=True)
 
 
 def shared_out(offers, most):

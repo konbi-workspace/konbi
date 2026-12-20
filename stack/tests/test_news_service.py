@@ -92,61 +92,12 @@ class Article(unittest.TestCase):
         found = article.blocks("<header>Site</header><p>Text</p><aside>Ads</aside><footer>Legal</footer>", "https://a.test/", whole_page=True)
         self.assertEqual([article.words(b) for b in found], ["Text"])
 
-    def test_noise_lines_go_and_the_article_stays(self):
-        text = "A sentence of the article. " * 30
+    def test_only_a_persons_own_lines_are_hidden(self):
         p = lambda t: {"type": "p", "runs": [{"t": t}]}
-        found = [p("Menu"), p("4 min"), p("Ne plus voir cette pub"), p(text), p("NE PLUS VOIR CETTE PUB"), {"type": "h", "runs": [{"t": "Clair"}]},
-                 p("Annonce maison 3"), p("The end."), p("Signaler une erreur dans le texte"), p("10.12.2026 17:47")]
-        kept = article.clean(found, r"annonce maison \d+")
-        self.assertEqual([article.words(b) for b in kept], [text, "Clair", "The end."])
-        short = [p("Short"), p("Partager l'article"), p("kept")]
-        self.assertEqual(article.clean(short), short)
+        found = [p("Menu"), p("Annonce maison 3"), p("Signaler une erreur")]
+        self.assertEqual([article.words(b) for b in article.hide(found, r"annonce maison \d+")], ["Menu", "Signaler une erreur"])
+        self.assertEqual(article.hide(found), found)
         self.assertIsNone(article.expression("("))
-        self.assertTrue(all(e for rules in article.NOISE.values() for e in rules))
-
-    def test_source_code_shown_as_words_goes_but_not_from_code(self):
-        embed = '<blockquote class="wp-embedded-content"><a href="https://a.test/">Title</a></blockquote><iframe sandbox="allow-scripts"></iframe>'
-        found = [{"type": kind, "runs": [{"t": t}]} for kind, t in (("p", embed), ("pre", embed), ("p", "The <p> tag opens a paragraph."))]
-        self.assertEqual([b["type"] for b in article.clean(found)], ["pre", "p"])
-
-    def test_lists_of_choices_stuck_together_go(self):
-        menu = "- Filtrer par ville -Albigny-sur-SaôneAnseBronCharlyChassieuCorbasCraponneDardillyEcullyFeyzinGenayGivorsGrigny"
-        prose = "The PlayStation and the iPhone. McDonald sells on eBay. " * 4
-        found = [{"type": "p", "runs": [{"t": t}]} for t in (menu, prose)]
-        self.assertEqual([article.words(b) for b in article.clean(found)], [prose])
-
-    def test_the_site_around_the_article_goes(self):
-        text = "A sentence of the article. " * 30
-        menu = "".join(f'<ul><li><a href="/{i}">Menu {i}</a></li></ul>' for i in range(3))
-        found = article.blocks(f'<p>Subscribe</p><h1>The Title!</h1><p>{text}</p><p>See <a href="/x">this</a>.</p>{menu}<h2>More</h2>', "https://a.test/")
-        self.assertEqual([b["type"] for b in article.tidy(found, "The title")], ["p", "p"])
-
-
-class Edges(unittest.TestCase):
-    text = "A sentence of the article, long enough to be one. " * 8
-
-    def block(self, text, kind="p"): return {"type": kind, "runs": [{"t": text}]}
-
-    def left(self, found, title="A title"): return [article.words(b) for b in article.tidy(found, title)]
-
-    def test_a_sites_frame_goes_whatever_its_words(self):
-        b = self.block
-        found = [b("Support us and read everything without ads"), b("Trending"), b("Menu"), b("Search", "li"), b("Home", "li"),
-                 b("BioShock: a remake for 2028 and a new episode", "li"), b(self.text), b(self.text), b("Subscribers"), b("More news", "h")]
-        self.assertEqual(self.left(found, "BioShock : a remake for 2028 and a new episode"), [self.text, self.text])
-
-    def test_empty_labels_at_the_end_go(self):
-        b = self.block
-        found = [b(self.text), b(self.text), b("Places:"), b("Address :"), b("Phone :")]
-        self.assertEqual(self.left(found), [self.text, self.text])
-
-    def test_what_belongs_to_the_article_stays(self):
-        b = self.block
-        found = [b("A subtitle that is the article's own", "h"), b(self.text), b("A part", "h"),
-                 b(self.text + "Here is the list:"), b("one", "li"), b("two", "li")]
-        self.assertEqual(self.left(found), [article.words(x) for x in found])
-        short = [b("Menu"), b("A short note.")]
-        self.assertEqual(self.left(short), ["Menu", "A short note."])
 
 
 class Excerpts(unittest.TestCase):
@@ -182,15 +133,20 @@ class Excerpts(unittest.TestCase):
         self.assertEqual(self.reader(2000).vet(), 0)
 
 
-class Frame(unittest.TestCase):
-    def test_a_line_that_other_articles_of_a_site_have_goes(self):
-        shared = reader.Shared(tempfile.mkdtemp())
-        p = lambda t, kind="p": {"type": kind, "runs": [{"t": t}]}
-        for n in range(3):
-            shared.seen(f"https://a.test/{n}", [p(f"Own words {n}"), p("Success !"), p("Part", "h")])
-        shared.seen("https://b.test/1", [p("Own words 0")])
-        left = shared.unframe("https://a.test/0", [p("Own words 0"), p("Success !"), p("Part", "h")])
-        self.assertEqual([article.words(b) for b in left], ["Own words 0", "Part"])
+class SourceRules(unittest.TestCase):
+    def text(self, rules):
+        def miniflux(method, path, body=None, raw_answer=False):
+            if "fetch-content" in path: return {"content": "<p>From the page</p>"}
+            return {"content": f"<p>{'x' * 2000}</p>", "feed": {"scraper_rules": rules}}
+        was = reader.sources.public
+        self.addCleanup(lambda: setattr(reader.sources, "public", was))
+        reader.sources.public = lambda url: True
+        r = reader.Reader("ana", tempfile.mkdtemp(), miniflux, reader.Shared(tempfile.mkdtemp()))
+        return article.length(r.text("https://a.test/1", 1))
+
+    def test_a_source_with_rules_has_its_pages_read(self):
+        self.assertEqual(self.text(""), 2000)
+        self.assertEqual(self.text("article"), len("From the page"))
 
 
 class Places(unittest.TestCase):
