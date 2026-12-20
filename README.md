@@ -1,5 +1,5 @@
 <p align="center">
-<img src="docs/images/konbi-shop.svg" alt="A konbi corner shop open at night: sign, striped awning, stocked windows and a mail vending machine" width="560">
+<img src="docs/images/konbi-shop.svg" alt="A konbi corner shop open at night: sign, striped awning, stocked windows and a mail vending machine" width="720">
 </p>
 
 # konbi
