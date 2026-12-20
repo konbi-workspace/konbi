@@ -5,11 +5,11 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
 - One page on the webmail's NEWS side, framed like the other apps: a left menu (All, the categories with
   "+" to add one, **Sources** at the foot), a header naming what is shown, and the content. On phones
   the menu covers the page while open.
-- Reading: a title opens in a pane beside the list (in its place under 1000 px). The server reads
-  the page with Miniflux's scraper, keeps the feed's text when that is longer, and sends text blocks
-  and pictures of its own: no HTML of another site reaches the browser. An excerpt is said to be one. Lines are then removed by regular
-  expressions (RE2): the service's `noise.txt` (drop a line, start here, end here) and each source's
-  own.
+- Reading: a title opens in a pane beside the list (in its place under 1000 px). The server takes the
+  feed's text, or, when it is an excerpt, what Miniflux's scraper reads on the page, and sends text blocks
+  and pictures of its own: no HTML of another site reaches the browser. An excerpt is said to be one.
+  The server cleans nothing by itself: a rule goes in the source's own settings (lines to remove,
+  scraper, rewrite, hide, keep only, user agent). A source with scraper or rewrite rules has its pages read.
 - News: all, or one category; top stories (several sources), then all the others, one
   category after the other; the counts are the unread lines. Each row: title (reads it), source (opens its site), time, category, related articles,
   a picture when there is one.
@@ -30,8 +30,6 @@ State on 2026-12-10, branch `feat/news` (konbi/infra#153).
   languages, taken in turn, so that one language does not fill the list.
 - A source whose articles can mostly (more than half of the last six) not be read whole here
   (under 800 characters) is refused when added, suggested no more, and removed if followed.
-- What frames an article goes, on any site: short lines that are no sentence before the first
-  paragraph and after the last, and lines that other articles of the same site have too.
 - Keys: j/k or arrows, Enter, Esc, Space, v, m, Shift+A, u, r, ?. Never while typing.
   The list goes round, and a row below the view goes to its top, one above to its bottom.
 - A source's Miniflux settings open under it. Settings → News: OPML import and export, fetch now,

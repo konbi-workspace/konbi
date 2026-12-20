@@ -1,5 +1,9 @@
 # Changelog
 
+## news-service 1.4.10
+
+- Articles are no longer cleaned by the server's own rules (`noise.txt`, lines repeated across a site, menus and short lines around the text): the feed's text, or Miniflux's scraper. Rules are per source; with scraper or rewrite rules, the source's pages are read.
+
 ## 2.17.0
 
 - Publish to Memos takes the article's first picture along, as an attachment of the memo (the text alone is kept when the picture can't be added).
