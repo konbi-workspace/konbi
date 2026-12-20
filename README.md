@@ -5,9 +5,9 @@
 [konbi.cc](https://konbi.cc) · [Documentation](https://docs.konbi.cc) · [Releases](https://forge.konbi.cc/konbi/konbi/releases) · [Tickets](https://forge.konbi.cc/konbi/konbi/issues)
 
 <p align="center">
-<a href="webmail/screenshots/konbi/mail-message.png"><img src="webmail/screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
-<a href="webmail/screenshots/konbi/calendar-month.png"><img src="webmail/screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
-<a href="webmail/screenshots/konbi/drive-folder.png"><img src="webmail/screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/mail-message.png"><img src="webmail/screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/calendar-month.png"><img src="webmail/screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/drive-folder.png"><img src="webmail/screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
 </p>
 
 konbi is in beta. It is built on [Stalwart](https://stalw.art/), [Bulwark Webmail](https://github.com/bulwarkmail/webmail), LLDAP, Authelia, SFTPGo and Immich, among others ([full list](THIRD-PARTY.md)). Everything is used from one webmail, in one browser tab.
