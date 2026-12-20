@@ -1,6 +1,6 @@
 // One message in the accepted design (SPEC 7.1), for the app and the design page. It
 // draws what it is given: a control appears only with a handler for it.
-import { createElement as h, useMemo, useState } from 'react';
+import { createElement as h, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileIcon, Icon, LinkButton, ToolbarButton } from '@plugin-host/ui';
 import { renderMessage } from '../lib/markdown.js';
 import { Face, line, mix, muted, plainButton, StatusMark } from './parts.js';
@@ -44,6 +44,17 @@ export function Message({ message, grouped = false, direct = false, actions, onT
   const formatted = useMemo(() => (message.body ? renderMessage(message.body, { openLink, isName, entity }) : null), [message.body, openLink, isName, entity]);
   const pointer = canHover();
   const tools = over && !editor && actions?.length ? actions : null;
+  // The actions never cover the text: beside the bubble when the line has room, else above
+  // it (mouse); under it, pushing what follows, for a finger.
+  const bar = useRef(null);
+  const [beside, setBeside] = useState(false);
+  useLayoutEffect(() => {
+    if (!pointer || !bar.current) return;
+    const column = bar.current.parentElement;
+    const own = column.getBoundingClientRect();
+    const row = column.parentElement.getBoundingClientRect();
+    setBeside((message.mine ? own.left - row.left : row.right - own.right) >= bar.current.offsetWidth + 8);
+  });
   const { pending, thread, reply } = message;
   const mine = !!message.mine;
   // Mine on the right, in its tint; the others' on the left, with who wrote in a room.
@@ -83,7 +94,8 @@ export function Message({ message, grouped = false, direct = false, actions, onT
       h('span', { style: { display: 'flex', gap: 2 } }, thread.people.map((p, i) => h(Face, { key: i, person: p, size: 'xs' }))),
       h('span', { style: { color: 'var(--color-primary)', fontWeight: 500 } }, thread.count === 1 ? tr('1 reply') : tr('{0} replies', thread.count)),
       thread.last ? h('span', { style: { color: muted } }, tr('Last {0}', thread.last)) : null) : null,
-  // Inside the positioned column: it hangs over the message, not over the window.
-  tools ? h('div', { role: 'toolbar', 'aria-label': tr('Message actions'), style: { position: 'absolute', top: -16, [mine ? 'insetInlineEnd' : 'insetInlineStart']: 4, whiteSpace: 'nowrap', display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
+  tools ? h('div', { ref: bar, role: 'toolbar', 'aria-label': tr('Message actions'), 'data-place': !pointer ? 'under' : beside ? 'beside' : 'above', style: { ...(!pointer ? { marginTop: 4 }
+    : beside ? { position: 'absolute', top: 0, [mine ? 'insetInlineEnd' : 'insetInlineStart']: '100%', margin: '0 4px' }
+      : { position: 'absolute', bottom: '100%', [mine ? 'insetInlineEnd' : 'insetInlineStart']: 0 }), whiteSpace: 'nowrap', display: 'flex', padding: 2, borderRadius: 8, border: line, background: 'var(--color-background)', boxShadow: '0 2px 8px rgb(0 0 0 / 0.12)', zIndex: 1 } },
     tools.map((a) => h(ToolbarButton, { key: a.label, icon: a.icon, label: a.label, compact: true, onClick: a.onClick }))) : null));
 }
