@@ -3,3 +3,22 @@
 # for a secret that still works: change the secret first.
 3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:1
 3df7066f05e26df440a4d56c22bf0b56288ead63:proto/news/.env:generic-api-key:3
+# Historique de la webmail : faux secrets (données de tests de Bulwark et de konbi, un nom de clé d'interface), vérifiés le 2026-12-19
+20777cbdf8c3259b9db802eb6c9db3fb5689f49e:lib/__tests__/konbi-sign-in.test.ts:generic-api-key:61
+7b6cd683dd4e16af49f736aec0ffee393b0e9bf5:lib/__tests__/link-gate.test.ts:generic-api-key:50
+562fb1222515ba337029f472f4a02d311ddeb8f3:lib/__tests__/plugin-print-theme.test.ts:generic-api-key:81
+6ffa0a3715e663cbe324c73cfcdc038c1aa28cc4:lib/__tests__/push-auth-context.test.ts:generic-api-key:31
+481c4b6030cdb0d0a9ae3915cdbf62ca21674142:app/api/errors/__tests__/route.test.ts:generic-api-key:76
+481c4b6030cdb0d0a9ae3915cdbf62ca21674142:lib/metrics/__tests__/upstream-wiring.test.ts:generic-api-key:12
+481c4b6030cdb0d0a9ae3915cdbf62ca21674142:app/api/metrics/__tests__/route.test.ts:generic-api-key:27
+481c4b6030cdb0d0a9ae3915cdbf62ca21674142:app/api/metrics/__tests__/route.test.ts:generic-api-key:34
+cba1109444da94d4c41c91aa1cb7b17e081ea4ca:lib/error-reporting/__tests__/scrub.test.ts:jwt:12
+14519269cf49537aa12d982c04a8047d449ede4a:components/pro/pro-tab-bar.tsx:generic-api-key:244
+31326c7daf08361282ec1cef3047b2e321b69a9f:app/api/admin/__tests__/config-secrets.test.ts:generic-api-key:75
+31326c7daf08361282ec1cef3047b2e321b69a9f:app/api/admin/__tests__/config-secrets.test.ts:generic-api-key:77
+1446fd39dcecce6986245798cc9efb48d8b884f7:lib/__tests__/pair-create-route.test.ts:generic-api-key:67
+f97218375eed6d6d3c92851dd1d0689e5cc3deff:lib/__tests__/oauth-token-route.test.ts:generic-api-key:274
+e44f35a203f5098c01217ba5240f3c05b3968440:lib/__tests__/oauth-token-route.test.ts:jwt:170
+8d8bc7cb1356c404260704115b12cc89591004af:integration/docker-compose.yml:curl-auth-user:30
+b8809c2e691551f7488929ac586a7c3f6084245f:integration/docker-compose.yml:curl-auth-user:30
+de35d1d8e85f047abfe57b35b194b705c634e3f8:lib/smime/__tests__/certificate-utils.test.ts:private-key:129

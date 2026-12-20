@@ -16,6 +16,9 @@ jobs:
   webmail:
     if: ${{ !inputs.plugins_only }}
     runs-on: docker
+    defaults:
+      run:
+        working-directory: webmail
     strategy:
       fail-fast: false
       matrix:
@@ -35,7 +38,7 @@ jobs:
         if: always()
         with:
           name: junit-webmail-${{ matrix.part }}
-          path: junit/
+          path: webmail/junit/
 
   plugins:
     runs-on: docker

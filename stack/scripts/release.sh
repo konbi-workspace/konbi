@@ -30,7 +30,7 @@ body = f"""## konbi {tag.lstrip("v") if "rc" in tag else ver}
 On a Debian 13 server, as your own user:
 
 ```sh
-curl -fsSL https://{f}/konbi/infra/raw/branch/main/install.sh | sh
+curl -fsSL https://{f}/konbi/konbi/raw/branch/main/install.sh | sh
 ```
 
 The same command updates a server already installed. The guide: https://docs.konbi.cc/installation/
@@ -41,7 +41,7 @@ Images (from {f}): {", ".join(f"`{i}`" for i in images)}.
 
 Plugins: {", ".join(f"{n} {v}" for n, v in plugins)}.
 
-The exact checksums are in [`release.lock`](https://{f}/konbi/infra/src/branch/main/stack/release.lock). The images and zips are in the [packages](https://{f}/konbi/-/packages), not attached here.
+The exact checksums are in [`release.lock`](https://{f}/konbi/konbi/src/branch/main/stack/release.lock). The images and zips are in the [packages](https://{f}/konbi/-/packages), not attached here.
 """
 data = json.dumps({"tag_name": tag, "target_commitish": "main", "name": f"konbi {tag.lstrip('v')}" if "rc" in tag else f"konbi {ver}", "prerelease": "rc" in tag or "beta" in tag, "body": body}).encode()
 r = urllib.request.Request(f"https://{f}/api/v1/repos/konbi/konbi/releases", data, {"Authorization": "token " + tok, "Content-Type": "application/json"})

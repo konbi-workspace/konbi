@@ -6,7 +6,7 @@ set -eu
 version=$1
 echo "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "La version doit ressembler à 1.2.3"; exit 1; }
 forge=https://forge.konbi.cc
-repo=${GITHUB_REPOSITORY:-konbi/infra}
+repo=${GITHUB_REPOSITORY:-konbi/konbi}
 
 # Le digest est lu sur le registre, sans compte : exactement ce qu'un serveur téléchargera.
 pull=$(curl -fsS "$forge/v2/token?service=container_registry&scope=repository:konbi/konbi-dns:pull" | jq -r .token)

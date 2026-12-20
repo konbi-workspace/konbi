@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install konbi, or update it, on a Debian 13 server. Run it as your own user (not root), with sudo:
-#   curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
+#   curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 # The same command updates a server already installed: it takes the latest stack, the versions in
 # release.lock, and restarts what changed. Your settings (.env) and secrets are never replaced.
 # Steps: fetch the stack, prepare the server (once), ask the settings (once), fetch the images
@@ -17,7 +17,7 @@ command -v curl >/dev/null || sudo apt-get install -y curl
 
 say "Fetching konbi from $FORGE"
 mkdir -p "$DIR" && cd "$DIR"
-curl -fsSL "$FORGE/konbi/infra/archive/main.tar.gz" | tar -xz --strip-components=1 infra/stack
+curl -fsSL "$FORGE/konbi/konbi/archive/main.tar.gz" | tar -xz --strip-components=1 konbi/stack
 cd stack
 
 if ! command -v docker >/dev/null 2>&1; then

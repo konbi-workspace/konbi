@@ -1,5 +1,7 @@
 # konbi: install and run
 
+Un seul dépôt : `stack/` (le serveur), `webmail/` (le fork de Bulwark), `plugins/` (les apps de la webmail).
+
 konbi is a self-hosted workspace: mail, calendar, contacts, Drive, Photos, chat, video calls, passwords and more, behind one sign-in, on your own server.
 
 This repository is what you need to **install and run** it. The code of the webmail and its plugins is in [konbi/konbi](https://forge.konbi.cc/konbi/konbi).

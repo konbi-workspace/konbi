@@ -1,1 +1,6 @@
 .env
+
+# ce que les plugins construisent
+plugins/*/dist/
+plugins/*/*.zip
+plugins/**/node_modules/
