@@ -101,13 +101,6 @@ The copy in `ram/stack/` includes `.env` and secrets. Confirm that the remote re
 encrypted, limit access to it, and keep its recovery key separately. Define and document retention
 on the backup server; the application-server scripts do not impose a retention policy.
 
-## Forgejo (build server)
-
-`../dev/backup/prepare.sh "<public key>"` (once, as root, on the build server) sets up the same kind
-of read-only SFTP account for Forgejo only: a nightly copy at 02:30 UTC in `/srv/backup/data`
-(`forgejo/`, `forgejo-db/gitea.db`) with `/srv/backup/STATUS`. Run it again after changing
-`dev/backup/backup.sh`. No restore of it has been tried.
-
 ## Restore coverage
 
 On 2026-12-02, a pull over SFTP was restored to throwaway containers on the build server, with no
@@ -126,7 +119,7 @@ were checked:
 The export was pulled over SFTP from the application server (2.6 GB, 947 files, 18 minutes on this
 link; the 262 files of `ram/` and `stalwart/` have the same SHA-256 as on the server, and the numbers of
 Drive and Immich files match) and the **whole stack was booted from it** on the build server, in
-containers whose networks are all internal (`dev/restore/`): no mail out, no certificates requested, no DNS
+containers whose networks are all internal: no mail out, no certificates requested, no DNS
 publishing, nothing published. Time from the pulled files to 15 healthy containers: 12 s to copy the
 volumes, 30 s to start PostgreSQL and load the dump, about 3 minutes for everything to be healthy
 (images already there; the two fixes below included). Checked:

@@ -127,8 +127,6 @@ Every container writes its log to the host's journal (`x-logs` in `compose.yaml`
 
 Failures that are allowed to pass (a state file that is not valid JSON, Syncthing not answering, a recount of someone's space that fails) leave one line, at most every 10 minutes, in `docker compose logs sftpgo-hooks` (`sftpgo-hooks/notes.py`); a broken state file is also kept as `<file>.corrupt` before anything writes over it. Immich is capped at 1.25 GB of memory (`mem_limit`), about 770 MB at rest.
 
-A new dev `.env`: `cat .env.example dev/env.example > .env`.
-
 ### Install
 
 **Not for real data yet** ([Not ready for real use](#not-ready-for-real-use)). A server needs:
@@ -822,7 +820,7 @@ This is a development stack, and the install instructions above are not a produc
   pulled over SFTP and all 15 services booted from it on the build server, with their data checked (directory,
   mail, Drive files byte for byte, Photos originals, Syncthing identity). Not yet: the browser interface, mail
   sending, a restore from Zerobyte's Restic repository, and a restore onto a server with the real domain. See
-  [Backup and restore](BACKUP.md) and `dev/restore/`.
+  [Backup and restore](BACKUP.md).
 - **The production release path is incomplete.** `send.sh` still takes images and plugin ZIPs from
   local builds and sibling repositories. The Compose deployment should use immutable registry and
   package artifacts; see the root [deployment artifact policy](../README.md#deployment-artifact-policy).

@@ -44,8 +44,6 @@ See [stack/BACKUP.md](stack/BACKUP.md).
 | `stack/` | everything that runs on the server: Compose file, configuration, konbi's own services, scripts. Details in [stack/README.md](stack/README.md) |
 | `stack/release.lock` | the exact versions and checksums an install downloads |
 | `stack/upstream.lock` | the exact images of the other projects an install downloads, copied on the forge |
-| `monitoring/` | optional: metrics, uptime checks, logs and alerts. See [monitoring/README.md](monitoring/README.md) |
-| `dev/`, `forge/`, `proto/` | tools for konbi's own servers and experiments. Not needed to install konbi |
 
 konbi is built on Stalwart, Bulwark Webmail, LLDAP, Authelia, SFTPGo and Immich, among others. The full list is in [THIRD-PARTY.md](THIRD-PARTY.md).
 
