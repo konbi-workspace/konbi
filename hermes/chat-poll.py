@@ -6,6 +6,21 @@ import os
 
 ADAPTER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "plugins", "chatto-platform", "adapter.py")
 MARK = "# --- konbi: polling ---"
+EDIT_MARK = "# --- konbi: edit ---"
+EDIT = '''
+
+# --- konbi: edit ---
+# Hermes 1.0 names the new text `content`, the plugin `new_content`, and expects a SendResult back.
+_plugin_edit = ChattoAdapter.edit_message
+
+
+async def _konbi_edit(self, chat_id, message_id, content, *, metadata=None, **_):
+    ok = await _plugin_edit(self, chat_id, message_id, content, metadata)
+    return SendResult(success=bool(ok), message_id=message_id)
+
+
+ChattoAdapter.edit_message = _konbi_edit
+'''
 PATCH = '''
 
 # --- konbi: polling ---
@@ -42,4 +57,6 @@ ChattoAdapter._start_websocket = _konbi_start
 text = open(ADAPTER).read()
 if MARK not in text:
     open(ADAPTER, "a").write(PATCH)
-print("Chat: polling in place")
+if EDIT_MARK not in text:
+    open(ADAPTER, "a").write(EDIT)
+print("Chat: polling and message editing in place")
