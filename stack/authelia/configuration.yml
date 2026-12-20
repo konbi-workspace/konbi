@@ -31,6 +31,9 @@ access_control:
     - domain: ldap.{{ env "BASE_DOMAIN" }}
       subject: group:lldap_admin
       policy: one_factor
+    - domain: monitor.{{ env "BASE_DOMAIN" }}
+      subject: group:lldap_admin
+      policy: one_factor   # a supervision console hosted elsewhere, which asks here (auth-request): administrators only
     - domain: files.{{ env "BASE_DOMAIN" }}
       resources: ['^/web/admin([/?].*)?$', '^/api/v2/(admins|users|groups|folders|roles)']
       subject: group:lldap_admin
