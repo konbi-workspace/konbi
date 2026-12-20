@@ -22,3 +22,5 @@ e44f35a203f5098c01217ba5240f3c05b3968440:lib/__tests__/oauth-token-route.test.ts
 8d8bc7cb1356c404260704115b12cc89591004af:integration/docker-compose.yml:curl-auth-user:30
 b8809c2e691551f7488929ac586a7c3f6084245f:integration/docker-compose.yml:curl-auth-user:30
 de35d1d8e85f047abfe57b35b194b705c634e3f8:lib/smime/__tests__/certificate-utils.test.ts:private-key:129
+# fausse clé de test, écrite par l’auteur de Bulwark
+ba6bc83efe8c323bc3701fc8ff3070dede2d8437:lib/__tests__/push-auth-context.test.ts:generic-api-key:31
