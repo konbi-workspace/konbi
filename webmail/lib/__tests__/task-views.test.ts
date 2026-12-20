@@ -31,7 +31,7 @@ describe("task views", () => {
 describe("a place in Tasks as its address", () => {
   it("goes to the address and back, the plain list having none", () => {
     expect(searchOfPlace({ layout: "list", filter: "all", who: null })).toBe("");
-    const place = { layout: "kanban", filter: "overdue", who: "lip@noreply.forge.konbi.cc" } as const;
+    const place = { layout: "kanban", filter: "overdue", who: "ana@example.org" } as const;
     expect(placeOfSearch(searchOfPlace(place), "gantt")).toEqual(place);
     expect(placeOfSearch("", "gantt").layout).toBe("gantt");
     expect(placeOfSearch("?view=nonsense&filter=x", null)).toEqual({ layout: "list", filter: "all", who: null });

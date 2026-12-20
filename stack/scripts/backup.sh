@@ -11,7 +11,7 @@
 #                      STATUS ("ok <date>" or why it failed; a stale date means no backup)
 # Run as root by the timer (prepare-backup.sh installs it). Nothing is stopped.
 set -eu
-STACK=${STACK:-/home/user/konbi/stack}
+STACK=${STACK:-$(cd "$(dirname "$0")/.." && pwd)}
 OUT=${OUT:-/srv/backup}
 USER_=${BACKUP_USER:-konbi-backup}
 PROJECT=${COMPOSE_PROJECT_NAME:-konbi}
