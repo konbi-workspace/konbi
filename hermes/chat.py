@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Hermes' account in Chat (Chatto), a direct message with the owner, and the settings of the
-chatto-platform plugin. Hermes is not in the team group, so chat-service leaves this account alone.
+chatto-platform plugin. Run it again after connect.py:
+once Hermes is in a group, chat-service manages the account and its password is the one to use.
 Idempotent. Run on the server, the relay up: python3 -I ~/konbi/hermes/chat.py"""
 import json, os, secrets, subprocess, sys
 
@@ -17,13 +18,17 @@ def call(path, body, token=None):
     if status != 200: sys.exit(f"{path}: {status} {d.get('message')}")
     return d
 owner = accounts.record(q["owner"]) or sys.exit("the owner has no Chat account yet")
+# In a group of people (connect.py makes one), Hermes has Chat as they do: chat-service then owns the
+# account and its password, and setting another here would be undone, then break the sign-in.
+kept = accounts.record("hermes")
+if kept: q["password"] = kept["password"]
 user = chatto.find_user("hermes")
 if not user:
     user = chatto.operator("CreateUser", {"login": "hermes", "displayName": "Hermes", "password": q["password"]})["member"]["user"]
-chatto.operator("SetUserPassword", {"userId": user["id"], "password": q["password"]})
+if not kept: chatto.operator("SetUserPassword", {"userId": user["id"], "password": q["password"]})
 token = call("/auth/login", {"login": "hermes", "password": q["password"]})["token"]
 room = call("/api/connect/chatto.api.v1.RoomService/StartDM", {"participantIds": [owner["id"]]}, token)["room"]
-print(json.dumps({"owner": owner["id"], "room": room["id"]}))
+print(json.dumps({"owner": owner["id"], "room": room["id"], "password": q["password"]}))
 """
 
 def main():
@@ -35,7 +40,7 @@ def main():
                          input=json.dumps({"owner": owner, "password": password}), text=True, check=True,
                          stdout=subprocess.PIPE).stdout
     ids = json.loads(out.strip().splitlines()[-1])
-    have.update({"CHATTO_URL": "http://chatto-gate:4000", "CHATTO_LOGIN": "hermes", "CHATTO_PASSWORD": password,
+    have.update({"CHATTO_URL": "http://chatto-gate:4000", "CHATTO_LOGIN": "hermes", "CHATTO_PASSWORD": ids["password"],
                  "CHATTO_ALLOWED_USERS": ids["owner"],          # an account ID: names can be changed
                  "CHATTO_CHANNELS": ids["room"], "CHATTO_HOME_CHANNEL": ids["room"]})
     with open(DOTENV, "w") as f:
