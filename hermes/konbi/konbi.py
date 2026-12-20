@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""konbi for Hermes, with its own account: calendar, contacts, Drive, Photos, Mémos. Reads and adds;
+"""konbi for Hermes, with its own account: calendar, tasks, contacts, Drive, Photos, Mémos. Reads and adds;
 nothing here deletes. `konbi.py <app> <command> --help`."""
 import argparse, base64, datetime as dt, json, mimetypes, os, sys, urllib.error, urllib.parse, urllib.request, uuid
 
@@ -80,6 +80,49 @@ def contacts_search(a):
             if a.query.lower() in json.dumps(card, ensure_ascii=False).lower(): out.append(card)
     show(out)
 
+# ---- tasks (Tasks app): calendar objects of type Task, in Hermes' own lists and those shared with it ----
+TASK = ["id", "@type", "title", "description", "progress", "due", "calendarIds"]
+
+def task_objects(req, acc):
+    ids = req(acc, "CalendarEvent/query", {"limit": 1000})["ids"]
+    found = req(acc, "CalendarEvent/get", {"ids": ids, "properties": TASK})["list"] if ids else []
+    return [t for t in found if (t.get("@type") or "").lower() == "task"
+            or t.get("@type") != "Event" and any(k in t for k in ("due", "progress"))]
+
+def tasks_list(a):
+    accounts, req = jmap(CAL)
+    out = []
+    for acc, who in accounts.items():
+        names = {c["id"]: c["name"] for c in req(acc, "Calendar/get", {})["list"]}
+        for t in task_objects(req, acc):
+            progress = t.get("progress") or "needs-action"
+            if a.all or progress not in ("completed", "cancelled"):
+                out.append({"account": who, "accountId": acc, "id": t["id"], "list": [names.get(i, i) for i in t.get("calendarIds", {})],
+                            "title": t.get("title"), "progress": progress, "due": t.get("due"), "description": t.get("description")})
+    show(sorted(out, key=lambda t: t["due"] or "9"))
+
+def task_fields(a):
+    fields = {"title": a.title, "description": a.text, "progress": getattr(a, "progress", None),
+              "due": a.due and a.due[:10] + "T00:00:00"}
+    return {k: v for k, v in fields.items() if v is not None} | ({"showWithoutTime": True} if a.due else {})
+
+def tasks_add(a):
+    accounts, req = jmap(CAL)
+    lists = [(acc, c["id"]) for acc, who in accounts.items() if a.account in (None, acc, who)
+             for c in req(acc, "Calendar/get", {})["list"] if c["name"] == a.list]
+    if len(lists) != 1: sys.exit(f"{len(lists)} lists named {a.list!r}: see `calendar list`, and give --account")
+    acc, cal = lists[0]
+    task = {"@type": "Task", "uid": str(uuid.uuid4()), "calendarIds": {cal: True}, **task_fields(a)}
+    show(req(acc, "CalendarEvent/set", {"create": {"t": task}})["created"]["t"])
+
+def tasks_update(a):
+    accounts, req = jmap(CAL)
+    acc = a.account or next(i for i, who in accounts.items() if who == E["EMAIL_ADDRESS"])
+    if a.id not in {t["id"] for t in task_objects(req, acc)}: sys.exit("no task of that id in this account: see `tasks list`")
+    done = req(acc, "CalendarEvent/set", {"update": {a.id: task_fields(a)}})
+    if done.get("notUpdated"): sys.exit(f"not changed: {done['notUpdated']}")
+    print("changed")
+
 # ---- Drive (SFTPGo) ----
 def drive(path, query=None, body=None, kind=None, method=None, raw=False):
     url = f"{E['KONBI_DRIVE_URL']}/api/v2/user/{path}" + ("?" + urllib.parse.urlencode(query) if query else "")
@@ -141,6 +184,12 @@ def main():
     cmd(c, "add", calendar_add, ("title", {}), ("start", {"help": "2026-12-24T18:00:00"}), ("--duration", {"default": "PT1H"}),
         ("--account", {}), ("--calendar", {}), zone)
     cmd(app("contacts"), "search", contacts_search, ("query", {"nargs": "?", "default": ""}))
+    k = app("tasks")
+    fields = (("--text", {}), ("--due", {"help": "2026-12-24"}), ("--account", {}))
+    state = ("--progress", {"choices": ["needs-action", "in-process", "completed", "cancelled"]})
+    cmd(k, "list", tasks_list, ("--all", {"action": "store_true", "help": "done ones too"}))
+    cmd(k, "add", tasks_add, ("title", {}), ("--list", {"default": "Hermes"}), *fields)
+    cmd(k, "update", tasks_update, ("id", {}), ("--title", {}), state, *fields)
     d = app("drive")
     cmd(d, "ls", drive_ls, ("path", {"nargs": "?", "default": "/"}))
     cmd(d, "get", drive_get, ("path", {}), ("out", {"nargs": "?"}))

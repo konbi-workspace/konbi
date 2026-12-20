@@ -1,6 +1,6 @@
 ---
 name: konbi
-description: Use for anything about this server's calendar, contacts, Drive (files), Photos or Mémos (notes), with your own account.
+description: Use for anything about this server's calendar, tasks, contacts, Drive (files), Photos or Mémos (notes), with your own account.
 ---
 
 # konbi
@@ -10,6 +10,7 @@ Run `/opt/hermes/.venv/bin/python /opt/data/konbi/konbi.py <app> <command>` (`--
 | App | Commands |
 |---|---|
 | calendar | `list` · `events --days 7` · `add "Title" 2026-12-24T18:00:00 --duration PT1H` |
+| tasks | `list [--all]` · `add "Title" [--due 2026-12-24] [--text "…"] [--list Hermes]` · `update <id> --progress in-process\|completed [--account <accountId>]` |
 | contacts | `search [text]` |
 | drive | `ls [/path]` · `get /path [out]` · `put file [/folder]` · `mkdir /path` |
 | photos | `albums` · `album <id>` · `get <id> out.jpg` · `upload file [--album <id>]` |
@@ -21,6 +22,10 @@ Mail is your gateway's mailbox, Chat your direct message with the owner.
 Your own account, and what the owner shares with it: a calendar or address book (they appear in
 `calendar list` under the owner's account), a Drive folder, a photo album. If something is not there,
 it has not been shared: say so and ask.
+
+Your task list `Hermes` is shared with the owner, who puts work for you there and follows it. When asked
+to look at your tasks: take the open ones, set `in-process` when you start, `completed` when done, and
+say what you did. A task in a list of the owner's is theirs: ask before changing it.
 
 `drive ls /partage` is the folder you share with the owner: put there what you make for them.
 

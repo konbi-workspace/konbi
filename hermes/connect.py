@@ -41,6 +41,29 @@ import shares
 print(shares.share("hermes", "/partage", [{"type": "user", "id": "%s", "right": "rw"}]))
 """
 
+# The task list "Hermes" of its own account, shared with the owner to read and write.
+TASKS = """
+import sys, urllib.parse, urllib.request, xml.etree.ElementTree as X; sys.path.insert(0, '/opt/data/konbi'); import konbi
+accounts, req = konbi.jmap(konbi.CAL)
+acc = next(i for i, who in accounts.items() if who == konbi.E["EMAIL_ADDRESS"])
+if not any(c["name"] == "Hermes" for c in req(acc, "Calendar/get", {})["list"]):
+    req(acc, "Calendar/set", {"create": {"h": {"name": "Hermes", "color": "#8b95a7"}}})
+# Shared by CalDAV ACL: a private directory gives JMAP nobody to share with, the address is enough here.
+me, owner = konbi.E["EMAIL_ADDRESS"], sys.argv[1]
+base = konbi.E["KONBI_JMAP_URL"].split("/jmap")[0]
+auth = "Basic " + konbi.base64.b64encode(f"{me}:{konbi.E['EMAIL_PASSWORD']}".encode()).decode()
+def dav(method, path, body, **headers):
+    r = urllib.request.Request(base + path, body.encode(), {"Authorization": auth, "Content-Type": "application/xml", **headers}, method=method)
+    with urllib.request.urlopen(r, timeout=30) as out: return out.read()
+found = X.fromstring(dav("PROPFIND", f"/dav/cal/{urllib.parse.quote(me)}/",
+                         '<propfind xmlns="DAV:"><prop><displayname/></prop></propfind>', Depth="1"))
+# the first answer is the home itself, which bears the account's name, Hermes too
+path = next(r.findtext("{DAV:}href") for r in list(found.iter("{DAV:}response"))[1:] if r.findtext(".//{DAV:}displayname") == "Hermes")
+dav("ACL", path, f'<D:acl xmlns:D="DAV:"><D:ace><D:principal><D:href>/dav/pal/{owner}/</D:href></D:principal>'
+                 '<D:grant><D:privilege><D:read/></D:privilege><D:privilege><D:write/></D:privilege></D:grant></D:ace></D:acl>')
+print("Tasks: list Hermes shared with", owner)
+"""
+
 def group(env):
     """With DIRECTORY=private people only find those of their groups: a group of the two, without an
     address, lets the owner share with Hermes from the apps (and gives both a `hermes` folder)."""
@@ -99,6 +122,8 @@ def main():
     group(env)
     inside("sftpgo-hooks", SHARE % env["ADMIN_USER"], workdir=("-w", "/app"))
     print(f"Drive: /partage shared with {env['ADMIN_USER']}")
+    subprocess.run(["docker", "compose", "exec", "-T", "-u", "hermes", "hermes", "/opt/hermes/.venv/bin/python", "-c",
+                    TASKS, f"{env['ADMIN_USER']}@{mail}"], cwd=HERE, check=True)
 
 
 if __name__ == "__main__":

@@ -41,14 +41,15 @@ the changes before updating it. It was written for Chatto 0.4's live protocol: `
 instead (run it again after an update). `chatto-gate` relays to Chat only. Hermes obeys the owner's account
 ID and watches their direct message, not the team rooms.
 
-## Calendar, contacts, Drive, Photos, Mémos
+## Calendar, tasks, contacts, Drive, Photos, Mémos
 
     docker compose up -d && python3 -I connect.py && python3 -I chat.py && docker compose restart hermes
 
 Hermes' own account everywhere, with a tool (`konbi/konbi.py`) and a skill that reads and adds but has
 no delete command. The tool is not the limit: the Drive key is a full user key of that account. It sees
 what is shared with `hermes` from the apps, and nothing else. `/partage` in its Drive is shared with the
-owner, read and write. `connect.py` also makes a group `hermes` of the two: a private directory only
+owner, read and write, and so is its task list `Hermes` (where the owner puts work for it; nothing
+wakes it by itself, one asks it to look). `connect.py` also makes a group `hermes` of the two: a private directory only
 shows people of one's own groups.
 
 ## Files, state, removal
