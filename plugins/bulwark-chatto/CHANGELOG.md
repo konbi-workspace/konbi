@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.2
+
+- Chat: the message actions (Reply among them) no longer cover the text: beside the bubble, above it when there is no room, under it on a touch screen.
+
 ## 0.26.1
 
 - Chat and Memos: the seasonal backgrounds are grey, without colours.

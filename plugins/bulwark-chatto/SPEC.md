@@ -397,7 +397,7 @@ sent (`src/ui/design/`). It has no entry in the app bar.
 | Menu (256 px) | As Mail's: app name and New message, a jump field, Notifications, Threads, folding groups with bold headings for rooms and direct messages; the open row with a blue edge; unread rows bold with a count; Settings (and Administration for those who manage) as rows at the bottom. Your status is in the webmail's account menu, not here (since 0.5.1) |
 | Room header (56 px) | Name and topic; Call, Search, Pinned, Members, More as the app's toolbar buttons |
 | Running call | The app's information bar with Join |
-| Conversation | Mail's avatar colours and initials, or the person's own picture; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone) |
+| Conversation | Mail's avatar colours and initials, or the person's own picture; messages of one person grouped; day and "New" rules; mentions tinted; reactions as pills; attachments with Drive's file icons and Save to Drive; actions on pointing (tapping on a phone), never over the text: beside the bubble, above it when the line has no room, under it on a phone |
 | Thread | A third column; takes the conversation's place below 1100 px |
 | Message box | One bordered field: attach, share from Drive, emoji, mention, formatting, Send |
 | Phone (below 760 px) | One column at a time: menu, conversation or thread |
