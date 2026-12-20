@@ -1,0 +1,23 @@
+# Test and build on every push and pull request; on a v* tag, attach the zip to the release.
+# Needs a Forgejo Actions runner with the "docker" label (konbi/infra issue: Actions runner).
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: docker
+    container:
+      image: node:24
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - name: Check the zip matches the manifest version
+        run: node -e "const m=require('./manifest.json');if(!process.env.GITHUB_REF.startsWith('refs/tags/v'))process.exit(0);if(process.env.GITHUB_REF!=='refs/tags/v'+m.version){console.error('tag does not match manifest version '+m.version);process.exit(1)}"
+      - uses: actions/upload-artifact@v3
+        with:
+          name: bulwark-chatto
+          path: bulwark-chatto.zip

@@ -1,0 +1,57 @@
+{
+  "id": "chat",
+  "name": "Chat",
+  "version": "0.26.2",
+  "author": "konbi",
+  "description": "TALK in the webmail: team chat (Chatto), meetings (Jitsi) and memos (Memos).",
+  "type": "ui-extension",
+  "permissions": [
+    "email:read",
+    "http:proxy",
+    "ui:app-page",
+    "ui:download-file",
+    "ui:notifications",
+    "ui:settings-section",
+    "ui:toolbar"
+  ],
+  "entrypoint": "index.js",
+  "minAppVersion": "1.21.2",
+  "credentials": {
+    "api": {
+      "label": "Chat",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "tickets": {
+      "label": "Chat: live updates",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "memos": {
+      "label": "Mémos",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    },
+    "tags": {
+      "label": "Tags",
+      "scope": "user",
+      "inject": {
+        "type": "header",
+        "name": "Authorization",
+        "prefix": "Bearer "
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+name: Bug report
+about: Something doesn't work as it should
+title: "Bug: "
+labels: ["kind/bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "Plugin 0.1.0, Bulwark 1.22.0, SFTPGo 2.7, browser"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: text
