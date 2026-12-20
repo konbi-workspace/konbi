@@ -4,7 +4,7 @@
 
 # konbi
 
-**Your digital corner shop, open day and night: mail, calendar, contacts, Drive, Photos, chat and more, behind one sign-in, on your own server.**
+**Your digital services, open day and night: mail, calendar, contacts, Drive, Photos, chat and more, behind one sign-in, on your own server.**
 
 [konbi.cc](https://konbi.cc) · [Documentation](https://docs.konbi.cc) · [Releases](https://forge.konbi.cc/konbi/konbi/releases) · [Tickets](https://forge.konbi.cc/konbi/konbi/issues)
 
