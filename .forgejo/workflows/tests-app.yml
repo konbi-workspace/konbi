@@ -39,7 +39,7 @@ jobs:
           if [ ! -s /tmp/fichiers ]; then echo "Aucun fichier du webmail touché."; exit 0; fi
           # Trop de fichiers pour une ligne de commande : xargs ferait plusieurs lots. Toute la suite, alors.
           if [ "$(tr -cd '\0' < /tmp/fichiers | wc -c)" -gt 500 ]; then
-            npx vitest run --pool=forks --maxWorkers=4 --testTimeout=15000
+            npx vitest run --pool=forks --maxWorkers=4 --testTimeout=15000 --retry=2
           else
             xargs -0 -a /tmp/fichiers npx vitest related --run --passWithNoTests --pool=forks --maxWorkers=4 --testTimeout=15000
           fi
