@@ -79,14 +79,14 @@ jobs:
         run: |
           command -v rsync >/dev/null && command -v ssh >/dev/null || { apt-get update -qq && apt-get install -y -qq rsync openssh-client >/dev/null; }
           umask 077; printf '%s\n' "$KEY" > /tmp/cle
-          echo '192.0.2.20 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGw52++gmib+9ZwEWml/kpuVk1FcUsNYwRgAXcJxFkaf' > /tmp/hotes
+          echo 'forge.konbi.cc ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGw52++gmib+9ZwEWml/kpuVk1FcUsNYwRgAXcJxFkaf' > /tmp/hotes
           export RSYNC_RSH="ssh -i /tmp/cle -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/hotes"
-          rsync -t testsreport@192.0.2.20:history.jsonl . || echo "Premier rapport : pas encore d'historique."
+          rsync -t testsreport@forge.konbi.cc:history.jsonl . || echo "Premier rapport : pas encore d'historique."
           # Allure ne lit pas les sous-dossiers (un par envoi). Sans résultat, on garde le dernier rapport.
           mkdir plat; find resultats -name '*.xml' -exec cp {} plat/ \;
           ls plat/*.xml >/dev/null
           npx -y allure@3.34.1 generate plat --config .forgejo/allurerc.mjs
           if grep -q '"total":0' rapport/summary.json; then echo "Rapport vide : rien n'est envoyé."; exit 1; fi
-          rsync -rt --delete --chmod=D755,F644 rapport/ testsreport@192.0.2.20:report/
-          rsync -t --chmod=F644 history.jsonl testsreport@192.0.2.20:
+          rsync -rt --delete --chmod=D755,F644 rapport/ testsreport@forge.konbi.cc:report/
+          rsync -t --chmod=F644 history.jsonl testsreport@forge.konbi.cc:
           rm -f /tmp/cle
