@@ -5,9 +5,9 @@
 This folder is the webmail itself; next to it, in [`plugins/`](../plugins/), are the plugins that make it an app suite (Drive, Photos, Chat, Feed and the rest). It is a fork, and since the end of 2026 it is a **definitive** one. See [Where this comes from](#where-this-comes-from) for what that means and why.
 
 <p align="center">
-<a href="screenshots/konbi/mail-message.png"><img src="screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
-<a href="screenshots/konbi/calendar-month.png"><img src="screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
-<a href="screenshots/konbi/drive-folder.png"><img src="screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/mail-message.png"><img src="screenshots/konbi/mail-message.png" alt="Mail" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/calendar-month.png"><img src="screenshots/konbi/calendar-month.png" alt="Calendar" width="32%"></a>
+<a href="https://forge.konbi.cc/konbi/konbi/media/branch/main/webmail/screenshots/konbi/drive-folder.png"><img src="screenshots/konbi/drive-folder.png" alt="Drive" width="32%"></a>
 </p>
 
 ## Contents
