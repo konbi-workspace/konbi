@@ -17,7 +17,7 @@ This repository is what you need to **install and run** it. The code of the webm
 You need a Debian 13 server, a user with `sudo` (not root) and a domain name.
 
 ```sh
-curl -fsSL https://forge.konbi.cc/konbi/infra/raw/branch/main/install.sh | sh
+curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 ```
 
 The script:
