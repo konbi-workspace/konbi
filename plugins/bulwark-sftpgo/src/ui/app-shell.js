@@ -17,6 +17,7 @@ import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
+import { keepBranches, recallBranches } from '../lib/last-list.js';
 import { MENU_OPEN_KEY, MENU_TREE_KEY, keep, loadMenu, readSections, treeToKeep } from '../lib/menu-memory.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -244,10 +245,24 @@ export function useFolderTree(client, reloadKey, target, root = null, api = null
       return next;
     });
   }, [target, root]);
-  // Load Home and every open folder not loaded yet.
+  // Load Home and every open folder not loaded yet (or only drawn from the last visit).
   useEffect(() => {
-    for (const p of ['/', ...expanded]) if (!branches.has(p)) load(p);
+    for (const p of ['/', ...expanded]) { const b = branches.get(p); if (!b || b.stale) load(p); }
   }, [branches, expanded]);
+  // A full reload: the branches seen last time are drawn at once, then loaded again behind them.
+  useEffect(() => {
+    if (!api) return;
+    let live = true;
+    void recallBranches(api).then((kept) => {
+      if (!live || !kept.length) return;
+      setBranches((b) => { const n = new Map(b); for (const [p, folders] of kept) if (!n.has(p)) n.set(p, { status: 'ok', folders, stale: true }); return n; });
+    });
+    return () => { live = false; };
+  }, [api]);
+  useEffect(() => {
+    const done = [...branches].filter(([, v]) => v.status === 'ok' && !v.stale).map(([p, v]) => [p, v.folders]);
+    if (api && done.length) keepBranches(api, done);
+  }, [branches]);
   const toggle = (path) => setExpanded((e) => {
     const next = new Set(e);
     if (next.has(path)) { next.delete(path); remembered.delete(path); } else { next.add(path); remembered.add(path); }

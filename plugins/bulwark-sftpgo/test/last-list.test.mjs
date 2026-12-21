@@ -23,3 +23,22 @@ describe('the last listing kept for a full reload', () => {
     expect(() => rememberList({}, '/d', [file('a')])).not.toThrow();
   });
 });
+
+import { recallBranches, keepBranches } from '../src/lib/last-list.js';
+
+describe('the menu branches kept for a full reload', () => {
+  const folders = [{ path: '/a', name: 'a' }];
+  it('gives back what was kept', async () => {
+    const api = store();
+    keepBranches(api, [['/', folders], ['/a', []]]);
+    expect(await recallBranches(api)).toEqual([['/', folders], ['/a', []]]);
+  });
+  it('keeps no more than the cap and ignores garbage', async () => {
+    const api = store();
+    keepBranches(api, [['/', Array.from({ length: 801 }, (_, i) => ({ path: `/${i}`, name: String(i) }))]]);
+    expect(await recallBranches(api)).toEqual([]);
+    await api.storage.set('lastTree', [['/', [{ nope: 1 }]], 'x']);
+    expect(await recallBranches(api)).toEqual([]);
+    expect(await recallBranches({})).toEqual([]);
+  });
+});
