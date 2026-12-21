@@ -26,6 +26,8 @@ export function useConnection(api, { pollOpts } = {}) {
       fixed = (await adminConfig(api)).server;
       const conn = await getConnection(api, { fixedServer: fixed });
       if (!conn) { set({ status: 'disconnected', fixed }); return null; }
+      // Draw the Drive at once; the key is checked behind it (an expired one shows the sign-in then).
+      set({ status: 'connected', fixed, conn });
       const check = await checkConnection(api, conn.origin);
       set({ status: 'connected', fixed, conn: { ...conn, ...check } });
       return conn;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Home and the bar's settings listed Tags twice (the calendar's entry had a tile of its own, ranked after Weather): it has none now (needs konbi116).
+
 ## 0.8.0
 
 - Calendar: an entry "Tags" in the side menu (under Weather and Team) lists the tags; a press shows the events that carry it (konbi/infra#43).

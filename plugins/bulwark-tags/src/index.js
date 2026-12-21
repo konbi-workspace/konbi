@@ -12,7 +12,7 @@ export async function activate(api) {
   // Also an entry in Calendar's side menu: the tags, a press shows their events.
   await api.ui.setPages([
     { id: 'tags', title: getApi().i18n.t('panel.title'), icon: 'tags', keepAlive: true },
-    { id: 'calendar-tags', title: getApi().i18n.t('panel.title'), icon: 'tags', calendar: true },
+    { id: 'calendar-tags', title: getApi().i18n.t('panel.title'), icon: 'tags', calendar: true, noTile: true },
   ]);
 }
 
