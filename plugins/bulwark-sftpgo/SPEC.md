@@ -1062,6 +1062,11 @@ Asked by lip, 2026-12-08: "un meilleur partage de fichier et dossier entre membr
 - Built: `lib/sharing.js`, `ui/people-dialog.js`, `ui/people-page.js`, `projects.js` (`shares`, `sharePeople`, `shareFolder`, `shareAdd`, `unshare`); the service is `shares.py` in konbi/infra (routes `/drive/shares...` on port 8004), with `places.py` and `hooks.py`.
 - To check: `test/people.test.mjs`; `infra/stack/tests/test_shares.py` and `test_places.py`.
 
+## Refreshing in place (0.99.0)
+After a change, the list keeps its rows (the spinner shows only when there are none: first load or another folder) and the menu tree keeps its branches; each folder is listed again and replaced when its answer arrives. Returning to Drive from another app reloads only after more than 30 s away. Not done: persisting the last listing across a full reload (F5), parallel boot requests, a refresh button (ticket konbi/konbi#62, points 4 to 6).
+
+**To check.** Change something, or switch away 40 s and back: no spinner, no empty menu.
+
 ## Credits and source code (0.39.0)
 
 "Connect & apps" ends with **Software and source code**: SFTPGo with its authors and no claim of endorsement (SFTPGo's additional terms, AGPL 7.3(b) and 13.1), EdenText with what konbi adds to it, and konbi, each with a link to its source. The SFTPGo and EdenText links name the versions konbi's stack runs: change them with the stack.

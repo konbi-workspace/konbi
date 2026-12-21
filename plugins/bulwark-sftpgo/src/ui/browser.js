@@ -25,6 +25,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
   const [state, setState] = useState({ loading: true, entries: [], error: null });
   const [retry, setRetry] = useState(0);
   const seq = useRef(0);
+  const lastPath = useRef(path);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
@@ -37,7 +38,10 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
     const fresh = lastKey.current !== reloadKey + ':' + retry;
     lastKey.current = reloadKey + ':' + retry;
     // Keep the rows on screen while the next ones load: no blank flash.
-    setState((s) => ({ ...s, loading: true, error: null }));
+    // Another folder: its rows are not these; the same folder reloading keeps them.
+    const moved = lastPath.current !== path;
+    lastPath.current = path;
+    setState((s) => ({ ...s, entries: moved ? [] : s.entries, loading: true, error: null }));
     client.list(path, { locale, fresh }).then(
       (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
       (error) => {
@@ -92,7 +96,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const chips = (tags) => (!tags?.length ? '' : h(TagChips, { tags, max: 1, width: tags.length > 1 ? 68 : 96 }));
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
-  if (browser.loading) {
+  if (browser.loading && rows.length === 0 && !browser.filter) {
     body = h(Loading, { label: t('browser.loading') });
   } else if (browser.error) {
     body = h(EmptyState, {
