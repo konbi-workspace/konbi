@@ -425,6 +425,8 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
   useEffect(() => () => watched.current.watch?.disconnect(), []);
   // As in Mail: "/" (or Ctrl+E) goes to the search box. On a narrow page it is opened first.
   const toSearch = useRef(null);
+  const refreshRef = useRef(null);
+  refreshRef.current = () => { client.forget(); reload(); };   // asks SFTPGo again; what is shown stays until the answers come
   const tickAll = useRef(null);                       // Ctrl+A: every row listed
   toSearch.current = () => {
     const focus = () => { const field = document.querySelector('[data-search-input]'); field?.focus(); field?.select?.(); return !!field; };
@@ -436,6 +438,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') || e.target?.isContentEditable;
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a' && !typing) { if (tickAll.current) { e.preventDefault(); tickAll.current(); } return; }
+      if (e.key.toLowerCase() === 'r' && plain && !e.shiftKey && !typing && !e.repeat) { e.preventDefault(); refreshRef.current?.(); return; }   // refresh in place
       if ((e.key === '/' && plain && !typing) || ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'e')) { e.preventDefault(); toSearch.current?.(); }
     };
     window.addEventListener('keydown', onKey);
@@ -571,6 +574,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       actions: [
         h(ToolbarButton, { icon: 'search', label: boxLabel, onClick: () => setFilterOpen(true) }),
         folder !== '/' ? h(ToolbarButton, { icon: 'arrow-up', label: t('files.up'), onClick: () => void go(parentPath(folder)) }) : null,
+        h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), onClick: () => refreshRef.current?.() }),
         newMenu(() => null),
         projectAction({ api, project }) ? { props: { items: [{ icon: 'layout-kanban', label: projectAction({ api, project }).label, onSelect: projectAction({ api, project }).open }] } } : null,
         folderMenu,
@@ -583,6 +587,7 @@ function FilesBrowser({ api, client, connection, target, narrow, active = true, 
       slim ? h(ToolbarButton, { key: 'filter', icon: 'search', label: boxLabel, compact: true, onClick: () => setFilterOpen(true) }) : filter,
       projectButton({ api, project, compact: slim || tight }),
       // Phones have the round button at the bottom right instead.
+      narrow ? null : h(ToolbarButton, { icon: 'refresh', label: t('files.refresh'), compact: true, onClick: () => refreshRef.current?.() }),
       narrow ? null : h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: slim, onClick: () => void openUpload() }),
       newMenu((m) => h(ToolbarButton, { icon: 'plus', label: t('new.button'), compact: slim, busy: ['document', 'sheet', 'drawing', 'folder', 'text'].includes(busy), onClick: m.toggle })),
       folder !== '/' ? h(NewMenu, {
