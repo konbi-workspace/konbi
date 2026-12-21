@@ -501,6 +501,12 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Podcasts
+
+The app **Podcasts** ([bulwark-podcasts](https://forge.konbi.cc/konbi/konbi)), opened from Home, uses
+`news-service`'s podcast routes with a key of its own (`podcasts/service` in `PLUGIN_PROVISION`). Same people
+as Feed. No new service, port or secret.
+
 ## Settings and the directory
 
 The accounts live in LLDAP, so the webmail runs with `MANAGED_ACCOUNTS=true`: Settings has no
