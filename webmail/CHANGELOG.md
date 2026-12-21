@@ -1,5 +1,9 @@
 # Changelog
 
+## konbi116
+
+- A calendar page can ask for no tile on Home and none in the bar's settings (`noTile`): Tags' entry in the calendar's menu no longer shows as a second "Tags" app.
+
 ## konbi115
 
 - A plugin can act on a heavy file (1 MB or more) of the message being written

@@ -363,7 +363,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: drakkan/sftpgo:v2.7.6
+    image: drakkan/sftpgo:v2.8.0
     restart: unless-stopped
     environment:
       SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
