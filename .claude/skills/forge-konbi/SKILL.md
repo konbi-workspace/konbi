@@ -16,6 +16,28 @@ description: "Comment travailler sur la forge de konbi (forge.konbi.cc) : créer
   | notre installation, la supervision, les maquettes | `konbi/workshop` |
 - Les plugins ont chacun leur dossier (`plugins/bulwark-*`).
 
+## Miroir GitHub
+`konbi/konbi` est aussi public sur `github.com/konbi-workspace/konbi`, en lecture seule (tickets et PR fermés).
+La forge reste la source : on n'ouvre et ne fusionne rien sur GitHub.
+
+- **Tout ce qui entre dans `konbi/konbi` est public** (fichiers, messages de commit, auteurs) : pas d'adresse
+  `@konbi.cc`, d'IP de serveur, de chemin personnel ni de nom de machine. Commits signés
+  `<compte>@noreply.forge.konbi.cc`.
+- **La synchronisation n'est pas automatique.** Pour mettre GitHub à jour : `preparer.sh`, puis `verifier.sh`
+  (`konbi/workshop`, `forge/miroir-github/`), et seulement si le contrôle ne trouve rien, pousser `main` et les
+  étiquettes avec la clé de déploiement du miroir.
+- Les autres dépôts (`website`, `workshop`) sont privés et ne sont pas copiés.
+
+## Jusqu'à la 1.0.0 : corrections seulement
+Dans `main`, **uniquement des corrections de bugs** (et la documentation qui les accompagne). Toute nouvelle
+fonction va dans le jalon `v1.1.0` et attend la sortie de la 1.0.0, branche et pull request comprises.
+Retirer cette section à la publication de la 1.0.0.
+
+## Langue
+On peut se parler en français ou en anglais, et ce skill peut mêler les deux. Tout ce qui est publié dans
+`konbi/konbi` (messages de commit, pull requests, tickets, code, documentation) s'écrit **en anglais seulement**.
+On n'y cite pas les paroles des personnes.
+
 ## Tickets
 - Un ticket = une chose visible = une pull request, essayable en 2 minutes.
 - Champs : **Goal** (ce qu'on pourra faire), **Tasks**, **Done when** (une vérification que n'importe qui peut faire).
@@ -52,7 +74,7 @@ passer chaque ligne ; ce qui ne change pas est dit « sans objet » dans la PR.
 |---|---|
 | le comportement d'une app ou d'un plugin | son `SPEC.md`, `README.md`, `CHANGELOG.md` |
 | la pile (services, adresses, ports, réglages, secours) | `stack/README.md`, `.env.example`, `scripts/test.sh` |
-| ce que voit une personne ou un administrateur | l'aide et le guide (dossier Drive « Documentation », dépôt `konbi/docs`) |
+| ce que voit une personne ou un administrateur | l'aide et le guide (dossier Drive « Documentation », dépôt `konbi/website`) |
 | une décision | le ticket ou la PR du dépôt concerné |
 | l'état d'un ticket | le ticket et le ticket central |
 
