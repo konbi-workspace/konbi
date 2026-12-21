@@ -14,6 +14,7 @@ import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
 import { errorText } from '../lib/errors.js';
+import { recallList, rememberList } from '../lib/last-list.js';
 import { TagChips, tagged } from './tag-chips.js';
 import { useNarrow } from './use-narrow.js';
 import { formatDate, formatSize } from '../lib/format.js';
@@ -26,6 +27,7 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
   const [retry, setRetry] = useState(0);
   const seq = useRef(0);
   const lastPath = useRef(path);
+  const seeded = useRef(false);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
@@ -42,8 +44,13 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
     const moved = lastPath.current !== path;
     lastPath.current = path;
     setState((s) => ({ ...s, entries: moved ? [] : s.entries, loading: true, error: null }));
+    // A full reload: the last listing of this folder is drawn while the real one is asked for.
+    if (!seeded.current && !moved) {
+      seeded.current = true;
+      void recallList(api, path).then((kept) => { if (kept && seq.current === mine) setState((s) => (s.loading && !s.entries.length ? { ...s, entries: kept } : s)); });
+    }
     client.list(path, { locale, fresh }).then(
-      (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
+      (entries) => { if (seq.current === mine) { rememberList(api, path, entries); setState({ loading: false, entries, error: null }); } },
       (error) => {
         if (seq.current !== mine) return;
         setState({ loading: false, entries: [], error });

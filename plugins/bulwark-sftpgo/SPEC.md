@@ -1063,7 +1063,7 @@ Asked by lip, 2026-12-08: "un meilleur partage de fichier et dossier entre membr
 - To check: `test/people.test.mjs`; `infra/stack/tests/test_shares.py` and `test_places.py`.
 
 ## Refreshing in place (0.99.0)
-After a change, the list keeps its rows (the spinner shows only when there are none: first load or another folder) and the menu tree keeps its branches; each folder is listed again and replaced when its answer arrives. Returning to Drive from another app reloads only after more than 30 s away. Not done: persisting the last listing across a full reload (F5), parallel boot requests, a refresh button (ticket konbi/konbi#62, points 4 to 6).
+After a change, the list keeps its rows (the spinner shows only when there are none: first load or another folder) and the menu tree keeps its branches; each folder is listed again and replaced when its answer arrives. Returning to Drive from another app reloads only after more than 30 s away. **Full reload (0.99.1):** the last listing of the folder shown is kept with `api.storage` (this device, not synced; one folder, at most 400 entries, `lib/last-list.js`) and drawn while the real one loads. The Drive shows once the account is known; the key is checked behind it. Not done: the menu's folders after F5, a refresh button (ticket konbi/konbi#62, point 6).
 
 **To check.** Change something, or switch away 40 s and back: no spinner, no empty menu.
 

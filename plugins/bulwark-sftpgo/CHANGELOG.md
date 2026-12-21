@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.99.1
+
+- **A full reload (F5) draws the Drive at once** (konbi/konbi#62): the last listing of the folder is kept on this device and shown while the real one loads; it is replaced when it arrives.
+- The Drive no longer waits for the key check before showing: the check runs behind it, and an expired key shows the sign-in as before.
+- Not yet: the menu's folders after F5, a refresh button or key.
+
 ## 0.99.0
 
 - **Refreshing in place:** after a change, the list keeps its rows and the menu keeps its folders while they are listed again (no spinner, no emptying); each is replaced when its answer arrives. Another folder still shows the spinner.
