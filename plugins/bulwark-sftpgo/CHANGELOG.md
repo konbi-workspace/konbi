@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.99.0
+
+- **Refreshing in place:** after a change, the list keeps its rows and the menu keeps its folders while they are listed again (no spinner, no emptying); each is replaced when its answer arrives. Another folder still shows the spinner.
+- Coming back to Drive from another app reloads only after more than 30 seconds away.
+- Not yet: keeping the last listing across a full page reload (F5).
+
 ## 0.98.0
 
 - **Crop, Rotate and Flip show the result before saving:** they open the photo editor on that tool. Drag the frame with the mouse or a finger, turn, mirror, then **Save a copy**. The old forms (percentages, choice of angle) and their "replace the original" box are gone.

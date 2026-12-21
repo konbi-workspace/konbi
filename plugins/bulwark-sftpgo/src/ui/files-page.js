@@ -103,8 +103,11 @@ function App({ api, client, connection, path, active, headerPress, menuTick }) {
   // Coming back to the page: list again, files may have changed meanwhile.
   useEffect(() => setPlayerActive(active), [active]);      // the player takes the page nowhere while away
   const seen = useRef(active);
+  const left = useRef(0);
   useEffect(() => {
-    if (active && !seen.current) changed();
+    // Back from another app: reload only after a real absence, and the lists stay drawn meanwhile.
+    if (active && !seen.current && Date.now() - left.current > 30000) changed();
+    if (!active && seen.current) left.current = Date.now();
     seen.current = active;
   }, [active]);
   // Drag and drop onto a folder: move there (SPEC F11). A selected item that moves

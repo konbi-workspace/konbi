@@ -221,10 +221,14 @@ export function useFolderTree(client, reloadKey, target, root = null, api = null
   };
   // A change anywhere: forget what was loaded; the effect below loads what's open again.
   useEffect(() => {
-    // After a change: reload what's open from SFTPGo itself, not the cache.
-    if (reloadKey) { fresh.current = true; setTimeout(() => { fresh.current = false; }, 3000); }
+    // Keep the branches on screen and list each known one again: each is replaced when its answer arrives.
     setBranches(new Map());
-  }, [client, reloadKey]);
+  }, [client]);
+  useEffect(() => {
+    if (!reloadKey) return;
+    fresh.current = true; setTimeout(() => { fresh.current = false; }, 3000);
+    for (const p of new Set(['/', ...expanded, ...branches.keys()])) load(p);
+  }, [reloadKey]);
   // The way to the current place is open.
   useEffect(() => {
     if (!target) return;
