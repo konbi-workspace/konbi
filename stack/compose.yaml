@@ -101,7 +101,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     # Deploy a prebuilt image published by konbi/konbi Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi119}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi120}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -364,7 +364,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: drakkan/sftpgo:v2.8.0
+    image: drakkan/sftpgo:v2.7.6
     restart: unless-stopped
     environment:
       SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
