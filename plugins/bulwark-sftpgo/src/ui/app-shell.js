@@ -15,7 +15,7 @@ import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { useUnreachable } from '../lib/reach.js';
 import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
-import { SITE_COLOR, useSiteFolders } from '../lib/sites.js';
+import { SITE_COLOR, sitesFirst, useSiteFolders } from '../lib/sites.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
 import { keepBranches, recallBranches } from '../lib/last-list.js';
@@ -102,13 +102,13 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
     return () => clearTimeout(id);
   }, [over]);
   const branches = useMemo(() => {
-    if (shared) return new Map(tree.branches).set(SHARED, { status: 'ok', folders: shared.map(({ path, name }) => ({ path, name })) });
+    if (shared) return new Map(tree.branches).set(SHARED, { status: 'ok', folders: sitesFirst(shared, sites).map(({ path, name }) => ({ path, name })) });
     if (!sharedPaths.size) return tree.branches;
     return new Map([...tree.branches].map(([path, branch]) => [path, {
       ...branch,
       folders: (branch.folders || []).filter((folder) => !sharedPaths.has(folder.path)),
     }]));
-  }, [tree.branches, sharedPaths, shared]);
+  }, [tree.branches, sharedPaths, shared, sites]);
   const rows = useMemo(() => visibleRows(branches, tree.expanded, shared ? SHARED : '/'), [branches, tree.expanded]);
   const [focus, setFocus] = useState(null); // index into rows; -1 = Home
   const refs = useRef([]);

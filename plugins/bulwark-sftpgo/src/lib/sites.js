@@ -9,6 +9,9 @@ export const SITE_COLOR = 'color-mix(in srgb, var(--color-primary) 85%, transpar
 let known = null;
 export const forgetSitePaths = () => { known = null; };
 
+/** `folders` with those that feed a website first; each half keeps its order. */
+export const sitesFirst = (folders, sites) => [...folders].sort((a, b) => sites.has(b.path) - sites.has(a.path));
+
 /** The Drive paths of the folders that feed a website; empty when the server names none. */
 export function useSiteFolders(api, reloadKey = 0) {
   const [paths, setPaths] = useState(() => new Set());
