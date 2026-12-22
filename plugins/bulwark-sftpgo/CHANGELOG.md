@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.102.0
+
+- **Under "Shared with me", the folders that feed a website come first** in the menu.
+
 ## 0.101.0
 
 - **A folder that feeds a website has a globe,** in the list and in the menu, as a synced folder has its own icon. The server names these folders (`SITE_FOLDERS`, stack README).
