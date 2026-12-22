@@ -177,7 +177,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: konbi-draw:0.9.1
+    image: konbi-draw:0.9.2
     restart: unless-stopped
 
   authelia:
