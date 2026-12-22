@@ -102,3 +102,23 @@ describe('toRouterPath — router.push paths under a subpath', () => {
     expect(toRouterPath('/en')).toBe('/en');
   });
 });
+
+describe('getPathPrefix with a folder named like a language', () => {
+  const at = async (pathname: string) => {
+    const { getPathPrefix } = await loadNav('');
+    window.history.pushState({}, '', pathname);
+    return getPathPrefix();
+  };
+
+  it('is not fooled by a Drive folder called fr, en, de or es', async () => {
+    for (const name of ['fr', 'en', 'de', 'es']) {
+      expect(await at(`/apps/drive/files/Site/${name}`)).toBe('');
+    }
+    expect(await at('/en/apps/drive/files/Documentation/de')).toBe('');
+  });
+
+  it('still finds a mount prefix before the language', async () => {
+    expect(await at('/webmail/en/apps/drive/files/fr')).toBe('/webmail');
+    expect(await at('/apps/mail/en/inbox')).toBe('/apps/mail');
+  });
+});

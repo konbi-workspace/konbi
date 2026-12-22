@@ -48,6 +48,10 @@ export function getPathPrefix(locale?: string): string {
   }
 
   if (localeIndex <= 0) return '';
+  // Below a plugin's page (/apps/<app>/<page>/…) a segment is the app's own, not
+  // the language: a Drive folder may be called "fr" or "en".
+  const apps = segments.indexOf('apps');
+  if (apps !== -1 && localeIndex > apps + 2) return '';
   return '/' + segments.slice(0, localeIndex).join('/');
 }
 
