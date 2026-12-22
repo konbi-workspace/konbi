@@ -21,7 +21,7 @@ image konbi-booking-service:1.0.0 sha256:1b29cc980869944ed16f1918f38612e6eb20772
 image konbi-bulwark:1.22.2-konbi115 sha256:ead48e7eac318d4d47d2206533689b606ea09609e56cb8bde7070cd4cd381ddc
 image konbi-chat-relay:0.1.0 sha256:06331c230e346df9020b170e95a8ff428d8f53d4036a9c9714ee51f04df6289a
 image konbi-chat-service:0.8.3 sha256:4fcaedc00ceb2f2faed2d1d5d0de0a5294c9c76464a2cde0395ca556b7ba217c
-image konbi-draw:0.9.1 sha256:b438b49e28a4da81d2d1f2214e97c80350540455c4d89d933905fba1c46366ee
+image konbi-draw:0.9.2 sha256:48234a9a15dfc6e43fa0cc9074153ce57b36c600afd0fdf2bd6b64dbe69eaf4f
 image konbi-news-service:1.4.8 sha256:cdfb1b6358eda8d809ee719a9ff38c244b1d257e0809bdb4e535927953b82161
 image konbi-sftpgo-hooks:latest sha256:ec2a0674e796c533efc7c07a4448b31836c5eb442cb5c6c2a67d3e8bbf782e23
 image konbi-vault-service:1.1.0 sha256:47621bd6a37840729bf1a0ca7a5cba615897253e0e0fc36014b32b63bfaaa1ed
