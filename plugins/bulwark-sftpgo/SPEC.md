@@ -1281,3 +1281,6 @@ Every action on a picture is in the menu of one button, icon `photo`, label "Ima
 - It replaces the "Image tools" and "Edit photo" buttons. Several pictures: nothing yet; konbi/infra#57 adds its actions here.
 
 **To check.** `test/image-menu.test.mjs`, `test/drive-app.test.mjs`.
+
+### F43 Folders that feed a website (0.101.0)
+The server names them in `SITE_FOLDERS` ("owner/folder,…"). `GET /drive/sites` gives each person the paths of those in their Drive, their own or shared with them. Drive shows them with a globe in the list, the menu and the pickers, with the label "Feeds a website". A globe wins over the synced-folder icon. Without the setting or the route, nothing changes.

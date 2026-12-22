@@ -232,6 +232,7 @@ services:
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}                # devsync.py: Drive's "Sync" page
       DIRECTORY: ${DIRECTORY:-open}                          # shares.py: who may be picked to share with
+      SITE_FOLDERS: ${SITE_FOLDERS:-}                        # sites.py: "owner/folder,…" that feed a website
       SYNC_ADDRESS: tcp://mail.${BASE_DOMAIN}:22000          # what a device connects to (discovery is off)
     volumes:
       - hooks-state:/state

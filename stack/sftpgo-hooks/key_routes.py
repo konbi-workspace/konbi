@@ -11,7 +11,7 @@ ROUTES = {
     # one's own network folders, search by name, tags, the space used,
     # and its questions about projects (answered "none").
     "drive-projects": [("GET", "/project-folder"), ("GET", "/project-folders"), ("GET", "/drive/shared"), ("POST", "/drive/move"),
-                       ("GET", "/drive/search"), ("GET", "/drive/usage"),
+                       ("GET", "/drive/search"), ("GET", "/drive/usage"), ("GET", "/drive/sites"),
                        ("GET POST", "/drive/tags"), ("GET", "/drive/tags/in"), ("GET", "/drive/tags/items"), ("POST", "/drive/tags/apply"),
                        ("POST", "/drive/tags/moved"), ("POST DELETE", r"/drive/tags/[0-9a-f]{12}"),
                        ("GET", "/drive/shares"), ("GET", "/drive/shares/people"), ("POST", "/drive/shares"), ("POST DELETE", r"/drive/shares/[0-9a-f]{12}"),
