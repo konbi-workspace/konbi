@@ -29,7 +29,7 @@ curl -fsSL https://forge.konbi.cc/konbi/konbi/raw/branch/main/install.sh | sh
 |---|---|---|---|
 | the server, once | your answers, once | images and plugins from forge.konbi.cc | konbi starts |
 
-The script prepares the server (once), asks your questions (once), fetches the images and plugins from forge.konbi.cc, then starts konbi. It stops where you have something to do (sign back in after Docker is installed, create the DNS records): run the same command again. It also **updates** a server already installed; your `.env` and secrets are never replaced. The next pages explain each step.
+The script prepares the server (once), asks your questions (once), fetches the images and plugins from forge.konbi.cc, then starts konbi. It stops where you have something to do (sign back in after Docker is installed, create the DNS records): run the same command again. It also **updates** a server already installed; your `.env` and secrets are never replaced. [The steps](#the-steps) below explain each one.
 
 ### The server
 
@@ -69,7 +69,7 @@ Every visit goes through here, in this order.
 | [SFTPGo](https://sftpgo.com) | Folders, sharing, WebDAV and SFTP of Drive | `2.7.6` | AGPL-3.0 |
 | [Syncthing](https://syncthing.net) | Keeps folders in step across devices | `2.2.0` | MPL-2.0 |
 | [EdenText](https://github.com/stffnb/edentext) | Text documents | `0.17.0` | AGPL-3.0 |
-| [konbi draw](https://forge.konbi.cc/konbi/konbi) | Drawings, PDF, Markdown, spreadsheets | `0.9.1` | AGPL-3.0 |
+| [konbi draw](https://forge.konbi.cc/konbi/konbi) | Drawings, PDF, Markdown, spreadsheets | `0.9.2` | AGPL-3.0 |
 
 #### Photos
 
@@ -91,7 +91,7 @@ Every visit goes through here, in this order.
 | [Memos](https://usememos.com) | Short notes, alone or as a team | `26.11.3` | MIT |
 | [Miniflux](https://miniflux.app) | RSS feed reader | `2.3.6` | Apache-2.0 |
 | [RSS-Bridge](https://rss-bridge.org) | A feed for sites that have none | `pinned image` | Unlicense |
-| [Feed](https://forge.konbi.cc/konbi/konbi) | Sorting by topic, translation, reading | `1.4.10` | AGPL-3.0 |
+| [Feed](https://forge.konbi.cc/konbi/konbi) | Sorting by topic, translation, reading | `1.4.15` | AGPL-3.0 |
 
 #### Vault and network
 
@@ -106,11 +106,11 @@ Every visit goes through here, in this order.
 | Product | What it does | Version | Licence |
 |---|---|---|---|
 | [Zerobyte](https://github.com/nicotsx/zerobyte) | Encrypted backups (Restic), on demand | `0.45.0` | AGPL-3.0 |
-| [Starlight](https://starlight.astro.build) | The site you are reading | `0.43.3` | MIT |
+| [Starlight](https://starlight.astro.build) | The documentation site, docs.konbi.cc | `0.43.3` | MIT |
 
 Accounts exist in one place only, the directory: one password works for everything, and removing someone from a group removes their access everywhere.
 
-The details of each container, of the free software used and of their licences: [Components and free software](https://docs.konbi.cc/en/installation/components/).
+The details of each container, of the free software used and of their licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ### The steps
 
