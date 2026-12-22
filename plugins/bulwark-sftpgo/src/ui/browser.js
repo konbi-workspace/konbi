@@ -10,6 +10,7 @@ import { useNetworkFolders } from '../lib/mounts.js';
 import { useUnreachable } from '../lib/reach.js';
 import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSyncedFolders } from '../lib/sync.js';
+import { SITE_COLOR, useSiteFolders } from '../lib/sites.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
@@ -83,6 +84,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
 
 // The kit shows our element as it is: the menu's colour, a folder's size.
 const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { display: 'inline-flex', flex: 'none', color: SYNC_COLOR } }, h(Icon, { name: 'refresh', size: 'lg' }));
+const siteIcon = (label) => h('span', { role: 'img', 'aria-label': label, title: label, 'data-testid': 'site-icon', style: { display: 'inline-flex', flex: 'none', color: SITE_COLOR } }, h(Icon, { name: 'world', size: 'lg' }));
 
 /**
  * The rows. mode "files": tick files, open folders; "folder": only folders;
@@ -96,6 +98,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
   const offline = useUnreachable(browser.client, network);
   const synced = useSyncedFolders(api, browser.shown);               // a synced folder has its own icon (F33)
+  const sites = useSiteFolders(api, browser.shown);                 // so has one that feeds a website (F43)
   const locale = api.i18n.getLocale?.();
   // Tags (F42): their own column where the list has columns; after the name on a phone or beside the pane.
   const phone = useNarrow('(max-width: 639px)');
@@ -123,7 +126,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(NetworkIcon, { size: 'lg', down: offline.has(entry.path), label: t('network.offline') }) : synced.has(entry.path) ? syncedIcon() : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(NetworkIcon, { size: 'lg', down: offline.has(entry.path), label: t('network.offline') }) : sites.has(entry.path) ? siteIcon(t('site.folder')) : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [...(column ? [chips(tagsOf?.get(entry.path))] : []), entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),

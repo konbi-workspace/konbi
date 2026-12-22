@@ -225,6 +225,7 @@ as environment variables: `BASE_DOMAIN=acme.org ADMIN_USER=ada BRAND_NAME="Acme"
 |---|---|---|
 | `BRAND_NAME` | The name people see: webmail, invitation and password mails and pages, "Sign in with ..." in Photos, group albums. In quotes; no `"`, `$`, `` ` `` or `\` | `konbi` |
 | `DIRECTORY` | `open` or `private` ([Directory](#directory)) | `open` |
+| `SITE_FOLDERS` | Drive folders that feed a website, `owner/folder` separated by commas: they are shown with a globe (`sftpgo-hooks/sites.py`) | none |
 | `TEAM_NAME` | Everyone's group, shared folder, address book and address `<TEAM_NAME>@` (`configure.py` proposes `team`). **Set once**: changing it later moves nothing | `konbi` |
 | `BRAND_COLOR` | The installed app's launch screen and the icons' dark ground (`#rrggbb`) | `#0f172a` |
 | `ICONS_DIR` | `./brand/icons`: made by `scripts/brand-icons.sh` from `brand/logo.svg` or `.png` (square), else the name's first letter | `./icons` (konbi's) |

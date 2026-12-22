@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.101.0
+
+- **A folder that feeds a website has a globe,** in the list and in the menu, as a synced folder has its own icon. The server names these folders (`SITE_FOLDERS`, stack README).
+
 ## 0.100.0
 
 - **A Refresh button and the R key** (konbi/konbi#62): the list and the menu ask SFTPGo again and keep what they show until the answers come. Next to Upload on a computer, in the header's menu on a phone.
