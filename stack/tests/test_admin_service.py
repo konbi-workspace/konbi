@@ -1,6 +1,6 @@
 """The Admin service (sftpgo-hooks admin_service.py), with LLDAP and the other servers faked:
   docker compose run --rm --no-deps -T -v "$PWD/tests:/tests:ro" sftpgo-hooks python3 /tests/test_admin_service.py"""
-import base64, http.client, json, os, sys, tempfile, threading, unittest
+import time, base64, http.client, json, os, sys, tempfile, threading, unittest
 from http.server import ThreadingHTTPServer
 from unittest import mock
 sys.path.insert(0, "/app")
@@ -383,6 +383,26 @@ class SignInAfterChoosing(unittest.TestCase):
         self.assertEqual(status, 303); self.assertIn("authelia_session=abc", cookie)
         status, _, _, cookie, _ = call(go)                                  # one use only
         self.assertEqual(status, 303); self.assertIsNone(cookie)
+
+    def test_the_form_sent_twice_says_saved_both_times(self):
+        svc.InviteHandler.admin = svc.Admin(FakeLdap(), FakeSteps(), servers=FakeServers())
+        d = tempfile.TemporaryDirectory(); self.addCleanup(d.cleanup); store.DIR = d.name
+        asked = []
+        svc.authelia_login = lambda uid, pw, ip: (time.sleep(.3), asked.append(uid), ["authelia_session=abc"])[2]
+        self.addCleanup(lambda: setattr(svc, "authelia_login", orig))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), svc.InviteHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start(); self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        token = store.make_invite("alice", 7); got = []
+        def send(password="abcdefghijkl"):
+            c = http.client.HTTPConnection(*server.server_address, timeout=10)
+            c.request("POST", f"/invite/{token}", f"password={password}&again={password}", {"Content-Type": "application/x-www-form-urlencoded"})
+            r = c.getresponse(); r.read(); c.close(); return r.status, r.getheader("Refresh")
+        both = [threading.Thread(target=lambda: got.append(send())) for _ in range(2)]
+        for t in both: t.start()
+        for t in both: t.join()
+        self.assertEqual([s for s, _ in got], [200, 200]); self.assertTrue(all("/invite/go/" in r for _, r in got))
+        self.assertEqual(asked, ["alice"])                                  # the password was set once
+        self.assertEqual(send("another-password")[0], 410)                  # the link stays used for anything else
 
     def test_the_old_page_when_authelia_is_not_asked(self):
         self.assertIsNone(svc.authelia_login("alice", "x" * 12, "1.2.3.4"))   # AUTHELIA_URL empty here

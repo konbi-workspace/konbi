@@ -26,7 +26,7 @@ administrator's password.
   GET  /admin/files/connections|space|folders|blocked   the file server (admin_files.py)
   DELETE /admin/files/connections/<id> | /admin/files/blocked/<id>; POST /admin/files/folders/<name>/test
 """
-import base64, html, json, os, re, secrets, threading, time, urllib.request
+import base64, hashlib, html, json, os, re, secrets, threading, time, urllib.request
 import notes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
@@ -620,6 +620,18 @@ def ticket_use(t):
         until, cookies = _tickets.pop(t, (0, None))
     return cookies if until > time.time() else None
 
+# A phone often sends the form twice. The first sending uses the link up, and the browser only
+# shows the answer to the second: it must say "saved" too, not "this link is used".
+_chosen, _chosen_lock = {}, threading.Lock()         # token -> (until, password digest, cookies)
+
+def chosen_before(token, password):
+    """What the same sending of a moment ago gave: (True, cookies), or (False, None)."""
+    now = time.time()
+    for k in [k for k, v in _chosen.items() if v[0] < now]: del _chosen[k]
+    seen = _chosen.get(token)
+    same = seen and secrets.compare_digest(seen[1], hashlib.sha256(password.encode()).digest())
+    return (True, seen[2]) if same else (False, None)
+
 class InviteHandler(BaseHTTPRequestHandler):
     """Port 8006: the page behind an invitation link."""
     server_version = "konbi-invite"
@@ -679,19 +691,24 @@ class InviteHandler(BaseHTTPRequestHandler):
         t = self.token(); ip = self.headers.get("X-Forwarded-For", self.client_address[0]).split(",")[0].strip()
         now = time.time(); self.tries[ip] = [x for x in self.tries.get(ip, []) if now - x < 600] + [now]
         if len(self.tries[ip]) > 20: return self.note(429, "tries")
-        if not t or not store.peek_invite(t): return self.note(410, "gone")
+        if not t: return self.note(410, "gone")
         from urllib.parse import parse_qs
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
         f = parse_qs(self.rfile.read(n).decode("utf-8", "replace"))
         pw, again = (f.get("password") or [""])[0], (f.get("again") or [""])[0]
-        if pw != again: return self.page(400, self.form(text(self.lang(), "differ")))
-        if len(pw) < MIN_PASSWORD: return self.page(400, self.form(text(self.lang(), "short")))
-        try: uid = self.admin.set_password(t, pw)
-        except Error as e: return self.page(400, self.form(e.code))
-        except Exception as e:
-            self.log_message("invite: %s", type(e).__name__); return self.note(502, "failed")
+        with _chosen_lock:                             # one at a time: a second sending waits for the first
+            done, cookies = chosen_before(t, pw)
+            if not done:
+                if not store.peek_invite(t): return self.note(410, "gone")
+                if pw != again: return self.page(400, self.form(text(self.lang(), "differ")))
+                if len(pw) < MIN_PASSWORD: return self.page(400, self.form(text(self.lang(), "short")))
+                try: uid = self.admin.set_password(t, pw)
+                except Error as e: return self.page(400, self.form(e.code))
+                except Exception as e:
+                    self.log_message("invite: %s", type(e).__name__); return self.note(502, "failed")
+                cookies = authelia_login(uid, pw, ip)
+                _chosen[t] = (time.time() + 120, hashlib.sha256(pw.encode()).digest(), cookies)
         link = html.escape(WEBMAIL + "/", quote=True)
-        cookies = authelia_login(uid, pw, ip)
         if cookies:
             # In two steps: this page wipes every sign-in this browser holds on the site (whoever invited,
             # on the same computer), the next hands over the new person's own.
