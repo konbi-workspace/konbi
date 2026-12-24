@@ -669,6 +669,7 @@ services:
       BRAND_NAME: "${BRAND_NAME:-konbi}"
       MAILER_USER: no-reply@${MAIL_DOMAIN}                        # the mail after each backup, through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}              # named in the mail's signature
       CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}                   # chat-service asks for Chat's signal (chatsignal.py)
     volumes:
       - backup-service-state:/state

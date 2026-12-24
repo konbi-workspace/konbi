@@ -3,7 +3,9 @@ ordinary mail: a phone with the webmail's notifications announces it."""
 import os, smtplib, ssl
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
+import signature
 
+SERVICE = {"en": "Backups", "fr": "Sauvegardes", "de": "Sicherungen"}   # in the signature
 TEXTS = {
     "en": {"ok": "Backup done", "partial": "Backup incomplete", "stale": "Backup of old data", "failed": "Backup failed", "running": "Backup still running",
            "server": "whole server", "mine": "your data", "ok.body": "The backup of {what} to {where} worked.",
@@ -42,15 +44,18 @@ def message(lang, kind, server, where, missed=(), error=None, brand="konbi"):
 
 
 def mailer():
-    """fn(to, subject, text), or None until the mailer account is set up."""
+    """fn(to, subject, text, lang), or None until the mailer account is set up."""
     user, password = os.environ.get("MAILER_USER"), os.environ.get("MAILER_PASSWORD")
     if not (user and password): return None
-    def send(to, subject, text):
+    def send(to, subject, text, lang=None):
         m = EmailMessage()
         m["From"], m["To"], m["Subject"] = formataddr((os.environ.get("BRAND_NAME", "konbi"), user)), to, subject
         m["Date"], m["Message-ID"] = formatdate(localtime=False), make_msgid(domain=user.rsplit("@", 1)[-1])
         m["Auto-Submitted"] = "auto-generated"
-        m.set_content(text)
+        code = language(lang)
+        plain, page = signature.signed(text, code, os.environ.get("KONBI_WEBMAIL_URL", ""), SERVICE[code])
+        m.set_content(plain); m.add_alternative(page, subtype="html")
+        m.get_payload()[1].add_related(signature.LOGO, "image", "png", cid=f"<{signature.CID}>", disposition="inline", filename="konbi.png")
         context = ssl.create_default_context()      # inside the stack: Stalwart's own certificate
         context.check_hostname, context.verify_mode = False, ssl.CERT_NONE
         with smtplib.SMTP_SSL(os.environ.get("STALWART_HOST", "stalwart"), 465, context=context, timeout=30) as s:
