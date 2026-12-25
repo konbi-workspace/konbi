@@ -26,6 +26,24 @@ retry curl -fsS -o /dev/null http://127.0.0.1:17170/health
 python3 -I scripts/seed-lldap.py
 sh scripts/setup-stalwart.sh
 docker compose up -d
+# The apps reach each other by their public names, over HTTPS: without certificates, SFTPGo restarts
+# over and over and the steps below fail with long errors. Wait for them, or say what to do.
+echo "waiting for the certificates..."
+certificate() { for i in $(seq 1 36); do curl -sS -o /dev/null "https://$1/" 2>/dev/null && return 0; sleep 5; done; return 1; }
+for name in "auth.$BASE_DOMAIN" "mail.$BASE_DOMAIN"; do
+  certificate "$name" || {
+    curl -sS -o /dev/null "https://$name/" || true   # the reason, in curl's words
+    cat >&2 <<END
+
+No certificate for https://$name after three minutes, so konbi is not ready yet. Check that:
+  - $name points at this server (A record; a new record can take a while to be seen);
+  - ports 80 and 443 reach this server from the internet;
+  - what Caddy says: docker compose logs caddy
+Then run the same command again. Nothing is lost.
+END
+    exit 1
+  }
+done
 retry python3 -I scripts/setup-immich.py
 docker compose up -d           # sftpgo-hooks takes a new Immich key
 # send.sh replaces icons/ with a new folder; a running Caddy keeps seeing the deleted one (empty,

@@ -362,11 +362,13 @@ def set_defaults():
 # The rooms a team starts with, everyone in each: (name, the room Chatto makes at its first start
 # and that takes this name, description, only administrators write). Each is set once: what is
 # renamed, changed or archived afterwards stays so.
-ROOMS = (("général", "general", "Toute l'équipe", False),
-         ("annonces", "announcements", "Les nouvelles à ne pas manquer", True),
-         ("entraide", None, "Une question, un coup de main", False),
-         ("pause-café", None, "Tout le reste", False))
-LOBBY = "Salons"
+ROOMS = (("general", "general", "The whole team", False),
+         ("announcements", "announcements", "News not to miss", True),
+         ("help", None, "A question, a helping hand", False),
+         ("coffee-break", None, "Everything else", False))
+LOBBY = "Rooms"
+# The names these rooms had before: a server that got them keeps them, and gets no second set.
+FORMER_ROOMS = ("général", "annonces", "entraide", "pause-café")
 
 def _call(method, body, token):
     status, d = chatto.api(f"/api/connect/chatto.{method}", body, token)
@@ -389,6 +391,7 @@ def order_rooms():
 
 def set_rooms():
     done = read().get("rooms", [])
+    if set(done) & set(FORMER_ROOMS): return
     missing = [r for r in ROOMS if r[0] not in done]
     if not missing: return
     token = _service_token()
