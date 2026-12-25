@@ -228,12 +228,12 @@ def provision_handler(news, secret, origin):
                     username = str(req["username"])
                 except (ValueError, KeyError, TypeError) as e: raise Refused(400, "bad request") from e
                 if not fresh: raise Refused(401, "stale")
-                if kind not in ("news/service", "tags/news"): raise Refused(404, "unknown credential")
+                if kind not in ("news/service", "tags/news", "podcasts/service"): raise Refused(404, "unknown credential")
                 person = news.person_for(username)
                 if not PERSON.fullmatch(person): raise Refused(403, "no access")
                 news.check(person)
                 self.person = person
-                self.send(200, {"secret": news.issue(person, "tags" if kind == "tags/news" else ""), "origin": origin, "username": person})
+                self.send(200, {"secret": news.issue(person, {"tags/news": "tags", "podcasts/service": "podcasts"}.get(kind, "")), "origin": origin, "username": person})
             self.answer(work)
     return Provision
 
@@ -278,6 +278,10 @@ def api_handler(news):
                 shows = {f["feed_url"] for f in casts.mine()} if kind == "podcast" else ()
                 followed = {explore.host_of(f.get("site_url") or f["feed_url"]) for f in r.feeds()} | {explore.host_of(x["url"]) for x in r.s["pages"]} if kind == "site" else ()
                 return self.send(200, news.explorer.view(kind, args.get("cat", ""), args.get("sub", ""), args.get("lang", ""), args.get("readable") == "1", args.get("q", ""), followed, shows))
+            if route == ("GET", "/explore/cover"):
+                found = news.explorer.cover(args.get("id", ""))
+                if not found: raise Refused(404, "not found")
+                return self.send(200, found, "image/jpeg")
             if route == ("POST", "/explore/follow"):
                 url, cat = str(data.get("url") or "")[:500], str(data.get("cat") or "")[:100]
                 if data.get("kind") == "podcast": return self.send(200, casts.add(url))
@@ -393,7 +397,7 @@ def main():
     if len(secret) < 32 or len(password) < 32: raise SystemExit("NEWS_PROVISION_SECRET and NEWS_MINIFLUX_PASSWORD (32 characters or more) are required")
     news = News(os.environ.get("STATE_DIR", "/state"), Directory(), os.environ.get("MINIFLUX_URL", "http://news-miniflux:8080"), password, secret)
     provision = ThreadingHTTPServer(("0.0.0.0", 8001), provision_handler(news, secret, os.environ.get("NEWS_ORIGIN", "http://news-service:8000")))
-    for target in (provision.serve_forever, news.sorter, news.seeker, news.explorer.run):
+    for target in (provision.serve_forever, news.sorter, news.seeker, news.explorer.run, news.explorer.fetch_covers):
         threading.Thread(target=target, daemon=True).start()
     print("news-service: API on 8000, provisioning on 8001", flush=True)
     ThreadingHTTPServer(("0.0.0.0", 8000), api_handler(news)).serve_forever()

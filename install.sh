@@ -48,7 +48,7 @@ if [ -f .dns-pending ]; then
   else
     say "DNS records to create (at your DNS provider)"
     ./scripts/dns.sh --print
-    printf '\nCreate these records, and the others of https://docs.konbi.cc/installation/03-dns/ (MX, SPF, DKIM, DMARC).\nKonbi cannot get its certificates before they exist. Press Enter when they do. '
+    printf '\nCreate these records, and the others of https://docs.konbi.cc/en/installation/dns/ (MX, SPF, DKIM, DMARC).\nKonbi cannot get its certificates before they exist. Press Enter when they do. '
     read -r _ </dev/tty
   fi
   rm -f .dns-pending

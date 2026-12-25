@@ -101,7 +101,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     # Deploy a prebuilt image published by konbi/konbi Forgejo Actions.
     # Production sets this to a fully qualified image with an immutable tag or digest.
-    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi116}
+    image: ${BULWARK_IMAGE:-konbi-bulwark:1.22.2-konbi120}
     pull_policy: missing
     restart: unless-stopped
     environment:
@@ -127,7 +127,7 @@ services:
       PLUGIN_PROXY_PRIVATE_ORIGINS: https://files.${BASE_DOMAIN},${PHOTOS_URL:-https://photos.${BASE_DOMAIN}},http://sftpgo-hooks:8004,http://admin-service:8005,http://vault-service:8000,http://vpn-service:8000,http://backup-service:8000,http://news-service:8000,http://chatto:4000,http://chat-service:8005,http://memos:5230,http://booking-service:8005,http://import-service:8000
       # our fork: each person's Drive and Photos keys come from sftpgo-hooks, nobody "connects"
       PLUGIN_PROVISION_SECRET: ${PROVISION_SECRET}
-      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"import/service":{"url":"http://import-service:8001/provision","secretEnv":"IMPORT_PROVISION_SECRET"}}'
+      PLUGIN_PROVISION: '{"drive/sftpgo":"http://sftpgo-hooks:8003/provision","photos/immich":"http://sftpgo-hooks:8003/provision","drive/projects":"http://sftpgo-hooks:8003/provision","tags/service":"http://sftpgo-hooks:8003/provision","admin/service":"http://sftpgo-hooks:8003/provision","account/service":"http://sftpgo-hooks:8003/provision","wordsearch/service":"http://sftpgo-hooks:8003/provision","vault/service":{"url":"http://vault-service:8001/provision","secretEnv":"VAULT_PROVISION_SECRET"},"vpn/service":{"url":"http://vpn-service:8001/provision","secretEnv":"VPN_PROVISION_SECRET"},"backup/service":{"url":"http://backup-service:8001/provision","secretEnv":"BACKUP_PROVISION_SECRET"},"news/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"podcasts/service":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"chat/api":"http://chat-service:8003/provision","chat/tickets":"http://chat-service:8003/provision","chat/memos":"http://chat-service:8003/provision","news/memos":"http://chat-service:8003/provision","photos/memos":"http://chat-service:8003/provision","tags/memos":"http://chat-service:8003/provision","tags/chat":"http://chat-service:8003/provision","tags/immich":"http://sftpgo-hooks:8003/provision","photos/immich-tags":"http://sftpgo-hooks:8003/provision","photos/tags":"http://sftpgo-hooks:8003/provision","chat/tags":"http://sftpgo-hooks:8003/provision","tags/news":{"url":"http://news-service:8001/provision","secretEnv":"NEWS_PROVISION_SECRET"},"booking/service":{"url":"http://booking-service:8003/provision","secretEnv":"BOOKING_PROVISION_SECRET"},"import/service":{"url":"http://import-service:8001/provision","secretEnv":"IMPORT_PROVISION_SECRET"}}'
       VAULT_PROVISION_SECRET: ${VAULT_PROVISION_SECRET}        # signs requests for vault keys only
       VPN_PROVISION_SECRET: ${VPN_PROVISION_SECRET}            # signs requests for VPN keys only
       BACKUP_PROVISION_SECRET: ${BACKUP_PROVISION_SECRET}      # signs requests for backup keys only
@@ -177,7 +177,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    image: konbi-draw:0.9.1
+    image: konbi-draw:0.9.2
     restart: unless-stopped
 
   authelia:
@@ -232,6 +232,7 @@ services:
       STATE_DIR: /state                                      # Drive's keys and where shared folders sit
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}                # devsync.py: Drive's "Sync" page
       DIRECTORY: ${DIRECTORY:-open}                          # shares.py: who may be picked to share with
+      SITE_FOLDERS: ${SITE_FOLDERS:-}                        # sites.py: "owner/folder,…" that feed a website
       SYNC_ADDRESS: tcp://mail.${BASE_DOMAIN}:22000          # what a device connects to (discovery is off)
     volumes:
       - hooks-state:/state
@@ -668,6 +669,7 @@ services:
       BRAND_NAME: "${BRAND_NAME:-konbi}"
       MAILER_USER: no-reply@${MAIL_DOMAIN}                        # the mail after each backup, through Stalwart
       MAILER_PASSWORD: ${MAILER_PASSWORD}
+      KONBI_WEBMAIL_URL: https://mail.${BASE_DOMAIN}              # named in the mail's signature
       CHAT_SIGNAL_SECRET: ${CHAT_SIGNAL_SECRET}                   # chat-service asks for Chat's signal (chatsignal.py)
     volumes:
       - backup-service-state:/state
@@ -707,7 +709,7 @@ services:
     pids_limit: 1024
     security_opt: ["no-new-privileges:true"]
     init: true
-    image: konbi-news-service:1.4.10
+    image: konbi-news-service:1.4.15
     restart: unless-stopped
     environment:
       MALLOC_ARENA_MAX: "2"        # its threads each kept a glibc arena: about 200 MB never given back
@@ -878,7 +880,7 @@ services:
     pids_limit: 512
     security_opt: ["no-new-privileges:true"]
     init: true
-    image: konbi-chat-service:0.8.3
+    image: konbi-chat-service:0.8.4
     restart: unless-stopped
     environment:
       LDAP_BASE_DN: ${LDAP_BASE_DN}

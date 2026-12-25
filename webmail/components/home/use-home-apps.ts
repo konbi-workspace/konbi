@@ -37,8 +37,9 @@ export function useHomeApps(): HomeAppEntry[] {
   return [
     ...builtIn.filter((a): a is HomeAppEntry => !!a),
     ...pages.map((p) => ({ id: `${p.pluginId}/${p.id}`, title: p.title, icon: iconForName(p.icon) ?? Puzzle, href: pluginPageHref(p) })),
-    // konbi: the calendar's own pages have their tile too, opening inside the calendar.
-    ...calendarPages.map((p) => ({ id: `${p.pluginId}/${p.id}`, title: p.title, icon: iconForName(p.icon) ?? Puzzle, href: `/calendar/${calendarPageSegment(p)}`, inCalendar: true })),
+    // konbi: the calendar's own pages have their tile too, opening inside the calendar (but not an
+    // entry that only repeats an app, such as Tags: `noTile`).
+    ...calendarPages.filter((p) => !p.noTile).map((p) => ({ id: `${p.pluginId}/${p.id}`, title: p.title, icon: iconForName(p.icon) ?? Puzzle, href: `/calendar/${calendarPageSegment(p)}`, inCalendar: true })),
     { id: "settings", title: t("settings"), icon: Settings, href: "/settings" },
   ];
 }

@@ -9,10 +9,12 @@ WORDS = {"fr": ("Comptes", "Message automatique", "Ouvrir le lien"),
          "en": ("Accounts", "Automatic message", "Open the link"),
          "de": ("Konten", "Automatische Nachricht", "Link öffnen")}
 
-def signed(text, lang=None, site=""):
-    """(plain text, HTML). A line that is only an address becomes a button in the HTML."""
+def signed(text, lang=None, site="", what=None):
+    """(plain text, HTML). A line that is only an address becomes a button in the HTML.
+    what: the service named after the brand, instead of the accounts."""
     code = next((p.strip()[:2].lower() for p in str(lang or "").split(",") if p.strip()[:2].lower() in WORDS), "en")
-    what, auto, open_ = WORDS[code]
+    accounts, auto, open_ = WORDS[code]
+    what = what or accounts
     host = re.sub(r"^https?://|/.*$", "", site)
     foot = auto + (" · " + host if host else "")
     plain = f"{text.rstrip()}\n\n-- \n{brand.NAME} · {what}\n{foot}\n"

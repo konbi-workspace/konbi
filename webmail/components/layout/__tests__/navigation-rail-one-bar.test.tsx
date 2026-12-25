@@ -24,6 +24,7 @@ const pages = await import('@/lib/plugin-sandbox/pages');
 const { useUpdateStore } = await import('@/stores/update-store');
 const { setIdleGlyph } = await import('@/lib/plugin-sandbox/idle-glyph');
 const { useCalendarStore } = await import('@/stores/calendar-store');
+const { setMiniPlayer } = await import('@/lib/plugin-sandbox/mini-player');
 
 beforeEach(() => {
   useUpdateStore.setState({ startPolling: vi.fn() } as never);
@@ -76,6 +77,19 @@ describe('one bar', () => {
     const home = phone.container.querySelector('[data-rail-home]') as HTMLElement;
     expect(home.textContent).toBe('Accounts');
     expect(home.getAttribute('href')).toBe('/home');
+    path = '/';
+  });
+
+  it('draws what plays on the Home button of a phone when its app is the one open, not twice', () => {
+    path = '/apps/podcasts';
+    const phone = render(<NavigationRail orientation="horizontal" />);
+    act(() => pages.setPluginPages('podcasts', 'Podcasts', [{ id: 'podcasts', title: 'Podcasts', icon: 'headphones', homeOnly: true }]));
+    act(() => { setMiniPlayer('podcasts', { page: 'podcasts', path: 'playing', title: 'An episode', playing: true }); });
+    const home = phone.container.querySelector('[data-rail-home]') as HTMLElement;
+    expect(home.querySelector('[data-player-bars]')).not.toBeNull();
+    expect(home.textContent).toBe('Podcasts');
+    expect(phone.container.querySelector('[data-testid="mini-player"]')).toBeNull();
+    act(() => { setMiniPlayer('podcasts', null); });
     path = '/';
   });
 

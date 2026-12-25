@@ -10,10 +10,12 @@ import { useNetworkFolders } from '../lib/mounts.js';
 import { useUnreachable } from '../lib/reach.js';
 import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSyncedFolders } from '../lib/sync.js';
+import { SITE_COLOR, useSiteFolders } from '../lib/sites.js';
 import { useMemo, useState as useDropState } from 'react';
 import { DEFAULT_SORT, sortList } from '../lib/sort.js';
 import { SortHeader } from './sort-header.js';
 import { errorText } from '../lib/errors.js';
+import { recallList, rememberList } from '../lib/last-list.js';
 import { TagChips, tagged } from './tag-chips.js';
 import { useNarrow } from './use-narrow.js';
 import { formatDate, formatSize } from '../lib/format.js';
@@ -25,6 +27,8 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
   const [state, setState] = useState({ loading: true, entries: [], error: null });
   const [retry, setRetry] = useState(0);
   const seq = useRef(0);
+  const lastPath = useRef(path);
+  const seeded = useRef(false);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
@@ -37,9 +41,17 @@ export function useBrowser({ api, client, path, reloadKey = 0, onError, sort = D
     const fresh = lastKey.current !== reloadKey + ':' + retry;
     lastKey.current = reloadKey + ':' + retry;
     // Keep the rows on screen while the next ones load: no blank flash.
-    setState((s) => ({ ...s, loading: true, error: null }));
+    // Another folder: its rows are not these; the same folder reloading keeps them.
+    const moved = lastPath.current !== path;
+    lastPath.current = path;
+    setState((s) => ({ ...s, entries: moved ? [] : s.entries, loading: true, error: null }));
+    // A full reload: the last listing of this folder is drawn while the real one is asked for.
+    if (!seeded.current && !moved) {
+      seeded.current = true;
+      void recallList(api, path).then((kept) => { if (kept && seq.current === mine) setState((s) => (s.loading && !s.entries.length ? { ...s, entries: kept } : s)); });
+    }
     client.list(path, { locale, fresh }).then(
-      (entries) => { if (seq.current === mine) setState({ loading: false, entries, error: null }); },
+      (entries) => { if (seq.current === mine) { rememberList(api, path, entries); setState({ loading: false, entries, error: null }); } },
       (error) => {
         if (seq.current !== mine) return;
         setState({ loading: false, entries: [], error });
@@ -72,6 +84,7 @@ export function browserBar({ api, browser, path, onNavigate, sharedRoot = null, 
 
 // The kit shows our element as it is: the menu's colour, a folder's size.
 const syncedIcon = () => h('span', { 'data-testid': 'synced-icon', style: { display: 'inline-flex', flex: 'none', color: SYNC_COLOR } }, h(Icon, { name: 'refresh', size: 'lg' }));
+const siteIcon = (label) => h('span', { role: 'img', 'aria-label': label, title: label, 'data-testid': 'site-icon', style: { display: 'inline-flex', flex: 'none', color: SITE_COLOR } }, h(Icon, { name: 'world', size: 'lg' }));
 
 /**
  * The rows. mode "files": tick files, open folders; "folder": only folders;
@@ -85,6 +98,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const network = useNetworkFolders(api);               // shown with a server's icon (F23)
   const offline = useUnreachable(browser.client, network);
   const synced = useSyncedFolders(api, browser.shown);               // a synced folder has its own icon (F33)
+  const sites = useSiteFolders(api, browser.shown);                 // so has one that feeds a website (F43)
   const locale = api.i18n.getLocale?.();
   // Tags (F42): their own column where the list has columns; after the name on a phone or beside the pane.
   const phone = useNarrow('(max-width: 639px)');
@@ -92,7 +106,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
   const chips = (tags) => (!tags?.length ? '' : h(TagChips, { tags, max: 1, width: tags.length > 1 ? 68 : 96 }));
   const rows = mode === 'folder' ? browser.shown.filter((e) => e.isDir) : browser.shown;
   let body;
-  if (browser.loading) {
+  if (browser.loading && rows.length === 0 && !browser.filter) {
     body = h(Loading, { label: t('browser.loading') });
   } else if (browser.error) {
     body = h(EmptyState, {
@@ -112,7 +126,7 @@ export function BrowserList({ api, browser, mode, selected, onNavigate, onToggle
         checkLabel: entry.name,
         subtitle: off && mode === 'files' ? disabledHint
           : compact ? [formatDate(entry.modified, locale), entry.isDir ? '' : formatSize(entry.size, locale)].filter(Boolean).join(' · ') : undefined,
-        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(NetworkIcon, { size: 'lg', down: offline.has(entry.path), label: t('network.offline') }) : synced.has(entry.path) ? syncedIcon() : 'folder',
+        icon: !entry.isDir ? entry.name : network.has(entry.path) ? h(NetworkIcon, { size: 'lg', down: offline.has(entry.path), label: t('network.offline') }) : sites.has(entry.path) ? siteIcon(t('site.folder')) : synced.has(entry.path) ? syncedIcon() : 'folder',
         folder: entry.isDir,
         meta: compact ? undefined : columns ? [...(column ? [chips(tagsOf?.get(entry.path))] : []), entry.isDir ? '—' : formatSize(entry.size, locale), formatDate(entry.modified, locale)] : entry.isDir ? undefined : [formatSize(entry.size, locale)],
         selected: isSelected || !!marked?.has(entry.path),

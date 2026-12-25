@@ -225,6 +225,7 @@ as environment variables: `BASE_DOMAIN=acme.org ADMIN_USER=ada BRAND_NAME="Acme"
 |---|---|---|
 | `BRAND_NAME` | The name people see: webmail, invitation and password mails and pages, "Sign in with ..." in Photos, group albums. In quotes; no `"`, `$`, `` ` `` or `\` | `konbi` |
 | `DIRECTORY` | `open` or `private` ([Directory](#directory)) | `open` |
+| `SITE_FOLDERS` | Drive folders that feed a website, `owner/folder` separated by commas: they are shown with a globe (`sftpgo-hooks/sites.py`) | none |
 | `TEAM_NAME` | Everyone's group, shared folder, address book and address `<TEAM_NAME>@` (`configure.py` proposes `team`). **Set once**: changing it later moves nothing | `konbi` |
 | `BRAND_COLOR` | The installed app's launch screen and the icons' dark ground (`#rrggbb`) | `#0f172a` |
 | `ICONS_DIR` | `./brand/icons`: made by `scripts/brand-icons.sh` from `brand/logo.svg` or `.png` (square), else the name's first letter | `./icons` (konbi's) |
@@ -501,6 +502,12 @@ phone or computer, scans the code in the WireGuard app, and is connected.
 - **Backup:** in the nightly export (`backup.sh`: `vpn-data`, `vpn-service-state`, `vpn-adguard-conf`). `VPN_DB_PASSPHRASE` in
   `.env` opens it.
 
+## Podcasts
+
+The app **Podcasts** ([bulwark-podcasts](https://forge.konbi.cc/konbi/konbi)), opened from Home, uses
+`news-service`'s podcast routes with a key of its own (`podcasts/service` in `PLUGIN_PROVISION`). Same people
+as Feed. No new service, port or secret.
+
 ## Settings and the directory
 
 The accounts live in LLDAP, so the webmail runs with `MANAGED_ACCOUNTS=true`: Settings has no
@@ -593,7 +600,8 @@ of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
   backups are kept. People's data is current at that moment; Drive and Photos files too.
 - **A mail after each backup,** done or failed: to the person, or to the administrators for the
   server's (also when the nightly export is old or failed). Sent by `no-reply@` in the language the
-  app was last opened in; a phone with the webmail's notifications announces it. No mail at all
+  app was last opened in, and signed like the accounts' mails; a phone with the webmail's
+  notifications announces it. No mail at all
   means the backup didn't run: the service or the server is down.
 - **Recovery key:** one per backup, downloaded from the app and kept away from the server.
 - **Looking inside:** browse a backup and download a file (25 MB at most). Restoring the whole
@@ -616,8 +624,8 @@ Chat is the `bulwark-chatto` plugin over Chatto 0.6.0 (`chat-nats`, `chat-init`,
 - Sign-in: the webmail's (Authelia). The plugin gets a token through Bulwark's proxy; the
   browser never sees it. Chatto's own web and mobile apps are not published.
 - Calls: left to meetings (Jitsi, below); no LiveKit.
-- Rooms at first start, everyone in them: général, annonces (administrators write), entraide,
-  pause-café. Set once: renaming or archiving one is kept.
+- Rooms at first start, everyone in them: general, announcements (administrators write), help,
+  coffee-break. Set once: renaming or archiving one is kept.
 - Secrets: `scripts/gen-chat-secrets.sh` (run by `up.sh`).
 
 Memos are Memos (`memos`), with no public address: the webmail's Memos page is the way in.

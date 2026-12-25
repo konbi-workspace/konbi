@@ -10,7 +10,7 @@ import hashlib, json, os, re, threading, time, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import podcasts
-import sources
+import pictures, sources
 from store import Store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -67,11 +67,11 @@ def load(folder=HERE):
         if line.startswith("## "): sub = line[3:]
         elif line.startswith("# "): top, sub = line[2:], ""
         elif line.count("|") >= 4 and top and line.startswith("http"):
-            url, name, author, about, lang = (x.strip() for x in line.split("|", 4))
+            url, name, author, about, lang, image = ([x.strip() for x in line.split("|", 5)] + [""])[:6]
             key = hashlib.sha256(url.encode()).hexdigest()[:10]
             if key in seen: continue
             seen.add(key)
-            entries.append({"id": key, "url": url, "name": name, "cat": top, "sub": sub, "kind": "podcast", "author": author, "about": about, "lang": lang})
+            entries.append({"id": key, "url": url, "name": name, "cat": top, "sub": sub, "kind": "podcast", "author": author, "about": about, "lang": lang, "image": image})
     return entries
 
 
@@ -105,6 +105,27 @@ class Explorer:
         self.entries = load()
         self.info = Store(os.path.join(folder, "explore.json"), (("info", {}),))
         self.pool = ThreadPoolExecutor(4)
+        self.covers = os.path.join(folder, "covers")
+        self.pictured = {e["id"]: e["image"] for e in self.entries if e.get("image")}
+
+    def cover(self, key):
+        """A directory show's picture, kept small; None when there is none (yet)."""
+        if key not in self.pictured: return None
+        try:
+            with open(os.path.join(self.covers, key + ".jpg"), "rb") as f: return f.read() or None
+        except OSError: return None
+
+    def fetch_covers(self):
+        """In the background, at start: the pictures not kept yet, so that the directory shows them at once."""
+        os.makedirs(self.covers, exist_ok=True)
+        def one(item):
+            path = os.path.join(self.covers, item[0] + ".jpg")
+            if os.path.exists(path): return
+            image = pictures.shrink(item[1], 200, 20, 20)
+            if image:
+                with open(path + ".part", "wb") as f: f.write(image)
+                os.replace(path + ".part", path)
+        list(ThreadPoolExecutor(4).map(one, self.pictured.items()))
 
     def run(self):
         """In the background: every site looked at once (again after a month)."""
@@ -143,7 +164,7 @@ class Explorer:
                 ok = True if pod else self.readable(e)
                 if readable and ok is not True: continue
                 about = e.get("about", "") if pod else self.info.data["info"].get(e["id"], {}).get("about", "")
-                items.append({**e, "lang": code, "readable": ok, "about": about, "followed": (e["url"] in shows) if pod else host_of(e["url"]) in followed})
+                items.append({**{k: v for k, v in e.items() if k != "image"}, "pic": bool(e.get("image")), "lang": code, "readable": ok, "about": about, "followed": (e["url"] in shows) if pod else host_of(e["url"]) in followed})
         more = []
         if pod and q:        # what the fyyd directory knows beyond ours: only the typed words leave
             known = {i["url"] for i in items}

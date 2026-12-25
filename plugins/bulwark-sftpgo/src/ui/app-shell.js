@@ -15,8 +15,10 @@ import { NETWORK_COLOR, useNetworkFolders } from '../lib/mounts.js';
 import { useUnreachable } from '../lib/reach.js';
 import { NetworkIcon } from './network-icon.js';
 import { SYNC_COLOR, useSync, useSyncedFolders } from '../lib/sync.js';
+import { SITE_COLOR, sitesFirst, useSiteFolders } from '../lib/sites.js';
 import { useShares } from '../lib/sharing.js';
 import { DriveUsage } from './status-bar.js';
+import { keepBranches, recallBranches } from '../lib/last-list.js';
 import { MENU_OPEN_KEY, MENU_TREE_KEY, keep, loadMenu, readSections, treeToKeep } from '../lib/menu-memory.js';
 
 const SIDEBAR_WIDTH = 256;
@@ -89,7 +91,7 @@ const SHARED = '\u0000shared';
 
 // `shared`: the folders [{path, name}] of such a section, to draw their tree under `label`;
 // without it, one's own folders, from Home, leaving out those of the sections (`sharedPaths`).
-function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, synced = new Set(), shared = null, label = null, offline = new Set() }) {
+function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, synced = new Set(), sites = new Set(), shared = null, label = null, offline = new Set() }) {
   const t = api.i18n.t;
   const [over, setOver] = useState(null);
   const hover = { background: 'color-mix(in srgb, var(--color-primary) 18%, transparent)', outline: '2px solid var(--color-primary)', outlineOffset: -2 };
@@ -100,13 +102,13 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
     return () => clearTimeout(id);
   }, [over]);
   const branches = useMemo(() => {
-    if (shared) return new Map(tree.branches).set(SHARED, { status: 'ok', folders: shared.map(({ path, name }) => ({ path, name })) });
+    if (shared) return new Map(tree.branches).set(SHARED, { status: 'ok', folders: sitesFirst(shared, sites).map(({ path, name }) => ({ path, name })) });
     if (!sharedPaths.size) return tree.branches;
     return new Map([...tree.branches].map(([path, branch]) => [path, {
       ...branch,
       folders: (branch.folders || []).filter((folder) => !sharedPaths.has(folder.path)),
     }]));
-  }, [tree.branches, sharedPaths, shared]);
+  }, [tree.branches, sharedPaths, shared, sites]);
   const rows = useMemo(() => visibleRows(branches, tree.expanded, shared ? SHARED : '/'), [branches, tree.expanded]);
   const [focus, setFocus] = useState(null); // index into rows; -1 = Home
   const refs = useRef([]);
@@ -156,6 +158,7 @@ function FolderTree({ api, tree, active, onOpen, onMove, sharedPaths, network, s
       onClick: () => onOpen(r.path), 'aria-current': on ? 'page' : undefined,
     },
     network.has(r.path) ? h(NetworkIcon, { size: 'md', down: offline.has(r.path), label: t('network.offline') })
+      : sites.has(r.path) ? h('span', { role: 'img', 'aria-label': t('site.folder'), title: t('site.folder'), 'data-testid': 'site-icon', style: { display: 'flex', color: SITE_COLOR } }, h(Icon, { name: 'world', size: 'md' }))
       : h('span', { style: { display: 'flex', color: synced.has(r.path) ? SYNC_COLOR : ICON_COLORS.folder } }, h(Icon, { name: synced.has(r.path) ? 'refresh' : r.open ? 'folder-open' : 'folder', size: 'md' })),
     h('span', { style: styles.label, title: r.path }, r.name)));
   };
@@ -221,10 +224,14 @@ export function useFolderTree(client, reloadKey, target, root = null, api = null
   };
   // A change anywhere: forget what was loaded; the effect below loads what's open again.
   useEffect(() => {
-    // After a change: reload what's open from SFTPGo itself, not the cache.
-    if (reloadKey) { fresh.current = true; setTimeout(() => { fresh.current = false; }, 3000); }
+    // Keep the branches on screen and list each known one again: each is replaced when its answer arrives.
     setBranches(new Map());
-  }, [client, reloadKey]);
+  }, [client]);
+  useEffect(() => {
+    if (!reloadKey) return;
+    fresh.current = true; setTimeout(() => { fresh.current = false; }, 3000);
+    for (const p of new Set(['/', ...expanded, ...branches.keys()])) load(p);
+  }, [reloadKey]);
   // The way to the current place is open.
   useEffect(() => {
     if (!target) return;
@@ -240,10 +247,24 @@ export function useFolderTree(client, reloadKey, target, root = null, api = null
       return next;
     });
   }, [target, root]);
-  // Load Home and every open folder not loaded yet.
+  // Load Home and every open folder not loaded yet (or only drawn from the last visit).
   useEffect(() => {
-    for (const p of ['/', ...expanded]) if (!branches.has(p)) load(p);
+    for (const p of ['/', ...expanded]) { const b = branches.get(p); if (!b || b.stale) load(p); }
   }, [branches, expanded]);
+  // A full reload: the branches seen last time are drawn at once, then loaded again behind them.
+  useEffect(() => {
+    if (!api) return;
+    let live = true;
+    void recallBranches(api).then((kept) => {
+      if (!live || !kept.length) return;
+      setBranches((b) => { const n = new Map(b); for (const [p, folders] of kept) if (!n.has(p)) n.set(p, { status: 'ok', folders, stale: true }); return n; });
+    });
+    return () => { live = false; };
+  }, [api]);
+  useEffect(() => {
+    const done = [...branches].filter(([, v]) => v.status === 'ok' && !v.stale).map(([p, v]) => [p, v.folders]);
+    if (api && done.length) keepBranches(api, done);
+  }, [branches]);
   const toggle = (path) => setExpanded((e) => {
     const next = new Set(e);
     if (next.has(path)) { next.delete(path); remembered.delete(path); } else { next.add(path); remembered.add(path); }
@@ -291,6 +312,7 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
   const network = useNetworkFolders(api, reloadKey);
   const offline = useUnreachable(client, network);
   const synced = useSyncedFolders(api, reloadKey);
+  const sites = useSiteFolders(api, reloadKey);
   // The folder shown on the right (or holding the selected or edited file).
   const target = route.kind === 'files' || route.kind === 'edit' || route.kind === 'view' ? route.target : null;
   const sharedPaths = useMemo(() => new Set(sharedFolders.map((folder) => folder.path)), [sharedFolders]);
@@ -352,11 +374,11 @@ export function AppShell({ api, client, connection, route, narrow, reloadKey, on
       onUpload ? h(ToolbarButton, { icon: 'upload', label: t('files.upload'), compact: true, onClick: () => { setMenu(false); onUpload(); } }) : null),
     h('div', { style: styles.scroll },
       h(Group, { first: true, icon: 'home', color: ICON_COLORS.home, label: t('app.home'), open: open.files, current: active === '/', onLabel: () => go(''), dropTo: onMove ? (setOver) => dropProps('/', onMove, setOver) : null, onToggle: () => setOpen((o) => ({ ...o, files: !o.files })) },
-        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths: elsewhere, network, synced })),
+        h(FolderTree, { api, tree, active: active === '/' ? null : active, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths: elsewhere, network, synced, sites })),
       sharedFolders.length ? h(Group, { icon: 'users', color: ICON_COLORS.people, label: t('app.sharedWithMe'), open: open.shared, onToggle: () => setOpen((o) => ({ ...o, shared: !o.shared })) },
-        h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
+        h(FolderTree, { api, tree, shared: sharedFolders, active: sharedCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced, sites })) : null,
       networkList.length ? h(Group, { icon: 'server', color: ICON_COLORS.network, label: t('app.network'), open: open.network, onToggle: () => setOpen((o) => ({ ...o, network: !o.network })) },
-        h(FolderTree, { api, tree, shared: networkList, label: t('app.network'), offline, active: networkCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced })) : null,
+        h(FolderTree, { api, tree, shared: networkList, label: t('app.network'), offline, active: networkCurrent, onOpen: (p) => go(pagePath(p)), onMove, sharedPaths, network, synced, sites })) : null,
       h(Group, { icon: 'link', color: ICON_COLORS.shares, label: t('app.links'), open: open.links, onToggle: () => setOpen((o) => ({ ...o, links: !o.links })) },
         h(NavRow, { icon: 'link', color: ICON_COLORS.shares, label: t('app.shareLinks'), count: data.shares, active: route.kind === 'shares', onClick: () => go(SECTIONS.shares) }),
         h(NavRow, { icon: 'cloud-upload', color: ICON_COLORS.uploads, label: t('app.uploadLinks'), count: data.uploads, active: route.kind === 'uploads', onClick: () => go(SECTIONS.uploads) }),

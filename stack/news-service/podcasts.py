@@ -120,15 +120,16 @@ class Podcasts:
         self.r = reader
         self.store = Store(os.path.join(folder, f"{reader.person}.json"), (("pos", {}),))
 
-    def mine(self):
-        return [f for f in self.r.miniflux("GET", "/v1/feeds") if (f.get("category") or {}).get("title") == reader_podcasts()]
+    def mine(self, feeds=None):
+        return [f for f in (self.r.miniflux("GET", "/v1/feeds") if feeds is None else feeds) if (f.get("category") or {}).get("title") == reader_podcasts()]
 
     def add(self, address):
         """Follow a show by its feed's address, or a page that declares one. Returns {result, id?}."""
         address = address.strip()
         if not re.match(r"https?://", address, re.I): return {"result": "bad"}
         if not sources.public(address): return {"result": "private"}
-        have = self.mine()
+        everything = self.r.miniflux("GET", "/v1/feeds")
+        have = self.mine(everything)
         if len(have) >= MAX_SHOWS: return {"result": "full"}
         try:
             raw, final = sources.fetch(address, FEED_MAX)
@@ -143,6 +144,12 @@ class Podcasts:
         if show is None: return {"result": "nosound"}
         known = next((f for f in have if f["feed_url"] == final), None)
         if known: return {"result": "known", "id": known["id"]}
+        # Miniflux holds a feed once per person: one followed in Feed is moved here.
+        elsewhere = next((f for f in everything if f["feed_url"] in (final, address)), None)
+        if elsewhere:
+            try: self.r.miniflux("PUT", f"/v1/feeds/{int(elsewhere['id'])}", {"category_id": self.r.category(reader_podcasts())})
+            except Exception: return {"result": "unreadable"}
+            return {"result": "moved", "id": elsewhere["id"]}
         try: made = self.r.miniflux("POST", "/v1/feeds", {"feed_url": final, "category_id": self.r.category(reader_podcasts()), "crawler": False})
         except Exception: return {"result": "unreadable"}
         return {"result": "added", "id": made["feed_id"]}
@@ -168,7 +175,20 @@ class Podcasts:
             for e in self.r.miniflux("GET", f"/v1/entries?limit=40&status=unread&order=published_at&direction=desc&category_id={feeds[0]['category']['id']}")["entries"]:
                 one = self.episode(e)
                 if one: latest.append({**one, "show": e["feed_id"], "showTitle": ids.get(e["feed_id"], "")})
-        return {"shows": shows, "latest": latest}
+        return {"shows": shows, "latest": latest, "started": self.started({f["id"]: f["title"] for f in feeds})}
+
+    def started(self, titles):
+        """Every episode under way, however old, the last listened first."""
+        out = []
+        for eid in reversed(list(self.store.data["pos"])):
+            if len(out) >= 30: break
+            if not self.store.data["pos"].get(eid): continue
+            try: e = self.r.miniflux("GET", f"/v1/entries/{int(eid)}")
+            except Exception: continue
+            if e.get("feed_id") not in titles or e.get("status") == "removed": continue
+            one = self.episode(e)
+            if one: out.append({**one, "show": e["feed_id"], "showTitle": titles[e["feed_id"]]})
+        return out
 
     def show(self, fid):
         found = next((f for f in self.mine() if str(f["id"]) == str(fid)), None)
@@ -191,7 +211,10 @@ class Podcasts:
 
     def progress(self, eid, position, done):
         if not self.entry(eid): return False
-        self.store.update(lambda d: d["pos"].__setitem__(str(int(eid)), max(0, int(position))) if not done else d["pos"].pop(str(int(eid)), None))
+        def keep(d):                                   # taken out first: the last listened goes last
+            d["pos"].pop(str(int(eid)), None)
+            if not done and int(position) > 0: d["pos"][str(int(eid))] = int(position)
+        self.store.update(keep)
         self.r.miniflux("PUT", "/v1/entries", {"entry_ids": [int(eid)], "status": "read" if done else "unread"})
         return True
 

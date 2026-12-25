@@ -1,8 +1,31 @@
 # Changelog
 
-## 0.99.0
+## 0.103.0
 
 - **Tag colours are those of konbi's illustrations**, with pink added. Existing tags keep their colour.
+## 0.102.0
+
+- **Under "Shared with me", the folders that feed a website come first** in the menu.
+
+## 0.101.0
+
+- **A folder that feeds a website has a globe,** in the list and in the menu, as a synced folder has its own icon. The server names these folders (`SITE_FOLDERS`, stack README).
+
+## 0.100.0
+
+- **A Refresh button and the R key** (konbi/konbi#62): the list and the menu ask SFTPGo again and keep what they show until the answers come. Next to Upload on a computer, in the header's menu on a phone.
+- **After a full reload (F5) the menu's folders are drawn at once** from the last visit, then listed again behind them.
+
+## 0.99.1
+
+- **A full reload (F5) draws the Drive at once** (konbi/konbi#62): the last listing of the folder is kept on this device and shown while the real one loads; it is replaced when it arrives.
+- The Drive no longer waits for the key check before showing: the check runs behind it, and an expired key shows the sign-in as before.
+
+## 0.99.0
+
+- **Refreshing in place:** after a change, the list keeps its rows and the menu keeps its folders while they are listed again (no spinner, no emptying); each is replaced when its answer arrives. Another folder still shows the spinner.
+- Coming back to Drive from another app reloads only after more than 30 seconds away.
+- Not yet: keeping the last listing across a full page reload (F5).
 
 ## 0.98.0
 
