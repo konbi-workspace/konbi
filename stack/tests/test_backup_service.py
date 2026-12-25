@@ -1,10 +1,12 @@
 """backup-service's rules, with a Zerobyte, a directory and a mail server that only pretend.
 Usage: python3 -I tests/test_backup_service.py"""
-import hashlib, hmac, json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
+import filecmp, hashlib, hmac, json, os, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backup-service"))
-import export, service as bs
+from unittest import mock
+STACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, os.path.join(STACK, "backup-service"))
+import export, notify, signature, service as bs
 
 SECRET = b"s" * 40
 
@@ -86,7 +88,7 @@ class Test(unittest.TestCase):
 
     def test_a_mail_follows_each_backup_success_or_not(self):
         sent = []
-        self.b.notify = lambda to, subject, text: sent.append((to, subject, text))
+        self.b.notify = lambda to, subject, text, lang: sent.append((to, subject, text))
         self.api("GET", "/me?lang=fr")
         self.api("PUT", "/destination", SFTP)
         self.api("POST", "/run", {}); self.done()
@@ -103,6 +105,22 @@ class Test(unittest.TestCase):
         self.api("PUT", "/destination?scope=server", SFTP, who="ada")
         self.b.enqueue("server"); self.done()
         self.assertEqual((sent[-1][0], sent[-1][1]), ("ada@example.test", "Backup of old data (konbi)"))
+
+    def test_the_mail_is_signed_like_the_others(self):
+        sent = []
+        env = {"MAILER_USER": "no-reply@example.test", "MAILER_PASSWORD": "x", "KONBI_WEBMAIL_URL": "https://mail.example.test"}
+        with mock.patch.dict(os.environ, env), mock.patch.object(notify.smtplib, "SMTP_SSL") as smtp:
+            smtp.return_value.__enter__.return_value.send_message.side_effect = sent.append
+            notify.mailer()("alice@example.test", "Sauvegarde réussie (konbi)", "La sauvegarde a réussi.\n", "fr")
+        plain, page = [sent[0].get_body((kind,)).get_content() for kind in ("plain", "html")]
+        self.assertIn("\n-- \nkonbi · Sauvegardes\nMessage automatique · mail.example.test\n", plain)
+        self.assertIn("cid:" + signature.CID, page)
+        self.assertIn(f"<{signature.CID}>", [part["Content-ID"] for part in sent[0].walk()])
+
+    def test_the_signature_is_the_one_of_the_accounts_mails(self):
+        for name in ("signature.py", "brand.py"):
+            files = [os.path.join(STACK, folder, name) for folder in ("backup-service", "sftpgo-hooks")]
+            self.assertTrue(filecmp.cmp(*files, shallow=False), f"{name}: the two copies differ")
 
     def test_a_mail_that_cannot_be_sent_changes_nothing(self):
         def refuse(*a): raise OSError("down")

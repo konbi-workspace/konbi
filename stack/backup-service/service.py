@@ -235,7 +235,7 @@ def due_after(scope, moment):
 class Backups:
     def __init__(self, zb, state, directory, status_file, mailserver, people, photos, allowed=(), notify=None):
         """directory: admin(person), member(person), mail(person), by_mail(address);
-        photos(address) → the folders of their Photos under the volume. notify(to, subject, text)
+        photos(address) → the folders of their Photos under the volume. notify(to, subject, text, lang)
         sends the mail that follows each backup (then directory.admin_mails() too)."""
         self.zb, self.state, self.directory, self.status_file = zb, state, directory, status_file
         self.mailserver, self.people, self.photos, self.allowed = mailserver, people, photos, {h.lower() for h in allowed}
@@ -464,7 +464,7 @@ class Backups:
             print(f"backups: no mail about a backup: {type(e).__name__}", flush=True)
             return
         for address in to:
-            try: self.notify(address, subject, text)
+            try: self.notify(address, subject, text, scope.get("lang"))
             except Exception as e: print(f"backups: a mail about a backup was not sent: {type(e).__name__}", flush=True)
 
     def remember_language(self, person, wanted, lang):

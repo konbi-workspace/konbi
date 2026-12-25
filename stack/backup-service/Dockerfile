@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 RUN pip install --no-cache-dir ldap3==2.9.1 paramiko==3.5.1
-COPY service.py export.py notify.py chatsignal.py /app/
+COPY service.py export.py notify.py signature.py brand.py chatsignal.py /app/
 RUN mkdir -p /state /people && chown 65534 /state /people && chmod 700 /people
 USER 65534
 EXPOSE 8000 8001

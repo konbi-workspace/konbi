@@ -600,7 +600,8 @@ of the webmail (plugin `bulwark-backup`, served by `backup-service`) drives it.
   backups are kept. People's data is current at that moment; Drive and Photos files too.
 - **A mail after each backup,** done or failed: to the person, or to the administrators for the
   server's (also when the nightly export is old or failed). Sent by `no-reply@` in the language the
-  app was last opened in; a phone with the webmail's notifications announces it. No mail at all
+  app was last opened in, and signed like the accounts' mails; a phone with the webmail's
+  notifications announces it. No mail at all
   means the backup didn't run: the service or the server is down.
 - **Recovery key:** one per backup, downloaded from the app and kept away from the server.
 - **Looking inside:** browse a backup and download a file (25 MB at most). Restoring the whole
