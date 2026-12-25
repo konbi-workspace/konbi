@@ -38,7 +38,7 @@ import { toUnicodeEmail } from "@/lib/idn";
 import { useAdminPages, useCalendarPages, usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import type { RegisteredPage } from "@/lib/plugin-sandbox/pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
-import { MiniPlayer, useMiniPlayer } from "@/components/layout/mini-player";
+import { MiniPlayer, PlayerBars, useMiniPlayer } from "@/components/layout/mini-player";
 import { CountdownButton, useCountdown } from "@/components/layout/countdown";
 import { IdleGlyphFace, useIdleGlyph } from "@/components/layout/idle-glyph";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
@@ -478,6 +478,8 @@ export function NavigationRail({
       + (isStalwartAdmin || adminActive ? 1 : 0);
     const itemWidth = tabBarItemWidth(tabBarWidth, scrollingCount);
     const open = openApp(barItems, barPages);
+    // The app that plays is the one open on the Home button: the bars are its icon there.
+    const playingHere = !!player && !!open && openPage?.pluginId === player.pluginId && openPage.id === player.page;
     return (
       <nav
         ref={tabBarRef}
@@ -501,7 +503,7 @@ export function NavigationRail({
           }}
         >
         {/* konbi: on a phone what plays stands where its app's entry is (Drive's), else first. */}
-        {player && !barPages.some((page) => page.pluginId === player.pluginId && page.id === player.page)
+        {player && !playingHere && !barPages.some((page) => page.pluginId === player.pluginId && page.id === player.page)
           && <MiniPlayer player={player} name={pluginPages.find((page) => page.pluginId === player.pluginId && page.id === player.page)?.title} className="min-h-[44px] grow shrink-0 basis-[52px]" />}
         {[...barItems.map((item) => {
           const isActive = getIsActive(item.href, item.id);
@@ -677,7 +679,8 @@ export function NavigationRail({
           aria-label={open ? `${open.title}, ${t("home")}` : undefined}
         >
           <div className="relative">
-            {open ? <open.Icon className="w-5 h-5" data-rail-open-app="" /> : <LayoutGrid className="w-5 h-5" />}
+            {playingHere ? <PlayerBars player={player} className="h-5" />
+              : open ? <open.Icon className="w-5 h-5" data-rail-open-app="" /> : <LayoutGrid className="w-5 h-5" />}
             {elsewhere && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-4 h-0.5 rounded-full bg-primary" />}
           </div>
           <span className="text-[0.625rem] font-medium leading-tight truncate max-w-full">{open ? open.title : t("home")}</span>
