@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.103.0
+
+- **Tag colours are those of konbi's illustrations**, with pink added. Existing tags keep their colour.
 ## 0.102.0
 
 - **Under "Shared with me", the folders that feed a website come first** in the menu.

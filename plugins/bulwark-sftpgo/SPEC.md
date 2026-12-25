@@ -1162,7 +1162,7 @@ Asked by lip: tags that work across konbi's apps and in Drive, personal and for 
 - **Who may set one.** My own tag, on anything I can see. A team's tag, any member of that group, on anything they can see. The file is not changed, so read-only access is enough.
 
 **Where in the interface** (computer and phone):
-- **Tags…** in a row's menu and in the selection bar: the tags with a box each (mixed state for a selection), a search field, and **New tag** (name, colour, *Mine* or a group).
+- **Tags…** in a row's menu and in the selection bar: the tags with a box each (mixed state for a selection), a search field, and **New tag** (name, colour, *Mine* or a group). The colours on offer are those of konbi's illustrations: red, orange, yellow, green, teal, blue, purple, pink, grey.
 - A **Tags** column in the list (0.74.1, lip): the first tag, then "+n"; on a phone and beside the reading pane, chips or dots after the name. All of them in the file's details.
 - Left menu **Tags**, under Shared with people, always there (0.74.1), with **New tag**: *Mine*, then each group. A click opens `/~tags/<id>`: the tagged items with their folder, like search results; open, show in folder, remove the tag.
 - A tag's own menu: rename, colour, delete. Deleting says how many items carry it and removes the tag, never the files.

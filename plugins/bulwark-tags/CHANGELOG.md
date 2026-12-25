@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.9.0
+
+- **Tag colours are those of konbi's illustrations**, with pink added. Existing tags keep their colour.
 ## 0.8.1
 
 - Home and the bar's settings listed Tags twice (the calendar's entry had a tile of its own, ranked after Weather): it has none now (needs konbi116).

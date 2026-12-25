@@ -6,9 +6,10 @@ import { useEffect, useState } from 'react';
 import { projectsClient } from './projects.js';
 import { joinPath, parentPath } from './paths.js';
 
+// The colours of konbi's illustrations (the corner shop on docs.konbi.cc).
 export const TAG_COLORS = [
-  ['red', '#dc2626'], ['orange', '#ea580c'], ['yellow', '#ca8a04'], ['green', '#16a34a'],
-  ['teal', '#0d9488'], ['blue', '#2563eb'], ['purple', '#7c3aed'], ['grey', '#64748b'],
+  ['red', '#f38ba8'], ['orange', '#fab387'], ['yellow', '#f9e2af'], ['green', '#a6e3a1'], ['teal', '#94e2d5'],
+  ['blue', '#89b4fa'], ['purple', '#cba6f7'], ['pink', '#f5c2e7'], ['grey', '#7f849c'],
 ];
 
 const NONE = { available: false, tags: [], groups: [] };
