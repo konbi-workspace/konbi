@@ -4,7 +4,9 @@
 
 # konbi
 
-**Mail, calendar, contacts, Drive, Photos, chat and more, behind one sign-in, on your own server. Free software.**
+**konbi turns a handful of free software servers into one workspace on your own server: mail, calendar, contacts, Drive, Photos, chat and more, behind one sign-in.**
+
+The engines are existing projects (Stalwart, SFTPGo, Immich, Authelia and [others](#what-runs)). konbi brings them together: one webmail where every app opens, one account and shared groups, its own plugins and editors, and one command to install and update the lot.
 
 [konbi.cc](https://konbi.cc) · [Documentation](https://docs.konbi.cc) · [Releases](https://forge.konbi.cc/konbi/konbi/releases) · [Tickets](https://forge.konbi.cc/konbi/konbi/issues)
 
